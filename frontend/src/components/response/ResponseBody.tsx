@@ -7,6 +7,7 @@ import {EmptyResponse} from "./EmptyResponse";
 import {isJsonType, prettify} from "../../lib/pretty";
 import {Menu} from "../../menus";
 import {CONTENT_TYPE} from "../../outgoing";
+import {settings} from "../../settings";
 import {active} from "../../store";
 import {HtmlPreview} from "./HtmlPreview";
 import {TimingChart, TIMING_DONE, TIMING_ID} from "./TimingChart";
@@ -124,8 +125,10 @@ export function ResponseBody(props: {response: HttpResponse; fresh: boolean; tim
     const language = (): CodeLanguage =>
         indented()?.language ?? (view() === View.Pretty && isJson(props.response) ? 'json' : 'text');
     const [full, setFull] = createSignal(false);
+    // Turned off in Settings, the chart and its button are not drawn at all.
+    const timingShown = () => settings().showTiming;
     // The button is in the body's bar, so with no body the chart stays.
-    const timingHidden = () => !props.timingOpen && props.response.body !== '';
+    const timingHidden = () => !timingShown() || (!props.timingOpen && props.response.body !== '');
     const toggleLabel = () => (props.timingOpen ? 'Hide timing' : 'Show timing');
     // the body follows the status line in, and waits for the timing chart if that is showing;
     // will-change gives it a layer of its own, so that the fade is not repainted at every frame
@@ -135,7 +138,9 @@ export function ResponseBody(props: {response: HttpResponse; fresh: boolean; tim
 
     return (
         <>
-            <TimingChart response={props.response} fresh={props.fresh} hidden={timingHidden()}/>
+            <Show when={timingShown()}>
+                <TimingChart response={props.response} fresh={props.fresh} hidden={timingHidden()}/>
+            </Show>
             <Show when={props.response.truncated}>
                 <p class="flex-none border-b border-border px-3 py-1 type-small text-warning">
                     Only the start of this {formatSize(props.response.size)} body is shown.
@@ -151,19 +156,21 @@ export function ResponseBody(props: {response: HttpResponse; fresh: boolean; tim
             >
                 <div class={['flex h-9 flex-none items-center justify-between gap-2 border-b border-border/50 bg-surface/15 px-3', entrance()]} style={after()}>
                     <div class="flex min-w-0 items-center gap-2">
-                        <Button
-                            variant="ghost"
-                            size="icon"
-                            class="-ml-1.5 flex-none"
-                            aria-label={toggleLabel()}
-                            title={toggleLabel()}
-                            aria-expanded={props.timingOpen ? 'true' : 'false'}
-                            aria-controls={TIMING_ID}
-                            onClick={() => props.onToggleTiming()}
-                        >
-                            {/* the chart is above: up puts it away, down brings it back */}
-                            <Icon name={IconName.CaretDown} size="sm" class={{'rotate-180': props.timingOpen}}/>
-                        </Button>
+                        <Show when={timingShown()}>
+                            <Button
+                                variant="ghost"
+                                size="icon"
+                                class="-ml-1.5 flex-none"
+                                aria-label={toggleLabel()}
+                                title={toggleLabel()}
+                                aria-expanded={props.timingOpen ? 'true' : 'false'}
+                                aria-controls={TIMING_ID}
+                                onClick={() => props.onToggleTiming()}
+                            >
+                                {/* the chart is above: up puts it away, down brings it back */}
+                                <Icon name={IconName.CaretDown} size="sm" class={{'rotate-180': props.timingOpen}}/>
+                            </Button>
+                        </Show>
                         <h2 class="flex-none type-label text-muted uppercase">Body data</h2>
                         <code class="truncate type-code-sm text-faint" data-menu={Menu.Text}>{mediaType(props.response)}</code>
                     </div>

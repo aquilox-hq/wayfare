@@ -2,6 +2,7 @@ import {createSignal, Show} from "solid-js";
 import {Icon, IconName, panelId, StatusBadge, Tabs} from "../../design-system";
 import {formatSize, formatTime, statusVariant} from "../../lib/format";
 import {Menu} from "../../menus";
+import {settings} from "../../settings";
 import {active, isUnsent, justAnswered} from "../../store";
 import {EmptyResponse} from "./EmptyResponse";
 import {ResponseBody} from "./ResponseBody";
@@ -67,7 +68,7 @@ export function ResponsePane() {
                     when={active().response}
                     fallback={
                         <Show when={!active().failure} fallback={<SendFailure failure={active().failure!}/>}>
-                            <Show when={active().sending && timingOpen()}>
+                            <Show when={active().sending && settings().showTiming && timingOpen()}>
                                 {/* the rows to be filled in, held back so that a quick answer does not flash them */}
                                 <TimingChart class="motion-safe:animate-fade-late"/>
                             </Show>

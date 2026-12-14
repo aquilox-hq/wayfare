@@ -9,7 +9,7 @@ export {Theme};
 const systemDark = window.matchMedia('(prefers-color-scheme: dark)');
 
 // What Go starts with, until the saved settings arrive.
-let saved: Settings = {theme: Theme.ThemeDark, animations: true, followRedirects: true, retries: 0, reuseConnections: false, cookies: true, timeout: 30, verifyTls: true, collection: '', environment: ''}; // readable at once, unlike the signal
+let saved: Settings = {theme: Theme.ThemeDark, animations: true, showTiming: true, followRedirects: true, retries: 0, reuseConnections: false, cookies: true, timeout: 30, verifyTls: true, collection: '', environment: ''}; // readable at once, unlike the signal
 
 const [settings, show] = createSignal<Settings>(saved);
 const [dark, setDark] = createSignal(true);

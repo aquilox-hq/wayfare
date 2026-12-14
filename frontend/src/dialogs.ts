@@ -43,6 +43,7 @@ export const failed = (title: string) => (error: unknown) =>
 export enum SettingId {
     Theme = 'setting-theme',
     Animations = 'setting-animations',
+    ShowTiming = 'setting-show-timing',
     FollowRedirects = 'setting-follow-redirects',
     ReuseConnections = 'setting-reuse-connections',
     Retries = 'setting-retries',

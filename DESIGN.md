@@ -68,7 +68,7 @@ Short, and only where it shows what has changed. Everything takes `--motion` (12
 - A fresh response's body data (its bar and the body) reveals with a fade (`animate-reveal`), after the status line and the timing chart.
 - "Saved" and the copy tick fade in (`animate-fade`).
 - While a request is out, a 2px `accent` line runs along the top of the response pane (`animate-progress`) and a spinner sits beside "Sending…". The line waits a beat, so that a quick answer does not flash it.
-- The timing chart always has all five rows. While a request is out, and for a phase a send did not have, a row is dimmed to 40% with a centred dot for its time.
+- The timing chart (on unless turned off under Appearance in Settings, when neither it nor the chevron that puts it away is drawn, and the body follows the status line at once) always has all five rows. While a request is out, and for a phase a send did not have, a row is dimmed to 40% with a centred dot for its time.
 - A response that has just come in fades in, the status line first (`animate-fade`) and the body once the timing chart is in, or straight after if the chart is put away (`animate-fade-late`), and its timing rows light up one after another, in the order of the phases: the name from dimmed (`animate-undim`), the bar and time fading in (`animate-reveal`) as the dot goes (`animate-leave`). One already there appears at once.
 - Settings opened at one setting blinks its row twice in an `accent` tint (`animate-blink`), then leaves it on `selected`.
 - Closing is instant. Switching tabs and dragging a divider never animate.
@@ -307,7 +307,7 @@ A multi-line editor for code, such as a request body, and the viewer for a respo
 - Objects and arrays fold from the arrows beside the line numbers, or with the keyboard.
 - Read-only (a response): uncoloured text is `text-muted`; no box, current-line tint, cursor or focus outline; text can still be selected and copied. Long lines wrap, and Tab moves on.
 - The response pane's header row and the bar above its body share one faint tint (`surface` at 15%).
-- A response body has a 36px bar above it: a chevron that hides or shows the timing chart, the title "Body data" in uppercase `label` and the media type in `code-sm`, `text-faint`, on the left; Pretty/Raw (always there; a body with no better layout looks the same in both), plus Preview for HTML, which draws the page on a light ground, copy (a ghost icon button that shows a tick once copied) and full screen on the right.
+- A response body has a 36px bar above it: a chevron that hides or shows the timing chart (only while the chart is on in Settings), the title "Body data" in uppercase `label` and the media type in `code-sm`, `text-faint`, on the left; Pretty/Raw (always there; a body with no better layout looks the same in both), plus Preview for HTML, which draws the page on a light ground, copy (a ghost icon button that shows a tick once copied) and full screen on the right.
 
 ### Code
 

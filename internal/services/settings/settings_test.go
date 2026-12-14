@@ -69,6 +69,25 @@ func TestSettingsKeepTheDefaultsAnOldFileLacks(t *testing.T) {
 	}
 }
 
+func TestSettingsShowTimingUnlessTurnedOff(t *testing.T) {
+	path := filepath.Join(t.TempDir(), "settings.json")
+	for content, want := range map[string]bool{
+		`{"theme":"light"}`:                    true, // a file from before the setting existed
+		`{"theme":"light","showTiming":false}`: false,
+	} {
+		if err := os.WriteFile(path, []byte(content), 0o600); err != nil {
+			t.Fatal(err)
+		}
+		got, err := (&SettingsService{path: path}).Load()
+		if err != nil {
+			t.Fatal(err)
+		}
+		if got.ShowTiming != want {
+			t.Errorf("%s: ShowTiming is %v, want %v", content, got.ShowTiming, want)
+		}
+	}
+}
+
 func TestSettingsReportADamagedFile(t *testing.T) {
 	path := filepath.Join(t.TempDir(), "settings.json")
 	for _, content := range []string{"{", `{"theme":"neon"}`} {

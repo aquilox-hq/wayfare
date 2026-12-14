@@ -112,7 +112,7 @@ internal/services/          the services the frontend calls, one package for eac
   appfolders/               where the app keeps its files (settings, collections, environments, history, runs) under wayfare/ in the user's config folder
   files/                    the system's file pickers, which every service opens through, and reading and writing the files they chose
   cookies/                  the cookie jars, one for each collection, in memory only
-  settings/                 the settings service (theme, animations, redirects, retries, connection reuse, cookies, timeout, TLS verification, collection, environment), saved as JSON in the user's config folder
+  settings/                 the settings service (theme, animations, timing chart, redirects, retries, connection reuse, cookies, timeout, TLS verification, collection, environment), saved as JSON in the user's config folder
   requests/                 the request service: hands a request to the engine; curl commands, the scripts of a send (runs them around it, keeps the variables they set), and the Scripts tab's import from and export to a Postman collection
   environments/             the environment service, with its export and import
   collections/              the collection service: saved requests, folders and collections, and their Postman export and import

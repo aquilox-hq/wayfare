@@ -69,6 +69,7 @@ export enum IconName {
     Cookie = "Cookie",
     Timer = "Timer",
     ShieldCheck = "ShieldCheck",
+    Waterfall = "Waterfall",
 }
 
 const SHAPES: Record<IconName, string[]> = {
@@ -134,6 +135,7 @@ const SHAPES: Record<IconName, string[]> = {
     [IconName.Cookie]: ["M11 17h.01", "M11.496 2c.324-.016.558.292.529.615a4 4 0 0 0 4.235 4.368.713.713 0 0 1 .758.757 4 4 0 0 0 4.366 4.237c.323-.03.63.204.614.527a10 10 0 0 1-2.915 6.566A1 1 0 1 1 4.93 4.918 10 10 0 0 1 11.496 2", "M12 12h.01", "M16 16h.01", "M16 3h.01", "M21 4h.01", "M21 8h.01", "M7 14h.01", "M9 8h.01"],
     [IconName.Timer]: ["M10 2L14 2", "M12 14L15 11", "M4 14a8 8 0 1 0 16 0a8 8 0 1 0 -16 0"],
     [IconName.ShieldCheck]: ["M20 13c0 5-3.5 7.5-7.66 8.95a1 1 0 0 1-.67-.01C7.5 20.5 4 18 4 13V6a1 1 0 0 1 1-1c2 0 4.5-1.2 6.24-2.72a1.17 1.17 0 0 1 1.52 0C14.51 3.81 17 5 19 5a1 1 0 0 1 1 1z", "m9 12 2 2 4-4"],
+    [IconName.Waterfall]: ["M8 6h10", "M6 12h9", "M11 18h7"],
 };
 
 /** Drawn filled as well as stroked: solid shapes and dots. */

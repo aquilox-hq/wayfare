@@ -18,6 +18,7 @@ enum Section {
 const sectionOf: Record<SettingId, Section> = {
     [SettingId.Theme]: Section.Appearance,
     [SettingId.Animations]: Section.Appearance,
+    [SettingId.ShowTiming]: Section.Appearance,
     [SettingId.FollowRedirects]: Section.Requests,
     [SettingId.ReuseConnections]: Section.Requests,
     [SettingId.Retries]: Section.Requests,
@@ -98,6 +99,15 @@ export function SettingsDialog(props: {open: boolean; setting?: SettingId; short
                                     <span class="type-small text-muted">Short fades and movements. They are also off when your computer asks for reduced motion.</span>
                                 </span>
                                 <Switch class="flex-none" checked={settings().animations} onChange={(e) => changeSettings({animations: e.currentTarget.checked})}/>
+                            </label>
+                        </Setting>
+                        <Setting id={SettingId.ShowTiming} pointed={props.setting}>
+                            <label class="flex items-center justify-between gap-4">
+                                <span class="flex flex-col">
+                                    Timing chart
+                                    <span class="type-small text-muted">Shows where the time of a send went above the response body. The total time stays in the status line.</span>
+                                </span>
+                                <Switch class="flex-none" checked={settings().showTiming} onChange={(e) => changeSettings({showTiming: e.currentTarget.checked})}/>
                             </label>
                         </Setting>
                     </div>

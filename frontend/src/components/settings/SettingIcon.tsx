@@ -5,6 +5,7 @@ import {Icon, IconName} from "../../design-system";
 const icons: Record<SettingId, IconName> = {
     [SettingId.Theme]: IconName.CircleHalf,
     [SettingId.Animations]: IconName.Sparkle,
+    [SettingId.ShowTiming]: IconName.Waterfall,
     [SettingId.FollowRedirects]: IconName.Redirect,
     [SettingId.ReuseConnections]: IconName.Link,
     [SettingId.Retries]: IconName.Retry,
