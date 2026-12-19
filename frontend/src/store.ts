@@ -2,8 +2,8 @@ import {CancelError, type CancellablePromise} from "@wailsio/runtime";
 import {createMemo, createRoot, createSignal, createStore, flush} from "solid-js";
 import {CollectionService} from "../bindings/wayfare/internal/services/collections";
 import {RequestService, type Sent} from "../bindings/wayfare/internal/services/requests";
-import {Scope, type Result as TestResult} from "../bindings/wayfare/internal/core/script";
-import {FailureKind, type Failure, type Response as HttpResponse} from "../bindings/wayfare/internal/core/engine";
+import {Scope} from "../bindings/wayfare/internal/core/script";
+import {FailureKind} from "../bindings/wayfare/internal/core/engine";
 import type {Entry} from "../bindings/wayfare/internal/store/history";
 import type {Saved} from "../bindings/wayfare/internal/store/storage";
 import {currentCollection, foldersOf, loadCollections} from "./collections";
@@ -12,60 +12,19 @@ import {closeDialog, openDialog} from "./dialogs";
 import {refreshEnvironments} from "./environments";
 import {record} from "./history";
 import {errorText} from "./lib/errors";
-import {withBlank, type Row} from "./lib/rows";
+import {withBlank} from "./lib/rows";
 import {placeText, readPlace, requestPlace, type Place} from "./lib/savedPath";
 import {hasQuery, urlName} from "./lib/url";
 import {toSend, tokenOf} from "./outgoing";
-import {AuthType, BodyType, RawFormat} from "./request";
+import {AuthType, BodyType, RawFormat, type OpenRequest} from "./request";
 import {fromFile, snapshot, toFile} from "./saved";
 import {settings} from "./settings";
-
-export {AuthType, BodyType, RawFormat};
 
 const NEW_NAME = 'New Request';
 const NOT_SENT_NOTE = 'Send a request to see the response.';
 const SENDING_NOTE = 'Sending…';
 const NOT_SENT_TITLE = 'Could not send the request';
 const CANCELLED_NOTE = 'Request cancelled.';
-
-export type OpenRequest = {
-    id: number;
-    name: string;
-    /** Where it is saved; none until it first is. */
-    path?: string;
-    /** Until then, where it was started from: collection or collection/folder. */
-    place?: string;
-    /** What the file or history entry holds, to tell whether the tab has changed since. */
-    snapshot?: string;
-    saveError?: string;
-    method: Method;
-    url: string;
-    params: Row[];
-    headers: Row[];
-    body: string;
-    bodyType: BodyType;
-    rawFormat: RawFormat;
-    form: Row[];
-    multipart: Row[];
-    /** The path of a binary body, or empty. */
-    file: string;
-    auth: AuthType;
-    token: string;
-    /** The scripts, before the request is sent and on its response; see internal/script. */
-    pre: string;
-    tests: string;
-    sending: boolean;
-    response?: HttpResponse;
-    /** What each script found on the last send; none if it was not run. */
-    preResult?: TestResult;
-    testResult?: TestResult;
-    /** Why the last send brought no response. */
-    failure?: Failure;
-    /** Shown while there is no response and no failure. */
-    note: string;
-    /** The history entry it was opened from; see entryKey. */
-    entry?: string;
-};
 
 // The word a new request's name starts with; a GET with a query has its own.
 const FILTER = 'Filter';

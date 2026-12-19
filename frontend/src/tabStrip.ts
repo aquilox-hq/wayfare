@@ -2,8 +2,9 @@
 // the request tabs and runner.ts the runner tabs, each in a list of its own; this module keeps
 // how the two lists interleave, as the user has dragged them.
 import {createMemo, createRoot, createSignal} from "solid-js";
+import type {OpenRequest} from "./request";
 import {orderRunnerTabs, runners, runnerTitle, type Runner} from "./runner";
-import {nameOf, orderTabs, state, type OpenRequest} from "./store";
+import {nameOf, orderTabs, state} from "./store";
 
 /** A tab of the strip: a request's, or a runner's. */
 export type StripTab = {request: OpenRequest; runner?: undefined} | {runner: Runner; request?: undefined};

@@ -3,7 +3,7 @@ import {Encoding, type Request as HttpRequest} from "../bindings/wayfare/interna
 import type {Row} from "./lib/rows";
 import {AuthType, BodyType, RawFormat} from "./request";
 import {settings} from "./settings";
-import type {OpenRequest} from "./store";
+import type {OpenRequest} from "./request";
 
 export const CONTENT_TYPE = 'Content-Type';
 

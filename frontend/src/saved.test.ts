@@ -3,7 +3,7 @@ import {Method} from './design-system/method';
 import {withBlank} from './lib/rows';
 import {AuthType, BodyType, RawFormat} from './request';
 import {fromFile, snapshot, toFile} from './saved';
-import type {OpenRequest} from './store';
+import type {OpenRequest} from './request';
 
 const request: OpenRequest = {
     id: 1,

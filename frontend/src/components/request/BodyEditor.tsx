@@ -4,7 +4,8 @@ import {formatJson} from "../../lib/json";
 import {Menu} from "../../menus";
 import {bodyContentType, CONTENT_TYPE} from "../../outgoing";
 import {setBody, setBodyType, setRawFormat, Table} from "../../editing";
-import {active, BodyType, RawFormat} from "../../store";
+import {BodyType, RawFormat} from "../../request";
+import {active} from "../../store";
 import {BodyFile} from "./BodyFile";
 import {KeyValueTable} from "./KeyValueTable";
 

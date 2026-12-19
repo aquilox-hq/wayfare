@@ -4,9 +4,9 @@ import {RequestService} from "../bindings/wayfare/internal/services/requests";
 import type {Method} from "./design-system/method";
 import {blankRow, fileName, withBlank, type Row} from "./lib/rows";
 import {paramsFromUrl, urlWithParams} from "./lib/url";
-import type {AuthType, BodyType, RawFormat} from "./request";
+import type {AuthType, BodyType, OpenRequest, RawFormat} from "./request";
 import {toFile} from "./saved";
-import {active, edit, nameOf, update, type OpenRequest} from "./store";
+import {active, edit, nameOf, update} from "./store";
 
 /** The key/value tables of a request; each value names its field. */
 export enum Table {

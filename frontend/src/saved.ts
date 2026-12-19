@@ -5,7 +5,7 @@ import type {Method} from "./design-system/method";
 import {isBlank, withBlank, type Row} from "./lib/rows";
 import {paramsFromUrl} from "./lib/url";
 import {AuthType, BodyType, RawFormat} from "./request";
-import type {OpenRequest} from "./store";
+import type {OpenRequest} from "./request";
 
 const bodyTypes: Record<BodyType, file.BodyType> = {
     [BodyType.None]: file.BodyType.BodyNone,

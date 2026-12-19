@@ -5,9 +5,10 @@ import type {Entry} from "../bindings/wayfare/internal/store/history";
 import type {Saved} from "../bindings/wayfare/internal/store/storage";
 import {failed, openDialog} from "./dialogs";
 import {toSend} from "./outgoing";
+import type {OpenRequest} from "./request";
 import {fromFile} from "./saved";
 import {settings} from "./settings";
-import {active, fillOrOpen, fromEntry, placeOf, tabOrFile, type OpenRequest} from "./store";
+import {active, fillOrOpen, fromEntry, placeOf, tabOrFile} from "./store";
 
 // How a curl command starts, perhaps after a shell's prompt.
 const CURL_COMMAND = /^\s*(\$ )?curl(\.exe)?\s/;
