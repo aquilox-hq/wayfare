@@ -1,6 +1,7 @@
 package bodies
 
 import (
+	"context"
 	"net/http"
 	"net/http/httptest"
 	"strings"
@@ -103,6 +104,34 @@ func TestKeepsAnIndentedCopy(t *testing.T) {
 	bad, _ := s.Keep(strings.NewReader(`{"a":`), "application/json")
 	if _, err := s.Pretty(bad); err == nil || !strings.Contains(err.Error(), "ends before") {
 		t.Errorf("not valid: %v", err)
+	}
+}
+
+func TestSearchesAKeptBody(t *testing.T) {
+	s := serviceIn(t)
+	id, _ := s.Keep(strings.NewReader("one\nTwo two"), "text/plain")
+	found, err := s.Search(context.Background(), id, "two")
+	if err != nil || len(found.Matches) != 2 || found.More || found.Matches[1].Line != 2 {
+		t.Errorf("got %+v, %v", found, err)
+	}
+	if _, err := s.Search(context.Background(), "gone", "x"); err == nil {
+		t.Error("a released body was searched")
+	}
+}
+
+func TestFiltersAKeptBody(t *testing.T) {
+	s := serviceIn(t)
+	id, _ := s.Keep(strings.NewReader(`{"items":[{"id":1},{"id":2}]}`), "application/json")
+	got, err := s.Filter(context.Background(), id, "$.items[*].id")
+	if err != nil || got != "[\n  1,\n  2\n]" {
+		t.Errorf("got %q, %v", got, err)
+	}
+	if _, err := s.Filter(context.Background(), id, "items"); err == nil {
+		t.Error("a path without $ was read")
+	}
+	big, _ := s.Keep(strings.NewReader(`["`+strings.Repeat("x", MaxFiltered)+`"]`), "application/json")
+	if _, err := s.Filter(context.Background(), big, "$"); err == nil || !strings.Contains(err.Error(), "narrow it") {
+		t.Errorf("too long: %v", err)
 	}
 }
 

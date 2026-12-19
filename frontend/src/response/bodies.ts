@@ -3,7 +3,7 @@
 // its body; more is read from Go a page at a time, and a JSON body is indented
 // by Go, as a copy read in pages too.
 import {createEffect, createRoot, createStore} from "solid-js";
-import {BodyService, type Page} from "../../bindings/wayfare/internal/services/bodies";
+import {BodyService, type Found, type Page} from "../../bindings/wayfare/internal/services/bodies";
 import type {Response as HttpResponse} from "../../bindings/wayfare/internal/core/engine";
 import {failedWith} from "../lib/errors";
 import {state} from "../request/store";
@@ -90,6 +90,47 @@ export async function loadMore(response: HttpResponse, indented: boolean, all: b
     } finally {
         change(id, (r) => { r.loading = false; });
     }
+}
+
+/**
+ * Reads pages of the body as it is shown until they reach `end`, a byte of the
+ * body (or of its indented copy), for a search's hit to be selected. Gives
+ * false if that is past MAX_SHOWN, which the editor is never given.
+ */
+export async function loadUpTo(response: HttpResponse, indented: boolean, end: number): Promise<boolean> {
+    if (end > MAX_SHOWN) return false;
+    const id = response.bodyId;
+    if (!id) return false;
+    const pagesOf = () => (indented ? readOf(response).pretty : readOf(response).raw ?? firstPage(response));
+    while ((pagesOf()?.next ?? 0) < end) {
+        const before = pagesOf()?.next;
+        await loadMore(response, indented, false);
+        // read nothing new: it failed, and loadMore says why, or another read was going
+        if (pagesOf()?.next === before) return false;
+    }
+    return true;
+}
+
+/** The id of the body as it is shown: as it was sent, or its indented copy. */
+const shownId = (response: HttpResponse, indented: boolean) => (indented ? readOf(response).pretty?.id : response.bodyId);
+
+/** Finds a text in the whole body as it is shown, in Go. A new search cancels the one before. */
+let searching: ReturnType<typeof BodyService.Search> | undefined;
+export function searchBody(response: HttpResponse, indented: boolean, query: string): Promise<Found> {
+    searching?.cancel();
+    const id = shownId(response, indented);
+    if (!id || !query) return Promise.resolve({matches: [], more: false});
+    searching = BodyService.Search(id, query);
+    return searching;
+}
+
+/** The values a JSONPath picks in a JSON body, indented, from Go. A new filter cancels the one before. */
+let filtering: ReturnType<typeof BodyService.Filter> | undefined;
+export function filterBody(response: HttpResponse, path: string): Promise<string> {
+    filtering?.cancel();
+    if (!response.bodyId) return Promise.reject(new Error('this body was not kept, so it cannot be filtered'));
+    filtering = BodyService.Filter(response.bodyId, path);
+    return filtering;
 }
 
 /** Has Go indent a JSON body, and reads the first page of the copy. */
