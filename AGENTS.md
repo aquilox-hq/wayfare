@@ -121,6 +121,7 @@ internal/services/          the services the frontend calls, one package for eac
 internal/core/              the logic, the middle of the app; plain Go, no Wails imports
   engine/                   sends HTTP requests and times them
   cookies/                  the cookie jars, one for each collection, in memory only
+  bodytools/                works on a response's body as a stream: indents JSON, cuts a page at a whole character
   runner/                   sends a plan of requests in order (delay, iterations, pause, stop) and checks it before it starts
   script/                   runs a script (JavaScript, in goja): the `wa.*` API, with `pm.*` for Postman's; and keeps in memory the collection and global variables scripts set
 internal/formats/           other tools' formats, read and written; plain Go, no Wails imports
@@ -161,7 +162,7 @@ frontend/
       request.ts            an open request, and the choices it is made of
       cookies.ts            the stored cookies that go with the active request
       curl.ts               a pasted curl command opened as a request; a request copied as one
-    response/               the response pane (its state is the request's); bodies.ts, the address of a kept body, and letting go of those no tab shows
+    response/               the response pane (its state is the request's); bodies.ts, what is read of each kept body (pages, the indented copy), and letting go of those no tab shows
     collections/            collections.ts (the listing of saved requests); collectionFiles.ts (saved requests, folders and collections made, renamed, moved, deleted, imported and exported, with the tabs kept in step); the sidebar
     history/                history.ts (what has been sent from the collection showing), and its list in the sidebar
     environments/           environments.ts (the environments, and the one in use), and the Environments dialog
@@ -208,7 +209,7 @@ A runner tab (Run Folder, Run Collection) sends the checked requests in order, e
 
 ### Response bodies
 
-A response's `Body` holds its first 5 MiB as text, for the screen. The whole body, up to 200 MB (`engine.MaxStored`, where the download stops), is written as it arrives to a file of `internal/store/bodies`: in a folder of the system's temporary folder that only the user can open, under a random id. It lasts only while a tab shows its response: `response/bodies.ts` releases it when the response is replaced or the tab closes, the folder is removed when the app quits, and one a day old is removed at the next start. A run releases each body after its step. Only a picture (not SVG, which can hold a script) or a PDF is served from it, at `/bodies/<id>`, with a policy that loads nothing (and for a picture, a sandbox: WebKit draws no PDF in one); the Preview of such a response draws it.
+A response's `Body` holds its first 1.5 MB as text (`engine.PreviewBytes`), what the screen shows at first, and `Shown` how many bytes that is. Load more reads the next 1.5 MB from Go (`BodyService.Page`), three times; then Load all reads up to 8 MB, what the editor is given; past that, Save body writes the whole of it to a file. A JSON body longer than its first page is indented by Go (`BodyService.Pretty`, as a stream), into a copy read in pages too. The whole body, up to 200 MB (`engine.MaxStored`, where the download stops), is written as it arrives to a file of `internal/store/bodies`: in a folder of the system's temporary folder that only the user can open, under a random id. It lasts only while a tab shows its response: `response/bodies.ts` releases it when the response is replaced or the tab closes, the folder is removed when the app quits, and one a day old is removed at the next start. A run releases each body after its step. Only a picture (not SVG, which can hold a script) or a PDF is served from it, at `/bodies/<id>`, with a policy that loads nothing (and for a picture, a sandbox: WebKit draws no PDF in one); the Preview of such a response draws it.
 
 ### Environments and variables
 

@@ -97,7 +97,15 @@ export function CodeEditor(props: CodeEditorProps) {
             const fresh = () => create(next.value, next.label, next.hint, next.readOnly);
             view ??= new EditorView({parent: host, state: fresh()});
             // Text that is only read starts again when it changes: nothing in it is worth keeping.
-            const replaced = shown?.key !== next.key || (next.readOnly && view.state.doc.toString() !== next.value);
+            // Unless more was added at its end, as when a body is read a page at a time:
+            // that is added, so that the place it is read at stays.
+            const doc = view.state.doc.toString();
+            const added = next.readOnly && shown?.key === next.key && shown.language === next.language && next.value.length > doc.length && next.value.startsWith(doc);
+            if (added) {
+                view.dispatch({changes: {from: doc.length, insert: next.value.slice(doc.length)}});
+                return;
+            }
+            const replaced = shown?.key !== next.key || (next.readOnly && doc !== next.value);
             if (replaced && shown) {
                 if (!next.readOnly) states.set(shown.key, view.state);
                 view.setState((!next.readOnly && states.get(next.key)) || fresh());

@@ -1,11 +1,12 @@
 import {Clipboard} from "@wailsio/runtime";
-import {createMemo, createSignal, Show} from "solid-js";
+import {createEffect, createMemo, createSignal, Show} from "solid-js";
 import type {Response as HttpResponse} from "../../bindings/wayfare/internal/core/engine";
 import {formatSize} from "../lib/format";
 import {Bar, BodyPreview, Button, type CodeControls, CodeEditor, type CodeLanguage, HtmlPreview, Icon, IconName, Modal, Segmented, Text} from "../design-system";
 import {EmptyResponse} from "./EmptyResponse";
 import {isJsonType, prettify, previewKind} from "../lib/pretty";
-import {bodySource} from "./bodies";
+import {bodySource, indent, loadMore, readOf} from "./bodies";
+import {BodyPages, SaveBody} from "./BodyPages";
 import {Menu} from "../shell/menus";
 import {CONTENT_TYPE} from "../request/outgoing";
 import {active} from "../request/store";
@@ -54,14 +55,14 @@ enum View {
 
 const COPIED_FOR = 1500; // ms the tick stays
 
-/** Copies the body as the server sent it. An icon, or words where there is room for them. */
-function CopyBody(props: {response: HttpResponse; words?: boolean}) {
+/** Copies the body as it is shown. An icon, or words where there is room for them. */
+function CopyBody(props: {response: HttpResponse; text: string; words?: boolean}) {
     const [copied, setCopied] = createSignal(false);
     let timer: number | undefined;
     const label = () => (copied() ? 'Copied' : props.response.truncated ? 'Copy shown body' : 'Copy body');
 
     const copy = async () => {
-        await Clipboard.SetText(props.response.body);
+        await Clipboard.SetText(props.text);
         setCopied(true);
         clearTimeout(timer);
         timer = setTimeout(() => setCopied(false), COPIED_FOR);
@@ -111,7 +112,7 @@ function FullBody(props: {
                             <Button variant="ghost" size="sm" onClick={() => editor?.expand()}>Expand all</Button>
                         </Show>
                         <Segmented name="response-view-full" label="Body view" value={props.view} options={props.views} grouped onChange={props.onView}/>
-                        <CopyBody response={props.response} words/>
+                        <CopyBody response={props.response} text={props.text} words/>
                     </div>
                 </Bar>
                 <Bar edge="none" surface="well" class="min-h-0 flex-1">
@@ -138,13 +139,29 @@ function FullBody(props: {
 }
 
 export function ResponseBody(props: {response: HttpResponse; fresh: boolean; timingOpen: boolean; onToggleTiming: () => void}) {
-    const pretty = createMemo(() => prettify(props.response.body, mediaType(props.response)));
     const [picked, setView] = createSignal(View.Pretty);
     const views = () => viewsOf(props.response);
     // A choice made for another response may not be on offer for this one.
     const view = () => (views().includes(picked()) ? picked() : views()[0]);
-    const indented = () => (view() === View.Pretty ? pretty() : undefined);
-    const text = () => indented()?.text ?? props.response.body;
+    const kept = () => readOf(props.response);
+    // JSON longer than its first page is indented by Go, as a copy read in pages:
+    // the first page alone is not valid JSON, and the whole may be too big for here.
+    const indentedByGo = () => props.response.truncated && !!props.response.bodyId && isJson(props.response);
+    const pretty = createMemo(() => (indentedByGo() ? undefined : prettify(props.response.body, mediaType(props.response))));
+    createEffect(
+        () => (view() === View.Pretty && indentedByGo() ? props.response : undefined),
+        (response) => { if (response) void indent(response); },
+    );
+    const indented = () => {
+        if (view() !== View.Pretty) return undefined;
+        if (!indentedByGo()) return pretty();
+        const copy = kept().pretty;
+        return copy ? {text: copy.text, language: 'json' as const} : undefined;
+    };
+    // until Go's copy is ready, or if it cannot be made, the body as it was sent
+    const text = () => indented()?.text ?? kept().raw?.text ?? props.response.body;
+    const showingPretty = () => view() === View.Pretty && indentedByGo() && !!kept().pretty;
+    const more = (all: boolean) => loadMore(props.response, showingPretty(), all);
     // Raw is plain for every type. In Pretty, a JSON type is coloured even when a
     // mistake keeps it from being indented.
     const language = (): CodeLanguage =>
@@ -162,16 +179,6 @@ export function ResponseBody(props: {response: HttpResponse; fresh: boolean; tim
     return (
         <>
             <TimingChart response={props.response} fresh={props.fresh} hidden={timingHidden()}/>
-            {/* a picture or PDF is drawn whole, from the copy the app keeps */}
-            <Show when={props.response.stopped || (props.response.truncated && !(view() === View.Preview && drawnKind(props.response)))}>
-                <Bar edge="bottom" class="flex-none px-3 py-1">
-                    <Text as="p" variant="small" tone="warning">
-                        <Show when={props.response.stopped} fallback={<>Only the start of this {formatSize(props.response.size)} body is shown.</>}>
-                            Stopped at {formatSize(props.response.size)}: the rest of the body was not read.
-                        </Show>
-                    </Text>
-                </Bar>
-            </Show>
             <Show
                 when={props.response.body}
                 fallback={
@@ -200,31 +207,41 @@ export function ResponseBody(props: {response: HttpResponse; fresh: boolean; tim
                     </div>
                     <div class="flex flex-none items-center gap-1">
                         <Segmented name="response-view" label="Body view" value={view()} options={views()} grouped onChange={setView}/>
-                        <CopyBody response={props.response}/>
+                        <CopyBody response={props.response} text={text()}/>
+                        <SaveBody response={props.response}/>
                         <Button variant="ghost" size="icon" aria-label="Full screen" title="Full screen" aria-haspopup="dialog" onClick={() => setFull(true)}>
                             <Icon name={IconName.Expand} size="sm"/>
                         </Button>
                     </div>
                 </Bar>
-                <Show
-                    when={view() === View.Preview}
-                    fallback={
-                        <div class={['min-h-30 flex-1', entrance()]} style={after(0.33)} data-menu={Menu.Response}>
-                            <CodeEditor
-                                class="h-full"
-                                label="Response body"
-                                readOnly
-                                docKey={active().id}
-                                value={text()}
-                                language={language()}
-                            />
-                        </div>
-                    }
-                >
-                    <div class={['min-h-30 flex-1', entrance()]} style={after(0.33)}>
+                <div class={['relative min-h-30 flex-1', entrance()]} style={after(0.33)}>
+                    <Show
+                        when={view() === View.Preview}
+                        fallback={
+                            <div class="h-full" data-menu={Menu.Response}>
+                                <CodeEditor
+                                    class="h-full"
+                                    label="Response body"
+                                    readOnly
+                                    docKey={active().id}
+                                    value={text()}
+                                    language={language()}
+                                />
+                            </div>
+                        }
+                    >
                         <Preview response={props.response}/>
-                    </div>
-                </Show>
+                    </Show>
+                    {/* over the foot of the body: how much of it is shown, and Load more */}
+                    <Show when={props.response.stopped || (props.response.truncated && !(view() === View.Preview && drawnKind(props.response)))}>
+                        <BodyPages
+                            response={props.response}
+                            pages={showingPretty() ? kept().pretty : kept().raw}
+                            size={showingPretty() ? kept().pretty!.size : props.response.size}
+                            onMore={more}
+                        />
+                    </Show>
+                </div>
                 <FullBody response={props.response} text={text()} language={language()} view={view()} views={views()} onView={setView} open={full()} onClose={() => setFull(false)}/>
             </Show>
         </>
