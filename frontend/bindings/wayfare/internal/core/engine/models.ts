@@ -253,6 +253,16 @@ export interface Response {
     "truncated": boolean;
 
     /**
+     * BodyID names the whole body, given to the request's Keeper; empty without one.
+     */
+    "bodyId": string;
+
+    /**
+     * Stopped says the body was longer than MaxStored, and the rest was not read.
+     */
+    "stopped": boolean;
+
+    /**
      * Duration is in milliseconds, from the start until the body was read.
      */
     "duration": number;

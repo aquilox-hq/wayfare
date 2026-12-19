@@ -2,9 +2,10 @@ import {Clipboard} from "@wailsio/runtime";
 import {createMemo, createSignal, Show} from "solid-js";
 import type {Response as HttpResponse} from "../../bindings/wayfare/internal/core/engine";
 import {formatSize} from "../lib/format";
-import {Bar, Button, type CodeControls, CodeEditor, type CodeLanguage, HtmlPreview, Icon, IconName, Modal, Segmented, Text} from "../design-system";
+import {Bar, BodyPreview, Button, type CodeControls, CodeEditor, type CodeLanguage, HtmlPreview, Icon, IconName, Modal, Segmented, Text} from "../design-system";
 import {EmptyResponse} from "./EmptyResponse";
-import {isJsonType, prettify} from "../lib/pretty";
+import {isJsonType, prettify, previewKind} from "../lib/pretty";
+import {bodySource} from "./bodies";
 import {Menu} from "../shell/menus";
 import {CONTENT_TYPE} from "../request/outgoing";
 import {active} from "../request/store";
@@ -15,6 +16,34 @@ export const mediaType = (response: HttpResponse) =>
     response.headers?.find((h) => h.key === CONTENT_TYPE)?.value.split(';')[0].trim() ?? '';
 
 const isJson = (response: HttpResponse) => isJsonType(mediaType(response));
+
+/** A picture or a PDF, which is drawn rather than read. */
+const drawnKind = (response: HttpResponse) => previewKind(mediaType(response));
+
+/** The views a response offers; the first is the one it opens in. A picture or a PDF opens drawn: its text is unreadable. */
+const viewsOf = (response: HttpResponse) => {
+    if (drawnKind(response)) return [View.Preview, View.Raw];
+    return mediaType(response).includes('html') ? [View.Pretty, View.Raw, View.Preview] : [View.Pretty, View.Raw];
+};
+
+/** The body drawn: an HTML page, or a picture or PDF from the copy the app keeps. */
+function Preview(props: {response: HttpResponse}) {
+    return (
+        <Show
+            when={drawnKind(props.response)}
+            fallback={<HtmlPreview html={props.response.body} url={props.response.url}/>}
+        >
+            {(kind) => (
+                <Show
+                    when={bodySource(props.response)}
+                    fallback={<Text as="p" tone="muted" class="p-3">This body was not kept, so it cannot be drawn.</Text>}
+                >
+                    {(src) => <BodyPreview kind={kind()} src={src()}/>}
+                </Show>
+            )}
+        </Show>
+    );
+}
 
 /** The ways a body can be shown: indented, as the server sent it, or drawn as a page. */
 enum View {
@@ -100,7 +129,7 @@ function FullBody(props: {
                             />
                         }
                     >
-                        <HtmlPreview html={props.response.body} url={props.response.url}/>
+                        <Preview response={props.response}/>
                     </Show>
                 </Bar>
             </Show>
@@ -111,11 +140,9 @@ function FullBody(props: {
 export function ResponseBody(props: {response: HttpResponse; fresh: boolean; timingOpen: boolean; onToggleTiming: () => void}) {
     const pretty = createMemo(() => prettify(props.response.body, mediaType(props.response)));
     const [picked, setView] = createSignal(View.Pretty);
-    const views = () => (mediaType(props.response).includes('html')
-        ? [View.Pretty, View.Raw, View.Preview]
-        : [View.Pretty, View.Raw]);
+    const views = () => viewsOf(props.response);
     // A choice made for another response may not be on offer for this one.
-    const view = () => (views().includes(picked()) ? picked() : View.Pretty);
+    const view = () => (views().includes(picked()) ? picked() : views()[0]);
     const indented = () => (view() === View.Pretty ? pretty() : undefined);
     const text = () => indented()?.text ?? props.response.body;
     // Raw is plain for every type. In Pretty, a JSON type is coloured even when a
@@ -135,9 +162,14 @@ export function ResponseBody(props: {response: HttpResponse; fresh: boolean; tim
     return (
         <>
             <TimingChart response={props.response} fresh={props.fresh} hidden={timingHidden()}/>
-            <Show when={props.response.truncated}>
+            {/* a picture or PDF is drawn whole, from the copy the app keeps */}
+            <Show when={props.response.stopped || (props.response.truncated && !(view() === View.Preview && drawnKind(props.response)))}>
                 <Bar edge="bottom" class="flex-none px-3 py-1">
-                    <Text as="p" variant="small" tone="warning">Only the start of this {formatSize(props.response.size)} body is shown.</Text>
+                    <Text as="p" variant="small" tone="warning">
+                        <Show when={props.response.stopped} fallback={<>Only the start of this {formatSize(props.response.size)} body is shown.</>}>
+                            Stopped at {formatSize(props.response.size)}: the rest of the body was not read.
+                        </Show>
+                    </Text>
                 </Bar>
             </Show>
             <Show
@@ -190,7 +222,7 @@ export function ResponseBody(props: {response: HttpResponse; fresh: boolean; tim
                     }
                 >
                     <div class={['min-h-30 flex-1', entrance()]} style={after(0.33)}>
-                        <HtmlPreview html={props.response.body} url={props.response.url}/>
+                        <Preview response={props.response}/>
                     </div>
                 </Show>
                 <FullBody response={props.response} text={text()} language={language()} view={view()} views={views()} onView={setView} open={full()} onClose={() => setFull(false)}/>

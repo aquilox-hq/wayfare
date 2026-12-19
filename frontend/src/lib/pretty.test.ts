@@ -1,5 +1,5 @@
 import {describe, expect, it} from 'vitest';
-import {formatCss, isJsonType, prettify} from './pretty';
+import {formatCss, isJsonType, prettify, previewKind} from './pretty';
 
 describe('isJsonType', () => {
     it('is one JSON value, not one on each line', () => {
@@ -40,5 +40,16 @@ describe('prettify', () => {
     it('gives nothing when there is no better way to show it', () => {
         expect(prettify('hello', 'text/plain')).toBeUndefined();
         expect(prettify('{"a": 1', 'application/json')).toBeUndefined();
+    });
+});
+
+describe('previewKind', () => {
+    it('draws pictures and PDFs, and nothing that can hold a script', () => {
+        expect(previewKind('image/png')).toBe('image');
+        expect(previewKind('image/jpeg')).toBe('image');
+        expect(previewKind('application/pdf')).toBe('pdf');
+        expect(previewKind('image/svg+xml')).toBeUndefined();
+        expect(previewKind('text/html')).toBeUndefined();
+        expect(previewKind('')).toBeUndefined();
     });
 });

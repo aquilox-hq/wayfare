@@ -11,7 +11,7 @@ import (
 
 func TestClearingOneSite(t *testing.T) {
 	jars := &cookies.Jars{}
-	s := New(jars, environments.New(""))
+	s := New(jars, environments.New(""), nil)
 	sent := func(collection, address string) StoredCookies {
 		stored, err := s.Cookies(collection, "", address)
 		if err != nil {
@@ -72,7 +72,7 @@ func TestClearingOneSite(t *testing.T) {
 
 func TestRemovingOneCookie(t *testing.T) {
 	jars := &cookies.Jars{}
-	s := New(jars, environments.New(""))
+	s := New(jars, environments.New(""), nil)
 	sent := func(collection, address string) StoredCookies {
 		stored, err := s.Cookies(collection, "", address)
 		if err != nil {

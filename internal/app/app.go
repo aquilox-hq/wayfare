@@ -10,6 +10,7 @@ import (
 	"github.com/wailsapp/wails/v3/pkg/application"
 
 	"wayfare/internal/core/cookies"
+	"wayfare/internal/services/bodies"
 	"wayfare/internal/services/collections"
 	"wayfare/internal/services/environments"
 	"wayfare/internal/services/history"
@@ -31,7 +32,8 @@ func Run(assets fs.FS) error {
 	settingsService := settings.New(folders.Settings)
 	historyService := history.New(folders.History)
 	environmentService := environments.New(folders.Environments)
-	requestService := requests.New(jars, environmentService)
+	bodyService := bodies.New()
+	requestService := requests.New(jars, environmentService, bodyService)
 	runService := runs.New(requestService, folders.Runs)
 	collectionService := collections.New(folders.Collections, jars, historyService, runService)
 
@@ -45,6 +47,8 @@ func Run(assets fs.FS) error {
 			application.NewService(environmentService),
 			application.NewService(collectionService),
 			application.NewService(historyService),
+			// a picture or a PDF is drawn from its file, at bodies.Route
+			application.NewServiceWithOptions(bodyService, application.ServiceOptions{Route: bodies.Route}),
 		},
 		Assets: application.AssetOptions{
 			Handler: application.AssetFileServerFS(assets),

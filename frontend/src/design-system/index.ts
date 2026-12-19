@@ -25,6 +25,7 @@ export * from './primitives/Text';
 // the components, a folder each
 export * from './components/Bar';
 export * from './components/BarButton';
+export * from './components/BodyPreview';
 export * from './components/Breadcrumb';
 export * from './components/Button';
 export * from './components/CaptionButton';

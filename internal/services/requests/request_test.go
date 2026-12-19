@@ -28,7 +28,7 @@ func TestCancellingIsNotAFailure(t *testing.T) {
 	ctx, cancel := context.WithCancel(context.Background())
 	time.AfterFunc(20*time.Millisecond, cancel)
 
-	if _, err := New(nil, environments.New("")).Send(ctx, "", "", engine.Request{URL: server.URL}, Scripts{}); err != nil {
+	if _, err := New(nil, environments.New(""), nil).Send(ctx, "", "", engine.Request{URL: server.URL}, Scripts{}); err != nil {
 		t.Error(err)
 	}
 }
@@ -48,7 +48,7 @@ func TestSendsAnEnvironmentsVariables(t *testing.T) {
 	if err := store.Save(local); err != nil {
 		t.Fatal(err)
 	}
-	s := New(nil, environments.New(store.Dir))
+	s := New(nil, environments.New(store.Dir), nil)
 	request := engine.Request{URL: "{{base}}/users", Token: "{{token}}"}
 
 	if _, err := s.Send(context.Background(), "", local.ID, request, Scripts{}); err != nil || got != "/users Bearer abc" {
@@ -80,7 +80,7 @@ func scripted(t *testing.T) (s *RequestService, env environment.Environment, ser
 	if err := store.Save(env); err != nil {
 		t.Fatal(err)
 	}
-	return New(nil, environments.New(store.Dir)), env, server, asked
+	return New(nil, environments.New(store.Dir), nil), env, server, asked
 }
 
 func TestBeforeScriptFillsInVariables(t *testing.T) {
@@ -139,7 +139,7 @@ func TestSendsAtOnceKeepEveryEnvironmentChange(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	s := New(nil, envs)
+	s := New(nil, envs, nil)
 
 	// Each send sets its own variable. Without one lock around reading and
 	// writing the file, one send's save writes over another's.
@@ -323,7 +323,7 @@ func TestListsAndClearsScriptVariables(t *testing.T) {
 }
 
 func TestEditsScriptVariables(t *testing.T) {
-	s := New(nil, environments.New(""))
+	s := New(nil, environments.New(""), nil)
 	edited := []ScriptVariable{{"b", "2"}, {" a ", "1"}, {"", "no name"}, {"b", "3"}}
 	if err := s.SetScriptVariables(script.ScopeCollection, "c", edited); err != nil {
 		t.Fatal(err)
