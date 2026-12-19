@@ -142,7 +142,7 @@ frontend/
     index.tsx               renders the app
     App.tsx                 the screen's layout
     load.ts                 createLoad: data asked of Go for what is showing, newest answer only
-    lib/                    pure helpers: url, rows, json, markup, pretty, format, tree, platform, errors, savedPath, progressGrid (no Solid imports), each tested in a .test.ts beside it; and method, the HTTP methods (`Method`), which the requests and the design system share
+    lib/                    pure helpers: url, rows, json, markup, pretty, format, tree, platform, errors, savedPath, progressGrid, variables (no Solid imports), each tested in a .test.ts beside it; and method, the HTTP methods (`Method`), which the requests and the design system share
     design-system/          the design system; index.ts is its only entry point
       tokens/               tokens.json (the source), one CSS file per concern (spacing, radius, sizes, layers, motion, typography), and the status colour map
       theme/                dark.css and light.css (the colours of each theme), globals.css (Tailwind, its theme of the tokens, the base styles)

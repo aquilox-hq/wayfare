@@ -101,7 +101,7 @@ The system is ported to Tailwind v4 and SolidJS, in `frontend/src/design-system/
   - `theme/`: the two themes' colours and `globals.css`
   - `primitives/`: `Text` (and `textLook`), `Separator`, `Divided`
   - `icons/`: `Icon`, `Logo`
-  - `components/`, a folder each, holding `Name.tsx`, `Name.types.ts` (props and variants), `Name.styles.ts` (the maps of classes, when it has some) and `index.ts`: `Bar`, `BarButton`, `Breadcrumb`, `Button`, `CaptionButton`, `Card`, `Checkbox`, `Code`, `CodeEditor`, `ContextMenu`, `Disclosure`, `DropLine`, `Dropdown`, `EmptyState`, `ErrorText`, `Floating`, `Highlight`, `HtmlPreview`, `IconBadge`, `Input` (and `Field`), `Kbd`, `ListRow` (the `listRow` look, and `ListRowButton`), `Loading` (and `LoadingBar`), `MethodDropdown`, `MethodTag`, `Modal` (and `ModalActions`), `Panel`, `Pill`, `ReadOnlyTable`, `RowAction`, `Segmented`, `Splitter`, `Stat`, `StatusBadge`, `StatusDot`, `StatusIcon`, `StatusText`, `Switch`, `Table` (and its parts, and `CellButton`), `Tabs`, `TabStrip` (`stripTab`, `StripButton`), `TextButton`, `ThemeCards`, `Track` (and `TrackFill`, `TrackSegment`), `UrlField`
+  - `components/`, a folder each, holding `Name.tsx`, `Name.types.ts` (props and variants), `Name.styles.ts` (the maps of classes, when it has some) and `index.ts`: `Bar`, `BarButton`, `Breadcrumb`, `Button`, `CaptionButton`, `Card`, `Checkbox`, `Code`, `CodeEditor`, `ContextMenu`, `Disclosure`, `DropLine`, `Dropdown`, `EmptyState`, `ErrorText`, `Floating`, `Highlight`, `HtmlPreview`, `IconBadge`, `Input` (and `Field`), `Kbd`, `ListRow` (the `listRow` look, and `ListRowButton`), `Loading` (and `LoadingBar`), `MethodDropdown`, `MethodTag`, `Modal` (and `ModalActions`), `Panel`, `Pill`, `ReadOnlyTable`, `RowAction`, `Segmented`, `Splitter`, `Stat`, `StatusBadge`, `StatusDot`, `StatusIcon`, `StatusText`, `Switch`, `Table` (and its parts, and `CellButton`), `Tabs`, `TabStrip` (`stripTab`, `StripButton`), `TextButton`, `ThemeCards`, `Track` (and `TrackFill`, `TrackSegment`), `UrlField`, `VariableInput`, `VariableList` (and `createSuggestions`)
 - **Features arrange; the design system looks.** A feature's component sets only layout: flex and grid, gaps, padding and margins, sizes, overflow, position, truncation, alignment. Colour, type, borders, radius, backgrounds, shadows and opacity come from a design-system component (`Text`, `Card`, `Bar`…) or a class it exports (`textLook`, `listRow`, `stripTab`). `src/styles.test.ts` reads every feature `.tsx` and fails on a class that sets a look. When a look is missing, add a component or a prop here, with its section below, rather than writing the classes in a feature
 - HTTP methods: the `Method` enum (`lib/method.ts`, also offered by the design system), not strings; their colours are `MethodTag`'s (`methodColor`)
 - Tab panels: give each the id from `panelId(name, tab.id)`
@@ -333,6 +333,7 @@ A multi-line editor for code, such as a request body, and the viewer for a respo
 - Looks like an Input: `field` background, `border-strong` outline, `radius-md`, the muted field focus. Text in `code`. Under attached `Tabs` (`quietFocus`), the focus is the border at full strength instead.
 - Line numbers in `text-faint`; the current line is lightly `selected`.
 - JSON colours match the response: keys `info`, strings `success`, numbers `warning`, `true`/`false`/`null` `method-patch`.
+- With `variables` (the request body), each `{{name}}` is a chip as in the UrlField, and typing `{{` suggests names as a VariableList does: up to three `option` rows on `raised`, the rest of the chosen name in `text-faint` at the caret, Tab or Enter to take it.
 - JavaScript (the test script) uses the same colours; keywords are `method-patch` too, and comments `text-faint`.
 - Indented HTML and XML: tags `info`, attribute names `warning`, their values `success`, comments and doctype `text-faint`.
 - A mistake is underlined, and said in words beside the editor, never by the underline alone. The script editor finds syntax errors with the parser (`checkJavaScript`), so it says where the code stopped making sense (for example "Line 3: unexpected =>"), not always why.
@@ -621,7 +622,15 @@ Marks the setting a search or a link opened at: `radius-md`, blinking twice in a
 
 ### UrlField
 
-The URL bar's field: the method's picker and the URL in one `field` box, with each `{{variable}}` as a chip in `accent` on `accent-wash`, or, when no environment or script gives it a value, in `danger` on `danger-wash` with a wavy underline. The highlight is a copy of the text behind a transparent input, kept in step as it scrolls.
+The URL bar's field: the method's picker and the URL in one `field` box, with each `{{variable}}` as a chip in `accent` on `accent-wash`, or, when no environment or script gives it a value, in `danger` on `danger-wash` with a wavy underline. The highlight is a copy of the text behind a transparent input, kept in step as it scrolls. While a `{{name}}` is typed it shows a VariableList under the field, and the rest of the chosen name in `text-faint` at the caret, pushing any text after it along.
+
+### VariableList
+
+Up to three variable names that start with what is typed after `{{`, in a Floating of at least 192px: `option` rows in `code`, the chosen one `selected`. The arrow keys move it, Tab, Enter or a click writes it with its `}}`, and Escape closes it. The field keeps the focus. It is fixed to the window, so a table cannot clip it, and opens over the field when there is no room under it.
+
+### VariableInput
+
+An Input that takes variables, for keys, values (`cell`) and the token: each `{{name}}` is a chip as in the UrlField (`danger` with a wavy underline when no environment gives it), drawn by a copy under the transparent input, except while the token is hidden. It shows a VariableList, and the rest of the chosen name in `text-faint` at the caret. `endRoom` leaves 32px at the right for a button over it, such as the token's eye.
 
 ### TextButton
 

@@ -10,6 +10,7 @@ import {Compartment, EditorState, type StateEffect} from "@codemirror/state";
 import {drawSelection, EditorView, highlightActiveLine, highlightActiveLineGutter, keymap, lineNumbers, placeholder} from "@codemirror/view";
 import {createEffect, onSettled} from "solid-js";
 import {markup} from "./markupLanguage";
+import {variables} from "./variables";
 import type {CodeLanguage, CodeCheck, CodeEditorProps} from "./CodeEditor.types";
 import {look, quiet, bare, colours} from "./CodeEditor.styles";
 
@@ -53,6 +54,9 @@ export function CodeEditor(props: CodeEditorProps) {
     let shown: {key: number; language: CodeLanguage} | undefined;
     const states = new Map<number, EditorState>();
     const mode = new Compartment();
+    // the variables' names, kept apart so that they can change without starting the text again
+    const named = new Compartment();
+    let shownNames: string | undefined;
 
     const create = (doc: string, label: string, hint: string, readOnly: boolean) => EditorState.create({
         doc,
@@ -83,11 +87,12 @@ export function CodeEditor(props: CodeEditorProps) {
                 if (update.docChanged) props.onChange?.(update.state.doc.toString());
             }),
             mode.of([]),
+            named.of([]),
         ],
     });
 
     createEffect(
-        () => ({key: props.docKey, value: props.value, language: props.language, check: props.check, label: props.label, hint: props.placeholder ?? '', readOnly: props.readOnly ?? false}),
+        () => ({key: props.docKey, value: props.value, language: props.language, check: props.check, label: props.label, hint: props.placeholder ?? '', readOnly: props.readOnly ?? false, names: props.variables}),
         (next) => {
             const fresh = () => create(next.value, next.label, next.hint, next.readOnly);
             view ??= new EditorView({parent: host, state: fresh()});
@@ -101,6 +106,13 @@ export function CodeEditor(props: CodeEditorProps) {
             if (replaced || shown?.language !== next.language) {
                 view.dispatch({effects: mode.reconfigure(forLanguage(next.language, next.check))});
                 shown = {key: next.key, language: next.language};
+            }
+            // A text kept from before has the names it had then. Reconfigured only when they
+            // change, as doing so closes the list of suggestions.
+            const names = next.readOnly || !next.names ? undefined : next.names.join('\n');
+            if (replaced || names !== shownNames) {
+                view.dispatch({effects: named.reconfigure(names === undefined ? [] : variables(next.names!))});
+                shownNames = names;
             }
             // Changed from outside, for example by Format: an edit that can be undone.
             if (!next.readOnly && view.state.doc.toString() !== next.value) {
