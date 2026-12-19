@@ -68,5 +68,6 @@ export * from './components/TextButton';
 export * from './components/ThemeCards';
 export * from './components/Track';
 export * from './components/UrlField';
+export * from './components/VariableInput';
 export * from './components/VariableList';
 export {checkJavaScript} from './components/CodeEditor/javascript';

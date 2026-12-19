@@ -1,9 +1,12 @@
 import {For, Show} from "solid-js";
-import {CellButton, Checkbox, IconName, Input, RowAction, Table, TableCell, TableHeading, TableRow} from "../design-system";
+import {CellButton, Checkbox, IconName, Input, RowAction, Table, TableCell, TableHeading, TableRow, VariableInput} from "../design-system";
+import {variableNames} from "../environments/environments";
 import {fileName, isBlank, type Row} from "../lib/rows";
 import {chooseRowFile, clearRowFile, removeRow, setCell, toggleRow, type Table as EditedTable} from "./editing";
 
 export function KeyValueTable(props: {table: EditedTable; rows: Row[]; noun: string; descriptions?: boolean; files?: boolean}) {
+    const variables = () => [...variableNames()];
+
     return (
         <Table variant="closed">
             <thead>
@@ -34,16 +37,28 @@ export function KeyValueTable(props: {table: EditedTable; rows: Row[]; noun: str
                                             <Show
                                                 when={field === 'value' && row().isFile}
                                                 fallback={
-                                                    <Input
-                                                        cell
-                                                        plain={field === 'description'}
-                                                        type="text"
-                                                        aria-label={`${props.noun} ${field}`}
-                                                        spellcheck="false"
-                                                        placeholder={isBlank(row()) && field !== 'description' ? (field === 'key' ? 'Key' : 'Value') : ''}
-                                                        value={row()[field] ?? ''}
-                                                        onInput={(e) => setCell(props.table, index, field, e.currentTarget.value)}
-                                                    />
+                                                    // a description is not sent, so no variable is filled into it
+                                                    field === 'description' ? (
+                                                        <Input
+                                                            cell
+                                                            plain
+                                                            type="text"
+                                                            aria-label={`${props.noun} ${field}`}
+                                                            spellcheck="false"
+                                                            value={row()[field] ?? ''}
+                                                            onInput={(e) => setCell(props.table, index, field, e.currentTarget.value)}
+                                                        />
+                                                    ) : (
+                                                        <VariableInput
+                                                            type="text"
+                                                            aria-label={`${props.noun} ${field}`}
+                                                            spellcheck="false"
+                                                            placeholder={isBlank(row()) ? (field === 'key' ? 'Key' : 'Value') : ''}
+                                                            variables={variables()}
+                                                            value={row()[field]}
+                                                            onInput={(e) => setCell(props.table, index, field, e.currentTarget.value)}
+                                                        />
+                                                    )
                                                 }
                                             >
                                                 <CellButton
