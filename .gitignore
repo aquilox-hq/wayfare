@@ -15,3 +15,4 @@ qa/
 
 # macOS
 .DS_Store
+architecture/
