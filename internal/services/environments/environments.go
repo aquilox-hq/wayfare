@@ -41,12 +41,9 @@ func (s *EnvironmentService) Create(name string) (environment.Environment, error
 func (s *EnvironmentService) Duplicate(id string) (environment.Environment, error) {
 	s.mu.Lock()
 	defer s.mu.Unlock()
-	e, err := s.store.Get(id)
+	e, err := s.existing(id)
 	if err != nil {
 		return environment.Environment{}, err
-	}
-	if e.ID == "" {
-		return environment.Environment{}, errors.New("that environment is gone")
 	}
 	e.Name += " copy"
 	return s.store.Add(e)
@@ -138,25 +135,35 @@ func (s *EnvironmentService) Load(id string) (environment.Environment, error) {
 func (s *EnvironmentService) Change(id string, edit func(*environment.Environment)) error {
 	s.mu.Lock()
 	defer s.mu.Unlock()
-	e, err := s.store.Get(id)
+	e, err := s.existing(id)
 	if err != nil {
 		return err
-	}
-	if e.ID == "" {
-		return errors.New("the environment is gone")
 	}
 	edit(&e)
 	return s.store.Save(e)
 }
 
+// errGone is returned for an environment that was deleted.
+var errGone = errors.New("the environment is gone")
+
+// get reads an environment, refusing one that is gone.
 func (s *EnvironmentService) get(id string) (environment.Environment, error) {
 	s.mu.Lock()
 	defer s.mu.Unlock()
+	return s.existing(id)
+}
+
+// existing reads an environment, refusing one that is gone. The caller holds
+// the lock.
+func (s *EnvironmentService) existing(id string) (environment.Environment, error) {
 	e, err := s.store.Get(id)
-	if err == nil && e.ID == "" {
-		err = errors.New("that environment is gone")
+	if err != nil {
+		return environment.Environment{}, err
 	}
-	return e, err
+	if e.ID == "" {
+		return environment.Environment{}, errGone
+	}
+	return e, nil
 }
 
 // exportSuffix is the end of the name that a file of the format is offered under.

@@ -1,6 +1,7 @@
 package environments
 
 import (
+	"errors"
 	"path/filepath"
 	"strings"
 	"testing"
@@ -66,5 +67,18 @@ func TestDuplicateCopiesAnEnvironment(t *testing.T) {
 	}
 	if copied.ID == made.ID || copied.Name != "Prod copy" || len(copied.Variables) != 1 || !copied.Variables[0].Secret {
 		t.Errorf("copied %+v", copied)
+	}
+}
+
+func TestAnEnvironmentThatIsGoneIsRefused(t *testing.T) {
+	s := New(t.TempDir())
+	if _, err := s.Duplicate("gone"); !errors.Is(err, errGone) {
+		t.Errorf("duplicate: %v", err)
+	}
+	if err := s.Change("gone", func(*environment.Environment) {}); !errors.Is(err, errGone) {
+		t.Errorf("change: %v", err)
+	}
+	if _, err := s.ExportText("gone", envtransfer.Wayfare); !errors.Is(err, errGone) {
+		t.Errorf("export: %v", err)
 	}
 }
