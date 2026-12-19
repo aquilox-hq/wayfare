@@ -126,6 +126,9 @@ func (s *RunService) Start(ctx context.Context, id int, folder string, plan runn
 	scopes := s.requests.Scopes(options.Collection, env)
 	send := func(ctx context.Context, item runner.Item) (runner.Outcome, error) {
 		sent, err := s.requests.Execute(ctx, options.Collection, env, item.Request, requests.Scripts{Pre: item.Pre, Tests: item.Tests}, &scopes, options.KeepVariables)
+		// A run shows each body as text, from Body, so the whole of it is not kept.
+		s.requests.ReleaseBody(sent.Response.BodyID)
+		sent.Response.BodyID = ""
 		if !options.KeepResponses {
 			sent.Response.Body, sent.Response.Headers, sent.Response.Cookies = "", nil, nil
 		}

@@ -101,7 +101,7 @@ The system is ported to Tailwind v4 and SolidJS, in `frontend/src/design-system/
   - `theme/`: the two themes' colours and `globals.css`
   - `primitives/`: `Text` (and `textLook`), `Separator`, `Divided`
   - `icons/`: `Icon`, `Logo`
-  - `components/`, a folder each, holding `Name.tsx`, `Name.types.ts` (props and variants), `Name.styles.ts` (the maps of classes, when it has some) and `index.ts`: `Bar`, `BarButton`, `Breadcrumb`, `Button`, `CaptionButton`, `Card`, `Checkbox`, `Code`, `CodeEditor`, `ContextMenu`, `Disclosure`, `DropLine`, `Dropdown`, `EmptyState`, `ErrorText`, `Floating`, `Highlight`, `HtmlPreview`, `IconBadge`, `Input` (and `Field`), `Kbd`, `ListRow` (the `listRow` look, and `ListRowButton`), `Loading` (and `LoadingBar`), `MethodDropdown`, `MethodTag`, `Modal` (and `ModalActions`), `Panel`, `Pill`, `ReadOnlyTable`, `RowAction`, `Segmented`, `Splitter`, `Stat`, `StatusBadge`, `StatusDot`, `StatusIcon`, `StatusText`, `Switch`, `Table` (and its parts, and `CellButton`), `Tabs`, `TabStrip` (`stripTab`, `StripButton`), `TextButton`, `ThemeCards`, `Track` (and `TrackFill`, `TrackSegment`), `UrlField`, `VariableInput`, `VariableList` (and `createSuggestions`)
+  - `components/`, a folder each, holding `Name.tsx`, `Name.types.ts` (props and variants), `Name.styles.ts` (the maps of classes, when it has some) and `index.ts`: `Bar`, `BarButton`, `BodyPreview`, `Breadcrumb`, `Button`, `CaptionButton`, `Card`, `Checkbox`, `Code`, `CodeEditor`, `ContextMenu`, `Disclosure`, `DropLine`, `Dropdown`, `EmptyState`, `ErrorText`, `Floating`, `Highlight`, `HtmlPreview`, `IconBadge`, `Input` (and `Field`), `Kbd`, `ListRow` (the `listRow` look, and `ListRowButton`), `Loading` (and `LoadingBar`), `MethodDropdown`, `MethodTag`, `Modal` (and `ModalActions`), `Panel`, `Pill`, `ReadOnlyTable`, `RowAction`, `Segmented`, `Splitter`, `Stat`, `StatusBadge`, `StatusDot`, `StatusIcon`, `StatusText`, `Switch`, `Table` (and its parts, and `CellButton`), `Tabs`, `TabStrip` (`stripTab`, `StripButton`), `TextButton`, `ThemeCards`, `Track` (and `TrackFill`, `TrackSegment`), `UrlField`, `VariableInput`, `VariableList` (and `createSuggestions`)
 - **Features arrange; the design system looks.** A feature's component sets only layout: flex and grid, gaps, padding and margins, sizes, overflow, position, truncation, alignment. Colour, type, borders, radius, backgrounds, shadows and opacity come from a design-system component (`Text`, `Card`, `Bar`…) or a class it exports (`textLook`, `listRow`, `stripTab`). `src/styles.test.ts` reads every feature `.tsx` and fails on a class that sets a look. When a look is missing, add a component or a prop here, with its section below, rather than writing the classes in a feature
 - HTTP methods: the `Method` enum (`lib/method.ts`, also offered by the design system), not strings; their colours are `MethodTag`'s (`methodColor`)
 - Tab panels: give each the id from `panelId(name, tab.id)`
@@ -619,6 +619,10 @@ A button that folds what follows it: a 12px chevron in `text-faint`, pointing do
 ### Highlight
 
 Marks the setting a search or a link opened at: `radius-md`, blinking twice in an accent tint, then staying on `selected` (`blink`; with reduced motion it is on `selected` at once).
+
+### BodyPreview
+
+A picture or a PDF from a response, in the response's Preview, which such a body opens in. It sits on `well`, 12px in from each edge. A picture is centred and fits the pane, never larger than its own size; a PDF fills the pane in the webview's own viewer. While it loads, `text-faint` "Loading preview…" with a spinner covers it, as for an HTML preview; if it cannot be drawn, a `text-muted` sentence says so. Go serves it from the app's own copy (`/bodies/<id>`), with a policy that runs nothing and loads nothing else; SVG is never drawn, as it can hold a script.
 
 ### UrlField
 

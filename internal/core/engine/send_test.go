@@ -3,6 +3,7 @@ package engine
 import (
 	"context"
 	"errors"
+	"fmt"
 	"io"
 	"net/http"
 	"net/http/httptest"
@@ -334,5 +335,91 @@ func TestReusesAConnectionOnlyWhenAsked(t *testing.T) {
 	}
 	if fresh := send(false); fresh.Reused || fresh.Body == first.Body || !slices.Contains(phases(fresh.Timing), PhaseTCP) {
 		t.Errorf("not a new connection: %+v", fresh)
+	}
+}
+
+// keeper keeps bodies in memory, and says what it was given and let go of.
+type keeper struct {
+	kept     map[string][]byte
+	released []string
+	fail     error
+}
+
+func (k *keeper) Keep(r io.Reader, contentType string) (string, error) {
+	if k.fail != nil {
+		return "", k.fail
+	}
+	body, err := io.ReadAll(r)
+	if err != nil {
+		return "", err
+	}
+	if k.kept == nil {
+		k.kept = map[string][]byte{}
+	}
+	id := fmt.Sprintf("%d:%s", len(k.kept), contentType)
+	k.kept[id] = body
+	return id, nil
+}
+
+func (k *keeper) Release(id string) {
+	k.released = append(k.released, id)
+}
+
+func TestKeepsTheWholeBody(t *testing.T) {
+	server := serve(t, func(w http.ResponseWriter, r *http.Request) {
+		w.Header().Set("Content-Type", "image/png")
+		_, _ = w.Write(make([]byte, MaxBody+10))
+	})
+	k := &keeper{}
+	response := mustSend(t, Request{URL: server.URL, Keep: k})
+	if len(k.kept[response.BodyID]) != MaxBody+10 || response.BodyID != "0:image/png" {
+		t.Errorf("kept %d bytes as %q", len(k.kept[response.BodyID]), response.BodyID)
+	}
+	if len(response.Body) != MaxBody || response.Size != MaxBody+10 || !response.Truncated || response.Stopped {
+		t.Errorf("shown %d of %d, truncated %v, stopped %v", len(response.Body), response.Size, response.Truncated, response.Stopped)
+	}
+}
+
+func TestReleasesTheBodyOfAnAttemptThatIsTriedAgain(t *testing.T) {
+	tries := 0
+	server := serve(t, func(w http.ResponseWriter, r *http.Request) {
+		tries++
+		if tries == 1 {
+			w.WriteHeader(http.StatusServiceUnavailable)
+		}
+		_, _ = fmt.Fprintf(w, "try %d", tries)
+	})
+	k := &keeper{}
+	response := mustSend(t, Request{URL: server.URL, Retries: 1, Keep: k})
+	if string(k.kept[response.BodyID]) != "try 2" || !slices.Equal(k.released, []string{"0:text/plain; charset=utf-8"}) {
+		t.Errorf("returned %q, released %v", k.kept[response.BodyID], k.released)
+	}
+}
+
+func TestFailsWhenTheBodyCannotBeKept(t *testing.T) {
+	server := serve(t, func(w http.ResponseWriter, r *http.Request) {
+		_, _ = w.Write([]byte("x"))
+	})
+	_, err := new(Sender).Send(context.Background(), Request{URL: server.URL, Keep: &keeper{fail: errors.New("disk full")}})
+	if err == nil || !strings.Contains(err.Error(), "disk full") {
+		t.Errorf("error %v", err)
+	}
+}
+
+func TestStopsAtTheMostThatIsKept(t *testing.T) {
+	if testing.Short() {
+		t.Skip("sends 200 MB")
+	}
+	server := serve(t, func(w http.ResponseWriter, r *http.Request) {
+		chunk := make([]byte, 1<<20)
+		for range MaxStored>>20 + 1 {
+			if _, err := w.Write(chunk); err != nil {
+				return
+			}
+		}
+	})
+	response := mustSend(t, Request{URL: server.URL})
+	if !response.Stopped || response.Size != MaxStored {
+		t.Errorf("stopped %v at %d", response.Stopped, response.Size)
 	}
 }

@@ -39,7 +39,7 @@ func scripted(t *testing.T) (s *requests.RequestService, env environment.Environ
 	if err := envs.Save(env); err != nil {
 		t.Fatal(err)
 	}
-	return requests.New(nil, envs), env, server, asked
+	return requests.New(nil, envs, nil), env, server, asked
 }
 
 func TestRunsAPlanAndPushesItsSteps(t *testing.T) {
@@ -93,7 +93,7 @@ func TestRunsAPlanAndPushesItsSteps(t *testing.T) {
 }
 
 func TestARunIsCheckedBeforeItStarts(t *testing.T) {
-	s := &RunService{requests: requests.New(nil, environments.New("")), emit: func(RunStep) { t.Error("pushed a step") }}
+	s := &RunService{requests: requests.New(nil, environments.New(""), nil), emit: func(RunStep) { t.Error("pushed a step") }}
 	if _, err := s.Start(context.Background(), 1, "", runner.Plan{Iterations: 1}, RunOptions{}); err == nil {
 		t.Error("ran an empty plan")
 	}
@@ -132,7 +132,7 @@ func heldRun(t *testing.T) (s *RunService, release chan struct{}, ended chan run
 	}
 
 	ended, finished = make(chan runner.Step, 10), make(chan Finished, 1)
-	s = &RunService{requests: requests.New(nil, envs), store: runlog.Store{Dir: t.TempDir()}}
+	s = &RunService{requests: requests.New(nil, envs, nil), store: runlog.Store{Dir: t.TempDir()}}
 	// steps are pushed from the run's goroutine, so they are passed on, not acted on there
 	s.emit = func(step RunStep) {
 		if step.Step.State != runner.Sending {

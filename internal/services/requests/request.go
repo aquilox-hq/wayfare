@@ -21,12 +21,24 @@ type RequestService struct {
 	cookies      *cookies.Jars
 	environments *environments.EnvironmentService // It is read and changed under its own lock.
 	memory       script.Memory                    // It holds what scripts set that has no file.
+	bodies       engine.Keeper                    // It keeps the whole body of each response; nil keeps none.
 }
 
-// New makes the service. Its sends use the cookie jars, and they read and
-// change the environments.
-func New(jars *cookies.Jars, environments *environments.EnvironmentService) *RequestService {
-	return &RequestService{cookies: jars, environments: environments}
+// New makes the service. Its sends use the cookie jars, they read and change
+// the environments, and bodies keeps the whole body of each response.
+func New(jars *cookies.Jars, environments *environments.EnvironmentService, bodies engine.Keeper) *RequestService {
+	return &RequestService{cookies: jars, environments: environments, bodies: bodies}
+}
+
+// ReleaseBody lets go of the whole body of a response no longer shown. It is
+// for the run service, not the frontend, which releases bodies through the
+// body service.
+//
+//wails:ignore
+func (s *RequestService) ReleaseBody(id string) {
+	if s.bodies != nil && id != "" {
+		s.bodies.Release(id)
+	}
 }
 
 // Environment reads an environment as it is on disk now. It is for the run
@@ -102,8 +114,10 @@ func (s *RequestService) Execute(ctx context.Context, collection string, env env
 		return Sent{}, err
 	}
 	request.Jar = jar
+	request.Keep = s.bodies
 	response, err := s.sender.Send(ctx, request)
 	if cancelled(ctx) {
+		s.ReleaseBody(response.BodyID) // nobody will ask for it
 		return Sent{}, nil
 	}
 	// The failure is returned as a value, not an error, so that the screen
@@ -123,6 +137,7 @@ func (s *RequestService) Execute(ctx context.Context, collection string, env env
 		in.Event, in.Request, in.Response = script.After, script.RequestOf(request), &response
 		sent.Tests = run(scripts.Tests)
 		if cancelled(ctx) {
+			s.ReleaseBody(response.BodyID)
 			return Sent{}, nil
 		}
 	}
