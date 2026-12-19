@@ -48,6 +48,30 @@ func (e Environment) Values() map[string]string {
 	return values
 }
 
+// named says whether a variable has a name, as Values reads it.
+func named(name string) func(Variable) bool {
+	return func(v Variable) bool { return strings.TrimSpace(v.Key) == name }
+}
+
+// Set gives a variable a value and turns it on, adding it if there is none of
+// that name.
+func (e *Environment) Set(name, value string) {
+	// Of two of a name the last is the one in use (see Values), so it is the
+	// one changed.
+	for i := len(e.Variables) - 1; i >= 0; i-- {
+		if named(name)(e.Variables[i]) {
+			e.Variables[i].Value, e.Variables[i].Off = value, false
+			return
+		}
+	}
+	e.Variables = append(e.Variables, Variable{Key: name, Value: value})
+}
+
+// Unset removes every variable of a name.
+func (e *Environment) Unset(name string) {
+	e.Variables = slices.DeleteFunc(e.Variables, named(name))
+}
+
 type file struct {
 	Version     int `yaml:"version"`
 	Environment `yaml:",inline"`

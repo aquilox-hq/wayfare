@@ -5,7 +5,7 @@ import (
 	"path/filepath"
 	"testing"
 
-	"wayfare/internal/services/cookies"
+	"wayfare/internal/core/cookies"
 	"wayfare/internal/services/history"
 	"wayfare/internal/services/runs"
 	historylog "wayfare/internal/store/history"

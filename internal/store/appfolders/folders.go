@@ -1,4 +1,5 @@
-// Package appfolders says where the app keeps its files.
+// Package appfolders says where the app keeps its files. It knows nothing
+// about the rest of the app.
 package appfolders
 
 import "path/filepath"

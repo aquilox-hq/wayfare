@@ -9,14 +9,14 @@ import (
 
 	"github.com/wailsapp/wails/v3/pkg/application"
 
-	"wayfare/internal/services/appfolders"
+	"wayfare/internal/core/cookies"
 	"wayfare/internal/services/collections"
-	"wayfare/internal/services/cookies"
 	"wayfare/internal/services/environments"
 	"wayfare/internal/services/history"
 	"wayfare/internal/services/requests"
 	"wayfare/internal/services/runs"
 	"wayfare/internal/services/settings"
+	"wayfare/internal/store/appfolders"
 )
 
 // Run sets up the services and the window, and runs the app until it is closed.

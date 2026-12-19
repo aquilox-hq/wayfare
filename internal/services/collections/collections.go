@@ -5,7 +5,7 @@ import (
 	"fmt"
 	"sync"
 
-	"wayfare/internal/services/cookies"
+	"wayfare/internal/core/cookies"
 	"wayfare/internal/services/history"
 	"wayfare/internal/services/runs"
 	"wayfare/internal/store/storage"

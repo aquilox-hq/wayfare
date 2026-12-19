@@ -6,9 +6,9 @@ import (
 	"net/url"
 	"strings"
 
+	"wayfare/internal/core/cookies"
 	"wayfare/internal/core/engine"
 	"wayfare/internal/core/script"
-	"wayfare/internal/services/cookies"
 	"wayfare/internal/services/environments"
 	"wayfare/internal/services/files"
 	"wayfare/internal/store/environment"
@@ -19,7 +19,7 @@ type RequestService struct {
 	sender       engine.Sender
 	cookies      *cookies.Jars
 	environments *environments.EnvironmentService // read and changed under its lock
-	session      sessionVariables                 // what scripts set that has no file
+	memory       script.Memory                    // what scripts set that has no file
 }
 
 // New makes the service. Its sends use the cookie jars, and read and change the
@@ -67,7 +67,7 @@ func (s *RequestService) Send(ctx context.Context, collection, environmentID str
 func (s *RequestService) Execute(ctx context.Context, collection string, env environment.Environment, request engine.Request, scripts Scripts, scopes *script.Scopes, keep bool) (Sent, error) {
 	// local variables last for one send
 	scopes.Local = map[string]string{}
-	in := script.Input{Request: scriptRequest(request), Scopes: *scopes, HasEnvironment: env.ID != ""}
+	in := script.Input{Request: script.RequestOf(request), Scopes: *scopes, HasEnvironment: env.ID != ""}
 	var sent Sent
 	run := func(source string) *script.Result {
 		result := script.Run(ctx, source, in)
@@ -95,7 +95,7 @@ func (s *RequestService) Execute(ctx context.Context, collection string, env env
 		}
 	}
 
-	request = engine.Fill(request, Merged(in.Scopes))
+	request = engine.Fill(request, in.Scopes.Merged())
 	jar, err := s.cookies.Of(collection)
 	if err != nil {
 		return Sent{}, err
@@ -118,7 +118,7 @@ func (s *RequestService) Execute(ctx context.Context, collection string, env env
 
 	if strings.TrimSpace(scripts.Tests) != "" {
 		// the request as it went out, with its variables filled
-		in.Event, in.Request, in.Response = script.After, scriptRequest(request), &response
+		in.Event, in.Request, in.Response = script.After, script.RequestOf(request), &response
 		sent.Tests = run(scripts.Tests)
 		if cancelled(ctx) {
 			return Sent{}, nil

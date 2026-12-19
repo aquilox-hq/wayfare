@@ -130,7 +130,7 @@ func (s *RunService) Start(ctx context.Context, id int, folder string, plan runn
 		kept[step.Iteration*len(plan.Items)+step.Index] = runlog.StepOf(step, plan.Items[step.Index])
 		pushed := RunStep{Run: id, Step: step}
 		if step.State == runner.Sending {
-			pushed.URL = engine.FillText(plan.Items[step.Index].Request.URL, requests.Merged(scopes))
+			pushed.URL = engine.FillText(plan.Items[step.Index].Request.URL, scopes.Merged())
 		}
 		s.push(pushed)
 	}
@@ -165,7 +165,7 @@ func (s *RunService) Check(collection, environmentID string, items []runner.Item
 		return runner.Review{}, err
 	}
 	defined := map[string]bool{}
-	for name := range requests.Merged(s.requests.Scopes(collection, env)) {
+	for name := range s.requests.Scopes(collection, env).Merged() {
 		defined[name] = true
 	}
 	return runner.Check(items, defined), nil

@@ -1,4 +1,5 @@
-// Package cookies keeps the cookies the requests receive, a jar for each collection.
+// Package cookies keeps the cookies the requests receive, a jar for each
+// collection, in memory only. It knows nothing about the app.
 package cookies
 
 import (
