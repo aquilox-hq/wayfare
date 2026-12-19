@@ -7,7 +7,8 @@ import {historyChanged} from "../history/history";
 import {plural} from "../lib/format";
 import {readPlace} from "../lib/savedPath";
 import {changeSettings} from "../settings/settings";
-import {emptyFile, followFile, forgetFiles, holdsWork, nameOf, openSaved, renameTab, resetTabs, retarget, state} from "../request/store";
+import {followFile, forgetFiles, retarget} from "../request/saving";
+import {emptyFile, holdsWork, nameOf, openSaved, renameTab, resetTabs, state} from "../request/store";
 
 /** Show another collection, with one empty tab in place of those open. */
 export function showCollection(collection: string) {

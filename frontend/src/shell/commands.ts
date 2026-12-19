@@ -10,7 +10,8 @@ import {openRunner, runners, runnerTitle} from "../runner/runner";
 import {changeSettings, settings, Theme} from "../settings/settings";
 import {importCollection, switchCollection} from "../collections/collectionFiles";
 import {copyCurl} from "../request/curl";
-import {active, nameOf, openNew, openSaved, placeOf, save, show, showRunner, state} from "../request/store";
+import {save} from "../request/saving";
+import {active, nameOf, openNew, openSaved, placeOf, show, showRunner, state} from "../request/store";
 
 export type CommandGroup = 'Requests' | 'Tabs' | 'Switch' | 'Actions' | 'Settings' | 'Groups';
 

@@ -12,7 +12,8 @@ import {readPlace, requestPlace} from "../lib/savedPath";
 import {closeRunner, openRunner, runners} from "../runner/runner";
 import {askMove, exportCollection, importCollection, newInFolder} from "../collections/collectionFiles";
 import {copyCurl, copyEntryCurl, copySavedCurl, pasteCurl} from "../request/curl";
-import {active, askClose, askCloseOthers, askRename, duplicate, openEntry, openNew, openSaved, save, saveEntry, state} from "../request/store";
+import {askClose, askCloseOthers, save, saveEntry} from "../request/saving";
+import {active, askRename, duplicate, openEntry, openNew, openSaved, state} from "../request/store";
 
 /** The menus an element can ask for with data-menu. */
 export enum Menu {

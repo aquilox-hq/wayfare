@@ -36,7 +36,7 @@ With that settled, the work is filling in the blanks on each side.
 1. Logic in `internal/core/<area>/` (or `store/` for what is kept on disk, `formats/` for another tool's format), with tests and no Wails imports.
 2. A thin service in `internal/services/<area>/`, registered in `internal/app`; then regenerate the bindings.
 3. Pure helpers in `frontend/src/lib/`, with a `.test.ts` beside each.
-4. The state module and its actions.
+4. The state module and its actions, in the feature's folder.
 5. The components, with loading, error, empty and filled states.
 
 Skip the pieces a feature does not need. If a piece cannot be described in one line, the feature is not understood yet.

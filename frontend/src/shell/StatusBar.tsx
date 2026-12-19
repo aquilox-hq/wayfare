@@ -3,7 +3,8 @@ import {Icon, IconName, openContextMenu, SEPARATOR, StatusDot, type MenuItem} fr
 import {openEnvironmentsAt, openSettings, openShortcuts, SettingId} from "../dialogs/dialogs";
 import {changeSettings, dark, settings, Theme} from "../settings/settings";
 import {storedCookies} from "../request/cookies";
-import {active, holdsWork, justSaved} from "../request/store";
+import {justSaved} from "../request/saving";
+import {active, holdsWork} from "../request/store";
 import {CookieDialog} from "../dialogs/CookieDialog";
 import {Scripted} from "../environments/ScriptedVariables";
 

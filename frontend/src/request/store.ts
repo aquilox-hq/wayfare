@@ -1,14 +1,13 @@
 import {CancelError, type CancellablePromise} from "@wailsio/runtime";
-import {createMemo, createRoot, createSignal, createStore, flush} from "solid-js";
-import {CollectionService} from "../../bindings/wayfare/internal/services/collections";
+import {createMemo, createRoot, createSignal, createStore} from "solid-js";
 import {RequestService, type Sent} from "../../bindings/wayfare/internal/services/requests";
 import {Scope} from "../../bindings/wayfare/internal/core/script";
 import {FailureKind} from "../../bindings/wayfare/internal/core/engine";
 import type {Entry} from "../../bindings/wayfare/internal/store/history";
 import type {Saved} from "../../bindings/wayfare/internal/store/storage";
-import {currentCollection, foldersOf, loadCollections} from "../collections/collections";
+import {currentCollection, foldersOf} from "../collections/collections";
 import {Method} from "../design-system/method";
-import {closeDialog, openDialog} from "../dialogs/dialogs";
+import {openDialog} from "../dialogs/dialogs";
 import {refreshEnvironments} from "../environments/environments";
 import {record} from "../history/history";
 import {errorText} from "../lib/errors";
@@ -185,31 +184,11 @@ export function openEntry(entry: Entry) {
     });
 }
 
-/** Open a history entry and ask what to save it as. */
-export function saveEntry(entry: Entry) {
-    openEntry(entry);
-    flush(); // the tab must be there to be named
-    void save();
-}
-
 /** The tab holds changes that its file does not. */
-const isDirty = (request: OpenRequest) => request.path !== undefined && snapshot(request) !== request.snapshot;
+export const isDirty = (request: OpenRequest) => request.path !== undefined && snapshot(request) !== request.snapshot;
 
 /** Closing the tab would lose something. */
 export const holdsWork = (request: OpenRequest) => (request.path ? isDirty(request) : snapshot(request) !== (request.snapshot ?? untouched));
-
-const SAVED_FOR = 2000; // ms the status bar says so
-
-/** The tab that has just been written to its file. */
-const [justSaved, setJustSaved] = createSignal<number>();
-export {justSaved};
-let savedTimer: number | undefined;
-
-function announceSaved(id: number) {
-    clearTimeout(savedTimer);
-    setJustSaved(id);
-    savedTimer = setTimeout(() => setJustSaved(undefined), SAVED_FOR);
-}
 
 const ARRIVING_FOR = 800; // ms, longer than the entrance of a response
 
@@ -229,111 +208,6 @@ const sentence = (error: unknown) => {
     const text = errorText(error);
     return `${text.charAt(0).toUpperCase()}${text.slice(1)}.`;
 };
-
-/** Write a tab to its file, or ask for a name if it has none. */
-export async function save(id: number = active().id) {
-    const request = state.open.find((r) => r.id === id);
-    if (!request) return;
-    if (!request.path) {
-        openDialog({kind: 'save', id, name: nameOf(request)});
-        return;
-    }
-    const written = snapshot(request);
-    try {
-        await CollectionService.Update(request.path, toFile(request));
-        update(id, (r) => {
-            r.snapshot = written;
-            r.saveError = undefined;
-        });
-        announceSaved(id);
-        await loadCollections();
-    } catch (error) {
-        update(id, (r) => { r.saveError = `Could not save. ${errorText(error)}`; });
-    }
-}
-
-/** Close a tab, asking first if that would lose something. */
-export function askClose(id: number) {
-    const request = state.open.find((r) => r.id === id);
-    if (!request) return;
-    if (holdsWork(request)) openDialog({kind: 'close', ids: [id], name: nameOf(request)});
-    else close(id);
-}
-
-export function askCloseOthers(id: number) {
-    const unsaved = state.open.filter((r) => r.id !== id && holdsWork(r));
-    if (unsaved.length) openDialog({kind: 'close', ids: unsaved.map((r) => r.id), name: nameOf(unsaved[0]), keep: id});
-    else closeOthers(id);
-}
-
-/** The Save of the question asked before closing. A tab that cannot be saved stays open. */
-export async function saveAndClose(id: number) {
-    const request = state.open.find((r) => r.id === id);
-    if (!request) return;
-    if (!request.path) {
-        openDialog({kind: 'save', id, name: nameOf(request), thenClose: true});
-        return;
-    }
-    closeDialog();
-    show(id); // where a failure is reported
-    await save(id);
-    const after = state.open.find((r) => r.id === id);
-    if (after && !after.saveError && !isDirty(after)) close(id);
-}
-
-/**
- * After files are deleted: their tabs close, unless they hold changes, which
- * stay as requests that are not saved.
- */
-export function forgetFiles(gone: (path: string) => boolean) {
-    for (const request of state.open.filter((r) => r.path !== undefined && gone(r.path))) {
-        if (isDirty(request)) {
-            update(request.id, (r) => {
-                r.path = undefined;
-                r.snapshot = undefined;
-                r.saveError = undefined;
-            });
-        } else {
-            close(request.id);
-        }
-    }
-}
-
-/** Save a tab for the first time. */
-export async function saveNew(id: number, name: string, folder: string) {
-    const request = state.open.find((r) => r.id === id);
-    if (!request) return;
-    const written = snapshot(request);
-    const saved = await CollectionService.Create(currentCollection(), folder, {...toFile(request), name});
-    update(id, (r) => {
-        r.name = saved.request.name;
-        r.path = saved.path;
-        r.snapshot = written;
-        r.saveError = undefined;
-    });
-    announceSaved(id);
-    await loadCollections();
-}
-
-/** A folder or collection was renamed: the tabs saved in it, or started in it, follow. */
-export function retarget(from: string, to: string) {
-    setState((s) => {
-        for (const request of s.open) {
-            if (request.path?.startsWith(`${from}/`)) request.path = to + request.path.slice(from.length);
-            if (request.place === from || request.place?.startsWith(`${from}/`)) request.place = to + request.place.slice(from.length);
-        }
-    });
-}
-
-/** A saved request was moved, or renamed if `name` is given: its tab follows its file. */
-export function followFile(path: string, to: string, name?: string) {
-    setState((s) => {
-        for (const request of s.open.filter((r) => r.path === path)) {
-            if (name !== undefined) request.name = name;
-            request.path = to;
-        }
-    });
-}
 
 /** Rename a tab that is not saved. */
 export const renameTab = (id: number, name: string) => update(id, (r) => { r.name = name; });

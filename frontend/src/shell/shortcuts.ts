@@ -6,7 +6,8 @@ import {shownModal} from "../design-system";
 import {isMac, shortcut} from "../lib/platform";
 import {failedPaths} from "../runner/results";
 import {closeRunner, Phase, shownRunner, startRun, stopRun} from "../runner/runner";
-import {active, askClose, openNew, save, send} from "../request/store";
+import {askClose, save} from "../request/saving";
+import {active, openNew, send} from "../request/store";
 
 /** Where a shortcut is listed in Settings. */
 export enum ShortcutGroup {

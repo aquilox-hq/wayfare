@@ -4,7 +4,8 @@ import {Icon, IconName, MethodTag, methodBorder, RowAction, slideFrom, StatusDot
 import {isRenameKey, Key, tabMoveStep} from "./shortcuts";
 import {Menu} from "./menus";
 import {closeRunner, Phase, runnerTitle} from "../runner/runner";
-import {active, askClose, askRename, holdsWork, nameOf, openNew, save, show, showRunner, state} from "../request/store";
+import {askClose, save} from "../request/saving";
+import {active, askRename, holdsWork, nameOf, openNew, show, showRunner, state} from "../request/store";
 import {moveStripTab, stripKey, stripName, stripTabs} from "./tabStrip";
 
 /** Show the tab at a place in the strip. */

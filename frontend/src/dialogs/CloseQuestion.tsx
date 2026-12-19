@@ -2,7 +2,8 @@ import {Show} from "solid-js";
 import {showCollection} from "../collections/collectionFiles";
 import {Button} from "../design-system";
 import {closeDialog, type Question} from "./dialogs";
-import {close, closeOthers, saveAndClose} from "../request/store";
+import {saveAndClose} from "../request/saving";
+import {close, closeOthers} from "../request/store";
 import {focusShownTab} from "../shell/RequestTabs";
 
 /** Asks before closing tabs with unsaved changes: discard them, or save first. */
