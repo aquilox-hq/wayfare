@@ -1,5 +1,5 @@
 import {describe, expect, it} from 'vitest';
-import {hasQuery, paramsFromUrl, urlName, urlParts, urlPath, urlWithParams} from './url';
+import {hasQuery, paramsFromUrl, urlName, splitParts, urlParts, urlPath, urlWithParams} from './url';
 
 describe('paramsFromUrl', () => {
     it('reads each pair of the query, a key with no value too', () => {
@@ -87,5 +87,17 @@ describe('urlPath', () => {
     it('shows an address with no path whole', () => {
         expect(urlPath('https://x.io')).toBe('x.io');
         expect(urlPath('https://x.io/')).toBe('x.io/');
+    });
+});
+
+describe('splitParts', () => {
+    it('splits between parts and within one, keeping their colours', () => {
+        expect(splitParts(urlParts('{{b/posts'), 3)).toEqual([
+            [{text: '{{b', kind: 'plain'}],
+            [{text: '/posts', kind: 'plain'}],
+        ]);
+        const [before, after] = splitParts(urlParts('{{a}}/{{ba}}'), 10);
+        expect(before).toEqual([{text: '{{a}}', kind: 'variable'}, {text: '/', kind: 'plain'}, {text: '{{ba', kind: 'plain'}]);
+        expect(after).toEqual([{text: '}}', kind: 'plain'}]);
     });
 });

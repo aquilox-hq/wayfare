@@ -18,6 +18,7 @@ export function UrlBar() {
                 method={active().method}
                 onMethod={setMethod}
                 known={known}
+                variables={[...variableNames()]}
                 placeholder="URL or cURL"
                 aria-label="URL"
                 title={unknown().length ? `No value for ${unknown().join(', ')}` : undefined}

@@ -9,5 +9,8 @@ export const partClass: Record<UrlPart['kind'], string> = {
 // A variable with no value: underlined as a mistake is, so not told by colour alone.
 export const unknownVariable = 'rounded-xs bg-danger-wash text-danger underline decoration-wavy underline-offset-4';
 
+// What Tab would write, not yet in the field.
+export const preview = 'text-faint';
+
 // The input and the highlighted copy under it must use identical text metrics.
 export const text = 'px-3 type-code [font-variant-ligatures:none]';

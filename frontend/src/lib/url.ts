@@ -33,6 +33,26 @@ export function urlParts(url: string): UrlPart[] {
     });
 }
 
+/** The parts before and after a place in the URL, for something to be drawn between them. */
+export function splitParts(parts: UrlPart[], at: number): [UrlPart[], UrlPart[]] {
+    const before: UrlPart[] = [];
+    const after: UrlPart[] = [];
+    let start = 0;
+    for (const part of parts) {
+        const end = start + part.text.length;
+        if (end <= at) before.push(part);
+        else if (start >= at) after.push(part);
+        else {
+            // half of a {{variable}} names nothing, so it is drawn plain
+            const kind = part.kind === 'variable' ? 'plain' : part.kind;
+            before.push({text: part.text.slice(0, at - start), kind});
+            after.push({text: part.text.slice(at - start), kind});
+        }
+        start = end;
+    }
+    return [before, after];
+}
+
 const NAMED_PARTS = 3;
 const ID_PART = '{id}';
 // "api" and versions such as v1 or v2.1 say nothing about what a request does.
