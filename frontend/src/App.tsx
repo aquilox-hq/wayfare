@@ -1,21 +1,21 @@
 import {createSignal, onSettled, Show} from "solid-js";
 import {ContextMenu, Splitter} from "./design-system";
-import {searchText} from "./commands";
-import {RequestBreadcrumb} from "./components/request/RequestBreadcrumb";
-import {EnvironmentDialog} from "./components/environments/EnvironmentDialog";
-import {RequestDialog} from "./components/dialogs/RequestDialog";
-import {RequestPane} from "./components/request/RequestPane";
-import {RequestTabs} from "./components/request/RequestTabs";
-import {RunnerView} from "./components/runner/RunnerView";
-import {ResponsePane} from "./components/response/ResponsePane";
-import {SettingsDialog} from "./components/settings/SettingsDialog";
-import {Sidebar} from "./components/sidebar/Sidebar";
-import {StatusBar} from "./components/shell/StatusBar";
-import {TopBar} from "./components/shell/TopBar";
-import {UrlBar} from "./components/request/UrlBar";
-import {closeEnvironments, closeSettings, environmentsOpen, openSettings, settingsDialog} from "./dialogs";
-import {shownRunner} from "./runner";
-import {listenForShortcuts} from "./shortcuts";
+import {searchText} from "./shell/commands";
+import {RequestBreadcrumb} from "./request/RequestBreadcrumb";
+import {EnvironmentDialog} from "./environments/EnvironmentDialog";
+import {RequestDialog} from "./dialogs/RequestDialog";
+import {RequestPane} from "./request/RequestPane";
+import {RequestTabs} from "./shell/RequestTabs";
+import {RunnerView} from "./runner/RunnerView";
+import {ResponsePane} from "./response/ResponsePane";
+import {SettingsDialog} from "./settings/SettingsDialog";
+import {Sidebar} from "./collections/Sidebar";
+import {StatusBar} from "./shell/StatusBar";
+import {TopBar} from "./shell/TopBar";
+import {UrlBar} from "./request/UrlBar";
+import {closeEnvironments, closeSettings, environmentsOpen, openSettings, settingsDialog} from "./dialogs/dialogs";
+import {shownRunner} from "./runner/runner";
+import {listenForShortcuts} from "./shell/shortcuts";
 
 const SIDEBAR = 257;
 const REQUEST_SHARE = 1 / 2.07; // of the work area; the response gets the rest

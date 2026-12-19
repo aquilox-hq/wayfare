@@ -1,0 +1,193 @@
+import {createSignal, Show} from "solid-js";
+import type {JSX} from "@solidjs/web";
+import {Dropdown, ErrorText, IconName, Modal, panelId, Switch, Tabs} from "../design-system";
+import {SettingId} from "../dialogs/dialogs";
+import {formatLimit} from "../lib/format";
+import {changeSettings, settings, settingsError, Theme} from "./settings";
+import {AboutSettings} from "./AboutSettings";
+import {SettingIcon} from "./SettingIcon";
+import {ShortcutSettings} from "./ShortcutSettings";
+
+enum Section {
+    Appearance = 'Appearance',
+    Requests = 'Requests',
+    Shortcuts = 'Shortcuts',
+    About = 'About',
+}
+
+const sectionOf: Record<SettingId, Section> = {
+    [SettingId.Theme]: Section.Appearance,
+    [SettingId.Animations]: Section.Appearance,
+    [SettingId.FollowRedirects]: Section.Requests,
+    [SettingId.ReuseConnections]: Section.Requests,
+    [SettingId.Retries]: Section.Requests,
+    [SettingId.Cookies]: Section.Requests,
+    [SettingId.Timeout]: Section.Requests,
+    [SettingId.VerifyTls]: Section.Requests,
+};
+
+const TABS = 'settings';
+
+const themeNames = {System: Theme.ThemeSystem, Dark: Theme.ThemeDark, Light: Theme.ThemeLight};
+type ThemeName = keyof typeof themeNames;
+const names = Object.keys(themeNames) as ThemeName[];
+const RETRY_CHOICES = ['0', '1', '2', '3', '5'];
+const TIMEOUT_CHOICES = [10, 30, 60, 300, 0]; // seconds; 0 is no limit
+
+/** One setting. When pointed at, it blinks, stays highlighted and its control takes the focus. */
+function Setting(props: {id: SettingId; pointed?: SettingId; children: JSX.Element}) {
+    return (
+        <div class="border-border py-1 not-first:border-t">
+            <div
+                id={props.id}
+                class={['-mx-2 rounded-md p-2', {'bg-selected motion-safe:animate-blink': props.pointed === props.id}]}
+                data-autofocus={props.pointed === props.id ? '' : undefined}
+            >
+                <div class="flex items-center gap-3">
+                    <SettingIcon id={props.id}/>
+                    <div class="min-w-0 flex-1">{props.children}</div>
+                </div>
+            </div>
+        </div>
+    );
+}
+
+export function SettingsDialog(props: {open: boolean; setting?: SettingId; shortcuts?: boolean; onClose: () => void}) {
+    // The section last looked at, unless opened at a setting.
+    const [section, setSection] = createSignal<Section>((last) => (props.shortcuts ? Section.Shortcuts : props.setting ? sectionOf[props.setting] : last ?? Section.Appearance));
+
+    return (
+        <Modal title="Settings" icon={IconName.Settings} size="lg" open={props.open} onClose={props.onClose}>
+            <div class="flex h-[480px]">
+                <div class="w-40 flex-none border-r border-border p-2">
+                    <Tabs
+                        name={TABS}
+                        label="Settings sections"
+                        vertical
+                        value={section()}
+                        onChange={setSection}
+                        // Shortcuts and About, which change nothing, are a group at the foot
+                        tabs={Object.values(Section).map((id) => ({id, label: id, end: id === Section.Shortcuts}))}
+                    />
+                </div>
+                <div class="min-w-0 flex-1 overflow-auto p-4">
+                    <Show when={settingsError()}>
+                        <ErrorText class="pb-3">{settingsError()}</ErrorText>
+                    </Show>
+
+                    <div id={panelId(TABS, Section.Appearance)} role="tabpanel" aria-label={Section.Appearance} hidden={section() !== Section.Appearance}>
+                        <Setting id={SettingId.Theme} pointed={props.setting}>
+                            <div class="flex items-center justify-between gap-4">
+                                <div>
+                                    <p>Theme</p>
+                                    <p class="type-small text-muted">System follows your computer's setting.</p>
+                                </div>
+                                <Dropdown
+                                    label="Theme"
+                                    class="min-w-[120px] flex-none"
+                                    value={names.find((name) => themeNames[name] === settings().theme) ?? 'Dark'}
+                                    options={names.map((value) => ({value}))}
+                                    onChange={(name) => changeSettings({theme: themeNames[name]})}
+                                />
+                            </div>
+                        </Setting>
+                        <Setting id={SettingId.Animations} pointed={props.setting}>
+                            <label class="flex items-center justify-between gap-4">
+                                <span class="flex flex-col">
+                                    Animations
+                                    <span class="type-small text-muted">Short fades and movements. They are also off when your computer asks for reduced motion.</span>
+                                </span>
+                                <Switch class="flex-none" checked={settings().animations} onChange={(e) => changeSettings({animations: e.currentTarget.checked})}/>
+                            </label>
+                        </Setting>
+                    </div>
+
+                    <div id={panelId(TABS, Section.Requests)} role="tabpanel" aria-label={Section.Requests} hidden={section() !== Section.Requests}>
+                        <Setting id={SettingId.FollowRedirects} pointed={props.setting}>
+                            <label class="flex items-center justify-between gap-4">
+                                <span class="flex flex-col">
+                                    Follow redirects
+                                    <span class="type-small text-muted">When off, a 3xx response is shown as it arrives.</span>
+                                </span>
+                                <Switch class="flex-none" checked={settings().followRedirects} onChange={(e) => changeSettings({followRedirects: e.currentTarget.checked})}/>
+                            </label>
+                        </Setting>
+                        <Setting id={SettingId.ReuseConnections} pointed={props.setting}>
+                            <label class="flex items-center justify-between gap-4">
+                                <span class="flex flex-col">
+                                    Reuse connections
+                                    <span class="type-small text-muted">
+                                        Keeps a server's connection open for the next request, as browsers do. DNS, TCP and TLS then do not happen, so are not timed.
+                                    </span>
+                                </span>
+                                <Switch class="flex-none" checked={settings().reuseConnections} onChange={(e) => changeSettings({reuseConnections: e.currentTarget.checked})}/>
+                            </label>
+                        </Setting>
+                        <Setting id={SettingId.Cookies} pointed={props.setting}>
+                            <label class="flex items-center justify-between gap-4">
+                                <span class="flex flex-col">
+                                    Cookies
+                                    <span class="type-small text-muted">
+                                        Keeps the cookies servers set, for each collection, and sends them back. They are gone when Wayfare quits.
+                                    </span>
+                                </span>
+                                <Switch class="flex-none" checked={settings().cookies} onChange={(e) => changeSettings({cookies: e.currentTarget.checked})}/>
+                            </label>
+                        </Setting>
+                        <Setting id={SettingId.Timeout} pointed={props.setting}>
+                            <div class="flex items-center justify-between gap-4">
+                                <div>
+                                    <p>Timeout</p>
+                                    <p class="type-small text-muted">How long one send may take, redirects and body included.</p>
+                                </div>
+                                <Dropdown
+                                    label="Timeout"
+                                    class="min-w-[104px] flex-none"
+                                    value={formatLimit(settings().timeout)}
+                                    options={TIMEOUT_CHOICES.map((seconds) => ({value: formatLimit(seconds)}))}
+                                    onChange={(shown) => changeSettings({timeout: TIMEOUT_CHOICES.find((seconds) => formatLimit(seconds) === shown)!})}
+                                />
+                            </div>
+                        </Setting>
+                        <Setting id={SettingId.VerifyTls} pointed={props.setting}>
+                            <label class="flex items-center justify-between gap-4">
+                                <span class="flex flex-col">
+                                    Verify TLS certificates
+                                    <span class="type-small text-muted">
+                                        Turn off only to reach a server with a self-signed certificate. Anyone on the way can then read what you send, tokens included.
+                                    </span>
+                                </span>
+                                <Switch class="flex-none" checked={settings().verifyTls} onChange={(e) => changeSettings({verifyTls: e.currentTarget.checked})}/>
+                            </label>
+                        </Setting>
+                        <Setting id={SettingId.Retries} pointed={props.setting}>
+                            <div class="flex items-center justify-between gap-4">
+                                <div>
+                                    <p>Retries</p>
+                                    <p class="type-small text-muted">
+                                        After no response or a 429, 502, 503 or 504. A retried POST may run twice.
+                                    </p>
+                                </div>
+                                <Dropdown
+                                    label="Retries"
+                                    class="min-w-[72px] flex-none"
+                                    value={String(settings().retries)}
+                                    options={RETRY_CHOICES.map((value) => ({value}))}
+                                    onChange={(value) => changeSettings({retries: Number(value)})}
+                                />
+                            </div>
+                        </Setting>
+                    </div>
+
+                    <div id={panelId(TABS, Section.Shortcuts)} role="tabpanel" aria-label={Section.Shortcuts} hidden={section() !== Section.Shortcuts}>
+                        <ShortcutSettings/>
+                    </div>
+
+                    <div id={panelId(TABS, Section.About)} role="tabpanel" aria-label={Section.About} hidden={section() !== Section.About}>
+                        <AboutSettings/>
+                    </div>
+                </div>
+            </div>
+        </Modal>
+    );
+}

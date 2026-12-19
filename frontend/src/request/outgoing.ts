@@ -1,0 +1,81 @@
+// What a tab's request becomes when it is sent: the ticked rows, the body of its type, and the token.
+import {Encoding, type Request as HttpRequest} from "../../bindings/wayfare/internal/core/engine";
+import type {Row} from "../lib/rows";
+import {AuthType, BodyType, RawFormat} from "./request";
+import {settings} from "../settings/settings";
+import type {OpenRequest} from "./request";
+
+export const CONTENT_TYPE = 'Content-Type';
+
+const rawType: Record<RawFormat, string> = {
+    [RawFormat.Text]: 'text/plain',
+    [RawFormat.Xml]: 'application/xml',
+    [RawFormat.Html]: 'text/html',
+    [RawFormat.JavaScript]: 'application/javascript',
+};
+
+/** The Content-Type that goes with the body's type, if the type alone decides it. */
+export function bodyContentType(request: OpenRequest): string | undefined {
+    switch (request.bodyType) {
+        case BodyType.Json: return 'application/json';
+        case BodyType.Raw: return rawType[request.rawFormat];
+        case BodyType.UrlEncoded: return 'application/x-www-form-urlencoded';
+        case BodyType.Multipart: return 'multipart/form-data';
+        default: return undefined;
+    }
+}
+
+const ticked = (rows: Row[]) => rows.filter((r) => r.on && r.key);
+
+/** Whether the body would send anything, whatever its type. */
+export function holdsBody(request: OpenRequest) {
+    switch (request.bodyType) {
+        case BodyType.None: return false;
+        case BodyType.UrlEncoded: return ticked(request.form).length > 0;
+        case BodyType.Multipart: return ticked(request.multipart).length > 0;
+        case BodyType.Binary: return request.file !== '';
+        default: return request.body.trim() !== '';
+    }
+}
+
+function bodyToSend(request: OpenRequest): Pick<HttpRequest, 'encoding' | 'body' | 'fields' | 'file'> {
+    const none = {encoding: Encoding.EncodingRaw, body: '', fields: [], file: ''};
+    const fields = (rows: Row[]) => ticked(rows).map((r) => ({key: r.key, value: r.value, isFile: r.isFile ?? false}));
+    switch (request.bodyType) {
+        case BodyType.None: return none;
+        case BodyType.UrlEncoded: return {...none, encoding: Encoding.EncodingURL, fields: fields(request.form)};
+        case BodyType.Multipart: return {...none, encoding: Encoding.EncodingMultipart, fields: fields(request.multipart)};
+        case BodyType.Binary: return {...none, encoding: Encoding.EncodingFile, file: request.file};
+        default: return {...none, body: request.body};
+    }
+}
+
+/** The token a request sends: the one typed in its tab, if its auth uses one. */
+export const tokenOf = (request: OpenRequest) => (request.auth === AuthType.Bearer ? request.token : '');
+
+/**
+ * What the engine is asked to send: the ticked headers, the body of the chosen
+ * type, and the token if it is used. A text body with no Content-Type is given
+ * one here; the engine does it for forms and files.
+ */
+export function toSend(request: OpenRequest): HttpRequest {
+    const headers = ticked(request.headers).map((r) => ({key: r.key, value: r.value}));
+    const body = bodyToSend(request);
+    const type = bodyContentType(request);
+    if (body.body && type && !headers.some((h) => h.key.toLowerCase() === CONTENT_TYPE.toLowerCase())) {
+        headers.push({key: CONTENT_TYPE, value: type});
+    }
+    return {
+        method: request.method,
+        url: request.url,
+        headers,
+        ...body,
+        token: tokenOf(request),
+        noRedirects: !settings().followRedirects,
+        retries: settings().retries,
+        reuse: settings().reuseConnections,
+        noCookies: !settings().cookies,
+        timeout: settings().timeout,
+        skipVerify: !settings().verifyTls,
+    };
+}
