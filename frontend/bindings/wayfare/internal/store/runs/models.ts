@@ -20,8 +20,8 @@ export enum Format {
     FormatJSON = "json",
 
     /**
-     * FormatJUnit is the XML that CI servers read: a suite for each request, a case
-     * for each test.
+     * FormatJUnit is the XML that CI servers read, with a suite for each
+     * request and a case for each test.
      */
     FormatJUnit = "junit",
 };
@@ -41,12 +41,12 @@ export interface Run {
     "at": number;
 
     /**
-     * empty for the whole collection
+     * Folder is empty for the whole collection.
      */
     "folder": string;
 
     /**
-     * its name, empty for none
+     * Environment is its name, or empty for none.
      */
     "environment": string;
     "iterations": number;
@@ -58,8 +58,8 @@ export interface Run {
 }
 
 /**
- * Step is one request of one iteration. It keeps no URL, headers or body: what
- * was sent may hold keys.
+ * Step is one request of one iteration. It keeps no URL, headers or body, as
+ * what was sent may hold keys.
  */
 export interface Step {
     "index": number;
@@ -70,20 +70,20 @@ export interface Step {
     "state": runner$0.State;
 
     /**
-     * 0 if no response came
+     * Status is 0 if no response came.
      */
     "status": number;
     "line": string;
 
     /**
-     * milliseconds
+     * Duration is in milliseconds.
      */
     "duration": number;
     "size": number;
 
     /**
-     * Failure is what stopped it before its tests: the title of a failure to
-     * send, or a script's error. A failure's message is left out, as it may
+     * Failure is what stopped the step before its tests: the title of a failure
+     * to send, or a script's error. A failure's message is left out, as it may
      * quote the address with a key in it.
      */
     "failure": string;

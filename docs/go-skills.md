@@ -43,7 +43,8 @@ The plan in `docs/architect-skills.md` fixes the interface and the order of the 
 - A fixed set of values is a named string type with constants (`Theme`, `ThemeDark`). A single value code depends on is a named constant (`RunStepEvent`, `Max`).
 - Generics only when they remove real repetition. Do not reach for them first.
 - No global mutable state outside services. No `init` that does work, except `application.RegisterEvent` in the service's file.
-- Comments say why, or what a value means (`// Timeout is how many seconds a request may take; zero sets no limit.`). Every exported name has a doc comment.
+- Comments say why, or what a value means (`// Timeout is how many seconds a request may take; zero sets no limit.`). Every exported name has a doc comment, the methods that satisfy an interface (`Error`, `UnmarshalJSON`) included.
+- Comments are formal. Each is a complete sentence that starts with a capital letter and ends with a full stop. A doc comment starts with the name it describes, as Go expects, even when that name is in lower case (`// keep puts what a script changed …`). A comment at the end of a line follows the same rule; if the sentence does not fit, put it on the line above. Formal does not mean hard: use plain, common words and standard English word order.
 
 ## Errors
 

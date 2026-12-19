@@ -1,4 +1,6 @@
-// Collections and folders: made, renamed and deleted with the requests in them.
+// This file makes, renames and deletes collections and folders, with the
+// requests in them.
+
 package storage
 
 import (
@@ -57,14 +59,14 @@ func makeNew(root *os.Root, at, name string) error {
 	return nil
 }
 
-// RenameCollection renames a collection and returns its new name. It must not
-// take another's.
+// RenameCollection renames a collection and returns its new name. The name
+// must not be taken by another collection.
 func (s Store) RenameCollection(old, name string) (string, error) {
 	return s.renameDir(old, name, 1)
 }
 
 // RenameFolder renames a folder, given as collection/folder, and returns its new
-// path. It must not take another's name.
+// path. The name must not be taken by another folder.
 func (s Store) RenameFolder(old, name string) (string, error) {
 	return s.renameDir(old, name, 2)
 }
@@ -85,7 +87,8 @@ func (s Store) renameDir(old, name string, depth int) (string, error) {
 		return "", err
 	}
 	next := path.Join(path.Dir(old), name)
-	// Where capitals do not count, a change of them finds the folder itself.
+	// On a system where case does not count, a change of case finds the
+	// folder itself.
 	if taken, err := root.Lstat(next); err == nil && !os.SameFile(was, taken) {
 		return "", fmt.Errorf("there is already a folder or file named %q", name)
 	} else if err != nil && !errors.Is(err, fs.ErrNotExist) {
@@ -119,13 +122,13 @@ func (s Store) deleteDir(name string, depth int) error {
 	if _, err := dirInfo(root, name, depth); err != nil {
 		return err
 	}
-	// a collection has one level of folders under it, a folder none
+	// A collection has one level of folders under it, and a folder has none.
 	_, err = removeRequests(root, name, 2-depth)
 	return err
 }
 
 // removeRequests deletes the request files in a directory and the levels of
-// folders under it, and says whether the directory could go too.
+// folders under it, and says whether the directory can be removed too.
 func removeRequests(root *os.Root, dir string, levels int) (bool, error) {
 	entries, err := fs.ReadDir(root.FS(), dir)
 	if err != nil {
@@ -144,7 +147,7 @@ func removeRequests(root *os.Root, dir string, levels int) (bool, error) {
 			continue
 		}
 		request := entry.Type().IsRegular() && strings.HasSuffix(file, extension) && !hidden
-		// .DS_Store is the Mac's own, and would keep every folder alive
+		// .DS_Store belongs to macOS, and would otherwise keep every folder.
 		if !request && file != ".DS_Store" {
 			others = true
 			continue
@@ -162,8 +165,8 @@ func removeRequests(root *os.Root, dir string, levels int) (bool, error) {
 	return true, nil
 }
 
-// dirInfo finds a collection (one deep) or a folder (two deep), which must be a
-// directory of its own and no link.
+// dirInfo finds a collection (one level deep) or a folder (two levels deep),
+// which must be a directory of its own and not a link.
 func dirInfo(root *os.Root, at string, depth int) (fs.FileInfo, error) {
 	parts := strings.Split(at, "/")
 	if len(parts) != depth || slices.ContainsFunc(parts, func(part string) bool {
@@ -181,7 +184,7 @@ func dirInfo(root *os.Root, at string, depth int) (fs.FileInfo, error) {
 	return info, nil
 }
 
-// checkFolder refuses names that some system cannot use for a folder.
+// checkFolder refuses names that some systems cannot use for a folder.
 func checkFolder(name string) error {
 	if strings.ContainsAny(name, `/\:*?"<>|`) || strings.ContainsFunc(name, unicode.IsControl) ||
 		strings.HasPrefix(name, ".") || strings.HasSuffix(name, ".") || diskfile.Reserved(name) {

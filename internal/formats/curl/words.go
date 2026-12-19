@@ -8,14 +8,14 @@ import (
 )
 
 // word is one argument of a command line. quoted says that some of it was in
-// quotes, so that a quoted "|" is not taken for a pipe.
+// quotes, so that a quoted "|" is not mistaken for a pipe.
 type word struct {
 	text   string
 	quoted bool
 }
 
-// split reads a command line as a POSIX shell would, without expanding anything:
-// $NAME stays as written.
+// split reads a command line as a POSIX shell would, but without expanding
+// anything: $NAME stays as it is written.
 func split(command string) ([]word, error) {
 	var words []word
 	var b strings.Builder
@@ -38,7 +38,7 @@ func split(command string) ([]word, error) {
 			if in[i] == '\r' && i+1 < len(in) && in[i+1] == '\n' {
 				i++
 			}
-			if in[i] != '\n' { // at the end of a line it only joins the next
+			if in[i] != '\n' { // At the end of a line, it only joins the next line.
 				b.WriteRune(in[i])
 				started = true
 			}
@@ -65,8 +65,8 @@ func split(command string) ([]word, error) {
 	return words, nil
 }
 
-// unquote writes what is inside a quote and returns how many runes it took,
-// the closing quote included. ansi is the $'…' form, with C escapes.
+// unquote writes what is inside a quote and returns how many runes it read,
+// including the closing quote. ansi is the $'…' form, with C escapes.
 func unquote(b *strings.Builder, in []rune, quote rune, ansi bool) (int, error) {
 	for i := 0; i < len(in); i++ {
 		c := in[i]
@@ -80,7 +80,7 @@ func unquote(b *strings.Builder, in []rune, quote rune, ansi bool) (int, error) 
 		i++
 		next := in[i]
 		if !ansi {
-			// in double quotes a backslash escapes only these
+			// In double quotes, a backslash escapes only these characters.
 			switch next {
 			case '"', '\\', '$', '`':
 				b.WriteRune(next)

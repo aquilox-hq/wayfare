@@ -1,4 +1,5 @@
-// Package history keeps what has been sent, one JSON file for each collection.
+// Package history keeps what has been sent, in one JSON file for each
+// collection.
 // It knows nothing about the app.
 package history
 
@@ -21,7 +22,7 @@ const (
 	MaxBody = 256 << 10
 )
 
-// Entry is one send.
+// Entry is one send of a request.
 type Entry struct {
 	ID int `json:"id"`
 	// At is when it was sent, in milliseconds since 1970.
@@ -29,15 +30,15 @@ type Entry struct {
 	Request storage.Request `json:"request"`
 	// Token is kept only if it names a variable, and so holds no secret.
 	Token    string  `json:"token"`
-	Status   int     `json:"status"` // 0 if no response came
+	Status   int     `json:"status"` // Status is 0 if no response came.
 	Duration float64 `json:"duration"`
-	// BodyLeftOut says the body was too long to keep.
+	// BodyLeftOut says that the body was too long to keep.
 	BodyLeftOut bool `json:"bodyLeftOut"`
 }
 
 type file struct {
 	Version int     `json:"version"`
-	Entries []Entry `json:"entries"` // the newest first
+	Entries []Entry `json:"entries"` // The newest entry is first.
 }
 
 // Store keeps the history in a folder that only the user can read.
@@ -61,7 +62,8 @@ func (s Store) List(collection string) ([]Entry, error) {
 	return f.Entries, nil
 }
 
-// Add records a send, without its secrets, and drops the oldest past Max.
+// Add records a send without its secrets, and drops the oldest entries beyond
+// Max.
 func (s Store) Add(collection string, entry Entry) error {
 	entries, err := s.List(collection)
 	if err != nil {
@@ -99,15 +101,16 @@ func (s Store) write(collection string, entries []Entry) error {
 }
 
 var (
-	// a variable, or several, perhaps after the word that says what it is
+	// onlyVariables matches one or more variables, which may follow the word
+	// that says what kind of token they are.
 	onlyVariables = regexp.MustCompile(`^\s*((?i:bearer|basic|token)\s+)?(\{\{[^{}]*\}\}\s*)+$`)
-	// the password in https://name:password@host
+	// password matches the password in https://name:password@host.
 	password = regexp.MustCompile(`^(\s*[A-Za-z][A-Za-z0-9+.-]*://[^/?#@:]*):[^/?#]*@`)
 )
 
-// withoutSecrets takes out what should not be written to disk unasked: a record
-// is made of every send, whether or not the user meant to keep anything. A
-// variable's name is no secret.
+// withoutSecrets takes out what should not be written to disk unasked, as a
+// record is made of every send, whether or not the user meant to keep it. The
+// name of a variable is not a secret.
 func withoutSecrets(e Entry) Entry {
 	if !onlyVariables.MatchString(e.Token) {
 		e.Token = ""
@@ -118,7 +121,7 @@ func withoutSecrets(e Entry) Entry {
 	e.Request.Headers = withoutSecretRows(e.Request.Headers)
 	e.Request.Body.Form = withoutSecretRows(e.Request.Body.Form)
 	e.Request.Body.Multipart = withoutSecretRows(e.Request.Body.Multipart)
-	// code is not something that was sent, and may hold a key of its own
+	// The scripts were not sent, and may hold a key of their own.
 	e.Request.Pre, e.Request.Tests = "", ""
 	if len(e.Request.Body.Text) > MaxBody {
 		e.Request.Body.Text = ""

@@ -25,8 +25,8 @@ func Fill(r Request, values map[string]string) Request {
 	return r
 }
 
-// FillText does the same for one string. What is put in is not looked through
-// again.
+// FillText does the same for one string. A value put in is not searched for
+// names again.
 func FillText(text string, values map[string]string) string {
 	return variable.ReplaceAllStringFunc(text, func(written string) string {
 		if value, ok := values[strings.TrimSpace(written[2:len(written)-2])]; ok {

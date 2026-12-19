@@ -5,17 +5,18 @@ import (
 	"net/http"
 )
 
-// MethodQuery asks like GET, with its question in the body (RFC 10008).
+// MethodQuery is the QUERY method. It asks for data as GET does, but carries
+// its question in the body (RFC 10008).
 const MethodQuery = "QUERY"
 
 const maxRedirects = 10
 
-// followRedirect keeps a QUERY a QUERY, body and all, through a 301, 302, 307
-// or 308, as RFC 10008 asks; a 303 turns it into a GET. net/http would turn it
-// into a GET on 301 and 302 too, and having dropped the body once, never sends
-// it again.
+// followRedirect keeps a QUERY request a QUERY, with its body, through a 301,
+// 302, 307 or 308, as RFC 10008 asks; a 303 turns it into a GET. Left to
+// itself, net/http would also turn it into a GET on a 301 or 302, and once it
+// has dropped the body, it never sends it again.
 func followRedirect(next *http.Request, via []*http.Request) error {
-	// net/http's own limit, which setting this function replaces
+	// This is the limit net/http has, which this function replaces.
 	if len(via) >= maxRedirects {
 		return errors.New("stopped after 10 redirects")
 	}

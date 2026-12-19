@@ -12,7 +12,7 @@ export interface Finished {
     "summary": runner$0.Summary;
 
     /**
-     * Number is 0 if the run could not be kept; Problem then says why.
+     * Number is 0 if the run could not be kept, and Problem then says why.
      */
     "number": number;
     "problem": string;
@@ -25,36 +25,37 @@ export interface RunOptions {
     "collection": string;
 
     /**
-     * its ID, empty for none
+     * Environment is its ID, or empty for none.
      */
     "environment": string;
 
     /**
-     * KeepVariables says that what scripts change is saved as a lone send
-     * saves it. Either way, later requests of the run see it.
+     * KeepVariables says that what scripts change is saved, as a single send
+     * saves it. In either case, later requests of the run see it.
      */
     "keepVariables": boolean;
 
     /**
-     * KeepResponses says that each step brings its response's body and headers;
-     * otherwise only status, time and size.
+     * KeepResponses says that each step returns its response's body and
+     * headers. Otherwise, it returns only the status, time and size.
      */
     "keepResponses": boolean;
 }
 
 /**
- * RunStep is a step of a run, told to the frontend.
+ * RunStep is a step of a run, as it is reported to the frontend.
  */
 export interface RunStep {
     /**
-     * the ID the frontend gave the run
+     * Run is the ID that the frontend gave the run.
      */
     "run": number;
     "step": runner$0.Step;
 
     /**
-     * URL is the address as it goes out, its variables filled with the values
-     * the run has when the request starts. Set only while it is sending.
+     * URL is the address as it is sent, with its variables filled with the
+     * values the run has when the request starts. It is set only while the
+     * request is being sent.
      */
     "url": string;
 }

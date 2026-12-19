@@ -1,3 +1,5 @@
+// Package runs is the service that runs a list of requests, pushes each step
+// to the frontend, and keeps and exports the runs.
 package runs
 
 import (
@@ -24,31 +26,32 @@ func init() {
 	application.RegisterEvent[RunStep](RunStepEvent)
 }
 
-// RunStep is a step of a run, told to the frontend.
+// RunStep is a step of a run, as it is reported to the frontend.
 type RunStep struct {
-	Run  int         `json:"run"` // the ID the frontend gave the run
+	Run  int         `json:"run"` // Run is the ID that the frontend gave the run.
 	Step runner.Step `json:"step"`
-	// URL is the address as it goes out, its variables filled with the values
-	// the run has when the request starts. Set only while it is sending.
+	// URL is the address as it is sent, with its variables filled with the
+	// values the run has when the request starts. It is set only while the
+	// request is being sent.
 	URL string `json:"url"`
 }
 
 // RunOptions are the choices of a run that are not the plan itself.
 type RunOptions struct {
 	Collection  string `json:"collection"`
-	Environment string `json:"environment"` // its ID, empty for none
-	// KeepVariables says that what scripts change is saved as a lone send
-	// saves it. Either way, later requests of the run see it.
+	Environment string `json:"environment"` // Environment is its ID, or empty for none.
+	// KeepVariables says that what scripts change is saved, as a single send
+	// saves it. In either case, later requests of the run see it.
 	KeepVariables bool `json:"keepVariables"`
-	// KeepResponses says that each step brings its response's body and headers;
-	// otherwise only status, time and size.
+	// KeepResponses says that each step returns its response's body and
+	// headers. Otherwise, it returns only the status, time and size.
 	KeepResponses bool `json:"keepResponses"`
 }
 
 // Finished is how a run went, and the number it is kept under.
 type Finished struct {
 	Summary runner.Summary `json:"summary"`
-	// Number is 0 if the run could not be kept; Problem then says why.
+	// Number is 0 if the run could not be kept, and Problem then says why.
 	Number  int    `json:"number"`
 	Problem string `json:"problem"`
 }
@@ -58,10 +61,11 @@ type Finished struct {
 type RunService struct {
 	requests *requests.RequestService
 	store    runlog.Store
-	storeMu  sync.Mutex // each call that writes rewrites a file
+	storeMu  sync.Mutex // Each call that writes rewrites a file.
 	mu       sync.Mutex
-	runs     map[int]*going // those going on, by the frontend's ID
-	// emit tells the frontend of a step; the app's events unless a test sets it
+	runs     map[int]*going // The runs in progress, by the frontend's ID.
+	// emit tells the frontend about a step. It uses the app's events unless a
+	// test sets it.
 	emit func(RunStep)
 }
 
@@ -71,12 +75,13 @@ func New(requests *requests.RequestService, dir string) *RunService {
 	return &RunService{requests: requests, store: runlog.Store{Dir: dir}}
 }
 
-// going is a run that has not ended.
+// going is a run that has not ended yet.
 type going struct {
 	runner *runner.Runner
 	stop   context.CancelFunc
 }
 
+// push tells the frontend about a step.
 func (s *RunService) push(step RunStep) {
 	if s.emit != nil {
 		s.emit(step)
@@ -85,10 +90,10 @@ func (s *RunService) push(step RunStep) {
 	application.Get().Event.Emit(RunStepEvent, step)
 }
 
-// Start runs a plan, pushing each step as a RunStepEvent, and returns how the
-// run went once it has ended. Stop, or cancelling the call, stops it; Stop
-// still brings the answer back.
-// id is the frontend's name for the run, for Pause and Resume.
+// Start runs a plan, pushes each step as a RunStepEvent, and returns how the
+// run went once it has ended. Stop, or cancelling the call, stops it; after
+// Stop, the answer is still returned. id is the frontend's name for the run,
+// for Pause and Resume.
 func (s *RunService) Start(ctx context.Context, id int, folder string, plan runner.Plan, options RunOptions) (Finished, error) {
 	if err := plan.Check(); err != nil {
 		return Finished{}, err
@@ -116,7 +121,8 @@ func (s *RunService) Start(ctx context.Context, id int, folder string, plan runn
 		s.mu.Unlock()
 	}()
 
-	// the variables of the whole run, handed from one request to the next
+	// These are the variables of the whole run, passed from one request to
+	// the next.
 	scopes := s.requests.Scopes(options.Collection, env)
 	send := func(ctx context.Context, item runner.Item) (runner.Outcome, error) {
 		sent, err := s.requests.Execute(ctx, options.Collection, env, item.Request, requests.Scripts{Pre: item.Pre, Tests: item.Tests}, &scopes, options.KeepVariables)
@@ -130,7 +136,7 @@ func (s *RunService) Start(ctx context.Context, id int, folder string, plan runn
 		kept[step.Iteration*len(plan.Items)+step.Index] = runlog.StepOf(step, plan.Items[step.Index])
 		pushed := RunStep{Run: id, Step: step}
 		if step.State == runner.Sending {
-			pushed.URL = engine.FillText(plan.Items[step.Index].Request.URL, requests.Merged(scopes))
+			pushed.URL = engine.FillText(plan.Items[step.Index].Request.URL, scopes.Merged())
 		}
 		s.push(pushed)
 	}
@@ -143,13 +149,15 @@ func (s *RunService) Start(ctx context.Context, id int, folder string, plan runn
 		Summary: summary, Steps: kept,
 	})
 	if err != nil {
-		// the run itself went as it did: say so, and that it was not kept
+		// The run itself went as it did, so it is reported, with the reason it
+		// was not kept.
 		finished.Problem = err.Error()
 	}
 	finished.Number = run.Number
 	return finished, nil
 }
 
+// keep saves a run in a collection's file.
 func (s *RunService) keep(collection string, run runlog.Run) (runlog.Run, error) {
 	s.storeMu.Lock()
 	defer s.storeMu.Unlock()
@@ -157,15 +165,15 @@ func (s *RunService) keep(collection string, run runlog.Run) (runlog.Run, error)
 }
 
 // Check reads the items, in the order they will be sent, for variables used
-// before anything sets them, as the run would start now in the collection and
-// the environment given.
+// before anything sets them, as if the run started now in the given collection
+// and environment.
 func (s *RunService) Check(collection, environmentID string, items []runner.Item) (runner.Review, error) {
 	env, err := s.requests.Environment(environmentID)
 	if err != nil {
 		return runner.Review{}, err
 	}
 	defined := map[string]bool{}
-	for name := range requests.Merged(s.requests.Scopes(collection, env)) {
+	for name := range s.requests.Scopes(collection, env).Merged() {
 		defined[name] = true
 	}
 	return runner.Check(items, defined), nil
@@ -183,8 +191,8 @@ func (s *RunService) ClearRuns(collection string) error {
 	return s.Drop(collection)
 }
 
-// Export asks where to save a run's report, and writes it there. It returns the
-// path, or "" if none was chosen.
+// Export asks the user where to save a run's report, and writes it there. It
+// returns the path, or "" if none was chosen.
 func (s *RunService) Export(collection string, number int, format runlog.Format) (string, error) {
 	name := fmt.Sprintf("%s run %d%s", collection, number, format.Extension())
 	path, err := files.PickToSave(name, files.Kind{Label: strings.ToUpper(string(format)) + " report", Extension: format.Extension()})
@@ -194,6 +202,7 @@ func (s *RunService) Export(collection string, number int, format runlog.Format)
 	return path, s.exportTo(collection, number, format, path)
 }
 
+// exportTo writes a run's report to a path.
 func (s *RunService) exportTo(collection string, number int, format runlog.Format, path string) error {
 	s.storeMu.Lock()
 	run, err := s.store.Get(collection, number)
@@ -234,7 +243,7 @@ func (s *RunService) Drop(collection string) error {
 	return s.store.Clear(collection)
 }
 
-// running is a run going on, or nil.
+// running returns the run in progress with an ID, or nil.
 func (s *RunService) running(id int) *going {
 	s.mu.Lock()
 	defer s.mu.Unlock()
@@ -248,7 +257,7 @@ func (s *RunService) Pause(id int) {
 	}
 }
 
-// Resume lets a paused run go on.
+// Resume lets a paused run continue.
 func (s *RunService) Resume(id int) {
 	if g := s.running(id); g != nil {
 		g.runner.Resume()

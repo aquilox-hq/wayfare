@@ -56,8 +56,8 @@ func wordsOf(name string) []string {
 	return words
 }
 
-// keepsValue says whether a value may be written beside a secret name: an
-// empty one, or one that only names variables.
+// keepsValue says whether a value may be written beside a secret name. Such a
+// value is empty, or only names variables.
 func keepsValue(value string) bool {
 	return value == "" || onlyVariables.MatchString(value)
 }
@@ -66,7 +66,7 @@ func keepsValue(value string) bool {
 // query. The URL is not parsed whole, as it may hold {{variables}} anywhere;
 // only the text between "?" and "#" is changed.
 func withoutSecretQuery(address string) string {
-	// a "?" after the "#" is part of the fragment, not the query
+	// A "?" after the "#" is part of the fragment, not the query.
 	end := len(address)
 	if hash := strings.Index(address, "#"); hash >= 0 {
 		end = hash
@@ -81,7 +81,7 @@ func withoutSecretQuery(address string) string {
 		if !found {
 			continue
 		}
-		// a name the URL escapes, such as api%5Fkey, is read as it is meant
+		// A name that the URL escapes, such as api%5Fkey, is read as it is meant.
 		if unescaped, err := url.QueryUnescape(name); err == nil {
 			name = unescaped
 		}
@@ -94,7 +94,7 @@ func withoutSecretQuery(address string) string {
 
 // withoutSecretRows empties the values of the secret rows of a table, and
 // switches them off, so that they are not sent empty. A file to upload is
-// not a secret. rows is not changed; a copy is returned.
+// not a secret. rows is not changed: a copy is returned.
 func withoutSecretRows(rows []storage.Row) []storage.Row {
 	rows = slices.Clone(rows)
 	for i, row := range rows {

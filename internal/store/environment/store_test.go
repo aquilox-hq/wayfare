@@ -116,3 +116,29 @@ variables:
 		t.Errorf("got\n%s", got)
 	}
 }
+
+func TestSetChangesTheVariableInUse(t *testing.T) {
+	e := Environment{Variables: []Variable{
+		{Key: "token", Value: "old"},
+		{Key: " token ", Value: "in use", Off: true},
+	}}
+	e.Set("token", "new")
+	if e.Variables[0].Value != "old" || e.Variables[1].Value != "new" || e.Variables[1].Off {
+		t.Errorf("got %+v", e.Variables)
+	}
+	if e.Values()["token"] != "new" {
+		t.Errorf("values = %v", e.Values())
+	}
+	e.Set("page", "2")
+	if len(e.Variables) != 3 || e.Variables[2] != (Variable{Key: "page", Value: "2"}) {
+		t.Errorf("got %+v", e.Variables)
+	}
+}
+
+func TestUnsetRemovesEveryVariableOfAName(t *testing.T) {
+	e := Environment{Variables: []Variable{{Key: "token"}, {Key: "base"}, {Key: "token "}}}
+	e.Unset("token")
+	if len(e.Variables) != 1 || e.Variables[0].Key != "base" {
+		t.Errorf("got %+v", e.Variables)
+	}
+}

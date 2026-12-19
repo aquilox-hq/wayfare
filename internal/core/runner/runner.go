@@ -1,6 +1,6 @@
-// Package runner sends a list of saved requests one after another, and says how
-// each one went. It does not send them itself: the caller gives it a function
-// that does, so that a run sends exactly as a lone send does.
+// Package runner sends a list of saved requests one after another, and reports
+// how each one went. It does not send them itself: the caller gives it a
+// function that does, so that a run sends exactly as a single send does.
 package runner
 
 import (
@@ -33,7 +33,7 @@ type Item struct {
 // Plan is what to run, and how.
 type Plan struct {
 	Items      []Item `json:"items"`
-	Iterations int    `json:"iterations"` // how many times to go through Items
+	Iterations int    `json:"iterations"` // Iterations is how many times to go through Items.
 	// Delay is the wait after each request, in milliseconds.
 	Delay         int  `json:"delay"`
 	StopOnFailure bool `json:"stopOnFailure"`
@@ -63,25 +63,26 @@ type Outcome struct {
 // the error; an error means the request could not be tried at all.
 type Send func(ctx context.Context, item Item) (Outcome, error)
 
-// State is where a step of a run is.
+// State is how far a step of a run has gone.
 type State string
 
+// The states that a step can be in.
 const (
 	Sending State = "sending"
 	Passed  State = "passed"
 	Failed  State = "failed"
-	// NotRun is a step the run stopped before.
+	// NotRun is a step that the run stopped before.
 	NotRun State = "notRun"
 )
 
 // Step is one request of one iteration.
 type Step struct {
-	Index     int   `json:"index"`     // the item's place in the plan
-	Iteration int   `json:"iteration"` // from 0
+	Index     int   `json:"index"`     // Index is the item's place in the plan.
+	Iteration int   `json:"iteration"` // Iteration counts from 0.
 	State     State `json:"state"`
 	// Outcome is set once the step has passed or failed.
 	Outcome *Outcome `json:"outcome"`
-	// Error is why the request could not be tried, if it could not.
+	// Error says why the request could not be tried, if it could not.
 	Error string `json:"error"`
 }
 
@@ -94,7 +95,7 @@ type Summary struct {
 	TestsFailed int `json:"testsFailed"`
 	// Millis is how long the run took, from start to end, pauses included.
 	Millis int64 `json:"millis"`
-	// Stopped says the run was stopped before its end.
+	// Stopped says that the run was stopped before its end.
 	Stopped bool `json:"stopped"`
 }
 
@@ -121,7 +122,7 @@ func failing(o Outcome) bool {
 	return false
 }
 
-// tests counts the tests of an outcome that passed and that failed.
+// tests counts the tests of an outcome that passed, and those that failed.
 func tests(o Outcome) (passed, failed int) {
 	for _, result := range []*script.Result{o.Pre, o.Tests} {
 		if result == nil {
@@ -144,7 +145,7 @@ func tests(o Outcome) (passed, failed int) {
 // ready to use.
 type Runner struct {
 	mu     sync.Mutex
-	paused chan struct{} // open while paused; closed to resume
+	paused chan struct{} // The channel is open while paused, and closed to resume.
 }
 
 // Pause holds the run after the request in flight.
@@ -156,7 +157,7 @@ func (r *Runner) Pause() {
 	}
 }
 
-// Resume lets a paused run go on.
+// Resume lets a paused run continue.
 func (r *Runner) Resume() {
 	r.mu.Lock()
 	defer r.mu.Unlock()
@@ -234,7 +235,8 @@ func (r *Runner) Run(ctx context.Context, plan Plan, send Send, report func(Step
 		outcome, err := send(ctx, plan.Items[step.Index])
 		switch {
 		case ctx.Err() != nil:
-			// stopped while it was out: whatever came back is not a result
+			// The run was stopped while the request was out, so whatever came
+			// back is not a result.
 			stopped = true
 			step.State = NotRun
 			summary.NotRun++

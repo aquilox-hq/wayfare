@@ -6,7 +6,7 @@ import (
 	"path/filepath"
 	"testing"
 
-	"wayfare/internal/services/cookies"
+	"wayfare/internal/core/cookies"
 )
 
 func TestCookiesFollowTheirCollection(t *testing.T) {

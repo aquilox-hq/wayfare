@@ -1,6 +1,8 @@
 // Package postman reads and writes collections in Postman's Collection v2.1
 // format. It knows nothing about the app.
-// This file holds the JSON types; encode.go writes them and decode.go reads them.
+//
+// This file holds the JSON types; encode.go writes them, and decode.go reads
+// them.
 package postman
 
 import (
@@ -10,7 +12,7 @@ import (
 
 const schema = "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
 
-// The values of "mode", "type" and "language" that are used here.
+// These are the values of "mode", "type" and "language" that are used here.
 const (
 	modeRaw        = "raw"
 	modeURLEncoded = "urlencoded"
@@ -51,7 +53,7 @@ type item struct {
 	Event   []event  `json:"event,omitempty"`
 }
 
-// event is a script, and when it runs: "prerequest" or "test".
+// event is a script, and says when it runs: "prerequest" or "test".
 type event struct {
 	Listen string `json:"listen"`
 	Script script `json:"script"`
@@ -65,6 +67,7 @@ type script struct {
 // lines are the lines of a script. Some tools write one string instead.
 type lines []string
 
+// UnmarshalJSON reads the lines as a list or as one string.
 func (l *lines) UnmarshalJSON(data []byte) error {
 	var only string
 	if json.Unmarshal(data, &only) == nil {
@@ -73,7 +76,7 @@ func (l *lines) UnmarshalJSON(data []byte) error {
 	}
 	var many []string
 	if err := json.Unmarshal(data, &many); err != nil {
-		*l = nil // a script written some other way is no script
+		*l = nil // A script written in any other way is not a script.
 		return nil
 	}
 	*l = many
@@ -101,7 +104,7 @@ func (r *request) UnmarshalJSON(data []byte) error {
 
 type headers []pair
 
-// UnmarshalJSON drops the old form, all headers in one string.
+// UnmarshalJSON drops the old form, which has all the headers in one string.
 func (h *headers) UnmarshalJSON(data []byte) error {
 	var old string
 	if json.Unmarshal(data, &old) == nil {
@@ -137,9 +140,10 @@ func (a *address) UnmarshalJSON(data []byte) error {
 	return json.Unmarshal(data, (*full)(a))
 }
 
-// parts is a host or a path, split up or whole.
+// parts is a host or a path, either split into parts or whole.
 type parts []string
 
+// UnmarshalJSON reads the parts as a list or as one string.
 func (p *parts) UnmarshalJSON(data []byte) error {
 	var only string
 	if json.Unmarshal(data, &only) == nil {
@@ -152,13 +156,14 @@ func (p *parts) UnmarshalJSON(data []byte) error {
 // text is a string that other tools may have written as something else.
 type text string
 
+// UnmarshalJSON reads a string, a description object or any other value.
 func (t *text) UnmarshalJSON(data []byte) error {
 	var s string
 	if json.Unmarshal(data, &s) == nil {
 		*t = text(s)
 		return nil
 	}
-	// a description with a type of its own
+	// This is a description with a type of its own.
 	var described struct {
 		Content string `json:"content"`
 	}
@@ -166,7 +171,7 @@ func (t *text) UnmarshalJSON(data []byte) error {
 		*t = text(described.Content)
 		return nil
 	}
-	*t = text(data) // a number or true
+	*t = text(data) // The value is a number, or true or false.
 	return nil
 }
 
@@ -187,7 +192,8 @@ type body struct {
 	Options    *options  `json:"options,omitempty"`
 }
 
-// MarshalJSON writes a form's file fields as Postman does, with src for value.
+// MarshalJSON writes a form's file fields as Postman does, with src in place of
+// value.
 func (b body) MarshalJSON() ([]byte, error) {
 	type field struct {
 		Key         string `json:"key"`

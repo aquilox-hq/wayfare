@@ -11,7 +11,7 @@ export interface Transfer {
     "path": string;
 
     /**
-     * what could not be brought over
+     * Notes say what could not be carried over.
      */
     "notes": string[] | null;
 }

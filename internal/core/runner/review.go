@@ -23,8 +23,8 @@ type Finding struct {
 	Text string `json:"text"`
 }
 
-// Review is what a plan does with variables, read from its requests and the
-// text of its scripts.
+// Review is what a plan does with variables, as read from its requests and
+// from the text of its scripts.
 type Review struct {
 	// Uses has one entry for each item, in order.
 	Uses     []Uses    `json:"uses"`
@@ -32,8 +32,9 @@ type Review struct {
 }
 
 var (
-	// a call such as wa.environment.set('post_id', …); a name that is not a
-	// plain string, such as a template with ${…}, is not seen
+	// scriptCall matches a call such as wa.environment.set('post_id', …). A
+	// name that is not a plain string, such as a template with ${…}, is not
+	// matched.
 	scriptCall  = regexp.MustCompile("\\b(?:wa|pm)\\s*\\.\\s*(environment|collectionVariables|globals|variables)\\s*\\.\\s*(set|get)\\s*\\(\\s*(?:'([^'$\\\\]+)'|\"([^\"$\\\\]+)\"|`([^`$\\\\]+)`)")
 	placeholder = regexp.MustCompile(`\{\{\s*([^{}]*?)\s*\}\}`)
 )
@@ -90,13 +91,15 @@ func add(names []string, name string) []string {
 // before anything sets them. defined holds the names that have a value before
 // the run starts: the environment's, the collection's and the globals'.
 //
-// It is a hint, not a proof: it reads the scripts' text, so a name built at run
-// time is not seen, nor is a set that only happens on some branch.
+// It is a hint, not a proof. It reads the text of the scripts, so it does not
+// see a name that is built at run time, or a set that happens only on some
+// branch.
 func Check(items []Item, defined map[string]bool) Review {
 	review := Review{Uses: make([]Uses, len(items))}
-	// who sets each name: the first request to do so
+	// setter holds, for each name, the first request that sets it.
 	setter := map[string]int{}
-	// the sets of a Before script come before its own request is sent
+	// pre holds the names that each Before script sets, as they are set before
+	// its own request is sent.
 	pre := make([][]string, len(items))
 	for i, item := range items {
 		preSets, preLocal, preReads := scriptUses(item.Pre)
@@ -122,7 +125,7 @@ func Check(items []Item, defined map[string]bool) Review {
 			by, set := setter[name]
 			switch {
 			case slices.Contains(pre[i], name):
-				// set by its own Before script
+				// The request's own Before script sets it.
 			case set && by < i:
 				if key := fmt.Sprint(by, name); !said[key] {
 					said[key] = true

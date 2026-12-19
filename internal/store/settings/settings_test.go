@@ -7,9 +7,9 @@ import (
 )
 
 func TestSettingsDefaultsBeforeFirstSave(t *testing.T) {
-	service := &SettingsService{path: filepath.Join(t.TempDir(), "settings.json")}
+	store := Store{Path: filepath.Join(t.TempDir(), "settings.json")}
 
-	got, err := service.Load()
+	got, err := store.Load()
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -22,10 +22,10 @@ func TestSettingsSurviveARestart(t *testing.T) {
 	path := filepath.Join(t.TempDir(), "wayfare", "settings.json")
 	want := Settings{Theme: ThemeLight, FollowRedirects: false, Retries: 3}
 
-	if err := (&SettingsService{path: path}).Save(want); err != nil {
+	if err := (Store{Path: path}).Save(want); err != nil {
 		t.Fatal(err)
 	}
-	got, err := (&SettingsService{path: path}).Load()
+	got, err := (Store{Path: path}).Load()
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -35,22 +35,22 @@ func TestSettingsSurviveARestart(t *testing.T) {
 }
 
 func TestSettingsRejectUnknownTheme(t *testing.T) {
-	service := &SettingsService{path: filepath.Join(t.TempDir(), "settings.json")}
+	store := Store{Path: filepath.Join(t.TempDir(), "settings.json")}
 
-	if err := service.Save(Settings{Theme: "neon"}); err == nil {
+	if err := store.Save(Settings{Theme: "neon"}); err == nil {
 		t.Fatal("saving an unknown theme succeeded")
 	}
-	if _, err := os.Stat(service.path); err == nil {
+	if _, err := os.Stat(store.Path); err == nil {
 		t.Fatal("a rejected save still wrote the file")
 	}
 }
 
 func TestSettingsRejectTooManyRetries(t *testing.T) {
-	service := &SettingsService{path: filepath.Join(t.TempDir(), "settings.json")}
+	store := Store{Path: filepath.Join(t.TempDir(), "settings.json")}
 	settings := defaultSettings()
 	settings.Retries = 100
 
-	if err := service.Save(settings); err == nil {
+	if err := store.Save(settings); err == nil {
 		t.Fatal("saving 100 retries succeeded")
 	}
 }
@@ -60,7 +60,7 @@ func TestSettingsKeepTheDefaultsAnOldFileLacks(t *testing.T) {
 	if err := os.WriteFile(path, []byte(`{"theme":"light"}`), 0o600); err != nil {
 		t.Fatal(err)
 	}
-	got, err := (&SettingsService{path: path}).Load()
+	got, err := (Store{Path: path}).Load()
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -75,7 +75,7 @@ func TestSettingsReportADamagedFile(t *testing.T) {
 		if err := os.WriteFile(path, []byte(content), 0o600); err != nil {
 			t.Fatal(err)
 		}
-		got, err := (&SettingsService{path: path}).Load()
+		got, err := (Store{Path: path}).Load()
 		if err == nil {
 			t.Errorf("%s: no error", content)
 		}

@@ -49,7 +49,7 @@ export interface Plan {
     "items": Item[] | null;
 
     /**
-     * how many times to go through Items
+     * Iterations is how many times to go through Items.
      */
     "iterations": number;
 
@@ -61,8 +61,8 @@ export interface Plan {
 }
 
 /**
- * Review is what a plan does with variables, read from its requests and the
- * text of its scripts.
+ * Review is what a plan does with variables, as read from its requests and
+ * from the text of its scripts.
  */
 export interface Review {
     /**
@@ -73,7 +73,7 @@ export interface Review {
 }
 
 /**
- * State is where a step of a run is.
+ * State is how far a step of a run has gone.
  */
 export enum State {
     /**
@@ -81,12 +81,15 @@ export enum State {
      */
     $zero = "",
 
+    /**
+     * The states that a step can be in.
+     */
     Sending = "sending",
     Passed = "passed",
     Failed = "failed",
 
     /**
-     * NotRun is a step the run stopped before.
+     * NotRun is a step that the run stopped before.
      */
     NotRun = "notRun",
 };
@@ -96,12 +99,12 @@ export enum State {
  */
 export interface Step {
     /**
-     * the item's place in the plan
+     * Index is the item's place in the plan.
      */
     "index": number;
 
     /**
-     * from 0
+     * Iteration counts from 0.
      */
     "iteration": number;
     "state": State;
@@ -112,7 +115,7 @@ export interface Step {
     "outcome": Outcome | null;
 
     /**
-     * Error is why the request could not be tried, if it could not.
+     * Error says why the request could not be tried, if it could not.
      */
     "error": string;
 }
@@ -133,7 +136,7 @@ export interface Summary {
     "millis": number;
 
     /**
-     * Stopped says the run was stopped before its end.
+     * Stopped says that the run was stopped before its end.
      */
     "stopped": boolean;
 }

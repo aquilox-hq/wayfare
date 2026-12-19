@@ -10,6 +10,9 @@ export enum AuthType {
      */
     $zero = "",
 
+    /**
+     * The ways a request can sign in.
+     */
     AuthNone = "none",
     AuthBearer = "bearer",
 };
@@ -35,6 +38,9 @@ export enum BodyType {
      */
     $zero = "",
 
+    /**
+     * The types of body a request can send.
+     */
     BodyNone = "none",
     BodyJSON = "json",
     BodyRaw = "raw",
@@ -74,6 +80,9 @@ export enum RawFormat {
      */
     $zero = "",
 
+    /**
+     * The formats a raw body can hold.
+     */
     RawText = "text",
     RawXML = "xml",
     RawHTML = "html",
@@ -90,7 +99,8 @@ export interface Request {
     "url": string;
 
     /**
-     * Params holds only what the URL cannot: rows switched off and descriptions.
+     * Params holds only what the URL cannot: rows that are switched off, and
+     * descriptions.
      */
     "params": Row[] | null;
     "headers": Row[] | null;
@@ -98,8 +108,9 @@ export interface Request {
     "auth": AuthType;
 
     /**
-     * Pre and Tests are scripts, run before a send and on its response; see
-     * internal/script. Files without them read as before, so the version stays.
+     * Pre and Tests are scripts, run before a send and on its response (see
+     * internal/core/script). A file without them reads as before, so the
+     * version stays the same.
      */
     "pre": string;
     "tests": string;
@@ -115,7 +126,7 @@ export interface Row {
     "off": boolean;
 
     /**
-     * Value is the path of a file
+     * File says that Value is the path of a file.
      */
     "file": boolean;
 }
@@ -131,7 +142,7 @@ export interface Saved {
     "collection": string;
 
     /**
-     * its name; empty at the collection's top
+     * Folder is its name, or empty at the collection's top.
      */
     "folder": string;
     "request": Request;

@@ -15,12 +15,12 @@ type Format string
 const (
 	// FormatJSON is the run as Wayfare keeps it.
 	FormatJSON Format = "json"
-	// FormatJUnit is the XML that CI servers read: a suite for each request, a case
-	// for each test.
+	// FormatJUnit is the XML that CI servers read, with a suite for each
+	// request and a case for each test.
 	FormatJUnit Format = "junit"
 )
 
-// Extension is the file name ending of a format.
+// Extension is the ending of a file name in a format.
 func (f Format) Extension() string {
 	if f == FormatJUnit {
 		return ".xml"
@@ -95,8 +95,8 @@ func junit(collection string, run Run) ([]byte, error) {
 		if run.At > 0 {
 			suite.Timestamp = time.UnixMilli(run.At).UTC().Format("2006-01-02T15:04:05")
 		}
-		// the request itself is a case when it has no tests to stand for it, or
-		// did not get to them
+		// The request itself is a case when it has no tests to stand for it, or
+		// when it did not reach them.
 		request := junitCase{Name: step.Method + " " + step.Name, ClassName: name, Time: suite.Time}
 		switch {
 		case step.State == runner.NotRun:

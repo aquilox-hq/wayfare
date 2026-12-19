@@ -11,6 +11,7 @@ import (
 // Phase is a part of a send that is timed.
 type Phase string
 
+// The phases of a send, in the order in which they run.
 const (
 	PhaseDNS      Phase = "DNS"
 	PhaseTCP      Phase = "TCP"
@@ -31,7 +32,7 @@ type Timing struct {
 type recorder struct {
 	start time.Time
 
-	// the transport may call the hooks from several goroutines
+	// The transport may call the hooks from several goroutines.
 	mu     sync.Mutex
 	begun  map[Phase]time.Time
 	timing []Timing
@@ -123,15 +124,15 @@ func (r *recorder) hooks() *httptrace.ClientTrace {
 }
 
 // finish ends the download and returns the phases, the total time and whether
-// the connection was an old one.
+// the connection was reused.
 func (r *recorder) finish() ([]Timing, float64, bool) {
 	r.mu.Lock()
 	defer r.mu.Unlock()
 	now := time.Now()
 	r.endLocked(PhaseDownload, now)
 	timing := append([]Timing{}, r.timing...)
-	// A new connection may have been started while an old one came free; what it
-	// did was no part of this send.
+	// A new connection may have been started while an old one became free;
+	// what it did was not part of this send.
 	if r.reused {
 		timing = slices.DeleteFunc(timing, func(t Timing) bool {
 			return t.Phase == PhaseDNS || t.Phase == PhaseTCP || t.Phase == PhaseTLS

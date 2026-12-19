@@ -1,4 +1,4 @@
-// Package runs keeps the summaries of past runs, one JSON file for each
+// Package runs keeps the summaries of past runs, in one JSON file for each
 // collection, and writes a run as a report. It knows nothing about the app.
 package runs
 
@@ -27,8 +27,8 @@ type Test struct {
 	Error   string `json:"error"`
 }
 
-// Step is one request of one iteration. It keeps no URL, headers or body: what
-// was sent may hold keys.
+// Step is one request of one iteration. It keeps no URL, headers or body, as
+// what was sent may hold keys.
 type Step struct {
 	Index     int          `json:"index"`
 	Iteration int          `json:"iteration"`
@@ -36,12 +36,12 @@ type Step struct {
 	Method    string       `json:"method"`
 	Path      string       `json:"path"`
 	State     runner.State `json:"state"`
-	Status    int          `json:"status"` // 0 if no response came
+	Status    int          `json:"status"` // Status is 0 if no response came.
 	Line      string       `json:"line"`
-	Duration  float64      `json:"duration"` // milliseconds
+	Duration  float64      `json:"duration"` // Duration is in milliseconds.
 	Size      int64        `json:"size"`
-	// Failure is what stopped it before its tests: the title of a failure to
-	// send, or a script's error. A failure's message is left out, as it may
+	// Failure is what stopped the step before its tests: the title of a failure
+	// to send, or a script's error. A failure's message is left out, as it may
 	// quote the address with a key in it.
 	Failure string `json:"failure"`
 	Tests   []Test `json:"tests"`
@@ -53,8 +53,8 @@ type Run struct {
 	Number int `json:"number"`
 	// At is when it started, in milliseconds since 1970.
 	At            int64          `json:"at"`
-	Folder        string         `json:"folder"`      // empty for the whole collection
-	Environment   string         `json:"environment"` // its name, empty for none
+	Folder        string         `json:"folder"`      // Folder is empty for the whole collection.
+	Environment   string         `json:"environment"` // Environment is its name, or empty for none.
 	Iterations    int            `json:"iterations"`
 	Delay         int            `json:"delay"`
 	StopOnFailure bool           `json:"stopOnFailure"`
@@ -63,7 +63,7 @@ type Run struct {
 	Steps         []Step         `json:"steps"`
 }
 
-// StepOf keeps of a step what a summary needs.
+// StepOf keeps the parts of a step that a summary needs.
 func StepOf(step runner.Step, item runner.Item) Step {
 	kept := Step{Index: step.Index, Iteration: step.Iteration, Name: item.Name, Method: item.Request.Method, Path: item.Path, State: step.State, Tests: []Test{}}
 	if step.Error != "" {
@@ -93,7 +93,7 @@ func StepOf(step runner.Step, item runner.Item) Step {
 
 type file struct {
 	Version int   `json:"version"`
-	Runs    []Run `json:"runs"` // the newest first
+	Runs    []Run `json:"runs"` // The newest run is first.
 }
 
 // Store keeps the runs in a folder that only the user can read.
@@ -131,7 +131,8 @@ func (s Store) Get(collection string, number int) (Run, error) {
 	return Run{}, fmt.Errorf("run %d is no longer kept", number)
 }
 
-// Add keeps a run, numbered after the newest, and drops the oldest past Max.
+// Add keeps a run, numbered after the newest, and drops the oldest runs beyond
+// Max.
 func (s Store) Add(collection string, run Run) (Run, error) {
 	all, err := s.List(collection)
 	if err != nil {

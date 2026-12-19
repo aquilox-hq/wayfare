@@ -5,11 +5,3 @@ import * as SettingsService from "./settingsservice.js";
 export {
     SettingsService
 };
-
-export {
-    Theme
-} from "./models.js";
-
-export type {
-    Settings
-} from "./models.js";

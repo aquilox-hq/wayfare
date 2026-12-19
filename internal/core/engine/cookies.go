@@ -6,7 +6,7 @@ import (
 	"time"
 )
 
-// Cookie is one that a response set.
+// Cookie is a cookie that a response set.
 type Cookie struct {
 	Name  string `json:"name"`
 	Value string `json:"value"`
@@ -16,7 +16,7 @@ type Cookie struct {
 	Path   string `json:"path"`
 	// Expires is in RFC 3339, or empty for a cookie with no end date.
 	Expires  string `json:"expires"`
-	Removed  bool   `json:"removed"` // the server asked for it to be deleted
+	Removed  bool   `json:"removed"` // The server asked for it to be deleted.
 	Secure   bool   `json:"secure"`
 	HTTPOnly bool   `json:"httpOnly"`
 }
@@ -28,6 +28,8 @@ type cookieLog struct {
 	set []Cookie
 }
 
+// Cookies returns the cookies of the jar to send to an address, or none if
+// there is no jar.
 func (l *cookieLog) Cookies(u *url.URL) []*http.Cookie {
 	if l.jar == nil {
 		return nil
@@ -35,6 +37,8 @@ func (l *cookieLog) Cookies(u *url.URL) []*http.Cookie {
 	return l.jar.Cookies(u)
 }
 
+// SetCookies notes the cookies a response set, and passes them on to the jar
+// if there is one.
 func (l *cookieLog) SetCookies(u *url.URL, cookies []*http.Cookie) {
 	if l.jar != nil {
 		l.jar.SetCookies(u, cookies)

@@ -16,11 +16,12 @@ import (
 // Encoding says what a request's body is made from.
 type Encoding string
 
+// The encodings of a body.
 const (
-	EncodingRaw       Encoding = "raw"        // Body, as it is written
-	EncodingURL       Encoding = "urlencoded" // Fields, as a URL-encoded form
-	EncodingMultipart Encoding = "multipart"  // Fields, as multipart/form-data
-	EncodingFile      Encoding = "file"       // the contents of File
+	EncodingRaw       Encoding = "raw"        // Body is sent as it is written.
+	EncodingURL       Encoding = "urlencoded" // Fields are sent as a URL-encoded form.
+	EncodingMultipart Encoding = "multipart"  // Fields are sent as multipart/form-data.
+	EncodingFile      Encoding = "file"       // The contents of File are sent.
 )
 
 // Field is one field of a form.
@@ -63,7 +64,7 @@ func encodeBody(r Request) (io.Reader, string, error) {
 		if len(r.Fields) == 0 {
 			return nil, "", nil
 		}
-		// not url.Values, which would sort the fields
+		// The fields are joined by hand, not with url.Values, which would sort them.
 		pairs := make([]string, len(r.Fields))
 		for i, f := range r.Fields {
 			pairs[i] = url.QueryEscape(f.Key) + "=" + url.QueryEscape(f.Value)

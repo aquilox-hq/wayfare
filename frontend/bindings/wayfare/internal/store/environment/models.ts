@@ -20,7 +20,7 @@ export interface Listing {
 }
 
 /**
- * Variable is a name and what stands for it.
+ * Variable is a name and the value that stands for it.
  */
 export interface Variable {
     "key": string;

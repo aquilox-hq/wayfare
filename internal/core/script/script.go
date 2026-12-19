@@ -1,7 +1,7 @@
-// Package script runs the scripts of a request: one before it is sent and one
-// on its response. It knows nothing about the app. The script is JavaScript,
-// run by goja, which gives it no network, no files and nothing of the app: it
-// reads what it is handed, and changes only the variables it is handed.
+// Package script runs the scripts of a request: one before it is sent, and one
+// on its response. It knows nothing about the app. A script is JavaScript, run
+// by goja, which gives it no network, no files and nothing of the app. It reads
+// what it is given, and changes only the variables it is given.
 package script
 
 import (
@@ -34,7 +34,7 @@ const (
 //go:embed prelude.js
 var prelude string
 
-// Event says when a script runs; the names are Postman's.
+// Event says when a script runs. The names are those Postman uses.
 type Event string
 
 const (
@@ -44,29 +44,32 @@ const (
 	After Event = "test"
 )
 
-// Scope says which variables a script meant, from the one that wins to the one
-// that loses.
+// Scope says which variables a script refers to.
 type Scope string
 
+// The scopes, from the one that wins to the one that loses.
 const (
-	scopeLocal = "local" // for one send; never reported as a change, so not a Scope
+	// scopeLocal lasts for one send and is never reported as a change, so it
+	// is not a Scope.
+	scopeLocal = "local"
 	// ScopeEnvironment is saved in the environment's file.
 	ScopeEnvironment Scope = "environment"
-	// ScopeCollection and ScopeGlobals have no file: the caller keeps them.
+	// ScopeCollection and ScopeGlobals have no file, so the caller keeps them.
 	ScopeCollection Scope = "collection"
 	ScopeGlobals    Scope = "globals"
 )
 
 // Scopes are the variables a script can read and change. Run works on copies.
 type Scopes struct {
-	// Local ones last for one send, from the Before script to the After script.
+	// Local variables last for one send, from the Before script to the After
+	// script.
 	Local       map[string]string `json:"-"`
 	Environment map[string]string `json:"-"`
 	Collection  map[string]string `json:"-"`
 	Globals     map[string]string `json:"-"`
 }
 
-// Request is what a script is told of the request.
+// Request is what a script is told about the request.
 type Request struct {
 	Method  string
 	URL     string
@@ -90,8 +93,8 @@ type Input struct {
 type Test struct {
 	Name    string `json:"name"`
 	Passed  bool   `json:"passed"`
-	Skipped bool   `json:"skipped"` // test.skip: it was not run
-	Error   string `json:"error"`   // why it failed, empty if it passed
+	Skipped bool   `json:"skipped"` // Skipped says that test.skip kept it from running.
+	Error   string `json:"error"`   // Error says why it failed; it is empty if it passed.
 }
 
 // Change is a variable that a script set or removed.
@@ -102,7 +105,8 @@ type Change struct {
 }
 
 // Result is what a run found. Error is set when the script itself could not
-// run to its end: a syntax error, a throw outside a test, or the time limit.
+// run to its end, because of a syntax error, a throw outside a test, or the
+// time limit.
 // The tests that finished before then are still in Tests.
 type Result struct {
 	Tests []Test   `json:"tests"`
@@ -116,7 +120,7 @@ type Result struct {
 	Scopes Scopes `json:"-"`
 }
 
-// Value is what a change left the variable at.
+// Value is the value that a change left the variable with.
 func (r Result) Value(c Change) string {
 	switch c.Scope {
 	case ScopeEnvironment:
@@ -172,7 +176,8 @@ func run(ctx context.Context, source string, in Input, limit time.Duration) Resu
 		}
 		return values
 	}
-	// the first error from handing the script a value, which stops it starting
+	// setErr is the first error from giving the script a value. It stops the
+	// script from starting.
 	var setErr error
 	set := func(name string, value any) {
 		if err := vm.Set(name, value); err != nil && setErr == nil {
@@ -236,7 +241,7 @@ func run(ctx context.Context, source string, in Input, limit time.Duration) Resu
 		_, err := fn(goja.Undefined())
 		var stopped *goja.InterruptedError
 		if errors.As(err, &stopped) {
-			return goja.Undefined() // the run reports it
+			return goja.Undefined() // The run reports the interrupt itself.
 		}
 		t := Test{Name: name, Passed: err == nil}
 		if err != nil {
@@ -334,7 +339,7 @@ func inputValues(in Input) map[string]any {
 	return values
 }
 
-// message is the text of an error: for a throw, what was thrown.
+// message is the text of an error. For a throw, it is what was thrown.
 func message(err error) string {
 	var thrown *goja.Exception
 	if !errors.As(err, &thrown) {

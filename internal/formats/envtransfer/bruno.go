@@ -10,7 +10,8 @@ import (
 // Bruno keeps an environment as a .bru file: a `vars { name: value }` block, and
 // a `vars:secret [ names ]` block that holds the names of secrets and never
 // their values. A name with ~ before it is switched off. A value of several
-// lines is written between ''' lines. The file's name is the environment's.
+// lines is written between ''' lines. The name of the file is the name of the
+// environment.
 
 const (
 	multiline = "'''"
@@ -56,7 +57,7 @@ func brunoValue(value string) string {
 	return b.String()
 }
 
-// decodeBruno reads the blocks it knows, and passes over the rest: annotations,
+// decodeBruno reads the blocks it knows, and skips the rest: annotations,
 // colours, what an environment extends, and external secrets.
 func decodeBruno(text string) (environment.Environment, error) {
 	lines := strings.Split(strings.ReplaceAll(text, "\r\n", "\n"), "\n")
@@ -81,7 +82,7 @@ func decodeBruno(text string) (environment.Environment, error) {
 	return e, nil
 }
 
-// skipTo returns the index of the first line, from i on, that is end.
+// skipTo returns the index of the first line, from i onwards, that equals end.
 func skipTo(lines []string, i int, end string) int {
 	for ; i < len(lines); i++ {
 		if strings.TrimSpace(lines[i]) == end {
@@ -91,7 +92,7 @@ func skipTo(lines []string, i int, end string) int {
 	return len(lines)
 }
 
-// readVars reads the pairs up to the closing brace and returns where it is.
+// readVars reads the pairs up to the closing brace, and returns its index.
 func readVars(lines []string, i int, e *environment.Environment) int {
 	for ; i < len(lines); i++ {
 		line := strings.TrimSpace(lines[i])
@@ -101,7 +102,7 @@ func readVars(lines []string, i int, e *environment.Environment) int {
 		case line == "" || strings.HasPrefix(line, "@") && !strings.Contains(line, multiline):
 			continue
 		case strings.HasPrefix(line, "@"):
-			// an annotation with a text of several lines: ends on a line of its own
+			// An annotation with a text of several lines ends on a line of its own.
 			if strings.Count(line, multiline)%2 == 1 {
 				i = skipTo(lines, i+1, multiline+")")
 			}
@@ -129,7 +130,7 @@ func readVars(lines []string, i int, e *environment.Environment) int {
 	return i
 }
 
-// readSecrets reads the names up to the closing bracket and returns where it is.
+// readSecrets reads the names up to the closing bracket, and returns its index.
 func readSecrets(lines []string, i int, e *environment.Environment) int {
 	for ; i < len(lines); i++ {
 		line := strings.TrimSpace(lines[i])

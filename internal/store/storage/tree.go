@@ -1,4 +1,5 @@
-// A whole collection at once, for export and import.
+// This file reads and adds a whole collection at once, for export and import.
+
 package storage
 
 import (
@@ -16,11 +17,12 @@ import (
 // Tree is a collection with everything in it.
 type Tree struct {
 	Name     string
-	Requests []Request // those at the collection's top
+	Requests []Request // Requests are those at the collection's top.
 	Folders  []Folder
 }
 
-// AllRequests are all the requests of a tree, those in folders after the rest.
+// AllRequests are all the requests of a tree, with those in folders after the
+// rest.
 func (t Tree) AllRequests() []Request {
 	all := append([]Request{}, t.Requests...)
 	for _, folder := range t.Folders {
@@ -79,8 +81,8 @@ func (s Store) Read(name string) (Tree, []string, error) {
 }
 
 // Add saves a Tree as a new collection and returns the name it was given. Names
-// that are taken, or that no folder can have, are changed. Nothing is left
-// behind if it fails.
+// that are taken, or that no folder can have, are changed. If it fails, nothing
+// is left behind.
 func (s Store) Add(tree Tree) (string, error) {
 	root, err := s.open()
 	if err != nil {
@@ -93,7 +95,7 @@ func (s Store) Add(tree Tree) (string, error) {
 		return "", err
 	}
 	if err := fill(root, name, tree); err != nil {
-		// the collection is new, so all that is in it came from here
+		// The collection is new, so everything in it came from this call.
 		return "", errors.Join(err, root.RemoveAll(name))
 	}
 	return name, nil
@@ -130,7 +132,8 @@ func fill(root *os.Root, collection string, tree Tree) error {
 	return nil
 }
 
-// makeFree makes a directory under a name that is not taken: users, then users 2.
+// makeFree makes a directory under a name that is not taken: users, then
+// users 2, and so on.
 func makeFree(root *os.Root, parent, base string) (string, error) {
 	for n := 1; ; n++ {
 		name := base

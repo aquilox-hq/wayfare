@@ -34,10 +34,11 @@ Its screens follow the sample design: a collections sidebar, request tabs, a URL
 
 1. Understand the request. If it is unclear, ask. If there is a better approach, suggest it.
 2. Plan it with `docs/architect-skills.md`, then read the skills doc for each side it touches.
-3. Build the smallest useful version end to end, following the existing patterns. Keep the change focused: do not rewrite unrelated code.
-4. Keep it simple. Refactor only when repetition or complexity appears.
-5. Fix every error, run the commands under "Validation", and for a UI change look at the result.
-6. Report briefly: what changed, how to test it, and only what was actually checked.
+3. Justify each change to the user before you make it: what it changes, the rule in these docs or the problem in the app that asks for it, and what it costs (a visible change, a renamed binding, a moved file). Leave out a change you cannot justify. This lets the user drop a change before the work is done, not after.
+4. Build the smallest useful version end to end, following the existing patterns. Keep the change focused: do not rewrite unrelated code.
+5. Keep it simple. Refactor only when repetition or complexity appears.
+6. Fix every error, run the commands under "Validation", and for a UI change look at the result.
+7. Report briefly: what changed, how to test it, and only what was actually checked.
 
 Suggest only what solves a real problem in this app. A general rule that buys nothing here is left out, not proposed.
 
@@ -109,10 +110,8 @@ cd frontend && npm install <package>   # frontend dependency (ask first)
 main.go                     embeds the built frontend and calls internal/app (the only Go file in the root)
 internal/app/               app and window setup; makes the services and registers them
 internal/services/          the services the frontend calls, one package for each; plain Go with Wails only for events and dialogs
-  appfolders/               where the app keeps its files (settings, collections, environments, history, runs) under wayfare/ in the user's config folder
   files/                    the system's file pickers, which every service opens through, and reading and writing the files they chose
-  cookies/                  the cookie jars, one for each collection, in memory only
-  settings/                 the settings service (theme, animations, redirects, retries, connection reuse, cookies, timeout, TLS verification, collection, environment), saved as JSON in the user's config folder
+  settings/                 the settings service, which loads and saves them through internal/store/settings
   requests/                 the request service: hands a request to the engine; curl commands, the scripts of a send (runs them around it, keeps the variables they set), and the Scripts tab's import from and export to a Postman collection
   environments/             the environment service, with its export and import
   collections/              the collection service: saved requests, folders and collections, and their Postman export and import
@@ -120,13 +119,16 @@ internal/services/          the services the frontend calls, one package for eac
   runs/                     the run service: runs a list of requests (a Normal test), pushes each step as an event, keeps and exports the runs
 internal/core/              the logic, the middle of the app; plain Go, no Wails imports
   engine/                   sends HTTP requests and times them
+  cookies/                  the cookie jars, one for each collection, in memory only
   runner/                   sends a plan of requests in order (delay, iterations, pause, stop) and checks it before it starts
-  script/                   runs a script (JavaScript, in goja): the `wa.*` API, with `pm.*` for Postman's
+  script/                   runs a script (JavaScript, in goja): the `wa.*` API, with `pm.*` for Postman's; and keeps in memory the collection and global variables scripts set
 internal/formats/           other tools' formats, read and written; plain Go, no Wails imports
   curl/                     curl commands
   postman/                  Postman collections (v2.1) and environments
   envtransfer/              environments written and read in Wayfare's, Postman's and Bruno's formats
 internal/store/             what is kept on disk; plain Go, no Wails imports
+  appfolders/               where the app keeps its files (settings, collections, environments, history, runs) under wayfare/ in the user's config folder
+  settings/                 the settings (theme, animations, redirects, retries, connection reuse, cookies, timeout, TLS verification, collection, environment), a JSON file in the user's config folder, with their defaults and checks
   diskfile/                 the app's folders, only the user's to read, files written whole (one per collection for history and runs), and file names made from the user's words
   storage/                  saved requests, one YAML file each
   environment/              environments, one YAML file each

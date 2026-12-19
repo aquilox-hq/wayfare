@@ -1,10 +1,6 @@
 package requests
 
 import (
-	"errors"
-	"fmt"
-	"strings"
-
 	"wayfare/internal/formats/postman"
 	"wayfare/internal/services/files"
 	"wayfare/internal/store/storage"
@@ -14,13 +10,14 @@ import (
 // the user chose no file.
 type ScriptTransfer struct {
 	Path    string   `json:"path"`
-	Request string   `json:"request"` // the request of the file the scripts came from
+	Request string   `json:"request"` // Request names the request in the file that the scripts came from.
 	Scripts Scripts  `json:"scripts"`
-	Notes   []string `json:"notes"` // what could not be brought over
+	Notes   []string `json:"notes"` // Notes say what could not be carried over.
 }
 
-// ExportRequest asks where, and writes a request there with its scripts, as a
-// Postman collection of one request. Its token is not part of it.
+// ExportRequest asks the user where to save a request, and writes it there
+// with its scripts, as a Postman collection of one request. Its token is not
+// included.
 func (s *RequestService) ExportRequest(request storage.Request) (ScriptTransfer, error) {
 	path, err := files.PickToSave(request.Name+".postman_collection.json", files.PostmanCollection)
 	if err != nil || path == "" {
@@ -29,6 +26,7 @@ func (s *RequestService) ExportRequest(request storage.Request) (ScriptTransfer,
 	return exportRequestTo(request, path)
 }
 
+// exportRequestTo writes a request with its scripts to a path.
 func exportRequestTo(request storage.Request, path string) (ScriptTransfer, error) {
 	data, err := postman.Encode(storage.Tree{Name: request.Name, Requests: []storage.Request{request}})
 	if err != nil {
@@ -37,15 +35,12 @@ func exportRequestTo(request storage.Request, path string) (ScriptTransfer, erro
 	if err := files.WriteExport(path, data, 0o644); err != nil {
 		return ScriptTransfer{}, err
 	}
-	notes := []string{}
-	if strings.Contains(request.Pre+request.Tests, "wa.") {
-		notes = append(notes, "Scripts that use wa.* run only in Wayfare. Use pm.* where a script must run in Postman too.")
-	}
+	notes := postman.ScriptNotes(request)
 	return ScriptTransfer{Path: path, Request: request.Name, Scripts: Scripts{Pre: request.Pre, Tests: request.Tests}, Notes: notes}, nil
 }
 
 // ImportScripts asks for a Postman collection and returns the scripts of the
-// request in it that is named as name, or of the only one there is.
+// request in it that is named name, or of the only request there is.
 func (s *RequestService) ImportScripts(name string) (ScriptTransfer, error) {
 	path, err := files.PickToOpen("Import scripts from a Postman collection", files.PostmanCollection)
 	if err != nil || path == "" {
@@ -54,6 +49,7 @@ func (s *RequestService) ImportScripts(name string) (ScriptTransfer, error) {
 	return importScriptsFrom(path, name)
 }
 
+// importScriptsFrom reads the scripts of a request from the file at path.
 func importScriptsFrom(path, name string) (ScriptTransfer, error) {
 	data, err := files.ReadImport(path)
 	if err != nil {
@@ -63,29 +59,9 @@ func importScriptsFrom(path, name string) (ScriptTransfer, error) {
 	if err != nil {
 		return ScriptTransfer{}, err
 	}
-	requests := tree.AllRequests()
-	var found []storage.Request
-	for _, r := range requests {
-		if strings.EqualFold(r.Name, name) {
-			found = append(found, r)
-		}
-	}
-	if len(found) == 0 && len(requests) == 1 {
-		found = requests
-	}
-	if len(found) == 0 {
-		names := make([]string, 0, len(requests))
-		for _, r := range requests {
-			names = append(names, r.Name)
-		}
-		if len(names) == 0 {
-			return ScriptTransfer{}, errors.New("the file has no requests")
-		}
-		return ScriptTransfer{}, fmt.Errorf("the file has several requests and none is named %q: %s", name, strings.Join(names, ", "))
-	}
-	chosen := found[0]
-	if strings.TrimSpace(chosen.Pre) == "" && strings.TrimSpace(chosen.Tests) == "" {
-		return ScriptTransfer{}, fmt.Errorf("the request %q in the file has no scripts", chosen.Name)
+	chosen, err := postman.ScriptsOf(tree, name)
+	if err != nil {
+		return ScriptTransfer{}, err
 	}
 	return ScriptTransfer{Path: path, Request: chosen.Name, Scripts: Scripts{Pre: chosen.Pre, Tests: chosen.Tests}, Notes: notes}, nil
 }

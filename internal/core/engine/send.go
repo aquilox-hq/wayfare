@@ -45,7 +45,7 @@ type Request struct {
 	Encoding Encoding `json:"encoding"`
 	Body     string   `json:"body"`
 	Fields   []Field  `json:"fields"`
-	File     string   `json:"file"` // a path
+	File     string   `json:"file"` // File is the path of a file.
 	// Token, if set, is sent as a bearer token.
 	Token string `json:"token"`
 	// NoRedirects returns a redirect as the response instead of following it.
@@ -73,18 +73,18 @@ type Request struct {
 // Response is what came back. Any status counts, 404 and 500 included.
 type Response struct {
 	Status  int      `json:"status"`
-	Line    string   `json:"line"` // for example "200 OK"
+	Line    string   `json:"line"` // Line is the status line, such as "200 OK".
 	Headers []Header `json:"headers"`
 	// Cookies are those set on the way, by redirects as well as the response.
 	Cookies []Cookie `json:"cookies"`
 	Body    string   `json:"body"`
-	// Host is who answered, after any redirects, and URL the address it
-	// answered at, without any user name or password.
+	// Host is the server that answered, after any redirects, and URL is the
+	// address it answered at, without any user name or password.
 	Host string `json:"host"`
 	URL  string `json:"url"`
 	// Size is the length of the whole body in bytes, after decompression.
 	Size      int64 `json:"size"`
-	Truncated bool  `json:"truncated"` // Body holds only the first MaxBody bytes
+	Truncated bool  `json:"truncated"` // Body holds only the first MaxBody bytes.
 	// Duration is in milliseconds, from the start until the body was read.
 	Duration float64  `json:"duration"`
 	Timing   []Timing `json:"timing"`
@@ -103,8 +103,9 @@ type Response struct {
 // reuse one. The zero value is ready to use.
 type Sender struct {
 	mu sync.Mutex
-	// by SkipVerify: a connection opened without checking the certificate must
-	// never carry a request that asked for the check
+	// The kept transports are keyed by SkipVerify, because a connection opened
+	// without checking the certificate must never carry a request that asked
+	// for the check.
 	kept map[bool]*http.Transport
 }
 
@@ -185,7 +186,7 @@ func sendOnce(ctx context.Context, r Request, transport http.RoundTripper) (_ Re
 	res, err := client.Do(req)
 	if err != nil {
 		failure := explain(ctx, err, r.Timeout)
-		// the same certificate would come again
+		// A certificate failure is not retried, as the same certificate would come again.
 		return Response{}, failure.Kind != FailureCertificate, failure
 	}
 	defer res.Body.Close()
@@ -272,7 +273,7 @@ func build(ctx context.Context, r Request) (*http.Request, error) {
 		switch {
 		case h.Key == "":
 		case strings.EqualFold(h.Key, "Host"):
-			req.Host = h.Value // net/http ignores a Host header
+			req.Host = h.Value // net/http ignores a Host header, so it is set here.
 		default:
 			req.Header.Add(h.Key, h.Value)
 		}

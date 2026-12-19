@@ -13,9 +13,9 @@ import (
 // after it, such as the history or the runs kept.
 type PerCollection struct {
 	Dir string
-	// Extension ends each file's name: ".json".
+	// Extension ends the name of each file, such as ".json".
 	Extension string
-	// What names the files in errors: "the history".
+	// What names the files in errors, such as "the history".
 	What string
 }
 
@@ -72,7 +72,8 @@ func (p PerCollection) Write(collection string, data []byte) error {
 	return nil
 }
 
-// Remove deletes a collection's file, whatever it holds; none is fine.
+// Remove deletes a collection's file, whatever it holds. A collection with no
+// file is not an error.
 func (p PerCollection) Remove(collection string) error {
 	name, err := p.nameOf(collection)
 	if err != nil {
@@ -89,7 +90,8 @@ func (p PerCollection) Remove(collection string) error {
 	return nil
 }
 
-// Rename moves the file of a collection that has been renamed; none is fine.
+// Rename moves the file of a collection that has been renamed. A collection
+// with no file is not an error.
 func (p PerCollection) Rename(from, to string) error {
 	old, err := p.nameOf(from)
 	if err != nil {

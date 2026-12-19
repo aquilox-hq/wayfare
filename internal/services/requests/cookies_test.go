@@ -5,7 +5,7 @@ import (
 	"net/url"
 	"testing"
 
-	"wayfare/internal/services/cookies"
+	"wayfare/internal/core/cookies"
 	"wayfare/internal/services/environments"
 )
 

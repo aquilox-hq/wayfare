@@ -39,13 +39,14 @@ export interface Settings {
     "cookies": boolean;
 
     /**
-     * Collection is the one the sidebar shows; empty, or gone, means the first.
+     * Collection is the one the sidebar shows. If it is empty, or gone, the
+     * first one is shown.
      */
     "collection": string;
 
     /**
-     * Environment is the ID of the one whose variables are filled in; empty, or
-     * gone, means none.
+     * Environment is the ID of the one whose variables are filled in. If it is
+     * empty, or gone, no variables are filled in.
      */
     "environment": string;
 }
@@ -59,6 +60,9 @@ export enum Theme {
      */
     $zero = "",
 
+    /**
+     * The themes: the system's own, dark and light.
+     */
     ThemeSystem = "system",
     ThemeDark = "dark",
     ThemeLight = "light",

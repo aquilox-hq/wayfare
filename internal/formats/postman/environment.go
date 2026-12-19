@@ -9,23 +9,25 @@ import (
 	"wayfare/internal/store/environment"
 )
 
-// An exported environment, which Postman keeps apart from collections.
+// environmentFile is an exported environment, which Postman keeps apart from
+// collections.
 type environmentFile struct {
 	Name   string             `json:"name"`
 	Values []environmentValue `json:"values"`
 	Scope  string             `json:"_postman_variable_scope"`
 }
 
+// environmentValue is one variable of an exported environment.
 type environmentValue struct {
 	Key     string `json:"key"`
 	Value   any    `json:"value"`
 	Type    string `json:"type"`
-	Enabled *bool  `json:"enabled"` // on when it is not said
+	Enabled *bool  `json:"enabled"` // A variable is on when this is not given.
 }
 
 // EncodeEnvironment writes an environment as Postman exports one. Every value
-// goes in, keys and passwords included, except those marked secret: they go in
-// as type "secret" with no value.
+// is written, keys and passwords included, except those marked secret: they
+// are written as type "secret", with no value.
 func EncodeEnvironment(e environment.Environment) ([]byte, error) {
 	f := environmentFile{Name: e.Name, Values: []environmentValue{}, Scope: "environment"}
 	for _, v := range e.Variables {
@@ -40,7 +42,7 @@ func EncodeEnvironment(e environment.Environment) ([]byte, error) {
 }
 
 // DecodeEnvironment reads a Postman environment. The file is untrusted. What it
-// returns has no ID: it is not saved yet.
+// returns has no ID, as it is not saved yet.
 func DecodeEnvironment(data []byte) (environment.Environment, error) {
 	var f environmentFile
 	if err := json.Unmarshal(data, &f); err != nil || f.Values == nil {
@@ -54,7 +56,7 @@ func DecodeEnvironment(data []byte) (environment.Environment, error) {
 		case string:
 			value = given
 		default:
-			// a number, or the like, written without quotes
+			// The value is a number, or similar, written without quotes.
 			text, err := json.Marshal(given)
 			if err != nil {
 				return environment.Environment{}, fmt.Errorf("read the value of %q: %w", v.Key, err)

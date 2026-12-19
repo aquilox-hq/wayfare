@@ -1,3 +1,6 @@
+// Package collections is the service that keeps the user's saved requests,
+// folders and collections, and exports and imports them as Postman
+// collections.
 package collections
 
 import (
@@ -5,7 +8,7 @@ import (
 	"fmt"
 	"sync"
 
-	"wayfare/internal/services/cookies"
+	"wayfare/internal/core/cookies"
 	"wayfare/internal/services/history"
 	"wayfare/internal/services/runs"
 	"wayfare/internal/store/storage"
@@ -17,7 +20,7 @@ type CollectionService struct {
 	cookies *cookies.Jars
 	history *history.HistoryService
 	runs    *runs.RunService
-	mu      sync.Mutex // calls arrive at the same time, and file names must not collide
+	mu      sync.Mutex // Calls arrive at the same time, and file names must not collide.
 }
 
 // New makes the service, keeping saved requests in a folder. History and runs
@@ -49,7 +52,7 @@ func (s *CollectionService) RenameCollection(collection, name string) (string, e
 		return "", err
 	}
 	// History and runs left under the old name would go to the next collection
-	// given it, so if they cannot follow, the rename is undone.
+	// that is given that name, so if they cannot follow, the rename is undone.
 	if err := s.moveKept(collection, next); err != nil {
 		_, undo := s.store.RenameCollection(next, collection)
 		return "", errors.Join(err, undo)
@@ -71,8 +74,9 @@ func (s *CollectionService) moveKept(from, to string) error {
 }
 
 // DeleteCollection removes a collection's requests, and the collection if that
-// empties it. Its history and runs are cleared first: if they cannot be, the
-// collection stays, as a later one of the same name would get them.
+// empties it. Its history and runs are cleared first. If they cannot be
+// cleared, the collection stays, as a later collection of the same name would
+// receive them.
 func (s *CollectionService) DeleteCollection(collection string) error {
 	s.mu.Lock()
 	defer s.mu.Unlock()
@@ -96,7 +100,8 @@ func (s *CollectionService) CreateFolder(collection, name string) error {
 	return s.store.CreateFolder(collection, name)
 }
 
-// Create saves a new request in a collection; folder "" is its top.
+// Create saves a new request in a collection. A folder of "" is the
+// collection's top.
 func (s *CollectionService) Create(collection, folder string, request storage.Request) (storage.Saved, error) {
 	s.mu.Lock()
 	defer s.mu.Unlock()
@@ -117,7 +122,8 @@ func (s *CollectionService) Rename(path, name string) (storage.Saved, error) {
 	return s.store.Rename(path, name)
 }
 
-// Move puts a saved request in another folder of its collection; "" is its top.
+// Move puts a saved request in another folder of its collection. A folder of
+// "" is the collection's top.
 func (s *CollectionService) Move(path, folder string) (storage.Saved, error) {
 	s.mu.Lock()
 	defer s.mu.Unlock()
