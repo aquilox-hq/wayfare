@@ -149,8 +149,9 @@ const (
 	// A send of 50 MB took 0.6 to 1 times as long as reading it. The ceiling
 	// also leaves room for writing the body to disk (performance plan, step 2).
 	maxSlowdown = 3
-	// A send of 50 MB allocated 16 MB.
-	maxLargeAlloc = 40 << 20
+	// A send of 50 MB allocated 16 MB while Body held 5 MiB, and 5.8 MB since
+	// it holds 1.5 MB (performance plan, step 3).
+	maxLargeAlloc = 12 << 20
 	// A send of 10,000 items (about 1 MB) allocated 1.5 MB.
 	maxManyAlloc = 4 << 20
 	// A send of the stream took 22 ms longer than the stream.

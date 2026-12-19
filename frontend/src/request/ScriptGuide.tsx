@@ -9,7 +9,7 @@ const response: Entry[] = [
     ['wa.response.statusText', 'The words after it, such as "OK".'],
     ['wa.response.headers.get(name)', 'A header\'s value, whatever the case of its name. undefined if there is none.'],
     ['wa.response.cookies.get(name)', 'The value of a cookie the response set. Also has, toObject() and all().'],
-    ['wa.response.body', 'The body as text. wa.response.text() gives the same.'],
+    ['wa.response.body', 'The body as text, the whole of it up to 10 MB; reading a longer one fails the script. wa.response.text() gives the same.'],
     ['wa.response.json()', 'The body read as JSON. A test that calls it on anything else fails.'],
     ['wa.response.time', 'Milliseconds from the start until the body was read.'],
     ['wa.response.size', 'The body\'s length in bytes.'],

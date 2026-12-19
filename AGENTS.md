@@ -121,6 +121,7 @@ internal/services/          the services the frontend calls, one package for eac
 internal/core/              the logic, the middle of the app; plain Go, no Wails imports
   engine/                   sends HTTP requests and times them
   cookies/                  the cookie jars, one for each collection, in memory only
+  bodytools/                works on a response's body as a stream: indents JSON, cuts a page at a whole character
   runner/                   sends a plan of requests in order (delay, iterations, pause, stop) and checks it before it starts
   script/                   runs a script (JavaScript, in goja): the `wa.*` API, with `pm.*` for Postman's; and keeps in memory the collection and global variables scripts set
 internal/formats/           other tools' formats, read and written; plain Go, no Wails imports
@@ -161,7 +162,7 @@ frontend/
       request.ts            an open request, and the choices it is made of
       cookies.ts            the stored cookies that go with the active request
       curl.ts               a pasted curl command opened as a request; a request copied as one
-    response/               the response pane (its state is the request's); bodies.ts, the address of a kept body, and letting go of those no tab shows
+    response/               the response pane (its state is the request's); bodies.ts, what is read of each kept body (pages, the indented copy), and letting go of those no tab shows
     collections/            collections.ts (the listing of saved requests); collectionFiles.ts (saved requests, folders and collections made, renamed, moved, deleted, imported and exported, with the tabs kept in step); the sidebar
     history/                history.ts (what has been sent from the collection showing), and its list in the sidebar
     environments/           environments.ts (the environments, and the one in use), and the Environments dialog
@@ -194,7 +195,7 @@ When a file grows past one clear job, split it by area (for example `history/His
 
 ### Saved requests
 
-Each is a YAML file under `wayfare/collections/` in the user's config folder: `<collection>/<request>.yaml`, or `<collection>/<folder>/<request>.yaml`. There is always at least one collection, and the sidebar shows one at a time. The files have a `version`; change it, and add a migration, when the format changes. Tokens are never written to them. A request may hold two scripts, `pre` (before it is sent) and `tests` (on its response), run by `internal/core/script`. Scripts use `wa.*`; `pm.*` is there so that Postman's run too. A script can read the request and response and change variables, and nothing else (no network, no files), and stops after 5 seconds. A failing `pre` script stops the send. History does not keep scripts. Postman export and import carry the scripts of a request (`prerequest` and `test` events), not those of folders or the collection; one using `wa.*` will not run in Postman, and the export says so.
+Each is a YAML file under `wayfare/collections/` in the user's config folder: `<collection>/<request>.yaml`, or `<collection>/<folder>/<request>.yaml`. There is always at least one collection, and the sidebar shows one at a time. The files have a `version`; change it, and add a migration, when the format changes. Tokens are never written to them. A request may hold two scripts, `pre` (before it is sent) and `tests` (on its response), run by `internal/core/script`. Scripts use `wa.*`; `pm.*` is there so that Postman's run too. A script can read the request and response and change variables, and nothing else (no network, no files), and stops after 5 seconds. It reads a response's whole body, from the file kept for the screen, only when it asks for it, and one over 10 MB (`script.MaxBody`) not at all: reading it fails the script with the size. A failing `pre` script stops the send. History does not keep scripts. Postman export and import carry the scripts of a request (`prerequest` and `test` events), not those of folders or the collection; one using `wa.*` will not run in Postman, and the export says so.
 
 Export and import use Postman Collection v2.1. An imported file is untrusted: tokens and the paths of files to upload are never taken from it. A pasted curl command gives its token, which is the user's own, but never a file.
 
@@ -208,7 +209,7 @@ A runner tab (Run Folder, Run Collection) sends the checked requests in order, e
 
 ### Response bodies
 
-A response's `Body` holds its first 5 MiB as text, for the screen and the scripts. The whole body, up to 200 MB (`engine.MaxStored`, where the download stops), is written as it arrives to a file of `internal/store/bodies`: in a folder of the system's temporary folder that only the user can open, under a random id. It lasts only while a tab shows its response: `response/bodies.ts` releases it when the response is replaced or the tab closes, the folder is removed when the app quits, and one a day old is removed at the next start. A run releases each body after its step. Only a picture (not SVG, which can hold a script) or a PDF is served from it, at `/bodies/<id>`, with a policy that loads nothing (and for a picture, a sandbox: WebKit draws no PDF in one); the Preview of such a response draws it.
+A response's `Body` holds its first 1.5 MB as text (`engine.PreviewBytes`), what the screen shows at first, and `Shown` how many bytes that is. Load more reads the next 1.5 MB from Go (`BodyService.Page`), three times; then Load all reads up to 8 MB, what the editor is given; past that, Save body writes the whole of it to a file. A JSON body longer than its first page is indented by Go (`BodyService.Pretty`, as a stream), into a copy read in pages too. The whole body, up to 200 MB (`engine.MaxStored`, where the download stops), is written as it arrives to a file of `internal/store/bodies`: in a folder of the system's temporary folder that only the user can open, under a random id. It lasts only while a tab shows its response: `response/bodies.ts` releases it when the response is replaced or the tab closes, the folder is removed when the app quits, and one a day old is removed at the next start. A run releases each body after its step. Only a picture (not SVG, which can hold a script) or a PDF is served from it, at `/bodies/<id>`, with a policy that loads nothing (and for a picture, a sandbox: WebKit draws no PDF in one); the Preview of such a response draws it.
 
 ### Environments and variables
 

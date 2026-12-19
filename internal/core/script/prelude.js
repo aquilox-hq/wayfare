@@ -1,5 +1,6 @@
 // Runs before every script: what it can use besides what Go hands in.
-// Go gives it __input (JSON), __log, __test and the __v* functions for variables.
+// Go gives it __input (JSON), __log, __test, __body (the response's body,
+// read only when it is asked for) and the __v* functions for variables.
 (function (global) {
     const input = JSON.parse(__input);
 
@@ -353,8 +354,11 @@
         const r = input.response;
         const headers = headerList(r.headers);
         cookies = cookieList(r.cookies);
-        const text = () => r.body;
-        const json = () => JSON.parse(r.body);
+        // The body is read from Go the first time it is asked for: a script that
+        // checks only the status or a header runs whatever the body's size.
+        let read;
+        const text = () => (read === undefined ? (read = __body()) : read);
+        const json = () => JSON.parse(text());
 
         const code = r.status;
         // pm.response.to.have.status(200), .to.be.ok, .to.not.be.error and the like
@@ -373,7 +377,7 @@
                 return verdict(got !== undefined && (value === undefined || got === value), 'have the header ' + name + (value === undefined ? '' : ' of ' + show(value)));
             };
             to.have.body = (expected) => verdict(
-                expected instanceof RegExp ? expected.test(r.body) : expected === undefined ? r.body !== '' : r.body === expected,
+                expected instanceof RegExp ? expected.test(text()) : expected === undefined ? r.size > 0 : text() === expected,
                 'have the body ' + String(expected),
             );
             to.have.jsonBody = (path, value) => {
@@ -396,7 +400,7 @@
             statusIs('forbidden', () => code === 403, 'forbidden (403)');
             statusIs('notFound', () => code === 404, 'not found (404)');
             statusIs('rateLimited', () => code === 429, 'rate limited (429)');
-            statusIs('withBody', () => r.body !== '', 'with a body');
+            statusIs('withBody', () => r.size > 0, 'with a body');
             statusIs('json', () => { try { json(); return true; } catch (e) { return false; } }, 'JSON');
             if (!negated) to.not = checks(true);
             return to;
@@ -406,7 +410,7 @@
         response = {
             status: code,
             statusText: r.statusText,
-            body: r.body,
+            get body() { return text(); },
             time: r.time,
             size: r.size,
             headers,

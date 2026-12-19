@@ -29,6 +29,10 @@ const (
 	MaxVariables = 2000
 	// MaxValue is the longest value, in bytes, a script can give a variable.
 	MaxValue = 1 << 20
+	// MaxBody is the longest response body, in bytes, a script can read. One
+	// longer would take several times its size in memory, and rarely be
+	// parsed within the time limit.
+	MaxBody = 10 << 20
 )
 
 //go:embed prelude.js
@@ -83,6 +87,10 @@ type Input struct {
 	Request Request
 	// Response is nil for a Before script.
 	Response *engine.Response
+	// ReadBody reads the whole of Response's body, when Body holds only its
+	// start; nil if it was not kept. It is called only if the script reads the
+	// body, and never for one longer than MaxBody.
+	ReadBody func() (string, error)
 	Scopes   Scopes
 	// HasEnvironment says that an environment is in use. Without one, a script
 	// can read variables but has nowhere to save one.
@@ -223,6 +231,20 @@ func run(ctx context.Context, source string, in Input, limit time.Duration) Resu
 		return result
 	}
 	set("__input", string(data))
+	set("__body", func() string {
+		r := in.Response
+		if !r.Truncated && !r.Stopped {
+			return r.Body // the whole of it
+		}
+		if why := unreadable(in); why != "" {
+			fail("%s", why)
+		}
+		body, err := in.ReadBody()
+		if err != nil {
+			fail("The body could not be read: %s.", err)
+		}
+		return body
+	})
 	set("__log", func(line string) {
 		if len(result.Logs) < MaxLogs {
 			result.Logs = append(result.Logs, line)
@@ -331,12 +353,29 @@ func inputValues(in Input) map[string]any {
 			"statusText": strings.TrimSpace(strings.TrimPrefix(r.Line, fmt.Sprint(r.Status))),
 			"headers":    pairs(r.Headers),
 			"cookies":    cookies,
-			"body":       r.Body,
 			"time":       r.Duration,
 			"size":       r.Size,
 		}
 	}
 	return values
+}
+
+// unreadable says why a script cannot have the whole of a body that Body
+// holds only the start of, or "" if it can.
+func unreadable(in Input) string {
+	r := in.Response
+	switch {
+	case r.Stopped || r.Size > MaxBody:
+		return fmt.Sprintf("The body is %s; a script reads at most %s.", megabytes(r.Size), megabytes(MaxBody))
+	case in.ReadBody == nil:
+		return fmt.Sprintf("Only the first %s of the %s body was kept, so a script cannot read it.", megabytes(int64(len(r.Body))), megabytes(r.Size))
+	}
+	return ""
+}
+
+// megabytes writes a size as the screen does (lib/format.ts, formatSize).
+func megabytes(size int64) string {
+	return fmt.Sprintf("%.1f MB", float64(size)/(1<<20))
 }
 
 // message is the text of an error. For a throw, it is what was thrown.

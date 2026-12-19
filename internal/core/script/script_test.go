@@ -2,6 +2,7 @@ package script
 
 import (
 	"context"
+	"errors"
 	"strings"
 	"testing"
 	"time"
@@ -567,5 +568,55 @@ func TestWaResponseChecks(t *testing.T) {
 	r := Run(context.Background(), `wa.test('x', () => wa.response.to.have.status(404));`, after())
 	if r.Tests[0].Passed || !strings.Contains(r.Tests[0].Error, "have the status 404") {
 		t.Errorf("%+v", r.Tests)
+	}
+}
+
+// truncated is a response whose Body holds only the start of a body of size bytes.
+func truncated(size int64) Input {
+	in := after()
+	in.Response.Body = `{"part`
+	in.Response.Size = size
+	in.Response.Truncated = true
+	return in
+}
+
+func TestReadsTheWholeBodyOnlyWhenAskedFor(t *testing.T) {
+	in := truncated(6 << 20)
+	reads := 0
+	in.ReadBody = func() (string, error) {
+		reads++
+		return `{"name":"whole"}`, nil
+	}
+	passes(t, in, `wa.test('status', () => wa.expect(wa.response.status).to.equal(200));`)
+	if reads != 0 {
+		t.Errorf("read %d times for a script that never asked", reads)
+	}
+	passes(t, in, `wa.test('body', () => {
+		wa.expect(wa.response.json().name).to.equal('whole');
+		wa.expect(pm.response.text()).to.include('whole');
+		wa.expect(wa.response.body).to.include('whole');
+	});`)
+	if reads != 1 {
+		t.Errorf("read %d times, not once", reads)
+	}
+}
+
+func TestSaysWhyABodyCannotBeRead(t *testing.T) {
+	large := truncated(48 << 20)
+	large.ReadBody = func() (string, error) { t.Error("read a body over the limit"); return "", nil }
+	unkept := truncated(6 << 20)
+	failing := truncated(6 << 20)
+	failing.ReadBody = func() (string, error) { return "", errors.New("that body is no longer kept") }
+	for in, want := range map[*Input]string{
+		&large:   "The body is 48.0 MB; a script reads at most 10.0 MB.",
+		&unkept:  "Only the first 0.0 MB of the 6.0 MB body was kept, so a script cannot read it.",
+		&failing: "The body could not be read: that body is no longer kept.",
+	} {
+		r := Run(context.Background(), `wa.response.json();`, *in)
+		if !strings.Contains(r.Error, want) {
+			t.Errorf("Error = %q, want %q", r.Error, want)
+		}
+		// a script that reads no body still runs
+		passes(t, *in, `wa.test('status', () => wa.response.to.have.status(200));`)
 	}
 }

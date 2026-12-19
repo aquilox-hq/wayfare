@@ -332,6 +332,7 @@ A multi-line editor for code, such as a request body, and the viewer for a respo
 
 - Looks like an Input: `field` background, `border-strong` outline, `radius-md`, the muted field focus. Text in `code`. Under attached `Tabs` (`quietFocus`), the focus is the border at full strength instead.
 - Line numbers in `text-faint`; the current line is lightly `selected`.
+- Read-only, a new text replaces the old and goes back to the top, unless it only adds to the end, as Load more does: then it is added, and the place being read stays.
 - JSON colours match the response: keys `info`, strings `success`, numbers `warning`, `true`/`false`/`null` `method-patch`.
 - With `variables` (the request body), each `{{name}}` is a chip as in the UrlField, and typing `{{` suggests names as a VariableList does: up to three `option` rows on `raised`, the rest of the chosen name in `text-faint` at the caret, Tab or Enter to take it.
 - JavaScript (the test script) uses the same colours; keywords are `method-patch` too, and comments `text-faint`.
@@ -650,7 +651,7 @@ Minimise, maximise or close at the end of the top bar on Windows and Linux, wher
 
 ### Floating
 
-A raised box that opens under what opened it, such as the command palette's list: `raised`, a `border-strong` edge, `radius-md`, 4px inside, above everything else (`z-overlay`), growing in as it opens. Its place and size come from `class`.
+A raised box that opens under what opened it, such as the command palette's list: `raised`, a `border-strong` edge, `radius-md`, 4px inside, above everything else (`z-overlay`), growing in as it opens. Its place and size come from `class`. With `badge`, it is 12px in at the sides and 4px at the top and bottom, a line of text high: the badge over the foot of a response body shown in part ("Showing 1.5 MB of 50.0 MB." in `text`, and a Load more link, Load all on the fourth time), at least 288px wide, centred at the foot of the body, 4px above its bottom edge, gone once the whole body is shown.
 
 ### DropLine
 

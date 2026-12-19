@@ -5,3 +5,8 @@ import * as BodyService from "./bodyservice.js";
 export {
     BodyService
 };
+
+export type {
+    Copy,
+    Page
+} from "./models.js";
