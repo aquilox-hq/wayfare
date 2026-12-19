@@ -45,18 +45,19 @@ The window is dense: it favors seeing more of a request and its response over ro
 | Sidebar rows | saved requests and folders are 26px with `radius-sm`; the tools pinned to the bottom are 32px, full width and square, in `type-small`, with 14px icons at 70%. The Environments row ends with a live dot while one is in use: 6px of `success` at 45%, named in its tooltip. A `border` line separates one tool from the next. Under the pointer a row takes `selected` at 60% |
 | Request tab bar | 34px; when its tabs overflow, it scrolls sideways with no scrollbar (`scrollbar-none`): by trackpad, wheel, the arrow keys, or dragging a tab to an end |
 | Breadcrumb | 20px row of `small` text, 8px above it: collection > folder > request (for a tab not saved yet, where it would go), the request in `text` and the rest in `text-faint` |
-| URL row | 36px field and button, 6px above and 12px around the rest. The field is 34px inside its border: the highlighted copy of the URL drawn under the input takes that as its line height, so its text sits exactly where the input's does |
+| URL row | 36px field and button, 8px above and 12px around the rest. The field is 34px inside its border: the highlighted copy of the URL drawn under the input takes that as its line height, so its text sits exactly where the input's does |
 | Request and response panes | about half each, resizable, at least 280px |
 | Section tab rows | 34px like the request tab bar, above the request and the response |
 | Request and runner tabs | as wide as what they hold, up to 196px (a New Request tab and 40% more); a longer name fades out over its last 12px |
-| Closed table (Params, Headers, Environments) | 28px header, 30px rows |
-| Method column | `MethodTag` widths, so methods line up: 38px in a list row (sidebar, history, command palette), 52px in a runner table |
+| Closed table (Params, Headers, Environments) and runner tables | 28px header, 30px rows (`h-cell`) |
+| Method column | `MethodTag` widths, so methods line up: 40px in a list row (sidebar, history, command palette), 52px in a runner table |
+| Window controls | on Windows and Linux, 46px wide each, the width of Windows' own caption buttons |
 | Runner pages | a main column of at least 340px with a panel beside it, which goes under it when narrower; the body at least 360px tall (320px on the live page, under its figures), scrolling below that. In `runner/layout.ts`. The live page's progress bar gives each iteration its own row, so a request keeps its column: at most 20 columns, an iteration longer than that split into equal rows, and at most 6 rows, past which iterations sit side by side; segments 10px high in one row, 6px once stacked; 4px more space between iterations where one takes several rows or shares one. In `lib/progressGrid.ts` |
 | Status bar | 26px: unsaved or saved on the left; on the right, how many stored cookies go with the request, if any, as a button that opens them in a Modal. While TLS certificates are not verified, a `warning` button on the left says so and opens that setting |
 
 ## Iconography
 
-Icons are soft and rounded, never edgy. Every one comes from `design-system/Icon`, which holds [Lucide](https://lucide.dev) (ISC) shapes as a 1.5px line on a 24 grid with round ends and joins, drawn in `currentColor` so they inherit `text` or `text-muted`. Ticks, crosses and the warning triangle (`CheckBold`, `CloseBold`, `WarningBold`) use 2.25px so they stay clear when small; Play, Stop and dots are filled. Sizes: `xs` 12px, `sm` 14px, `md` 16px, `lg` 20px; colour and motion only through `class`. To add one, copy its shapes from the `lucide-static` package into `Icon.tsx` (circles and rects as paths); no package is installed. `Dropdown`, `Modal`, `Tabs` and `ContextMenu` take an `IconName` for their `icon`. The logo is the one inline SVG.
+Icons are soft and rounded, never edgy. Every one comes from `design-system/icons/Icon`, which holds [Lucide](https://lucide.dev) (ISC) shapes as a 1.5px line on a 24 grid with round ends and joins, drawn in `currentColor` so they inherit `text` or `text-muted`. Ticks, crosses and the warning triangle (`CheckBold`, `CloseBold`, `WarningBold`) use 2.25px so they stay clear when small; Play, Stop and dots are filled. Sizes: `xs` 12px, `sm` 14px, `md` 16px, `lg` 20px; colour and motion only through `class`. To add one, copy its shapes from the `lucide-static` package into `Icon.tsx` (circles and rects as paths); no package is installed. `Dropdown`, `Modal`, `Tabs` and `ContextMenu` take an `IconName` for their `icon`. The logo is the one inline SVG.
 
 ## Motion
 
@@ -87,14 +88,22 @@ The logo is a mark (an arc over a dot: a reduced ping) and the wordmark WAYFARE 
 
 The system is ported to Tailwind v4 and SolidJS, in `frontend/src/design-system/`.
 
-- `tokens.css` holds the values (source: `tokens.json`); `theme.css` exposes them to Tailwind
+- `tokens/tokens.json` is the source of the values. `tokens/*.css` sets them, one file per concern (`spacing`, `radius`, `sizes`, `layers`, `motion`, `typography`); `theme/dark.css` and `theme/light.css` set the colours of each theme; `theme/globals.css` exposes them all to Tailwind. Change them, and this file's tables, together: `tokens.test.ts` fails until they agree
 - Colours: `bg-ground`, `bg-pane`, `bg-field`, `bg-well`, `bg-surface`, `bg-raised`, `bg-selected`, `text-foreground` (token `text`), `text-muted`, `text-faint`, `border-border`, `border-border-strong`, `text-accent`, `bg-accent-wash`, `text-success`, `text-method-get` and so on. Tailwind's default palette is switched off
 - Type: `type-display`, `type-title`, `type-subtitle`, `type-body`, `type-body-strong`, `type-small`, `type-label`, `type-label-sm`, `type-code`, `type-code-sm`
-- Spacing: Tailwind's 4px steps match the scale (`p-4` is `--space-4`)
+- Spacing: Tailwind's 4px steps match the scale (`p-4` is `--space-4`). Whole steps only, and `0.5` (2px) for a nudge; no `1.5` or `2.5`
+- Size: `h-row` (26px), `h-cell` (30px), `h-bar` (34px), and the 4px steps; an arbitrary size only for a one-off listed under Layout
+- Layers: `z-raised`, `z-overlay`
 - Radius: `rounded-sm`, `rounded-md`, `rounded-lg`, `rounded-full`
 - Focus: `focus-field` for text fields, `focus-ring` for everything else
-- Components: `Breadcrumb`, `Button`, `Checkbox`, `Code`, `CodeEditor`, `ContextMenu`, `Input`, `Field`, `Logo`, `Dropdown`, `EmptyState`, `ErrorText`, `Icon`, `MethodDropdown`, `MethodTag`, `Modal`, `Panel`, `Pill`, `ReadOnlyTable`, `RowAction`, `Segmented`, `Splitter`, `Stat`, `StatusBadge`, `StatusDot`, `StatusIcon`, `Switch`, `Table`, `Tabs`, imported from `frontend/src/design-system`
-- HTTP methods: the `Method` enum, not strings
+- Everything is imported from `frontend/src/design-system`, whose `index.ts` lists it all:
+  - `tokens/`: the values, the status colour map (`status.ts`) and `motion.ts`
+  - `theme/`: the two themes' colours and `globals.css`
+  - `primitives/`: `Text` (and `textLook`), `Separator`, `Divided`
+  - `icons/`: `Icon`, `Logo`
+  - `components/`, a folder each, holding `Name.tsx`, `Name.types.ts` (props and variants), `Name.styles.ts` (the maps of classes, when it has some) and `index.ts`: `Bar`, `BarButton`, `Breadcrumb`, `Button`, `CaptionButton`, `Card`, `Checkbox`, `Code`, `CodeEditor`, `ContextMenu`, `Disclosure`, `DropLine`, `Dropdown`, `EmptyState`, `ErrorText`, `Floating`, `Highlight`, `HtmlPreview`, `IconBadge`, `Input` (and `Field`), `Kbd`, `ListRow` (the `listRow` look, and `ListRowButton`), `Loading` (and `LoadingBar`), `MethodDropdown`, `MethodTag`, `Modal` (and `ModalActions`), `Panel`, `Pill`, `ReadOnlyTable`, `RowAction`, `Segmented`, `Splitter`, `Stat`, `StatusBadge`, `StatusDot`, `StatusIcon`, `StatusText`, `Switch`, `Table` (and its parts, and `CellButton`), `Tabs`, `TabStrip` (`stripTab`, `StripButton`), `TextButton`, `Track` (and `TrackFill`, `TrackSegment`), `UrlField`
+- **Features arrange; the design system looks.** A feature's component sets only layout: flex and grid, gaps, padding and margins, sizes, overflow, position, truncation, alignment. Colour, type, borders, radius, backgrounds, shadows and opacity come from a design-system component (`Text`, `Card`, `Bar`…) or a class it exports (`textLook`, `listRow`, `stripTab`). `src/styles.test.ts` reads every feature `.tsx` and fails on a class that sets a look. When a look is missing, add a component or a prop here, with its section below, rather than writing the classes in a feature
+- HTTP methods: the `Method` enum (`lib/method.ts`, also offered by the design system), not strings; their colours are `MethodTag`'s (`methodColor`)
 - Tab panels: give each the id from `panelId(name, tab.id)`
 - Theme: `data-theme="dark"` or `"light"` on `<html>`, set from the Theme setting (System, Dark or Light; dark by default)
 - Text selection is off for UI chrome (labels, tabs, buttons, the sidebar). Inputs, `pre` and `code` stay selectable; add `select-text` to any other text a developer would copy.
@@ -119,14 +128,20 @@ The system is ported to Tailwind v4 and SolidJS, in `frontend/src/design-system/
 | `--text-muted` | #a59d93 | #6b635a | Secondary text: labels, metadata, placeholders. |
 | `--text-faint` | #77706a | #857d73 | Tertiary text: timestamps, disabled copy. |
 
-A pane read at length beside a busier one, such as a run step's details, may set its text to `foreground` at 80% (`text-foreground/80`); what is inside follows it unless it says otherwise.
-
 ### Color · Fills and status backgrounds
 
 | token | dark | light | usage |
 | --- | --- | --- | --- |
 | `--accent-wash` | #2b1c11 | #f8e8de | Accent background wash, e.g. a variable token chip. |
 | `--accent-ink` | #231003 | #fffaf3 | Text or icons placed on a solid accent background. |
+| `--success-wash` | `success` at 15% | same | Background behind success text: a passed check, a 2xx chip, an "On" pill. |
+| `--warning-wash` | `warning` at 15% | same | Background behind warning text, such as a Secret pill. |
+| `--danger-wash` | `danger` at 15% | same | Background behind danger text: a failed check, an unknown variable, a failure badge; the hover of a danger button. |
+| `--muted-wash` | `muted` at 15% | same | Background behind a muted icon, such as a setting's. |
+| `--danger-tint` | `danger` at 8% | same | A whole row that failed, such as a run step: quieter than a wash, as it spans the width. |
+| `--row-hover` | `selected` at 60% | same | A list or table row under the pointer; `selected` once it is chosen. |
+
+A colour is used whole or as one of these tokens, never with an opacity of its own (`bg-danger/10`): a tint not in this table is snapped to the nearest one. An element's own `opacity` takes one of three steps: 15% (the faded logo), 40% (unavailable or dimmed) and 70% (a quiet icon beside its label).
 
 ### Color · Borders and rings
 
@@ -187,6 +202,7 @@ A pane read at length beside a busier one, such as a run step's details, may set
 
 | token | value | usage |
 | --- | --- | --- |
+| `--space-half` | 2px | A nudge inside a dense control, such as a tab's vertical padding (`p-0.5`). |
 | `--space-1` | 4px | Tightest gap: icon to its label. |
 | `--space-2` | 8px | Gap between related controls. |
 | `--space-3` | 12px | Inner padding of compact controls. |
@@ -207,6 +223,23 @@ A pane read at length beside a busier one, such as a run step's details, may set
 | `--radius-lg-inset` | `radius-lg` − 1px | A corner inside a 1px border of `radius-lg`, such as a dialog's close button. |
 | `--radius-full` | 999px | Pills, status dots, avatars. |
 
+### Size
+
+Heights from "Layout" that are not on the 4px scale. 28, 32 and 36px are `h-7`, `h-8` and `h-9`.
+
+| token | value | class | usage |
+| --- | --- | --- | --- |
+| `--size-row` | 26px | `h-row` | A list row (sidebar, history, command palette), a compact field, the status bar. |
+| `--size-cell` | 30px | `h-cell` | A table row, including the runner's; a menu option. |
+| `--size-bar` | 34px | `h-bar` | A tab bar: the request tabs, and the section tabs above the request and response. |
+
+### Layer
+
+| token | value | class | usage |
+| --- | --- | --- | --- |
+| `--layer-raised` | 10 | `z-raised` | Above its neighbours in the flow: a sticky table heading, a dragged tab, a floating toolbar. |
+| `--layer-overlay` | 50 | `z-overlay` | Menus, dropdowns and popovers, over everything but a modal (which is in the top layer). |
+
 ## Components
 
 ### Button
@@ -217,7 +250,7 @@ The action a screen wants you to take, in four weights of emphasis (`variant`), 
 - **Secondary** (the default: solid `selected` background, no outline): supporting actions that still matter — Cancel, Choose file, Format.
 - **Outline** (`raised` background, `border-strong` outline): a quieter bordered action, where a fill would be too heavy.
 - **Ghost** (no background or border): the least important action, usually Cancel, or a toolbar icon button.
-- **Danger** (`raised` background, `danger` text, outline of `danger` at 40%): an action that loses something, such as Delete. The label says what it does; never rely on the colour.
+- **Danger** (`raised` background, `danger` text, a `border-strong` outline that turns `danger` on hover, over `danger-wash`): an action that loses something, such as Delete. The label says what it does; never rely on the colour.
 - **Link** (underlined `accent` text, in the type and line height of the line it is in, with no size of its own): leads to where something is changed, such as "Change in settings".
 - **Hover:** primary brightens by 10%; secondary turns `selected-hover`; outline turns `selected`; ghost turns `selected` with `text`; link brightens; danger takes a 10% `danger` tint and a stronger outline. A disabled button does not change.
 - **Disabled:** 40% opacity, `cursor: not-allowed`. Never gray out text to below 40% — it should still be readable as a label, not vanish.
@@ -243,7 +276,7 @@ A native `<input type="checkbox">` drawn at 14px with `radius-sm`.
 
 ### Switch
 
-An on/off setting that takes effect at once, such as Follow redirects. For choosing items in a list, use Checkbox. A native `<input type="checkbox" role="switch">` drawn as a 36×20px pill with a 14px round thumb.
+An on/off setting that takes effect at once, such as Follow redirects. For choosing items in a list, use Checkbox. A native `<input type="checkbox" role="switch">` drawn as a 36×20px pill with a 12px round thumb, 4px in from its edge.
 
 - **On:** `accent` track, `accent-ink` thumb on the right.
 - **Off:** no fill, a `text-faint` outline that turns `text-muted` on hover, `text-muted` thumb on the left.
@@ -260,6 +293,8 @@ A single-line text field: params, headers, tool arguments, run settings.
 - **Error:** `danger` outline with a short message below in `danger`, `small` style (`ErrorText`). Pair the color with the message; never rely on the red border alone.
 - Values that are data (URLs, keys, numbers) render in `font-mono`; the label stays in `font-sans`.
 - A control that belongs to a field, such as the method beside the URL, shares its box: one border, a divider between them, and the box shows the field focus (`focus-field-group`).
+- `cell` is a field inside a closed table's cell (Params, variables): 26px, no edge or ground of its own, as the table draws them. `plain` holds words rather than code, such as a description, in `body` and `text-muted`.
+- `search` is the top bar's search field: 26px, sunk on `ground` with a `border` edge, in `small` and `text-muted`; its right padding leaves room for the shortcut at its end.
 
 ### Field
 
@@ -290,6 +325,7 @@ A view waiting on Go, where its list or table will be: a 14px spinning `Spinner`
 - `role="status"`, so a screen reader says it. The spinner stands still when motion is reduced.
 - Shown only on a first load, or when the view moves to other data (another collection); a refresh keeps what is on screen.
 - Spacing comes from `class`.
+- `LoadingBar` is the wait for a send: a 2px line along the top of the response pane, a third of its width in `accent` sliding across, shown only after a moment so a quick answer does not flash it. Hidden from screen readers, as the pane's words say the same; gone with reduced motion.
 
 ### CodeEditor
 
@@ -306,7 +342,6 @@ A multi-line editor for code, such as a request body, and the viewer for a respo
 - `wrap` makes an edited editor wrap long lines as a read-only one does, so that only the vertical scroll is left. `controls` gives `format`, which re-indents the text by the language's rules (indentation only; it does not move text between lines).
 - Objects and arrays fold from the arrows beside the line numbers, or with the keyboard.
 - Read-only (a response): uncoloured text is `text-muted`; no box, current-line tint, cursor or focus outline; text can still be selected and copied. Long lines wrap, and Tab moves on.
-- The response pane's header row and the bar above its body share one faint tint (`surface` at 15%).
 - A response body has a 36px bar above it: a chevron that hides or shows the timing chart, the title "Body data" in uppercase `label` and the media type in `code-sm`, `text-faint`, on the left; Pretty/Raw (always there; a body with no better layout looks the same in both), plus Preview for HTML, which draws the page on a light ground, copy (a ghost icon button that shows a tick once copied) and full screen on the right.
 
 ### Code
@@ -324,7 +359,7 @@ The app's own right-click menu, replacing the webview's.
 - Looks like a Dropdown's list: `raised`, `border-strong`, `radius-md`, 4px inside; at least 200px wide.
 - Items are 28px high, `radius-sm`, highlighted with `selected` under the mouse or keys. Shortcuts sit on the right in `code-sm`, `text-faint`, with the platform's modifier.
 - Unavailable items stay in place, at 40% opacity. Group with a thin separator; a group may have a heading in `label-sm` (uppercase, 10px, regular weight), `text-muted`, which lets its items drop the repeated noun.
-- Each item has a soft icon before its label: a 16px `Icon` in the item's colour at 60% opacity, from `MenuIcon` in `menus.ts`. If any item has one, an item without keeps the space, so labels line up.
+- Each item has a soft icon before its label: a 16px `Icon` in the item's colour at 70% opacity, from `MenuIcon` in `menus.ts`. If any item has one, an item without keeps the space, so labels line up.
 - An action that destroys something is written in `danger`, its icon too, and comes last in its group.
 - A row that has a menu may also offer it from a ⋯ button (20px, `text-faint`), shown under the pointer or the focus, opening the same items under the button. Sidebar folders have one.
 - Over a modal dialog it is drawn inside the dialog, as the page behind is out of reach.
@@ -335,7 +370,7 @@ The app's own right-click menu, replacing the webview's.
 
 Pick one of a short list: environment, HTTP method, auth type, reason code. It replaces the native `<select>`, so the menu matches the app.
 
-- Same radius as Input, with a `border-strong` edge at 50%, in four heights (24, 26, 28, 36px); 24px (`2xs`) sits beside 24px buttons, as the raw body's format does above its editor; 26px, in `type-small`, is for the top bar. `soft` takes the `border` edge instead and shows the value in `text-muted`, as the top bar's picker does.
+- Same radius as Input, with a `border` edge, in four heights (24, 26, 28, 36px); 24px (`2xs`) sits beside 24px buttons, as the raw body's format does above its editor; 26px, in `type-small`, is for the top bar. `soft` shows the value in `text-muted`, as the top bar's picker does.
 - `icon` puts a 14px `Icon` in `text-muted` before the value, for a choice whose value alone does not say what it is, and makes the label its tooltip. The top bar's environment picker shows the sheets of the sidebar's Environments row.
 - `ghost` has no border or fill, only a `selected` ground under the pointer and while open. The sidebar's collection switcher is one, filling the row beside its actions button.
 - Menu: `raised` background, `border-strong` outline, 30px options with a 4px gap between them; the chosen one shows a tick.
@@ -378,6 +413,7 @@ A short task over the app that doesn't need the screen behind it, such as Settin
 - Built on `<dialog>`, so focus stays inside and returns to the opener. It opens with the focus on its title, so no control looks chosen; Tab moves to the first one. A dialog that asks for typing starts in that field instead (`data-autofocus`), with its text selected.
 - `shownModal()` gives the modal on screen, or null. Window-wide shortcuts and the command palette wait while one is open, and a context menu opened inside one is drawn in it.
 - Changes apply as they are made, so there is no Save button.
+- A dialog that asks a question ends with its buttons in a row at the right, 8px apart (`ModalActions`), the one it wants last.
 
 ### MethodTag
 
@@ -386,7 +422,7 @@ A request's HTTP method, shown as colored mono text — in the sidebar, request 
 - `font-mono`, `code-sm` size (11.5px), weight 600, no background or border — it's a label, not a button.
 - Color comes from the matching `method-*` token. The five colors are fixed and never reassigned, so a method is recognizable by color alone across the whole app — but always keep the three-to-six-letter word visible too; never color alone.
 - Do not invent a new color for another method (QUERY, and any added later): reuse `text-muted` with the word itself carrying the meaning.
-- `width` lines methods up in a column: `sm` (38px) in a list row, `md` (52px) in a runner table. Without it the tag is as wide as its word, as in a request tab.
+- `width` lines methods up in a column: `sm` (40px) in a list row, `md` (52px) in a runner table. Without it the tag is as wide as its word, as in a request tab.
 
 ### Tables
 
@@ -395,10 +431,13 @@ Every table is a `Table` in one of three designs, with `TableHeading`, `TableRow
 | variant | for | looks |
 | --- | --- | --- |
 | `closed` | tables that are edited: Params, Headers, the Body form, Environments | a `border` line round it with `radius-md` corners; a 28px heading row tinted `surface`; 30px rows with a `border` line between them, none between columns. A cell holds its field edge to edge (`focus-field`, no box of its own) |
-| `striped` | short lists that are only read: a response's headers and cookies (`ReadOnlyTable`) | a 28px heading row with a hairline under it; no lines between rows; every second row tinted `surface` at 70%, with `radius-sm` corners |
-| `lined` | long lists that are only read: a run's steps, Test history, the Writing scripts guide | a 32px heading row, which `sticky` keeps in view as the table scrolls; a `border` line under every row but the last. Each table gives its row height |
+| `striped` | short lists that are only read: a response's headers and cookies (`ReadOnlyTable`) | a 28px heading row with a hairline under it; no lines between rows; every second row on `surface`, with `radius-sm` corners |
+| `lined` | long lists that are only read: a run's steps, Test history, the Writing scripts guide | a 32px heading row, which `sticky` keeps in view as the table scrolls; a `border` line under every row but the last; 30px rows (`h-cell`), taller only where a cell wraps |
 
 - A table whose lines or tints are on its cells (`striped`, `lined`) keeps them apart (`border-separate`): a row cannot be rounded, and a sticky heading keeps its line only on its cells.
+- A row of a run's steps says how it went by its ground (`TableRow`'s `mark`): `failed` on `danger-tint`, `sending` on `accent-wash`. A row a click picks (`pickable`) washes `row-hover` under the pointer; the one `picked` is `selected`, with a 2px `accent` edge inside its first cell, over any mark.
+- A cell's type and colour come from its `variant` and `tone` (as on `Text`), such as `code-sm` in `text-faint` for a step's number; its alignment and truncation from `class`.
+- `CellButton` fills a closed table's cell and reads like its text, in `code`, 26px high, washing `selected` under the pointer: the name of a file to send, which a click changes.
 - `ReadOnlyTable` draws a name and a value, with an optional `text-faint` line under the value, and an optional remove button ending each row. Its text is `text-muted`, in `code`, and can be selected. A row with a `status` starts its value with a 14px check (`success`) or cross (`danger`) icon, as for a test result; the value still says "Passed" or "Failed" in words.
 
 The response's Tests tab is not a table. Each script that ran is a section ("Before request", "After response"), divided by `border` lines that run edge to edge. Its header is a button that folds the section (a 12px chevron, `text-faint`, then the title in `body-strong`), and ends with a `StatusBadge` summary (`success` when all passed, `warning` when some failed, `danger` when none passed, such as "5 passed, 1 failed") and the run time in `code-sm` `text-faint`. Under it, indented 24px, each test is a `StatusIcon` and its name in `body`; a failure adds its reason below in `code` `danger`.
@@ -443,7 +482,7 @@ A result's state — an HTTP response, a test, a rate-limit check, an MCP server
 
 A small round indicator, used by StatusBadge, the sidebar's live tool, and "Unsaved changes".
 
-- 6px (`sm`, the default) or 8px (`md`, inside a StatusBadge), `radius-full`, in a status colour (`success`, `warning`, `danger`, `info`, or a plain `muted` for "unsaved"). `dim` fades it to 45%.
+- 6px (`sm`, the default) or 8px (`md`, inside a StatusBadge), `radius-full`, in a status colour (`success`, `warning`, `danger`, `info`, or a plain `muted` for "unsaved"), or `accent` for something going on that is not a result, such as a run's Running. `dim` fades it to 40%.
 - `glow` adds a 6px soft halo of the same colour. Off by default: use it only where something needs attention at once, such as a failure that must not be missed. A green or neutral dot never glows.
 - Colour alone says nothing: give it a `label` (announced as an image, and shown as a tooltip) unless text beside it says the same; without one it is hidden from screen readers.
 - Do not draw a dot by hand with `rounded-full`; use the component.
@@ -461,15 +500,15 @@ A green check or a red cross for a result that passed or failed, as on a test ro
 
 A result in words after its StatusIcon, both in `success`, `warning` or `danger`: "3 passed", "2/3", "1 of 4 failed".
 
-- 6px between icon and words; the type comes from where it sits, or from `class` (Test history uses `small`).
-- The variants (`StatusVariant`, `ResultVariant`) and their text colours are defined once, in `design-system/status.ts`; every Status component and any code that picks a status colour reads them from there.
+- 4px between icon and words; the type comes from where it sits, or is `small` with `small` (as in Test history).
+- The variants (`StatusVariant`, `ResultVariant`) and their text colours are defined once, in `design-system/tokens/status.ts`; every Status component and any code that picks a status colour reads them from there.
 - Use it wherever a count or a word says how tests or a run went, so the icon is never alone and the colours never differ.
 
 ### Panel
 
 A card with a header, stacked with others in a column: a run's Requests and Before you run, its results and Failed tests, Now sending and Failures.
 
-- `surface`, `border`, `radius-md` (tighter than other cards, as a runner screen packs several), with 8px between panels. The header is at least 41px, 16px across, with a hairline under it; the title is `subtitle` or, for a smaller side panel, `label`. What else the header shows (a count, a filter, a button) follows the title.
+- `surface`, `border`, `radius-md` (tighter than other cards, as a runner screen packs several), with 8px between panels. The header is at least 40px, 16px across, with a hairline under it; the title is `subtitle` or, for a smaller side panel, `label`. What else the header shows (a count, a filter, a button) follows the title.
 - `foldable` makes the title a button with a 12px chevron that folds the panel to its header. Give it only when the column holds more than one panel: a lone panel has nothing to give its room to.
 - Panels share the column's height: `fill` takes what is left, `part` what it needs up to 40%, `auto` only what it needs. A folded panel takes its header only, and when the main one folds, the one under it takes `fill`.
 - A list inside scrolls itself, so the column fills the window without the page scrolling. Table headings stay pinned at the top.
@@ -498,10 +537,102 @@ Mutually-exclusive views, in a row, or in a column (`vertical`) down the side of
 
 - **Section tabs** (Params, Headers…, the response's and Settings'; 24px in a row, 28px in a column): the active one has a `selected` background with `radius-md` and `text` color; the others are `text-muted` with no background.
 - **Boxed tabs** (`boxed`, the sidebar's): 34px boxes sharing the width, divided by `border`. The active one has the sidebar's `surface` background, so it joins the list below, and `text` color; the others have a `pane` background and `text-muted`. Each has a 14px icon at 70% before its label.
-- **Attached tabs** (`attached`, the Scripts tab's Before request and After response): folder tabs on the top edge of the editor they switch, 8px in from its corner, 24px high with `radius-md` on the top corners. The selected one takes the editor's `field` ground and its `border-strong` outline at 50%, open at the bottom, so tab and editor read as one shape; the others are `text-muted` with no background, turning `text` under the pointer. The editor under them shows its focus by its border at full `border-strong`, and the selected tab's with it, not by the accent outline, which would leave the tab out (`CodeEditor`'s `quietFocus`).
-- **Open request tabs:** when there are more than fit, the strip scrolls sideways, and by itself to keep the active one in view. The active one has a `pane` background (so it joins the URL row below, apart from the `surface` tab bar), `text` color and a 2px top border in the request's `method-*` color at 50%. The others are `text-muted` with a transparent border, so text doesn't shift on selection. Each has a close button, a 14px cross in a 20px square that turns `selected` under the pointer; it shows on the active tab, and on others while hovered or focused. A tab with unsaved work (a changed saved request, or a new one typed into) has a 6px `text-muted` dot after its name. While the selected tab has one, the status bar shows the same dot with "Unsaved changes". Saving shows a `success` tick and "Saved" there for two seconds. Tabs are put in order by dragging one, which then follows the pointer above the others, raised on `raised` with a `border` line all round, so they do not show through, while the tabs it has passed slide over into the place it leaves; dropped, it slides into its new place, and Esc slides everything back, or with Alt (⌥) and ← or → on the focused tab. Request and runner tabs mix in any order; a new tab opens after the last of its kind, a duplicate beside its original. After the tabs, a square New tab button (33px inside the bar's bottom border and its own right one) holds a 16px `Plus` icon in `text-muted`, turning `text` on `selected` under the pointer. The tab bar ends with a Save button the full height of the bar: `text-muted` while the selected tab has nothing unsaved, and `text` on `raised` while it has, turning `selected` under the pointer.
+- **Attached tabs** (`attached`, the Scripts tab's Before request and After response): folder tabs on the top edge of the editor they switch, 8px in from its corner, 24px high with `radius-md` on the top corners. The selected one takes the editor's `field` ground and a `border` outline, open at the bottom, so tab and editor read as one shape; the others are `text-muted` with no background, turning `text` under the pointer. The editor under them shows its focus by its border at full `border-strong`, and the selected tab's with it, not by the accent outline, which would leave the tab out (`CodeEditor`'s `quietFocus`).
+- **Open request tabs:** when there are more than fit, the strip scrolls sideways, and by itself to keep the active one in view. The active one has a `pane` background (so it joins the URL row below, apart from the `surface` tab bar), `text` color and a 2px top border in the request's `method-*` color (a runner's, `accent`). The others are `text-muted` with a transparent border, so text doesn't shift on selection. Each has a close button, a 14px cross in a 20px square that turns `selected` under the pointer; it shows on the active tab, and on others while hovered or focused. A tab with unsaved work (a changed saved request, or a new one typed into) has a 6px `text-muted` dot after its name. While the selected tab has one, the status bar shows the same dot with "Unsaved changes". Saving shows a `success` tick and "Saved" there for two seconds. Tabs are put in order by dragging one, which then follows the pointer above the others, raised on `raised` with a `border` line all round, so they do not show through, while the tabs it has passed slide over into the place it leaves; dropped, it slides into its new place, and Esc slides everything back, or with Alt (⌥) and ← or → on the focused tab. Request and runner tabs mix in any order; a new tab opens after the last of its kind, a duplicate beside its original. After the tabs, a square New tab button (33px inside the bar's bottom border and its own right one) holds a 16px `Plus` icon in `text-muted`. The tab bar ends with a Save button the full height of the bar: `text-muted` while the selected tab has nothing unsaved, and `text` on `raised` while it has. Both turn `selected` under the pointer (`StripButton`, its `ready` for Save with work to save). A tab's own look is `stripTab` and `STRIP_TAB_BUTTON`, classes rather than a component, as the tab holds its own dragging and keys.
 - A tab can end with a flat 6px `success` dot (`dot`) when its section holds something, as the request pane's Body, Auth and Scripts do; Params and Headers show a count instead. The dot has an accessible name ("Has a body") and shows it as a tooltip.
-- A tab's count can show a result by its background (`status`), as the response's Tests tab does: the count becomes a small pill, `success` at 15% when every test passed, `warning` at 15% when some failed and some passed, and `danger` at 15% when none passed or the script could not run, with the text in the same colour. The tab itself stays plain. The status is read out and shown as a tooltip, and the count stays, so colour is never the only signal.
+- A tab's count can show a result by its background (`status`), as the response's Tests tab does: the count becomes a small pill, `success-wash` when every test passed, `warning-wash` when some failed and some passed, and `danger` at 15% when none passed or the script could not run, with the text in the same colour. The tab itself stays plain. The status is read out and shown as a tooltip, and the count stays, so colour is never the only signal.
 - A tab in a column can end with an `accent` tick (`tick`), as the environment in use does.
 - In a column, a tab can start a group pinned to its foot (`end`), below a `border` line, as Settings' Shortcuts and About do.
 - Always real `<button role="tab">` elements inside a `role="tablist"` container, with `aria-selected`, so arrow-key navigation and screen readers work.
+
+### Text
+
+Words in one of the type styles and text colours, so that a feature never writes `type-*` or `text-*` itself.
+
+- `variant` is the type style (`title`, `subtitle`, `body`, `strong` for `body-strong`, `small`, `label`, `label-sm`, `code`, `code-sm`); left out, the text keeps the type of what it is in. `tone` is the colour (`default` for `text`, `muted`, `faint`, `accent`, `info`, `success`, `warning`, `danger`); left out, it keeps the colour of what it is in.
+- `as` picks the element: a `span` unless it is a paragraph, a heading, a list, a `pre` or a `label`. `select` makes text a developer would copy selectable.
+- Truncation, alignment, wrapping and margins go on `class`.
+- `textLook(variant, tone)` gives the same classes for an element that cannot be a Text, such as a `<summary>` or a bar whose words all share one look.
+
+### Card
+
+A box with `radius-md` on a ground, edged by a hairline: a run's figures, a code box, the runner's side panels.
+
+- `surface` is its ground: `surface` (the default), `field` for a box of code or a URL, `raised`, `ground`, or `none`.
+- `edge` is `soft` (the default, `border`), `strong` (`border-strong`, for a card floating over other content, such as a tool group) or `none`, a tinted box with no edge, such as a note.
+- Padding and layout go on `class`; `as` makes it a `section`, an `aside`, a list or a `pre`.
+
+### Bar
+
+A strip of a pane ruled off by a hairline: the top bar, the status bar, a toolbar, a header or footer of a card, the sidebar's column.
+
+- `edge` says which side the `border` hairline is on (`top`, `bottom`, `left`, `right`), or `none` for a strip that only takes a ground.
+- `surface` gives it its own ground (`surface`, `pane`, `well`, `raised`) where it differs from the pane it sits in.
+- Height, padding and layout go on `class`; `as` makes it a `header`, `footer`, `section`, `nav`, `aside`, `li` or `dl`.
+
+### Separator and Divided
+
+- `Separator` is one hairline between items: across a column, or `vertical` between items in a row, in `border`, or `border-strong` (`strong`) between controls, such as Test history and Export beside a runner's breadcrumb (14px high). It is hidden from screen readers.
+- `Divided` puts a `border` hairline between each of its children, edge to edge: the Tests tab's sections, a run's failures, the Settings panels, a runner's list of requests.
+
+### IconBadge
+
+An icon on a tile of its tone's wash: what a thing is, or how something went.
+
+- Square (`radius-md`) for what a thing is: a setting's icon (`sm`, 28px), a runner's folder or collection (`md`, 36px). `round` for how something went: a run's outcome (`md`), a failed send (`lg`, 40px).
+- `tone` is `muted` (`muted` on `muted-wash`), `neutral` (`muted` on `selected`), `success`, `warning` or `danger`, each on its own wash.
+- The icon is its child; its meaning is said in words beside it.
+
+### Kbd
+
+One key of a shortcut, as a key cap: `code-sm` in `text-muted`, a `border` edge with `radius-sm`, 4px across. In the shortcut list, and at the end of the top bar's search field.
+
+### ListRow
+
+`listRow(size, mark)` is the look of a row in a list that acts when clicked, a class as the row may be a `<button>`, a `<summary>`, an `<li>` or an option. It washes `row-hover` under the pointer and takes the full ring on focus.
+
+`ListRowButton` is that row as a `<button>`, taking `size` and `mark`; its layout goes on `class`, and `role`, `aria-*` and the handlers pass through, so a row can also be a tab. Use the `listRow` class where the row is not a button.
+
+- Sizes: `row` (a saved request, folder or history entry: 26px, inset with `radius-sm`), `tool` (a tool at the foot of the sidebar: 32px, full width, `small`), `item` (an entry in a dialog's own list, such as an environment, `radius-md`), `add` (a place to add one more: a dashed `border` edge), `option` (the command palette: 30px, `radius-sm`), `step` (a request in a runner's list: at least 44px, full width, lined by a `Divided` list).
+- Marks: `current` (by `aria-current`) and `selected` (by `aria-selected`) take `selected`; `lifted` fades a row being dragged to 40%.
+
+### Track
+
+A thin rounded bar of `selected` holding `TrackFill`s: a phase of a send's timing, the share of tests passed, a step's time beside the slowest.
+
+- 6px (`md`, the default) or 4px (`sm`). `danger` tints the track with `danger-wash`, for a share whose rest failed.
+- A `TrackFill` takes a `tone`: a status (`accent`, `success`, `warning`, `danger`), `neutral` (`border-strong`), or a timing phase (`dns`, `tcp`, `tls`, `waiting`, `download`). Its place and width are worked out at runtime, so they come in `style`; it is at least 2px, so a very short phase can still be seen.
+- `TrackSegment` is one step of a run in the live progress bar, in its state's tone, with `empty` (`selected`) for one not reached and `skipped` (`border`) for one a stop left unsent: 10px high, or 6px (`thin`) where several iterations share the height of one.
+
+### Disclosure
+
+A button that folds what follows it: a 12px chevron in `text-faint`, pointing down while open and right while folded, then its label. It says `aria-expanded` and names what it folds with `aria-controls`. The Tests tab's sections and a foldable Panel's title use it.
+
+### Highlight
+
+Marks the setting a search or a link opened at: `radius-md`, blinking twice in an accent tint, then staying on `selected` (`blink`; with reduced motion it is on `selected` at once).
+
+### UrlField
+
+The URL bar's field: the method's picker and the URL in one `field` box, with each `{{variable}}` as a chip in `accent` on `accent-wash`, or, when no environment or script gives it a value, in `danger` on `danger-wash` with a wavy underline. The highlight is a copy of the text behind a transparent input, kept in step as it scrolls.
+
+### TextButton
+
+A button that reads as the text it holds, such as a request's name in a row a click picks: no frame or fill, only the focus ring (`radius-sm`). Its words take their look from `Text`.
+
+### BarButton
+
+A button in the status bar, in the bar's own `small` `text-muted`, turning `text` under the pointer. `warning` keeps it in `warning`, for a state to put right, such as "TLS certificates not verified".
+
+### CaptionButton
+
+Minimise, maximise or close at the end of the top bar on Windows and Linux, where the window has no frame: 46px wide, as tall as the bar, a 16px icon in `text-muted`, turning `text` on `selected` under the pointer; `close` turns `ground` on `danger`.
+
+### Floating
+
+A raised box that opens under what opened it, such as the command palette's list: `raised`, a `border-strong` edge, `radius-md`, 4px inside, above everything else (`z-overlay`), growing in as it opens. Its place and size come from `class`.
+
+### DropLine
+
+Where a row being dragged will land: a 2px `accent` line with `radius-full` across the list, 8px in from each side. Used by the runner's list of requests.
+

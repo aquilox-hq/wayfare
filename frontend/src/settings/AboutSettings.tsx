@@ -1,6 +1,6 @@
 import {System} from "@wailsio/runtime";
 import {createSignal, onSettled} from "solid-js";
-import {Logo} from "../design-system";
+import {Bar, Logo, Text} from "../design-system";
 
 const systemNames: Record<string, string> = {darwin: 'macOS', windows: 'Windows', linux: 'Linux'};
 const UNKNOWN = '—';
@@ -20,16 +20,16 @@ export function AboutSettings() {
         <div class="flex flex-col gap-4">
             <div class="flex flex-col items-start gap-2">
                 <Logo/>
-                <p class="text-muted">A desktop API client for macOS, Windows and Linux.</p>
+                <Text as="p" tone="muted">A desktop API client for macOS, Windows and Linux.</Text>
             </div>
-            <dl class="grid grid-cols-[80px_1fr] gap-y-2 border-t border-border pt-4">
-                <dt class="text-muted">Version</dt>
-                <dd class="type-code select-text">{__APP_VERSION__}</dd>
-                <dt class="text-muted">Platform</dt>
-                <dd class="type-code select-text">{platform()}</dd>
-                <dt class="text-muted">License</dt>
-                <dd class="type-code select-text">GPL-3.0-or-later</dd>
-            </dl>
+            <Bar as="dl" edge="top" class="grid grid-cols-[80px_1fr] gap-y-2 pt-4">
+                <Text as="dt" tone="muted">Version</Text>
+                <Text as="dd" variant="code" select>{__APP_VERSION__}</Text>
+                <Text as="dt" tone="muted">Platform</Text>
+                <Text as="dd" variant="code" select>{platform()}</Text>
+                <Text as="dt" tone="muted">License</Text>
+                <Text as="dd" variant="code" select>GPL-3.0-or-later</Text>
+            </Bar>
         </div>
     );
 }

@@ -1,11 +1,7 @@
 import {For, Show} from "solid-js";
-import {Checkbox, Icon, IconName, RowAction, Table, TableCell, TableHeading, TableRow} from "../design-system";
+import {CellButton, Checkbox, IconName, Input, RowAction, Table, TableCell, TableHeading, TableRow} from "../design-system";
 import {fileName, isBlank, type Row} from "../lib/rows";
 import {chooseRowFile, clearRowFile, removeRow, setCell, toggleRow, type Table as EditedTable} from "./editing";
-
-const cellInput = 'focus-field h-[26px] w-full rounded-md px-2 placeholder:text-faint';
-
-const rowButton = 'focus-ring rounded-sm px-1 hover:bg-selected hover:text-foreground';
 
 export function KeyValueTable(props: {table: EditedTable; rows: Row[]; noun: string; descriptions?: boolean; files?: boolean}) {
     return (
@@ -38,11 +34,11 @@ export function KeyValueTable(props: {table: EditedTable; rows: Row[]; noun: str
                                             <Show
                                                 when={field === 'value' && row().isFile}
                                                 fallback={
-                                                    <input
+                                                    <Input
+                                                        cell
+                                                        plain={field === 'description'}
                                                         type="text"
-                                                        class={[cellInput, field === 'description' ? 'text-muted' : 'type-code']}
                                                         aria-label={`${props.noun} ${field}`}
-                                                        autocomplete="off"
                                                         spellcheck="false"
                                                         placeholder={isBlank(row()) && field !== 'description' ? (field === 'key' ? 'Key' : 'Value') : ''}
                                                         value={row()[field] ?? ''}
@@ -50,27 +46,24 @@ export function KeyValueTable(props: {table: EditedTable; rows: Row[]; noun: str
                                                     />
                                                 }
                                             >
-                                                <button
-                                                    type="button"
-                                                    class={[rowButton, 'h-[26px] min-w-0 flex-1 truncate px-2 text-left type-code']}
+                                                <CellButton
+                                                    class="flex-1"
                                                     title={row().value}
                                                     aria-label={`Change file: ${row().value}`}
                                                     onClick={() => chooseRowFile(index)}
                                                 >
                                                     {fileName(row().value)}
-                                                </button>
+                                                </CellButton>
                                             </Show>
                                             <Show when={props.files && field === 'value'}>
-                                                <button
-                                                    type="button"
-                                                    class={[rowButton, 'flex-none py-1', row().isFile ? 'text-accent' : 'text-faint']}
-                                                    aria-label="Send a file"
-                                                    aria-pressed={row().isFile ? 'true' : 'false'}
+                                                <RowAction
+                                                    icon={IconName.Paperclip}
+                                                    label="Send a file"
                                                     title={row().isFile ? 'Send text instead' : 'Send a file'}
+                                                    reveal="always"
+                                                    pressed={row().isFile}
                                                     onClick={() => (row().isFile ? clearRowFile(index) : chooseRowFile(index))}
-                                                >
-                                                    <Icon name={IconName.Paperclip} size="sm"/>
-                                                </button>
+                                                />
                                             </Show>
                                         </div>
                                     </TableCell>

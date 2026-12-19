@@ -1,6 +1,6 @@
 import {For, Show} from "solid-js";
 import type {JSX} from "@solidjs/web";
-import {Code, IconName, Modal, Table, TableCell, TableHeading, TableRow} from "../design-system";
+import {Code, IconName, Modal, Table, TableCell, TableHeading, TableRow, Text, textLook} from "../design-system";
 
 type Entry = [code: string, what: string];
 
@@ -108,7 +108,7 @@ const postman = [
     <>The buttons on the Scripts tab import the scripts of a request from a Postman collection, and export this request as one.</>,
 ];
 
-const heading = 'type-body-strong text-foreground';
+const heading = textLook('strong', 'default');
 
 /** Code to use, and what it does: a lined table. */
 function EntryTable(props: {headings: [string, string]; rows: Entry[]}) {
@@ -124,8 +124,8 @@ function EntryTable(props: {headings: [string, string]; rows: Entry[]}) {
                 <For each={props.rows}>
                     {(row) => (
                         <TableRow>
-                            <TableCell class="py-1.5 align-top break-words"><Code code={row[0]}/></TableCell>
-                            <TableCell class="py-1.5 align-top text-muted">{row[1]}</TableCell>
+                            <TableCell class="py-2 align-top break-words"><Code code={row[0]}/></TableCell>
+                            <TableCell class="py-2 align-top"><Text tone="muted">{row[1]}</Text></TableCell>
                         </TableRow>
                     )}
                 </For>
@@ -136,9 +136,9 @@ function EntryTable(props: {headings: [string, string]; rows: Entry[]}) {
 
 function List(props: {items: JSX.Element[]}) {
     return (
-        <ul class="flex list-disc flex-col gap-1 pl-5 text-muted">
+        <Text as="ul" tone="muted" class="flex list-disc flex-col gap-1 pl-5">
             <For each={props.items}>{(item) => <li>{item}</li>}</For>
-        </ul>
+        </Text>
     );
 }
 
@@ -150,9 +150,9 @@ export function ScriptGuide(props: {open: boolean; onClose: () => void}) {
                 <div class="flex max-h-[70vh] flex-col gap-6 overflow-y-auto p-4 select-text">
                     <section class="flex flex-col gap-2">
                         <h3 class={heading}>Quick start</h3>
-                        <p class="text-muted">
+                        <Text as="p" tone="muted">
                             Everything a script uses is on <Code code="wa"/>. Describe what a good response looks like: each <Code code="wa.test"/> has a name and a function that checks the response.
-                        </p>
+                        </Text>
                         <Code block code={quickStart}/>
                     </section>
 
@@ -168,17 +168,17 @@ export function ScriptGuide(props: {open: boolean; onClose: () => void}) {
 
                     <section class="flex flex-col gap-2">
                         <h3 class={heading}>Checking values</h3>
-                        <p class="text-muted">
+                        <Text as="p" tone="muted">
                             Pass any value to <Code code="wa.expect(...)"/>, then say what it should be. The checks are those of Chai, as Postman has them; the words <Code code="to"/>, <Code code="be"/>, <Code code="have"/>, <Code code="that"/> and <Code code="and"/> only make the line read well. Jest's <Code code="toBe"/>, <Code code="toEqual"/>, <Code code="toContain"/>, <Code code="toMatch"/>, <Code code="toHaveProperty"/>, <Code code="toBeGreaterThan"/> and <Code code="toBeLessThan"/> work too.
-                        </p>
+                        </Text>
                         <EntryTable headings={['Example', 'It passes when the value']} rows={checks}/>
                     </section>
 
                     <section class="flex flex-col gap-2">
                         <h3 class={heading}>Variables</h3>
-                        <p class="text-muted">
+                        <Text as="p" tone="muted">
                             There are four sets of variables. Each has the same methods, shown below for <Code code="wa.environment"/>. A value is kept as text. A request uses a variable as <Code code="{{name}}"/>.
-                        </p>
+                        </Text>
                         <EntryTable headings={['Set', 'Where it lives']} rows={variables}/>
                         <EntryTable headings={['Method', 'What it does']} rows={variableMethods}/>
                         <Code block code={reading}/>
@@ -188,12 +188,12 @@ export function ScriptGuide(props: {open: boolean; onClose: () => void}) {
                     <section class="flex flex-col gap-2">
                         <h3 class={heading}>The request</h3>
                         <EntryTable headings={['Use', 'What it gives']} rows={request}/>
-                        <p class="text-muted">The same cookies are on <Code code="wa.cookies"/>. A script cannot change the request itself.</p>
+                        <Text as="p" tone="muted">The same cookies are on <Code code="wa.cookies"/>. A script cannot change the request itself.</Text>
                     </section>
 
                     <section class="flex flex-col gap-2">
                         <h3 class={heading}>Chaining requests</h3>
-                        <p class="text-muted">Save what one response gives, and use it in the next request as <Code code="{{token}}"/>.</p>
+                        <Text as="p" tone="muted">Save what one response gives, and use it in the next request as <Code code="{{token}}"/>.</Text>
                         <Code block code={chaining}/>
                     </section>
 

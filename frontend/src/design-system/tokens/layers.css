@@ -1,0 +1,5 @@
+/* Layers: what is drawn over what — kept in step with tokens.json by hand; tokens.test.ts checks that they agree */
+:root {
+  --layer-raised: 10; /* Above its neighbours in the flow: a sticky table heading, a dragged tab, a floating toolbar. */
+  --layer-overlay: 50; /* Menus, dropdowns and popovers, over everything but a modal (which is in the top layer). */
+}

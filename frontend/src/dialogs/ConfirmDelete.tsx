@@ -1,6 +1,6 @@
 import {Show} from "solid-js";
 import {library} from "../collections/collections";
-import {Button, ErrorText} from "../design-system";
+import {Button, ErrorText, ModalActions} from "../design-system";
 import {closeDialog} from "./dialogs";
 import {focusShownTab} from "../shell/RequestTabs";
 import {createFormAction} from "./formAction";
@@ -20,10 +20,10 @@ export function ConfirmDelete(props: {message: string; action?: string; run: () 
             <Show when={action.error()}>
                 <ErrorText>{action.error()}</ErrorText>
             </Show>
-            <div class="flex justify-end gap-2">
+            <ModalActions>
                 <Button onClick={closeDialog}>Cancel</Button>
                 <Button variant="danger" disabled={action.busy()} onClick={confirm}>{props.action ?? 'Delete'}</Button>
-            </div>
+            </ModalActions>
         </div>
     );
 }

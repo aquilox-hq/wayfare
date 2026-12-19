@@ -1,7 +1,7 @@
 import {createMemo, createSignal, For, Show} from "solid-js";
 import type {Saved} from "../../bindings/wayfare/internal/store/storage";
 import {collectionNames, currentCollection, library, libraryError, libraryLoading} from "./collections";
-import {Button, Dropdown, EmptyState, ErrorText, Icon, IconName, Loading, MethodTag, panelId, RowAction, StatusDot, Tabs, type Method} from "../design-system";
+import {Bar, Button, Divided, Dropdown, EmptyState, ErrorText, Icon, IconName, ListRowButton, Loading, type Method, MethodTag, panelId, RowAction, StatusDot, Tabs, Text, textLook} from "../design-system";
 import {openDialog, openEnvironments} from "../dialogs/dialogs";
 import {activeEnvironment} from "../environments/environments";
 import {isDeleteKey, isMoveKey, isRenameKey, Key} from "../shell/shortcuts";
@@ -13,10 +13,8 @@ import {active, openSaved} from "../request/store";
 import {FoldGroup} from "./FoldGroup";
 import {HistoryList} from "../history/HistoryList";
 
-const row = 'focus-ring flex w-full items-center gap-2 text-left hover:bg-selected/60';
-const treeRow = [row, 'min-h-[26px] rounded-sm px-2'];
+const row = 'flex items-center gap-2';
 // the full width of the sidebar, with its icon in line with the rows above
-const toolRow = [row, 'min-h-8 px-4 type-small'];
 
 // A tool can end its row with a live dot, and says what it stands for
 const tools: {name: string; icon: IconName; open: () => void; live?: () => string | undefined}[] = [
@@ -39,9 +37,10 @@ export const focusFolderRow = (path: string) => focusIn(`summary[data-target="${
 
 function SavedRow(props: {saved: Saved; nested?: boolean}) {
     return (
-        <button
-            type="button"
-            class={[treeRow, {'pl-7': props.nested}, 'aria-[current=true]:bg-selected aria-[current=true]:hover:bg-selected']}
+        <ListRowButton
+            size="row"
+            mark="current"
+            class={[row, {'pl-7': props.nested}]}
             data-menu={Menu.Request}
             data-target={props.saved.path}
             aria-current={active().path === props.saved.path ? 'true' : 'false'}
@@ -58,7 +57,7 @@ function SavedRow(props: {saved: Saved; nested?: boolean}) {
         >
             <MethodTag method={props.saved.request.method as Method} width="sm"/>
             <span class="min-w-0 truncate">{props.saved.request.name}</span>
-        </button>
+        </ListRowButton>
     );
 }
 
@@ -72,7 +71,7 @@ function FolderRun(props: {collection: string; folder: string}) {
                 <StatusDot variant="info" label="Running"/>
             </Show>
             <Show when={failed()}>
-                <span class="type-code-sm text-danger">{failed()} failed</span>
+                <Text variant="code-sm" tone="danger">{failed()} failed</Text>
             </Show>
         </>
     );
@@ -99,7 +98,7 @@ export function Sidebar(props: {query: string}) {
     const empty = () => !tree().folders.length && !tree().loose.length;
 
     return (
-        <aside id={SIDEBAR_ID} class="flex min-h-0 min-w-0 flex-col overflow-hidden border-r border-border bg-surface">
+        <Bar as="aside" id={SIDEBAR_ID} edge="right" surface="surface" class="flex min-h-0 min-w-0 flex-col overflow-hidden">
             <Tabs
                 name={TABS}
                 label="Sidebar view"
@@ -115,7 +114,7 @@ export function Sidebar(props: {query: string}) {
                         size="sm"
                         ghost
                         class="min-w-0 flex-1"
-                        buttonClass="type-body-strong"
+                        buttonClass={textLook('strong')}
                         value={currentCollection()}
                         options={collectionNames().map((value) => ({value}))}
                         onChange={switchCollection}
@@ -147,7 +146,7 @@ export function Sidebar(props: {query: string}) {
                                     e.preventDefault();
                                 }}
                                 label={<>
-                                    <Icon name={IconName.Folder} class="text-faint opacity-70"/>
+                                    <Icon name={IconName.Folder} tone="faint" quiet/>
                                     <span class="min-w-0 truncate">{folder().name}</span>
                                     <span class="ml-auto flex flex-none items-center gap-1">
                                         <FolderRun collection={currentCollection()} folder={folder().name}/>
@@ -186,24 +185,26 @@ export function Sidebar(props: {query: string}) {
                         <ErrorText class="px-2 pt-2">{libraryError()}</ErrorText>
                     </Show>
                     <For each={library().problems ?? []}>
-                        {(problem) => <p class="px-2 pt-2 type-small break-words text-warning select-text">Could not read {problem}</p>}
+                        {(problem) => <Text as="p" variant="small" tone="warning" select class="px-2 pt-2 break-words">Could not read {problem}</Text>}
                     </For>
                 </Show>
             </div>
             {/* stays in view however long the list above it grows */}
-            <nav class="flex-none divide-y divide-border border-t border-border text-muted" aria-label="Tools">
-                <For each={tools}>
-                    {(tool) => (
-                        <button type="button" class={toolRow} onClick={tool.open}>
-                            <Icon name={tool.icon} size="sm" class="opacity-70"/>
-                            <span class="min-w-0 flex-1 truncate">{tool.name}</span>
-                            {tool.live?.() ? (
-                                <StatusDot variant="success" dim label={tool.live()}/>
-                            ) : null}
-                        </button>
-                    )}
-                </For>
-            </nav>
-        </aside>
+            <Bar as="nav" edge="top" class="flex-none" aria-label="Tools">
+                <Divided class={textLook(undefined, 'muted')}>
+                    <For each={tools}>
+                        {(tool) => (
+                            <ListRowButton size="tool" class={row} onClick={tool.open}>
+                                <Icon name={tool.icon} size="sm" quiet/>
+                                <span class="min-w-0 flex-1 truncate">{tool.name}</span>
+                                {tool.live?.() ? (
+                                    <StatusDot variant="success" dim label={tool.live()}/>
+                                ) : null}
+                            </ListRowButton>
+                        )}
+                    </For>
+                </Divided>
+            </Bar>
+        </Bar>
     );
 }

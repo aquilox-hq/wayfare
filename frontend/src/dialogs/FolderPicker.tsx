@@ -1,6 +1,6 @@
 import {createSignal, Show} from "solid-js";
 import {foldersOf} from "../collections/collections";
-import {Dropdown, Field, Input} from "../design-system";
+import {Dropdown, Field, Input, Text} from "../design-system";
 
 const NO_FOLDER = 'No folder';
 const NEW_FOLDER = 'New folder…';
@@ -25,7 +25,7 @@ export function FolderPicker(props: {value: ReturnType<typeof createFolderChoice
     return (
         <>
             <div class="flex flex-col gap-2">
-                <span class="type-small text-muted">Folder in {props.collection}</span>
+                <Text variant="small" tone="muted">Folder in {props.collection}</Text>
                 <Dropdown
                     label="Folder"
                     value={props.value.choice()}

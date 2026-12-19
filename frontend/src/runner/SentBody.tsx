@@ -1,5 +1,5 @@
 import {createMemo, Show} from "solid-js";
-import {CodeEditor} from "../design-system";
+import {Card, CodeEditor} from "../design-system";
 import {prettify} from "../lib/pretty";
 import {sentRequest} from "./runner";
 import {CONTENT_TYPE} from "../request/outgoing";
@@ -22,9 +22,9 @@ export function SentBody(props: {id: number; index: number}) {
     return (
         <Show when={body()}>
             {(b) => (
-                <div class="min-h-[96px] flex-1 overflow-y-auto rounded-md border border-border bg-field p-2">
+                <Card surface="field" class="min-h-24 flex-1 overflow-y-auto p-2">
                     <CodeEditor label="Request body" docKey={b().key} value={b().text} language={b().language} readOnly/>
-                </div>
+                </Card>
             )}
         </Show>
     );

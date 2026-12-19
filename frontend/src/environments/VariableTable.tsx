@@ -1,9 +1,8 @@
 import {createSignal, For, Show} from "solid-js";
 import type {Variable} from "../../bindings/wayfare/internal/store/environment";
-import {Button, Checkbox, Icon, IconName, RowAction, Table, TableCell, TableHeading, TableRow} from "../design-system";
+import {Button, Checkbox, Icon, IconName, Input, Pill, RowAction, Table, TableCell, TableHeading, TableRow} from "../design-system";
 
 // as in Params: the cell is the field
-const input = 'focus-field h-[26px] w-full rounded-md px-2 type-code placeholder:text-faint';
 
 const BLANK: Variable = {key: '', value: '', off: false, secret: false};
 
@@ -66,24 +65,23 @@ export function VariableTable(props: {rows: Variable[]; onChange: (rows: Variabl
                                 {(field) => (
                                     <TableCell>
                                         <div class="relative">
-                                            <input
+                                            <Input
+                                                cell
                                                 type={field === 'value' && row().secret && !shown().has(index) ? 'password' : 'text'}
-                                                class={[input, {'pr-8': field === 'value' && row().secret}]}
+                                                class={{'pr-8': field === 'value' && row().secret}}
                                                 aria-label={field === 'key' ? 'Variable name' : 'Variable value'}
-                                                autocomplete="off"
                                                 spellcheck="false"
                                                 value={row()[field]}
                                                 onInput={(e) => change(index, {[field]: e.currentTarget.value})}
                                             />
                                             <Show when={field === 'value' && row().secret}>
-                                                <button
-                                                    type="button"
-                                                    class="focus-ring absolute inset-y-0 right-1 my-auto flex size-6 items-center justify-center rounded-sm text-faint hover:text-foreground"
-                                                    aria-label={shown().has(index) ? 'Hide value' : 'Show value'}
+                                                <RowAction
+                                                    icon={shown().has(index) ? IconName.EyeSlash : IconName.Eye}
+                                                    label={shown().has(index) ? 'Hide value' : 'Show value'}
+                                                    reveal="always"
+                                                    class="absolute inset-y-0 right-1 my-auto"
                                                     onClick={() => toggleShown(index)}
-                                                >
-                                                    <Icon name={shown().has(index) ? IconName.EyeSlash : IconName.Eye} size="sm"/>
-                                                </button>
+                                                />
                                             </Show>
                                         </div>
                                     </TableCell>
@@ -91,14 +89,13 @@ export function VariableTable(props: {rows: Variable[]; onChange: (rows: Variabl
                             </For>
                             <Show when={props.typed}>
                                 <TableCell>
-                                    <button
-                                        type="button"
-                                        class={['focus-ring rounded-full px-2.5 py-0.5 type-small', row().secret ? 'bg-warning/15 text-warning' : 'bg-selected text-muted']}
-                                        aria-label={`Type: ${row().secret ? 'Secret' : 'Default'}. Click to change`}
+                                    <Pill
+                                        variant={row().secret ? 'warning' : 'muted'}
+                                        label={`Type: ${row().secret ? 'Secret' : 'Default'}. Click to change`}
                                         onClick={() => change(index, {secret: !row().secret})}
                                     >
                                         {row().secret ? 'Secret' : 'Default'}
-                                    </button>
+                                    </Pill>
                                 </TableCell>
                             </Show>
                             <TableCell>
@@ -110,7 +107,7 @@ export function VariableTable(props: {rows: Variable[]; onChange: (rows: Variabl
             </tbody>
         </Table>
         <div>
-            <Button variant="link" class="type-small" onClick={() => props.onChange([...props.rows, {...BLANK}])}><Icon name={IconName.Plus} size="sm"/>Add variable</Button>
+            <Button variant="link" regular onClick={() => props.onChange([...props.rows, {...BLANK}])}><Icon name={IconName.Plus} size="sm"/>Add variable</Button>
         </div>
         </>
     );

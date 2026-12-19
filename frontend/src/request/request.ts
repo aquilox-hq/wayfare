@@ -1,7 +1,7 @@
 // An open request, and the choices it is made of, as they are named on screen.
 import type {Failure, Response as HttpResponse} from "../../bindings/wayfare/internal/core/engine";
 import type {Result as TestResult} from "../../bindings/wayfare/internal/core/script";
-import type {Method} from "../design-system/method";
+import type {Method} from "../lib/method";
 import type {Row} from "../lib/rows";
 
 export enum AuthType {

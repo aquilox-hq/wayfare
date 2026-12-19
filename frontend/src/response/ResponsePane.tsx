@@ -1,5 +1,5 @@
 import {createSignal, Show} from "solid-js";
-import {Icon, IconName, panelId, StatusBadge, Tabs} from "../design-system";
+import {Bar, Icon, IconName, LoadingBar, panelId, StatusBadge, Tabs, Text} from "../design-system";
 import {formatSize, formatTime, statusVariant} from "../lib/format";
 import {Menu} from "../shell/menus";
 import {active, isUnsent, justAnswered} from "../request/store";
@@ -7,7 +7,7 @@ import {EmptyResponse} from "./EmptyResponse";
 import {ResponseBody} from "./ResponseBody";
 import {ResponseCookies} from "./ResponseCookies";
 import {ResponseHeaders} from "./ResponseHeaders";
-import {ResponseTests, testCount, testStatus} from "./ResponseTests";
+import {ResponseTests, testsTabCount, testsTabStatus} from "./ResponseTests";
 import {SendFailure} from "./SendFailure";
 import {TimingChart} from "./TimingChart";
 
@@ -27,15 +27,13 @@ export function ResponsePane() {
     const fresh = () => justAnswered() === active().id;
 
     return (
-        <section class="relative flex min-h-0 flex-col border-l border-border bg-well" aria-label="Response">
+        <Bar as="section" edge="left" surface="well" class="relative flex min-h-0 flex-col" aria-label="Response">
             <Show when={active().sending}>
                 {/* a line along the top while waiting; the words below say the same */}
-                <div class="pointer-events-none absolute inset-x-0 top-0 h-0.5 overflow-hidden motion-safe:animate-fade-late motion-reduce:hidden" aria-hidden="true">
-                    <div class="h-full w-1/3 bg-accent motion-safe:animate-progress"/>
-                </div>
+                <LoadingBar/>
             </Show>
-            <div class="flex min-h-[34px] flex-none flex-wrap items-center justify-between gap-2 border-b border-border bg-surface/15 px-3 py-0.5">
-                <div class="flex items-center gap-4 whitespace-nowrap type-code text-muted select-text" role="status" data-menu={Menu.Text}>
+            <Bar edge="bottom" class="flex min-h-bar flex-none flex-wrap items-center justify-between gap-2 px-3 py-0.5">
+                <Text as="div" variant="code" tone="muted" select class="flex items-center gap-4 whitespace-nowrap" role="status" data-menu={Menu.Text}>
                     <Show when={active().response}>
                         {(response) => (
                             <div class={['flex items-center gap-4', {'motion-safe:animate-fade': fresh()}]}>
@@ -48,7 +46,7 @@ export function ResponsePane() {
                             </div>
                         )}
                     </Show>
-                </div>
+                </Text>
                 <Tabs
                     name={TABS}
                     label="Response sections"
@@ -58,10 +56,10 @@ export function ResponsePane() {
                         {id: Section.Body, label: 'Body'},
                         {id: Section.Headers, label: 'Headers', count: String(active().response?.headers?.length || '')},
                         {id: Section.Cookies, label: 'Cookies', count: String(active().response?.cookies?.length || '')},
-                        {id: Section.Tests, label: 'Tests', count: testCount(), status: testStatus()},
+                        {id: Section.Tests, label: 'Tests', count: testsTabCount(), status: testsTabStatus()},
                     ]}
                 />
-            </div>
+            </Bar>
             <div id={panelId(TABS, Section.Body)} role="tabpanel" class="flex min-h-0 flex-1 flex-col overflow-auto" hidden={section() !== Section.Body}>
                 <Show
                     when={active().response}
@@ -72,12 +70,12 @@ export function ResponsePane() {
                                 <TimingChart class="motion-safe:animate-fade-late"/>
                             </Show>
                             <EmptyResponse icon={isUnsent(active())}>
-                                <p class="flex max-w-full items-center gap-2 text-center break-words text-faint select-text" data-menu={Menu.Text}>
+                                <Text as="p" tone="faint" select class="flex max-w-full items-center gap-2 text-center break-words" data-menu={Menu.Text}>
                                     <Show when={active().sending}>
                                         <Icon name={IconName.Spinner} class="motion-safe:animate-spin motion-reduce:hidden"/>
                                     </Show>
                                     {active().note}
-                                </p>
+                                </Text>
                             </EmptyResponse>
                         </Show>
                     }
@@ -86,14 +84,14 @@ export function ResponsePane() {
                 </Show>
             </div>
             <div id={panelId(TABS, Section.Headers)} role="tabpanel" class="flex min-h-0 flex-1 flex-col overflow-auto p-3" hidden={section() !== Section.Headers}>
-                <Show when={active().response?.headers?.length} fallback={<p class="m-auto text-faint">No response headers to show.</p>}>
+                <Show when={active().response?.headers?.length} fallback={<Text as="p" tone="faint" class="m-auto">No response headers to show.</Text>}>
                     <ResponseHeaders headers={active().response?.headers ?? []}/>
                 </Show>
             </div>
             <div id={panelId(TABS, Section.Cookies)} role="tabpanel" class="flex min-h-0 flex-1 flex-col overflow-auto p-3" hidden={section() !== Section.Cookies}>
                 <Show
                     when={active().response?.cookies?.length}
-                    fallback={<p class="m-auto text-faint">{active().response ? 'This response set no cookies.' : 'No cookies to show.'}</p>}
+                    fallback={<Text as="p" tone="faint" class="m-auto">{active().response ? 'This response set no cookies.' : 'No cookies to show.'}</Text>}
                 >
                     <ResponseCookies cookies={active().response?.cookies ?? []}/>
                 </Show>
@@ -101,6 +99,6 @@ export function ResponsePane() {
             <div id={panelId(TABS, Section.Tests)} role="tabpanel" class="flex min-h-0 flex-1 flex-col overflow-auto p-3" hidden={section() !== Section.Tests}>
                 <ResponseTests/>
             </div>
-        </section>
+        </Bar>
     );
 }

@@ -1,5 +1,5 @@
 import {For} from "solid-js";
-import {Button} from "../design-system";
+import {Button, Divided, Pill, Text} from "../design-system";
 import {openSettings, SettingId} from "../dialogs/dialogs";
 import {formatLimit} from "../lib/format";
 import {settings} from "../settings/settings";
@@ -38,25 +38,25 @@ export function RequestSettings() {
 
     return (
         <>
-            <ul class="flex-none divide-y divide-border">
+            <Divided as="ul" class="flex-none">
                 <For each={rows()} keyed={false}>
                     {(row) => (
                         <li class="px-1 py-3 first:pt-0">
-                            <div class="flex items-center gap-2 type-small">
-                                <p class="type-body-strong">{row().name}</p>
+                            <Text variant="small" class="flex items-center gap-2" as="div">
+                                <Text as="p" variant="strong">{row().name}</Text>
                                 <Button variant="link" aria-label={`Change ${row().name} in settings`} onClick={() => openSettings(row().id)}>
                                     Change
                                 </Button>
-                                <span class={['ml-auto min-w-9 flex-none rounded-full whitespace-nowrap px-2 text-center type-small', row().on ? 'bg-success/20 text-success' : 'bg-selected text-muted']}>
+                                <Pill variant={row().on ? 'success' : 'muted'} class="ml-auto min-w-9 justify-center">
                                     {row().value}
-                                </span>
-                            </div>
-                            <p class="type-small text-muted">{row().about}</p>
+                                </Pill>
+                            </Text>
+                            <Text as="p" variant="small" tone="muted">{row().about}</Text>
                         </li>
                     )}
                 </For>
-            </ul>
-            <p class="px-1 type-small text-faint">These apply to every request.</p>
+            </Divided>
+            <Text as="p" variant="small" tone="faint" class="px-1">These apply to every request.</Text>
         </>
     );
 }

@@ -1,6 +1,6 @@
 import {Show} from "solid-js";
 import {showCollection} from "../collections/collectionFiles";
-import {Button} from "../design-system";
+import {Button, ModalActions} from "../design-system";
 import {closeDialog, type Question} from "./dialogs";
 import {saveAndClose} from "../request/saving";
 import {close, closeOthers} from "../request/store";
@@ -27,14 +27,14 @@ export function CloseQuestion(props: {question: Question<'close'>}) {
                 </Show>
                 <Show when={props.question.switchTo}>{(name) => ` Switching to “${name()}” closes every tab.`}</Show>
             </p>
-            <div class="flex justify-end gap-2">
+            <ModalActions>
                 <Button variant="danger" class="mr-auto" onClick={discard}>Discard changes</Button>
                 <Button onClick={closeDialog}>Cancel</Button>
                 {/* several tabs, or those asked about by Close Other Tabs or a switch, are saved one by one by hand */}
                 <Show when={props.question.keep === undefined && props.question.switchTo === undefined}>
                     <Button variant="primary" onClick={() => saveAndClose(props.question.ids[0])}>Save</Button>
                 </Show>
-            </div>
+            </ModalActions>
         </div>
     );
 }

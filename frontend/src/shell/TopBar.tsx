@@ -1,5 +1,5 @@
 import {Window} from "@wailsio/runtime";
-import {Button, Dropdown, Icon, IconName, Logo} from "../design-system";
+import {Bar, Button, Dropdown, Icon, IconName, Logo} from "../design-system";
 import {activeEnvironment, environments} from "../environments/environments";
 import {isMac} from "../lib/platform";
 import {Key} from "./shortcuts";
@@ -14,10 +14,12 @@ export function TopBar(props: {query: string; onQuery: (query: string) => void; 
         // This bar is the title bar: it drags the window, except by what says no-drag.
         // On macOS the left padding clears the window buttons (hidden inset title bar);
         // elsewhere the window has no frame, and the bar ends with its own.
-        // 36px inside its 1px bottom border, so the 26px fields have 5px above and below.
-        // biome-ignore lint/a11y/noStaticElementInteractions: a double click on the title bar zooms the window, as on a native one
-        <header
-            class={['flex h-[37px] flex-none items-center gap-3 border-b border-border bg-surface whitespace-nowrap [--wails-draggable:drag]', isMac ? 'pr-4 pl-[88px]' : 'pl-4']}
+        // 36px (h-9) and its 1px bottom border, so the 26px fields have 5px above and below.
+        <Bar
+            as="header"
+            edge="bottom"
+            surface="surface"
+            class={['box-content flex h-9 flex-none items-center gap-3 whitespace-nowrap [--wails-draggable:drag]', isMac ? 'pr-4 pl-22' : 'pl-4']}
             onDblClick={(e) => {
                 // on the bar itself; a Mac does this by its own rules
                 if (!isMac && e.target === e.currentTarget) void Window.ToggleMaximise();
@@ -31,7 +33,7 @@ export function TopBar(props: {query: string; onQuery: (query: string) => void; 
                 size="xs"
                 soft
                 icon={IconName.Layers}
-                class="w-[144px] flex-none [--wails-draggable:no-drag]"
+                class="w-36 flex-none [--wails-draggable:no-drag]"
                 value={activeEnvironment()?.name ?? NO_ENVIRONMENT}
                 options={[NO_ENVIRONMENT, ...environments().map((e) => e.name)].map((value) => ({value}))}
                 onChange={(name) => changeSettings({environment: environments().find((e) => e.name === name)?.id ?? ''})}
@@ -40,6 +42,6 @@ export function TopBar(props: {query: string; onQuery: (query: string) => void; 
                 <Icon name={IconName.Settings}/>
             </Button>
             {isMac ? null : <WindowControls/>}
-        </header>
+        </Bar>
     );
 }

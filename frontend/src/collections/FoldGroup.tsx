@@ -1,6 +1,6 @@
 import {omit} from "solid-js";
 import type {JSX} from "@solidjs/web";
-import {collapse, expand, Icon, IconName} from "../design-system";
+import {collapse, expand, Icon, IconName, listRow, textLook} from "../design-system";
 
 type Props = Omit<JSX.HTMLAttributes<HTMLElement>, 'onClick' | 'class' | 'children'> & {
     /** What the summary shows after its arrow. */
@@ -53,8 +53,9 @@ export function FoldGroup(props: Props) {
                 {...rest}
                 class={[
                     // the summary is its row's group, for the buttons that show on its hover or focus
-                    'group focus-ring flex min-h-[26px] w-full list-none items-center gap-1 rounded-sm px-2 text-left hover:bg-selected/60 [&::-webkit-details-marker]:hidden',
-                    props.heading ? 'type-label text-faint' : 'text-muted',
+                    'group flex list-none items-center gap-1 [&::-webkit-details-marker]:hidden',
+                    listRow('row'),
+                    props.heading ? textLook('label', 'faint') : textLook(undefined, 'muted'),
                 ]}
                 onClick={toggle}
             >

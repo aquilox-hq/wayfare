@@ -1,6 +1,6 @@
 import {createMemo, createSignal, flush, For, onSettled, Show} from "solid-js";
 import {findCommands, type Command, type CommandGroup} from "./commands";
-import {EmptyState, MethodTag, shownModal} from "../design-system";
+import {EmptyState, Floating, Input, Kbd, listRow, MethodTag, shownModal, Text} from "../design-system";
 import {Key} from "./shortcuts";
 
 const LIST = 'command-list';
@@ -70,11 +70,12 @@ export function CommandPalette(props: {query: string; onQuery: (query: string) =
 
     return (
         <div class="relative ml-auto flex-[0_1_246px] [--wails-draggable:no-drag]">
-            <input
+            <Input
                 ref={input}
                 type="search"
                 role="combobox"
-                class="focus-field block h-[26px] w-full rounded-md border border-border bg-ground pr-14 pl-3 type-small text-muted placeholder:text-muted"
+                search
+                class="pr-14"
                 placeholder="Search or run a command"
                 aria-label="Search or run a command"
                 aria-expanded={open() ? 'true' : 'false'}
@@ -111,15 +112,13 @@ export function CommandPalette(props: {query: string; onQuery: (query: string) =
                 }}
             />
             {/* held at both ends, so that it is centred whatever its type's line height */}
-            <kbd class="pointer-events-none absolute inset-y-1 right-1 flex items-center rounded-sm border border-border px-[7px] type-code-sm text-muted">
-                {Key.Search}
-            </kbd>
+            <Kbd class="pointer-events-none absolute inset-y-1 right-1 flex items-center">{Key.Search}</Kbd>
             <Show when={open()}>
-                <div
+                <Floating
                     id={LIST}
                     role="listbox"
                     aria-label="Commands"
-                    class="absolute top-[30px] right-0 z-50 max-h-[min(420px,70vh)] w-[420px] overflow-auto rounded-md border border-border-strong bg-raised p-1 motion-safe:animate-pop"
+                    class="absolute top-8 right-0 max-h-[min(420px,70vh)] w-105 overflow-auto"
                     // a press here must not take the focus, which would close the list
                     onPointerDown={(e) => e.preventDefault()}
                 >
@@ -130,7 +129,7 @@ export function CommandPalette(props: {query: string; onQuery: (query: string) =
                         {(group) => (
                             // biome-ignore lint/a11y/useSemanticElements: a group of options, not a form's fieldset
                             <div role="group" aria-label={group().name}>
-                                <p class="px-2 pt-1.5 pb-1 type-label text-faint" aria-hidden="true">{group().name}</p>
+                                <Text as="p" variant="label" tone="faint" class="px-2 pt-2 pb-1" aria-hidden="true">{group().name}</Text>
                                 <For each={group().items} keyed={(item) => item.command.id}>
                                     {(item) => (
                                         // biome-ignore lint/a11y/useFocusableInteractive: the focus stays in the search field, which picks options with the arrow keys and aria-activedescendant
@@ -139,13 +138,13 @@ export function CommandPalette(props: {query: string; onQuery: (query: string) =
                                             id={optionId(item().index)}
                                             role="option"
                                             aria-selected={item().index === current() ? 'true' : 'false'}
-                                            class="flex h-[30px] cursor-pointer items-center gap-2 rounded-sm px-2 aria-selected:bg-selected"
+                                            class={['flex items-center gap-2', listRow('option', 'selected')]}
                                             onPointerMove={() => setPicked(item().index)}
                                             onClick={() => run(item().command)}
                                         >
                                             {item().command.method ? <MethodTag method={item().command.method!} width="sm"/> : null}
                                             <span class="min-w-0 flex-1 truncate">{item().command.label}</span>
-                                            <span class="max-w-[40%] flex-none truncate type-small text-faint">{item().command.hint}</span>
+                                            <Text variant="small" tone="faint" class="max-w-[40%] flex-none truncate">{item().command.hint}</Text>
                                         </div>
                                     )}
                                 </For>
@@ -153,9 +152,9 @@ export function CommandPalette(props: {query: string; onQuery: (query: string) =
                         )}
                     </For>
                     <Show when={!props.query}>
-                        <p class="px-2 pt-2 pb-1 type-small text-faint">Type /req to find a request, or /tabs an open tab</p>
+                        <Text as="p" variant="small" tone="faint" class="px-2 pt-2 pb-1">Type /req to find a request, or /tabs an open tab</Text>
                     </Show>
-                </div>
+                </Floating>
             </Show>
         </div>
     );

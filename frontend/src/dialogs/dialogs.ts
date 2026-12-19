@@ -1,6 +1,6 @@
 // Which dialog is open: a question about a request, or Settings.
 import {createSignal} from "solid-js";
-import {errorText} from "../lib/errors";
+import {errorSentence} from "../lib/errors";
 
 export type RequestQuestion =
     /** Name a tab that has never been saved, and maybe close it afterwards. */
@@ -37,7 +37,7 @@ export const closeDialog = () => setDialog(null);
 
 /** Say what went wrong where there is no form to say it in: a notice titled `title`, with Go's message. */
 export const failed = (title: string) => (error: unknown) =>
-    openDialog({kind: 'notice', title, message: errorText(error), notes: []});
+    openDialog({kind: 'notice', title, message: errorSentence(error), notes: []});
 
 /** A setting that Settings can be opened at; also the id of its row there. */
 export enum SettingId {

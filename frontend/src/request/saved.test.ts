@@ -1,5 +1,5 @@
 import {describe, expect, it} from 'vitest';
-import {Method} from '../design-system/method';
+import {Method} from '../lib/method';
 import {withBlank} from '../lib/rows';
 import {AuthType, BodyType, RawFormat} from './request';
 import {fromFile, snapshot, toFile} from './saved';

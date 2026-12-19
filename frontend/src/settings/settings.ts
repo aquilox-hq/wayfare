@@ -3,7 +3,7 @@
 import {createSignal} from "solid-js";
 import {SettingsService} from "../../bindings/wayfare/internal/services/settings";
 import {Theme, type Settings} from "../../bindings/wayfare/internal/store/settings";
-import {setMotion} from "../design-system/motion";
+import {setMotion} from "../design-system/tokens/motion";
 
 export {Theme};
 

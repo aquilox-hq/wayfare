@@ -2,13 +2,12 @@ import {Clipboard} from "@wailsio/runtime";
 import {createMemo, createSignal, Show} from "solid-js";
 import type {Response as HttpResponse} from "../../bindings/wayfare/internal/core/engine";
 import {formatSize} from "../lib/format";
-import {Button, CodeEditor, Icon, IconName, Modal, Segmented, type CodeControls, type CodeLanguage} from "../design-system";
+import {Bar, Button, type CodeControls, CodeEditor, type CodeLanguage, HtmlPreview, Icon, IconName, Modal, Segmented, Text} from "../design-system";
 import {EmptyResponse} from "./EmptyResponse";
 import {isJsonType, prettify} from "../lib/pretty";
 import {Menu} from "../shell/menus";
 import {CONTENT_TYPE} from "../request/outgoing";
 import {active} from "../request/store";
-import {HtmlPreview} from "./HtmlPreview";
 import {TimingChart, TIMING_DONE, TIMING_ID} from "./TimingChart";
 
 /** The Content-Type without its parameters, such as the charset. */
@@ -72,11 +71,11 @@ function FullBody(props: {
         <Modal title="Response body" size="full" open={props.open} onClose={props.onClose}>
             {/* built only while open, so a large body is not drawn twice */}
             <Show when={props.open}>
-                <div class="flex h-[33px] flex-none items-center justify-between gap-2 border-b border-border px-4">
-                    <p class="min-w-0 truncate type-code-sm text-muted select-text">
+                <Bar edge="bottom" class="flex h-bar flex-none items-center justify-between gap-2 px-4">
+                    <Text as="p" variant="code-sm" tone="muted" select class="min-w-0 truncate">
                         {mediaType(props.response)} · {formatSize(props.response.size)}
-                        <Show when={props.response.truncated}><span class="text-warning"> · only the start is shown</span></Show>
-                    </p>
+                        <Show when={props.response.truncated}><Text tone="warning"> · only the start is shown</Text></Show>
+                    </Text>
                     <div class="flex flex-none items-center gap-1">
                         <Show when={props.language === 'json' && props.view !== View.Preview}>
                             <Button variant="ghost" size="sm" onClick={() => editor?.collapse()}>Collapse all</Button>
@@ -85,8 +84,8 @@ function FullBody(props: {
                         <Segmented name="response-view-full" label="Body view" value={props.view} options={props.views} grouped onChange={props.onView}/>
                         <CopyBody response={props.response} words/>
                     </div>
-                </div>
-                <div class="min-h-0 flex-1 bg-well">
+                </Bar>
+                <Bar edge="none" surface="well" class="min-h-0 flex-1">
                     <Show
                         when={props.view === View.Preview}
                         fallback={
@@ -103,7 +102,7 @@ function FullBody(props: {
                     >
                         <HtmlPreview html={props.response.body} url={props.response.url}/>
                     </Show>
-                </div>
+                </Bar>
             </Show>
         </Modal>
     );
@@ -137,24 +136,24 @@ export function ResponseBody(props: {response: HttpResponse; fresh: boolean; tim
         <>
             <TimingChart response={props.response} fresh={props.fresh} hidden={timingHidden()}/>
             <Show when={props.response.truncated}>
-                <p class="flex-none border-b border-border px-3 py-1 type-small text-warning">
-                    Only the start of this {formatSize(props.response.size)} body is shown.
-                </p>
+                <Bar edge="bottom" class="flex-none px-3 py-1">
+                    <Text as="p" variant="small" tone="warning">Only the start of this {formatSize(props.response.size)} body is shown.</Text>
+                </Bar>
             </Show>
             <Show
                 when={props.response.body}
                 fallback={
                     <EmptyResponse icon class={entrance()} style={after()}>
-                        <p class="text-center text-faint">The response has no body.</p>
+                        <Text as="p" tone="faint" class="text-center">The response has no body.</Text>
                     </EmptyResponse>
                 }
             >
-                <div class={['flex h-9 flex-none items-center justify-between gap-2 border-b border-border/50 bg-surface/15 px-3', entrance()]} style={after()}>
+                <Bar edge="bottom" class={['flex h-9 flex-none items-center justify-between gap-2 px-3', entrance()]} style={after()}>
                     <div class="flex min-w-0 items-center gap-2">
                         <Button
                             variant="ghost"
                             size="icon"
-                            class="-ml-1.5 flex-none"
+                            class="-ml-1 flex-none"
                             aria-label={toggleLabel()}
                             title={toggleLabel()}
                             aria-expanded={props.timingOpen ? 'true' : 'false'}
@@ -164,8 +163,8 @@ export function ResponseBody(props: {response: HttpResponse; fresh: boolean; tim
                             {/* the chart is above: up puts it away, down brings it back */}
                             <Icon name={IconName.CaretDown} size="sm" class={{'rotate-180': props.timingOpen}}/>
                         </Button>
-                        <h2 class="flex-none type-label text-muted uppercase">Body data</h2>
-                        <code class="truncate type-code-sm text-faint" data-menu={Menu.Text}>{mediaType(props.response)}</code>
+                        <Text as="h2" variant="label" tone="muted" class="flex-none">Body data</Text>
+                        <Text as="code" variant="code-sm" tone="faint" class="truncate" data-menu={Menu.Text}>{mediaType(props.response)}</Text>
                     </div>
                     <div class="flex flex-none items-center gap-1">
                         <Segmented name="response-view" label="Body view" value={view()} options={views()} grouped onChange={setView}/>
@@ -174,11 +173,11 @@ export function ResponseBody(props: {response: HttpResponse; fresh: boolean; tim
                             <Icon name={IconName.Expand} size="sm"/>
                         </Button>
                     </div>
-                </div>
+                </Bar>
                 <Show
                     when={view() === View.Preview}
                     fallback={
-                        <div class={['min-h-[120px] flex-1', entrance()]} style={after(0.33)} data-menu={Menu.Response}>
+                        <div class={['min-h-30 flex-1', entrance()]} style={after(0.33)} data-menu={Menu.Response}>
                             <CodeEditor
                                 class="h-full"
                                 label="Response body"
@@ -190,7 +189,7 @@ export function ResponseBody(props: {response: HttpResponse; fresh: boolean; tim
                         </div>
                     }
                 >
-                    <div class={['min-h-[120px] flex-1', entrance()]} style={after(0.33)}>
+                    <div class={['min-h-30 flex-1', entrance()]} style={after(0.33)}>
                         <HtmlPreview html={props.response.body} url={props.response.url}/>
                     </div>
                 </Show>

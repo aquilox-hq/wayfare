@@ -1,5 +1,5 @@
 import {createSignal, For, onSettled, Show} from "solid-js";
-import {Checkbox, Icon, IconName, MethodTag, Pill} from "../design-system";
+import {Checkbox, Divided, DropLine, Icon, IconName, listRow, MethodTag, Pill, Text} from "../design-system";
 import {plural} from "../lib/format";
 import {checkRow, moveRow, type RunCheck, type Runner} from "./runner";
 
@@ -29,8 +29,8 @@ function VariablePills(props: {path: string; check?: RunCheck}) {
             <For each={shown()}>
                 {(v) => (
                     <Pill variant={v.sets ? 'muted' : 'outline'} mono title={v.sets ? 'A script of this request sets it' : 'An earlier request sets it'}>
-                        <span class="text-faint">{v.sets ? 'sets' : 'reads'}</span>
-                        <span class={v.sets ? 'text-foreground' : 'text-muted'}>{v.name}</span>
+                        <Text tone="faint">{v.sets ? 'sets' : 'reads'}</Text>
+                        <Text tone={v.sets ? 'default' : 'muted'}>{v.name}</Text>
                     </Pill>
                 )}
             </For>
@@ -96,14 +96,15 @@ export function RunList(props: {runner: Runner; check?: RunCheck}) {
 
     return (
         <div class="relative">
-            <ol ref={list} class={['flex flex-col', {'cursor-grabbing': !!drag()}]} aria-label="Requests to run">
+            <Divided as="ol" ref={list} class={['flex flex-col', {'cursor-grabbing': !!drag()}]} aria-label="Requests to run">
                 <For each={props.runner.rows} keyed={(row) => row.path}>
                     {(row, index) => (
                         // biome-ignore lint/a11y/useKeyWithClickEvents: a click on the row ticks its checkbox, which takes the keys
                         <li
                             class={[
-                                'flex min-h-[44px] touch-none items-center gap-3 border-b border-border px-4 py-1.5 last:border-b-0 hover:bg-selected/40',
-                                drag() ? {'opacity-45': drag()!.from === index()} : 'cursor-grab',
+                                'flex touch-none items-center gap-3',
+                                listRow('step', drag()?.from === index() ? 'lifted' : undefined),
+                                {'cursor-grab': !drag()},
                             ]}
                             onPointerDown={(e) => {
                                 // the checkbox is clicked, not dragged
@@ -136,8 +137,8 @@ export function RunList(props: {runner: Runner; check?: RunCheck}) {
                                 if (!(e.target as Element).closest('input')) checkRow(props.runner.id, index(), !row().on);
                             }}
                         >
-                            <Icon name={IconName.Grip} size="sm" class="text-faint"/>
-                            <span class="w-5 flex-none type-code-sm text-faint">{index() + 1}</span>
+                            <Icon name={IconName.Grip} size="sm" tone="faint"/>
+                            <Text variant="code-sm" tone="faint" class="w-5 flex-none">{index() + 1}</Text>
                             <Checkbox
                                 checked={row().on}
                                 aria-label={`Run ${row().name}`}
@@ -152,19 +153,19 @@ export function RunList(props: {runner: Runner; check?: RunCheck}) {
                             />
                             <MethodTag method={row().method} width="md"/>
                             <span class="flex min-w-0 flex-1 flex-col">
-                                <span class={['truncate type-body-strong', {'text-muted': !row().on}]}>{row().name}</span>
-                                <span class="truncate type-code-sm text-faint">{row().url}</span>
+                                <Text variant="strong" tone={row().on ? undefined : 'muted'} class="truncate">{row().name}</Text>
+                                <Text variant="code-sm" tone="faint" class="truncate">{row().url}</Text>
                             </span>
                             <Show when={row().on}>
                                 <VariablePills path={row().path} check={props.check}/>
                             </Show>
-                            <span class="w-14 flex-none text-right type-small text-faint">{plural(row().tests, 'test')}</span>
+                            <Text variant="small" tone="faint" class="w-14 flex-none text-right">{plural(row().tests, 'test')}</Text>
                         </li>
                     )}
                 </For>
-            </ol>
+            </Divided>
             <Show when={drag() && moves(drag()!)}>
-                <div class="pointer-events-none absolute right-2 left-2 h-0.5 -translate-y-px rounded-full bg-accent" style={{top: `${lineAt(drag()!.slot)}px`}} aria-hidden="true"/>
+                <DropLine top={lineAt(drag()!.slot)}/>
             </Show>
             <p class="sr-only" aria-live="polite">{said()}</p>
         </div>

@@ -1,10 +1,10 @@
 import {createMemo, createSignal, Show} from "solid-js";
-import {Button, checkJavaScript, CodeEditor, Icon, IconName, panelId, Tabs, type CodeControls} from "../design-system";
+import {Button, Card, checkJavaScript, type CodeControls, CodeEditor, Icon, IconName, panelId, Separator, Tabs, Text} from "../design-system";
 import {Menu} from "../shell/menus";
 import {exportScripts, importScripts, setPre, setTests} from "./editing";
 import {active} from "./store";
 import {ScriptGuide} from "./ScriptGuide";
-import {errorText} from "../lib/errors";
+import {errorSentence} from "../lib/errors";
 
 /** Which of a request's two scripts is on screen. */
 enum Script {
@@ -43,7 +43,7 @@ export function ScriptsPanel() {
             const text = await run();
             setTransfer(text ? {text, failed: false} : undefined);
         } catch (error) {
-            setTransfer({text: errorText(error), failed: true});
+            setTransfer({text: errorSentence(error), failed: true});
         }
     }
 
@@ -76,8 +76,7 @@ export function ScriptsPanel() {
                         onChange={before() ? setPre : setTests}
                     />
                     {/* floats over the corner of the text, clear of the scrollbar */}
-                    {/* biome-ignore lint/a11y/useSemanticElements: a toolbar of buttons, not a form's fieldset */}
-                    <div class="absolute right-4 bottom-2 z-10 flex gap-0.5 rounded-md border border-border-strong bg-raised p-0.5" role="group" aria-label="Script tools">
+                    <Card surface="raised" edge="strong" class="absolute right-4 bottom-2 z-raised flex gap-0.5 p-0.5" role="group" aria-label="Script tools">
                         <Button variant="ghost" size="tool" aria-label="Writing scripts" title="Writing scripts" onClick={() => setGuideOpen(true)}>
                             <Icon name={IconName.Guide}/>
                         </Button>
@@ -85,26 +84,26 @@ export function ScriptsPanel() {
                             <Icon name={IconName.Indent}/>
                         </Button>
                         {/* a hairline that stops short of the edges */}
-                        <span class="my-1 w-px flex-none bg-border-strong" aria-hidden="true"/>
+                        <Separator vertical strong class="my-1"/>
                         <Button variant="ghost" size="tool" aria-label="Import scripts" title="Import the scripts of a request from a Postman collection…" onClick={() => transferScripts(importScripts)}>
                             <Icon name={IconName.Import}/>
                         </Button>
                         <Button variant="ghost" size="tool" aria-label="Export request" title="Export this request, scripts included, as a Postman collection…" onClick={() => transferScripts(exportScripts)}>
                             <Icon name={IconName.Export}/>
                         </Button>
-                    </div>
+                    </Card>
                 </div>
             </div>
             <Show when={problem()}>
                 {(found) => (
-                    <p class="flex-none type-small text-warning select-text" role="status">
+                    <Text as="p" variant="small" tone="warning" select class="flex-none" role="status">
                         Syntax error. Line {line(found().at)}: {found().message}.
-                    </p>
+                    </Text>
                 )}
             </Show>
             <Show when={transfer()}>
                 {(done) => (
-                    <p class={['flex-none type-small select-text', done().failed ? 'text-warning' : 'text-muted']} role="status">{done().text}</p>
+                    <Text as="p" variant="small" tone={done().failed ? 'warning' : 'muted'} select class="flex-none" role="status">{done().text}</Text>
                 )}
             </Show>
             <ScriptGuide open={guideOpen()} onClose={() => setGuideOpen(false)}/>

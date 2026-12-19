@@ -3,7 +3,7 @@ import {createRoot, createSignal} from "solid-js";
 import {HistoryService} from "../../bindings/wayfare/internal/services/history";
 import type {Entry} from "../../bindings/wayfare/internal/store/history";
 import {currentCollection} from "../collections/collections";
-import {errorText} from "../lib/errors";
+import {failedWith} from "../lib/errors";
 import {createLoad} from "../load";
 
 /** Counts the times what is on disk has changed. */
@@ -25,7 +25,7 @@ export const historyLoading = history.loading;
 export const historyChanged = () => setChanges((n) => n + 1);
 
 // shown under the list, as historyError; dialogs.ts's failed opens a notice instead
-const showError = (what: string) => (error: unknown) => history.setError(`${what} ${errorText(error)}`);
+const showError = (what: string) => (error: unknown) => history.setError(failedWith(what, error));
 
 export function record(collection: string, entry: Omit<Entry, 'id' | 'bodyLeftOut'>) {
     if (!collection) return;

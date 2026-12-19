@@ -1,5 +1,5 @@
 import {createMemo, Match, Show, Switch} from "solid-js";
-import {Button, CodeEditor, Dropdown, Segmented} from "../design-system";
+import {Button, CodeEditor, Dropdown, Segmented, Text} from "../design-system";
 import {formatJson} from "../lib/json";
 import {Menu} from "../shell/menus";
 import {bodyContentType, CONTENT_TYPE} from "./outgoing";
@@ -26,7 +26,7 @@ export function BodyEditor() {
 
     return (
         // the body-type buttons sit closer to what they choose than the pane's gap between sections
-        <div class="flex min-h-0 flex-1 flex-col gap-1.5">
+        <div class="flex min-h-0 flex-1 flex-col gap-2">
             <div class="flex flex-none flex-wrap items-center gap-2">
                 <Segmented name="body-type" label="Body type" value={type()} options={Object.values(BodyType)} solid onChange={setBodyType}/>
                 <div class="ml-auto flex items-center gap-2">
@@ -72,19 +72,19 @@ export function BodyEditor() {
                         <BodyFile/>
                     </Match>
                     <Match when={type() === BodyType.None}>
-                        <p class="text-faint">This request is sent without a body.</p>
+                        <Text as="p" tone="faint">This request is sent without a body.</Text>
                     </Match>
                 </Switch>
                 <div class="flex flex-none items-start gap-3">
-                    <p class="min-w-0 flex-1 type-small text-warning select-text" role="status">
+                    <Text as="p" variant="small" tone="warning" select class="min-w-0 flex-1" role="status">
                         <Show when={result()?.problem}>
                             {(problem) => <>Not valid JSON. Line {line(problem().at)}: {problem().message}.</>}
                         </Show>
-                    </p>
+                    </Text>
                     <Show when={type() !== BodyType.None && contentType()}>
-                        <p class="flex-none type-code-sm text-faint">
+                        <Text as="p" variant="code-sm" tone="faint" class="flex-none">
                             {CONTENT_TYPE}: <code data-menu={Menu.Text}>{contentType()}</code>
-                        </p>
+                        </Text>
                     </Show>
                 </div>
             </div>

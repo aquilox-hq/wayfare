@@ -10,12 +10,12 @@ import {State, type Finding, type Item, type Outcome, type Summary, type Uses} f
 import type {Saved} from "../../bindings/wayfare/internal/store/storage";
 import {currentCollection, library} from "../collections/collections";
 import {failed} from "../dialogs/dialogs";
-import type {Method} from "../design-system/method";
+import type {Method} from "../lib/method";
 import {refreshEnvironments} from "../environments/environments";
 import {record} from "../history/history";
 import {settings} from "../settings/settings";
 import {forRun, showRunner, state} from "../request/store";
-import {errorText} from "../lib/errors";
+import {errorSentence} from "../lib/errors";
 
 /** What a runner tab shows. */
 export enum Phase {
@@ -283,7 +283,7 @@ export async function startRun(id: number, only?: string[]) {
         });
     } catch (error) {
         if (!(error instanceof CancelError)) {
-            change(id, (r) => { r.error = errorText(error); });
+            change(id, (r) => { r.error = errorSentence(error); });
         }
     } finally {
         calls.delete(id);

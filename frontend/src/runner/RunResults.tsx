@@ -1,6 +1,6 @@
 import {createMemo, createSignal, For, Show} from "solid-js";
 import {State} from "../../bindings/wayfare/internal/core/runner";
-import {Button, MethodTag, Panel, Segmented, Stat, StatusIcon, StatusText, Table, TableCell, TableHeading, TableRow, TableRowHeading} from "../design-system";
+import {Button, Card, Icon, IconBadge, IconName, MethodTag, Panel, Segmented, Stat, StatusIcon, StatusText, Table, TableCell, TableHeading, TableRow, TableRowHeading, Text, TextButton, Track, TrackFill} from "../design-system";
 import {environments} from "../environments/environments";
 import {clock, formatTime, plural} from "../lib/format";
 import {Key} from "../shell/shortcuts";
@@ -15,10 +15,6 @@ enum Filter {
     Passed = 'Passed',
 }
 
-const card = 'rounded-md border border-border bg-surface';
-// stays in sight while the table scrolls under it
-// the row's height
-const cell = 'h-[38px]';
 
 const timeOf = (step: RunStepView) => (step.outcome?.response.status ? step.outcome.response.duration : undefined);
 
@@ -39,24 +35,22 @@ function Banner(props: {runner: Runner}) {
     const environment = () => environments().find((e) => e.id === r().environment)?.name ?? 'No environment';
 
     return (
-        <div
-            class="flex flex-wrap items-center gap-3 rounded-md border border-border bg-surface px-4 py-3"
-            role="status"
-        >
-            <span class={['flex size-9 flex-none items-center justify-center rounded-full', {'bg-danger/10': variant() === 'danger', 'bg-success/10': variant() === 'success', 'bg-selected': variant() === 'muted'}]}>
-                <Show when={variant() !== 'muted'} fallback={<span class="size-2.5 rounded-sm bg-muted" aria-hidden="true"/>}>
+        <Card class="flex flex-wrap items-center gap-3 px-4 py-3" role="status">
+            <IconBadge tone={variant() === 'muted' ? 'neutral' : variant()} size="md" round>
+                {/* stopped: the stop button's square */}
+                <Show when={variant() !== 'muted'} fallback={<Icon name={IconName.Stop} size="xs"/>}>
                     <StatusIcon variant={variant() === 'danger' ? 'danger' : 'success'}/>
                 </Show>
-            </span>
-            <div class="min-w-[240px] flex-1">
-                <h1 class="type-title">{title()}</h1>
-                <p class="type-small text-muted">
+            </IconBadge>
+            <div class="min-w-60 flex-1">
+                <Text as="h1" variant="title">{title()}</Text>
+                <Text as="p" variant="small" tone="muted">
                     <Show when={r().error} fallback={<>{runnerName(r())} · {environment()} · {formatTime(r().summary?.millis ?? 0)} · finished {clock(r().ended ?? Date.now(), true)}</>}>
-                        <span class="text-danger select-text">{r().error}</span>
+                        <Text tone="danger" select>{r().error}</Text>
                     </Show>
-                </p>
+                </Text>
                 <Show when={r().problem}>
-                    <p class="type-small text-warning select-text">Not kept in Test history: {r().problem}</p>
+                    <Text as="p" variant="small" tone="warning" select>Not kept in Test history: {r().problem}</Text>
                 </Show>
             </div>
             <Button variant="outline" onClick={() => editRun(r().id)}>Edit &amp; run again</Button>
@@ -68,7 +62,7 @@ function Banner(props: {runner: Runner}) {
                     Re-run {failing().length} failed
                 </Button>
             </Show>
-        </div>
+        </Card>
     );
 }
 
@@ -86,34 +80,34 @@ function Figures(props: {runner: Runner}) {
         steps().forEach((s, n) => { if ((timeOf(s) ?? -1) > (at < 0 ? -1 : timeOf(steps()[at])!)) at = n; });
         return at;
     });
-    const tile = [card, 'min-w-[150px] flex-1 px-4 py-3'];
+    const tile = 'min-w-38 flex-1 px-4 py-3';
 
     return (
         <div class="flex flex-wrap gap-2">
-            <div class={tile}>
+            <Card class={tile}>
                 <Stat label="Assertions" value={assertions().passed} unit={`/ ${assertions().total} passed`}/>
                 <Show when={assertions().total}>
-                    <div class="mt-2 h-1 rounded-full bg-danger/25" aria-hidden="true">
-                        <div class="h-1 rounded-full bg-success" style={{width: `${(assertions().passed / assertions().total) * 100}%`}}/>
-                    </div>
+                    <Track size="sm" danger class="mt-2">
+                        <TrackFill tone="success" style={{width: `${(assertions().passed / assertions().total) * 100}%`}}/>
+                    </Track>
                 </Show>
-            </div>
-            <div class={tile}>
+            </Card>
+            <Card class={tile}>
                 <Stat
                     label="Requests"
                     value={props.runner.summary?.passed ?? 0}
                     unit={`/ ${steps().length} passed`}
                     note={!answered().length ? 'None got a response' : errors() ? `${plural(errors(), 'response')} 4xx or 5xx` : `All ${answered().length} answered 2xx or 3xx`}
                 />
-            </div>
-            <div class={tile}>
+            </Card>
+            <Card class={tile}>
                 <Stat label="Total time" value={formatTime(props.runner.summary?.millis ?? 0)} mono note={answered().length ? `Avg ${formatTime(answered().reduce((sum, s) => sum + timeOf(s)!, 0) / answered().length)} per request` : undefined}/>
-            </div>
-            <div class={tile}>
+            </Card>
+            <Card class={tile}>
                 <Show when={slowest() >= 0} fallback={<Stat label="Slowest" value="—"/>}>
                     <Stat label="Slowest" value={formatTime(timeOf(steps()[slowest()])!)} mono note={props.runner.ran[slowest() % props.runner.ran.length].name}/>
                 </Show>
-            </div>
+            </Card>
         </div>
     );
 }
@@ -170,17 +164,18 @@ function ResultTable(props: {runner: Runner; selected: number; foldable: boolean
                                 return (
                                     // the whole row picks the step; its button, which a click on the row also reaches, is there for the keys
                                     <TableRow
-                                        class={['cursor-pointer', picked() ? 'bg-selected' : ['hover:bg-selected/50', {'bg-danger/8': step().state === State.Failed}]]}
+                                        mark={step().state === State.Failed ? 'failed' : undefined}
+                                        pickable
+                                        picked={picked()}
                                         onClick={() => choose(n(), false)}
                                     >
-                                        <TableCell class={[cell, 'type-code-sm text-faint', {'shadow-[inset_2px_0_0_var(--color-accent)]': picked()}]}>
+                                        <TableCell variant="code-sm" tone="faint">
                                             {props.runner.iterations > 1 ? `${Math.floor(n() / items()) + 1}.${(n() % items()) + 1}` : n() + 1}
                                         </TableCell>
-                                        <TableRowHeading class={cell}>
-                                            <button
-                                                type="button"
+                                        <TableRowHeading>
+                                            <TextButton
                                                 data-step={n()}
-                                                class="focus-ring flex w-full min-w-0 items-center gap-2 rounded-sm text-left"
+                                                class="flex w-full items-center gap-2"
                                                 aria-pressed={picked() ? 'true' : 'false'}
                                                 onKeyDown={(e) => {
                                                     const at = shown().indexOf(n());
@@ -191,24 +186,24 @@ function ResultTable(props: {runner: Runner; selected: number; foldable: boolean
                                                 }}
                                             >
                                                 <MethodTag method={row().method} width="md"/>
-                                                <span class={['truncate', {'type-body-strong': step().state === State.Failed}]}>{row().name}</span>
-                                            </button>
+                                                <Text variant={step().state === State.Failed ? 'strong' : undefined} class="truncate">{row().name}</Text>
+                                            </TextButton>
                                         </TableRowHeading>
-                                        <TableCell class={[cell, 'truncate', step().outcome?.response.status ? 'text-foreground' : 'text-danger']}>
+                                        <TableCell tone={step().outcome?.response.status ? 'default' : 'danger'} class="truncate">
                                             {step().outcome?.response.status ? step().outcome!.response.line : step().state === State.NotRun ? 'Not run' : whyFailed(step()).title}
                                         </TableCell>
-                                        <TableCell class={cell}>
-                                            <Show when={time() !== undefined} fallback={<span class="type-code-sm text-faint">—</span>}>
+                                        <TableCell>
+                                            <Show when={time() !== undefined} fallback={<Text variant="code-sm" tone="faint">—</Text>}>
                                                 <span class="flex items-center gap-2">
-                                                    <span class="h-1.5 min-w-0 flex-1 rounded-full bg-selected" aria-hidden="true">
-                                                        <span class={['block h-1.5 rounded-full', slowest() ? 'bg-warning' : 'bg-border-strong']} style={{width: `${(time()! / longest()) * 100}%`}}/>
-                                                    </span>
-                                                    <span class={['w-16 flex-none text-right type-code-sm', slowest() ? 'text-warning' : 'text-muted']}>{formatTime(time()!)}</span>
+                                                    <Track class="min-w-0 flex-1">
+                                                        <TrackFill tone={slowest() ? 'warning' : 'neutral'} style={{width: `${(time()! / longest()) * 100}%`}}/>
+                                                    </Track>
+                                                    <Text variant="code-sm" tone={slowest() ? 'warning' : 'muted'} class="w-16 flex-none text-right">{formatTime(time()!)}</Text>
                                                 </span>
                                             </Show>
                                         </TableCell>
-                                        <TableCell class={[cell, 'text-right type-code-sm']}>
-                                            <Show when={tests().total} fallback={<span class="text-faint">—</span>}>
+                                        <TableCell variant="code-sm" class="text-right">
+                                            <Show when={tests().total} fallback={<Text tone="faint">—</Text>}>
                                                 <StatusText variant={countVariant(tests())}>
                                                     {tests().passed}/{tests().total}
                                                 </StatusText>
@@ -221,7 +216,7 @@ function ResultTable(props: {runner: Runner; selected: number; foldable: boolean
                     </tbody>
                 </Table>
                 <Show when={!shown().length}>
-                    <p class="px-4 py-5 text-faint">No {filter().toLowerCase()} requests.</p>
+                    <Text as="p" tone="faint" class="px-4 py-5">No {filter().toLowerCase()} requests.</Text>
                 </Show>
             </div>
         </Panel>
@@ -248,12 +243,12 @@ function FailedTests(props: {runner: Runner; failures: Failure[]; size: 'fill' |
                     {(f) => (
                         <li class="flex items-start gap-2">
                             <span class="mt-0.5"><StatusIcon variant="danger"/></span>
-                            <button type="button" class="focus-ring min-w-0 rounded-sm text-left" onClick={() => selectStep(props.runner.id, f.n)}>
-                                <span><span class="type-body-strong">{f.name}</span> — {f.title}</span>
+                            <TextButton onClick={() => selectStep(props.runner.id, f.n)}>
+                                <span><Text variant="strong">{f.name}</Text> — {f.title}</span>
                                 <Show when={f.detail}>
-                                    <span class="block type-code-sm break-words text-muted select-text">{f.detail}</span>
+                                    <Text variant="code-sm" tone="muted" select class="block break-words">{f.detail}</Text>
                                 </Show>
-                            </button>
+                            </TextButton>
                         </li>
                     )}
                 </For>
@@ -282,7 +277,7 @@ export function RunResults(props: {runner: Runner}) {
                             <FailedTests runner={props.runner} failures={failures()} size={tableOpen() ? 'part' : 'fill'}/>
                         </Show>
                     </div>
-                    <aside class="flex min-h-0 min-w-[300px] flex-[1_1_360px] flex-col" aria-label="Selected request">
+                    <aside class="flex min-h-0 min-w-75 flex-[1_1_360px] flex-col" aria-label="Selected request">
                         <RunDetail runner={props.runner} at={selected()}/>
                     </aside>
                 </div>

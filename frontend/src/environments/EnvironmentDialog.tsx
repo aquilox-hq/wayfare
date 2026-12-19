@@ -1,5 +1,5 @@
 import {createEffect, createMemo, createSignal, For, Show} from "solid-js";
-import {Button, EmptyState, ErrorText, Field, Icon, IconName, Input, Modal, panelId, Pill, StatusDot, tabKey} from "../design-system";
+import {Bar, Button, EmptyState, ErrorText, Field, Icon, IconName, Input, ListRowButton, Modal, panelId, Pill, StatusDot, tabKey, Text} from "../design-system";
 import {Scope} from "../../bindings/wayfare/internal/core/script";
 import {currentCollection} from "../collections/collections";
 import {
@@ -16,10 +16,11 @@ const TABS = 'environments';
 /** One row of the list: a dot, the name, and a pill on the one in use. */
 function Row(props: {id: string; label: string; selected: boolean; active?: boolean; onPick: (id: string) => void; onKey: (e: KeyboardEvent) => void}) {
     return (
-        <button
-            type="button"
+        <ListRowButton
+            size="item"
+            mark="selected"
             role="tab"
-            class="focus-ring flex items-center gap-2 rounded-md px-2.5 py-1.5 text-left text-muted aria-selected:bg-selected aria-selected:text-foreground"
+            class="flex items-center gap-2"
             aria-selected={props.selected ? 'true' : 'false'}
             aria-controls={panelId(TABS, props.id)}
             tabindex={props.selected ? 0 : -1}
@@ -31,7 +32,7 @@ function Row(props: {id: string; label: string; selected: boolean; active?: bool
             <Show when={props.active}>
                 <Pill variant="success">Active</Pill>
             </Show>
-        </button>
+        </ListRowButton>
     );
 }
 
@@ -84,26 +85,22 @@ export function EnvironmentDialog(props: {open: boolean; onClose: () => void}) {
                 when={!transferring()}
                 fallback={<EnvironmentTransfer id={selected()} onBack={() => setTransferring(false)} onImported={(added) => setPicked(added.id)}/>}
             >
-                <div class="flex h-[480px]">
-                    <div class="flex w-52 flex-none flex-col gap-1 overflow-auto border-r border-border p-2">
+                <div class="flex h-120">
+                    <Bar edge="right" class="flex w-52 flex-none flex-col gap-1 overflow-auto p-2">
                         <div role="tablist" aria-label="Environments" aria-orientation="vertical" class="flex flex-col gap-1">
                             <For each={environments()} keyed={(e) => e.id}>
                                 {(e) => <Row id={e().id} label={e().name} selected={selected() === e().id} active={e().id === settings().environment} onPick={setPicked} onKey={onKey}/>}
                             </For>
-                            <button
-                                type="button"
-                                class="focus-ring flex items-center gap-2 rounded-md border border-dashed border-border px-2.5 py-1.5 text-left text-muted hover:text-foreground"
-                                onClick={() => void add()}
-                            >
+                            <ListRowButton size="add" class="flex items-center gap-2" onClick={() => void add()}>
                                 <Icon name={IconName.Plus} size="sm"/>New environment
-                            </button>
+                            </ListRowButton>
                             {/* what scripts set in memory, after the environments, which are files */}
-                            <p class="mt-3 px-2.5 type-label text-faint">Other scopes</p>
+                            <Text as="p" variant="label" tone="faint" class="mt-3 px-3">Other scopes</Text>
                             <Row id={Scripted.Collection} label="Collection variables" selected={selected() === Scripted.Collection} onPick={setPicked} onKey={onKey}/>
                             <Row id={Scripted.Globals} label="Global variables" selected={selected() === Scripted.Globals} onPick={setPicked} onKey={onKey}/>
                         </div>
                         <Button size="sm" class="mt-auto flex-none" onClick={() => setTransferring(true)}><Icon name={IconName.Import} size="sm"/>Import / Export</Button>
-                    </div>
+                    </Bar>
                     <div class="flex min-w-0 flex-1 flex-col">
                         <div class="min-h-0 flex-1 overflow-auto p-4">
                             <Show when={environmentError()}>
@@ -112,7 +109,7 @@ export function EnvironmentDialog(props: {open: boolean; onClose: () => void}) {
                             <Show when={scripted()} fallback={
                                 <Show
                                     when={shown()}
-                                    fallback={<EmptyState>No environments yet. Make one, then write a variable as <code class="type-code">{'{{name}}'}</code> in a request.</EmptyState>}
+                                    fallback={<EmptyState>No environments yet. Make one, then write a variable as <Text as="code" variant="code">{'{{name}}'}</Text> in a request.</EmptyState>}
                                 >
                                     {(environment) => (
                                         <div id={panelId(TABS, environment().id)} role="tabpanel" aria-label={environment().name} class="flex flex-col gap-3">
@@ -133,9 +130,9 @@ export function EnvironmentDialog(props: {open: boolean; onClose: () => void}) {
                                                 <Button class="flex-none" onClick={() => void copy(environment().id)}>Duplicate</Button>
                                             </div>
                                             <VariableTable typed rows={environment().variables ?? []} onChange={(variables) => saveEnvironment({...environment(), variables})}/>
-                                            <p class="type-small text-faint">
+                                            <Text as="p" variant="small" tone="faint">
                                                 Kept on this computer, outside your collections, as plain text. Secret values are hidden on screen and left out of an export.
-                                            </p>
+                                            </Text>
                                         </div>
                                     )}
                                 </Show>
@@ -148,7 +145,7 @@ export function EnvironmentDialog(props: {open: boolean; onClose: () => void}) {
                                 const collection = () => kind() === Scripted.Collection;
                                 const held = () => (collection() ? scriptVariables().collection : scriptVariables().globals) ?? [];
                                 return (
-                                    <div class="flex flex-none items-center justify-end gap-2 border-t border-border px-4 py-1.5">
+                                    <Bar edge="top" class="flex flex-none items-center justify-end gap-2 px-4 py-2">
                                         <Button
                                             variant="danger"
                                             size="sm"
@@ -157,22 +154,22 @@ export function EnvironmentDialog(props: {open: boolean; onClose: () => void}) {
                                         >
                                             <Icon name={IconName.Trash} size="sm"/>Clear variables
                                         </Button>
-                                    </div>
+                                    </Bar>
                                 );
                             }}
                         </Show>
                         <Show when={!scripted() && shown()}>
                             {(environment) => (
-                                <div class="flex flex-none items-center justify-end gap-2 border-t border-border px-4 py-1.5">
+                                <Bar edge="top" class="flex flex-none items-center justify-end gap-2 px-4 py-2">
                                     <Show
                                         when={deleting() === environment().id}
                                         fallback={<Button variant="danger" size="sm" onClick={() => setDeleting(environment().id)}><Icon name={IconName.Trash} size="sm"/>Delete environment</Button>}
                                     >
-                                        <p class="type-small text-muted">Delete “{environment().name}” and its variables?</p>
+                                        <Text as="p" variant="small" tone="muted">Delete “{environment().name}” and its variables?</Text>
                                         <Button size="sm" onClick={() => setDeleting('')}>Cancel</Button>
                                         <Button variant="danger" size="sm" onClick={() => void deleteEnvironment(environment().id)}>Delete</Button>
                                     </Show>
-                                </div>
+                                </Bar>
                             )}
                         </Show>
                     </div>

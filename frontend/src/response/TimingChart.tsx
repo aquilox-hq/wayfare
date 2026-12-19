@@ -1,6 +1,6 @@
 import {For, Show} from "solid-js";
 import {Phase, type Response as HttpResponse} from "../../bindings/wayfare/internal/core/engine";
-import {Button} from "../design-system";
+import {Bar, Button, Text, textLook, Track, TrackFill, type TrackTone} from "../design-system";
 import {openSettings, SettingId} from "../dialogs/dialogs";
 import {formatPhase} from "../lib/format";
 import {Menu} from "../shell/menus";
@@ -9,13 +9,13 @@ export const TIMING_ID = 'response-timing';
 
 const PHASES = [Phase.PhaseDNS, Phase.PhaseTCP, Phase.PhaseTLS, Phase.PhaseWaiting, Phase.PhaseDownload];
 
-const phaseClass: Record<Phase, string> = {
-    [Phase.$zero]: '',
-    [Phase.PhaseDNS]: 'bg-timing-dns',
-    [Phase.PhaseTCP]: 'bg-timing-tcp',
-    [Phase.PhaseTLS]: 'bg-timing-tls',
-    [Phase.PhaseWaiting]: 'bg-timing-waiting',
-    [Phase.PhaseDownload]: 'bg-timing-download',
+const phaseTone: Record<Phase, TrackTone> = {
+    [Phase.$zero]: 'neutral',
+    [Phase.PhaseDNS]: 'dns',
+    [Phase.PhaseTCP]: 'tcp',
+    [Phase.PhaseTLS]: 'tls',
+    [Phase.PhaseWaiting]: 'waiting',
+    [Phase.PhaseDownload]: 'download',
 };
 
 /** The phase that took longest, and its share of the whole send. */
@@ -42,29 +42,28 @@ export function TimingChart(props: {response?: HttpResponse; fresh?: boolean; hi
     const percent = (ms: number) => (ms / props.response!.duration) * 100;
 
     return (
-        // biome-ignore lint/a11y/useSemanticElements: a named part of the pane, not a form's fieldset
-        <div id={TIMING_ID} class={['flex-none border-b border-border p-3 type-small text-muted', props.class]} role="group" aria-label="Timing" hidden={props.hidden}>
+        <Bar edge="bottom" id={TIMING_ID} class={['flex-none p-3', textLook('small', 'muted'), props.class]} role="group" aria-label="Timing" hidden={props.hidden}>
             <For each={PHASES}>
                 {(phase, index) => {
                     const timing = () => props.response?.timing?.find((t) => t.phase === phase);
                     const arriving = () => ({'motion-safe:animate-undim': props.fresh && timing() !== undefined});
                     return (
-                        <div class="grid h-[19px] grid-cols-[66px_1fr_64px] items-center">
-                            <span class={[{'opacity-40': !timing()}, arriving()]} style={delay(index())}>{phase}</span>
-                            <span class="relative h-1.5 rounded-full bg-selected/60">
+                        <div class="grid h-5 grid-cols-[66px_1fr_64px] items-center">
+                            <Text tone={timing() ? undefined : 'faint'} class={arriving()} style={delay(index())}>{phase}</Text>
+                            <Track>
                                 <Show when={timing()}>
                                     {(t) => (
-                                        <span
-                                            // at least 2px, so that a very short phase can still be seen
-                                            class={['absolute h-full min-w-0.5 rounded-full', phaseClass[phase], {'motion-safe:animate-reveal': props.fresh}]}
+                                        <TrackFill
+                                            tone={phaseTone[phase]}
+                                            class={{'motion-safe:animate-reveal': props.fresh}}
                                             style={{left: `${percent(t().start)}%`, width: `${percent(t().end - t().start)}%`, ...delay(index())}}
                                         />
                                     )}
                                 </Show>
-                            </span>
-                            <Show when={timing()} fallback={<span class="text-center type-code-sm opacity-40">·</span>}>
+                            </Track>
+                            <Show when={timing()} fallback={<Text variant="code-sm" tone="faint" class="text-center">·</Text>}>
                                 {(t) => (
-                                    <span class="grid type-code-sm">
+                                    <Text variant="code-sm" class="grid">
                                         {/* the dot gives way to the time, in the same place */}
                                         <Show when={props.fresh}>
                                             <span class="col-start-1 row-start-1 text-center opacity-0 motion-safe:animate-leave" style={delay(index())} aria-hidden="true">·</span>
@@ -72,7 +71,7 @@ export function TimingChart(props: {response?: HttpResponse; fresh?: boolean; hi
                                         <span class={['col-start-1 row-start-1 text-right select-text', {'motion-safe:animate-reveal': props.fresh}]} style={delay(index())}>
                                             {formatPhase(t().end - t().start)}
                                         </span>
-                                    </span>
+                                    </Text>
                                 )}
                             </Show>
                         </div>
@@ -80,7 +79,7 @@ export function TimingChart(props: {response?: HttpResponse; fresh?: boolean; hi
                 }}
             </For>
             <Show when={props.response?.reused}>
-                <p class={['pt-2 leading-4 text-muted', {'motion-safe:animate-reveal': props.fresh}]} style={delay(PHASES.length)}>
+                <p class={['pt-2', {'motion-safe:animate-reveal': props.fresh}]} style={delay(PHASES.length)}>
                     Sent over a connection already open.{' '}
                     <Button variant="link" onClick={() => openSettings(SettingId.ReuseConnections)}>
                         Change in settings
@@ -89,17 +88,17 @@ export function TimingChart(props: {response?: HttpResponse; fresh?: boolean; hi
             </Show>
             <Show when={props.response && slowest(props.response)}>
                 {(longest) => (
-                    <p class={[props.response!.reused ? 'pt-0.5' : 'pt-2', 'leading-4 text-faint select-text', {'motion-safe:animate-reveal': props.fresh}]} style={delay(PHASES.length)} data-menu={Menu.Text}>
+                    <p class={[props.response!.reused ? 'pt-0.5' : 'pt-2', textLook(undefined, 'faint'), 'select-text', {'motion-safe:animate-reveal': props.fresh}]} style={delay(PHASES.length)} data-menu={Menu.Text}>
                         <Show
                             when={longest().phase === Phase.PhaseWaiting}
                             fallback={<>{longest().phase} took the longest: {longest().share}% of the round trip.</>}
                         >
-                            Waiting on <code class="type-code-sm leading-4! text-muted">{props.response!.host}</code> accounted
+                            Waiting on <Text as="code" variant="code-sm" tone="muted">{props.response!.host}</Text> accounted
                             for {longest().share}% of the round trip.
                         </Show>
                     </p>
                 )}
             </Show>
-        </div>
+        </Bar>
     );
 }

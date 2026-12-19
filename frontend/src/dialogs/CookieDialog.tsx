@@ -1,5 +1,5 @@
 import {Show} from "solid-js";
-import {Button, Modal, ReadOnlyTable} from "../design-system";
+import {Button, Modal, ReadOnlyTable, Text} from "../design-system";
 import {Menu} from "../shell/menus";
 import {clearCookies, removeCookie, storedCookies} from "../request/cookies";
 
@@ -11,12 +11,12 @@ export function CookieDialog(props: {open: boolean; onClose: () => void}) {
         <Modal title="Cookies" open={props.open} onClose={props.onClose}>
             <Show
                 when={cookies().length}
-                fallback={<p class="text-muted">No stored cookies are sent with this request.</p>}
+                fallback={<Text as="p" tone="muted">No stored cookies are sent with this request.</Text>}
             >
                 <div class="flex flex-col gap-3">
-                    <p class="type-small break-all text-muted">
-                        Stored for <span class="type-code text-foreground select-text">{storedCookies().site}</span> and sent with this request.
-                    </p>
+                    <Text as="p" variant="small" tone="muted" class="break-all">
+                        Stored for <Text variant="code" tone="default" select>{storedCookies().site}</Text> and sent with this request.
+                    </Text>
                     <div class="max-h-[320px] overflow-auto">
                         <ReadOnlyTable
                             headings={['Name', 'Value']}
@@ -26,7 +26,7 @@ export function CookieDialog(props: {open: boolean; onClose: () => void}) {
                         />
                     </div>
                     <div class="flex items-center justify-between gap-3">
-                        <p class="type-small text-faint">Clear all removes every cookie for this domain.</p>
+                        <Text as="p" variant="small" tone="faint">Clear all removes every cookie for this domain.</Text>
                         <Button variant="danger" size="sm" class="flex-none" onClick={() => void clearCookies()}>Clear all</Button>
                     </div>
                 </div>

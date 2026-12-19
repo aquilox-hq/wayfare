@@ -6,11 +6,11 @@ import {FailureKind} from "../../bindings/wayfare/internal/core/engine";
 import type {Entry} from "../../bindings/wayfare/internal/store/history";
 import type {Saved} from "../../bindings/wayfare/internal/store/storage";
 import {currentCollection, foldersOf} from "../collections/collections";
-import {Method} from "../design-system/method";
+import {Method} from "../lib/method";
 import {openDialog} from "../dialogs/dialogs";
 import {refreshEnvironments} from "../environments/environments";
 import {record} from "../history/history";
-import {errorText} from "../lib/errors";
+import {errorSentence} from "../lib/errors";
 import {withBlank} from "../lib/rows";
 import {placeText, readPlace, requestPlace, type Place} from "../lib/savedPath";
 import {hasQuery, urlName} from "../lib/url";
@@ -203,12 +203,6 @@ function announceAnswer(id: number) {
     answeredTimer = setTimeout(() => setJustAnswered(undefined), ARRIVING_FOR);
 }
 
-/** An error from Go, which starts in lower case, as a sentence. */
-const sentence = (error: unknown) => {
-    const text = errorText(error);
-    return `${text.charAt(0).toUpperCase()}${text.slice(1)}.`;
-};
-
 /** Rename a tab that is not saved. */
 export const renameTab = (id: number, name: string) => update(id, (r) => { r.name = name; });
 
@@ -378,7 +372,7 @@ export async function send() {
             r.sending = false;
             if (error instanceof CancelError) r.note = CANCELLED_NOTE;
             // refused before it was sent: a URL or a variable to put right
-            else r.failure = {kind: FailureKind.FailureOther, title: NOT_SENT_TITLE, message: sentence(error), detail: '', attempts: 0};
+            else r.failure = {kind: FailureKind.FailureOther, title: NOT_SENT_TITLE, message: errorSentence(error), detail: '', attempts: 0};
         });
     } finally {
         calls.delete(id);

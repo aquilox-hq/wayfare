@@ -1,6 +1,6 @@
 // What the command palette offers for what has been typed.
 import {collectionNames, currentCollection, foldersOf, library} from "../collections/collections";
-import type {Method} from "../design-system/method";
+import type {Method} from "../lib/method";
 import {openEnvironments, openSettings, SettingId} from "../dialogs/dialogs";
 import {activeEnvironment, environments} from "../environments/environments";
 import {formatLimit} from "../lib/format";

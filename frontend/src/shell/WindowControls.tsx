@@ -1,8 +1,6 @@
 import {Window} from "@wailsio/runtime";
-import {Icon, IconName} from "../design-system";
+import {CaptionButton, Icon, IconName} from "../design-system";
 import {createSignal, onSettled} from "solid-js";
-
-const button = 'focus-ring flex h-full w-[46px] items-center justify-center text-muted';
 
 /** Minimise, maximise and close, as the window has no frame to hold them. */
 export function WindowControls() {
@@ -18,21 +16,19 @@ export function WindowControls() {
 
     return (
         <div class="flex h-full flex-none [--wails-draggable:no-drag]">
-            <button type="button" class={[button, 'hover:bg-selected hover:text-foreground']} aria-label="Minimise" title="Minimise" onClick={() => void Window.Minimise()}>
+            <CaptionButton aria-label="Minimise" title="Minimise" onClick={() => void Window.Minimise()}>
                 <Icon name={IconName.Minus}/>
-            </button>
-            <button
-                type="button"
-                class={[button, 'hover:bg-selected hover:text-foreground']}
+            </CaptionButton>
+            <CaptionButton
                 aria-label={maximised() ? 'Restore' : 'Maximise'}
                 title={maximised() ? 'Restore' : 'Maximise'}
                 onClick={() => void Window.ToggleMaximise()}
             >
                 <Icon name={maximised() ? IconName.Copy : IconName.Square}/>
-            </button>
-            <button type="button" class={[button, 'hover:bg-danger hover:text-ground']} aria-label="Close" title="Close" onClick={() => void Window.Close()}>
+            </CaptionButton>
+            <CaptionButton close aria-label="Close" title="Close" onClick={() => void Window.Close()}>
                 <Icon name={IconName.Close}/>
-            </button>
+            </CaptionButton>
         </div>
     );
 }

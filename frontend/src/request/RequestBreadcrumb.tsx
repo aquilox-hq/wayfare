@@ -1,4 +1,4 @@
-import {Breadcrumb} from "../design-system";
+import {Bar, Breadcrumb} from "../design-system";
 import {requestPlace} from "../lib/savedPath";
 import {active, destination, nameOf} from "./store";
 
@@ -10,5 +10,9 @@ export function RequestBreadcrumb() {
         return [...[place.collection, place.folder].filter(Boolean), nameOf(request)];
     };
 
-    return <Breadcrumb steps={steps()} class="flex-none bg-pane px-3 pt-2"/>;
+    return (
+        <Bar edge="none" surface="pane" class="flex-none px-3 pt-2">
+            <Breadcrumb steps={steps()}/>
+        </Bar>
+    );
 }

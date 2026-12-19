@@ -1,6 +1,6 @@
 import {Show} from "solid-js";
 import {FailureKind, type Failure} from "../../bindings/wayfare/internal/core/engine";
-import {Button, Icon, IconName} from "../design-system";
+import {Button, Card, Icon, IconBadge, IconName, Text} from "../design-system";
 import {openEnvironments, openSettings, SettingId} from "../dialogs/dialogs";
 import {Menu} from "../shell/menus";
 import {send} from "../request/store";
@@ -15,18 +15,18 @@ const remedies: Partial<Record<FailureKind, {label: string; open: () => void}>> 
 /** Why a send brought no response, and what can be done about it. */
 export function SendFailure(props: {failure: Failure}) {
     return (
-        <div class="m-auto flex max-w-[380px] flex-col items-center gap-3 p-4 text-center" role="alert">
-            <span class="flex size-10 flex-none items-center justify-center rounded-full bg-danger/15 text-danger">
+        <div class="m-auto flex max-w-95 flex-col items-center gap-3 p-4 text-center" role="alert">
+            <IconBadge tone="danger" size="lg" round>
                 <Icon name={IconName.Warning} size="lg"/>
-            </span>
+            </IconBadge>
             <div class="flex flex-col gap-1">
-                <p class="type-body-strong">{props.failure.title}</p>
-                <p class="break-words text-muted select-text" data-menu={Menu.Text}>{props.failure.message}</p>
+                <Text as="p" variant="strong">{props.failure.title}</Text>
+                <Text as="p" tone="muted" select class="break-words" data-menu={Menu.Text}>{props.failure.message}</Text>
             </div>
             <Show when={props.failure.detail}>
-                <p class="max-w-full rounded-md border border-border bg-surface px-2.5 py-1.5 type-code-sm break-words text-muted select-text" data-menu={Menu.Text}>
-                    {props.failure.detail}
-                </p>
+                <Card as="p" class="max-w-full px-3 py-2 break-words">
+                    <Text variant="code-sm" tone="muted" select data-menu={Menu.Text}>{props.failure.detail}</Text>
+                </Card>
             </Show>
             <div class="flex flex-wrap justify-center gap-2">
                 <Button size="sm" regular onClick={() => void send()}>Try again</Button>
@@ -35,7 +35,7 @@ export function SendFailure(props: {failure: Failure}) {
                 </Show>
             </div>
             <Show when={props.failure.attempts > 1}>
-                <p class="type-small text-faint">Tried {props.failure.attempts} times.</p>
+                <Text as="p" variant="small" tone="faint">Tried {props.failure.attempts} times.</Text>
             </Show>
         </div>
     );

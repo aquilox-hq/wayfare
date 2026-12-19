@@ -1,7 +1,7 @@
 import {Scope} from "../../bindings/wayfare/internal/core/script";
 import {currentCollection} from "../collections/collections";
 import {saveScriptVariables, scriptVariables} from "./environments";
-import {Icon, IconName} from "../design-system";
+import {Card, Icon, IconName, Text} from "../design-system";
 import {VariableTable} from "./VariableTable";
 
 /** Which of the two sets that scripts keep in memory. */
@@ -23,15 +23,15 @@ export function ScriptedVariables(props: {kind: Scripted}) {
                 rows={variables().map((v) => ({key: v.name, value: v.value, off: false, secret: false}))}
                 onChange={(rows) => saveScriptVariables(scope(), currentCollection(), rows.map((r) => ({name: r.key, value: r.value})))}
             />
-            <div class="flex items-start gap-2 rounded-md bg-surface/70 px-3 py-2.5">
-                <Icon name={IconName.Info} size="sm" class="mt-px text-info"/>
-                <p class="min-w-0 flex-1 type-small text-faint">
+            <Card edge="none" class="flex items-start gap-2 px-3 py-3">
+                <Icon name={IconName.Info} size="sm" tone="info" class="mt-px"/>
+                <Text as="p" variant="small" tone="faint" class="min-w-0 flex-1">
                     {collection()
-                        ? <>For the collection “{currentCollection()}”, and what scripts set in <code class="type-code">{set()}</code>.</>
-                        : <>For every collection, and what scripts set in <code class="type-code">{set()}</code>.</>}
-                    {' '}Edit them here or in a script, and fill them into requests as <code class="type-code">{'{{name}}'}</code>. Not saved: forgotten when the app closes.
-                </p>
-            </div>
+                        ? <>For the collection “{currentCollection()}”, and what scripts set in <Text as="code" variant="code">{set()}</Text>.</>
+                        : <>For every collection, and what scripts set in <Text as="code" variant="code">{set()}</Text>.</>}
+                    {' '}Edit them here or in a script, and fill them into requests as <Text as="code" variant="code">{'{{name}}'}</Text>. Not saved: forgotten when the app closes.
+                </Text>
+            </Card>
         </div>
     );
 }

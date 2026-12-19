@@ -1,0 +1,194 @@
+@import "tailwindcss";
+/* light after dark: the two rules are equally specific, so the later one wins */
+@import "./dark.css";
+@import "./light.css";
+@import "../tokens/typography.css";
+@import "../tokens/spacing.css";
+@import "../tokens/sizes.css";
+@import "../tokens/radius.css";
+@import "../tokens/layers.css";
+@import "../tokens/motion.css";
+
+/* Also still when the user turns animations off (see motion.ts). */
+@custom-variant motion-safe {
+  @media (prefers-reduced-motion: no-preference) {
+    &:where(:root:not([data-motion="off"]) *) { @slot; }
+  }
+}
+@custom-variant motion-reduce {
+  @media (prefers-reduced-motion: reduce) { @slot; }
+  &:where([data-motion="off"] *) { @slot; }
+}
+
+/*
+ * Exposes the tokens and the theme to Tailwind. "reference" stops Tailwind writing its own
+ * copy of the variables; "inline" makes utilities point at the tokens, so light
+ * and dark switch with data-theme and no dark: variants are needed.
+ */
+@theme inline reference {
+  --color-*: initial;
+  --color-transparent: transparent;
+  --color-current: currentColor;
+  --color-ground: var(--ground);
+  --color-pane: var(--pane);
+  --color-well: var(--well);
+  --color-field: var(--field);
+  --color-surface: var(--surface);
+  --color-raised: var(--raised);
+  --color-selected: var(--selected);
+  --color-selected-hover: var(--selected-hover);
+  --color-border: var(--border);
+  --color-border-strong: var(--border-strong);
+  --color-foreground: var(--text);
+  --color-muted: var(--text-muted);
+  --color-faint: var(--text-faint);
+  --color-scrim: var(--scrim);
+  --color-accent: var(--accent);
+  --color-accent-wash: var(--accent-wash);
+  --color-accent-ink: var(--accent-ink);
+  --color-success: var(--success);
+  --color-warning: var(--warning);
+  --color-danger: var(--danger);
+  --color-info: var(--info);
+  --color-success-wash: var(--success-wash);
+  --color-warning-wash: var(--warning-wash);
+  --color-danger-wash: var(--danger-wash);
+  --color-muted-wash: var(--muted-wash);
+  --color-danger-tint: var(--danger-tint);
+  --color-row-hover: var(--row-hover);
+  --color-method-get: var(--method-get);
+  --color-method-post: var(--method-post);
+  --color-method-put: var(--method-put);
+  --color-method-patch: var(--method-patch);
+  --color-method-delete: var(--method-delete);
+  --color-timing-dns: var(--timing-dns);
+  --color-timing-tcp: var(--timing-tcp);
+  --color-timing-tls: var(--timing-tls);
+  --color-timing-waiting: var(--timing-waiting);
+  --color-timing-download: var(--timing-download);
+
+  --radius-*: initial;
+  --radius-xs: var(--radius-xs);
+  --radius-sm: var(--radius-sm);
+  --radius-md: var(--radius-md);
+  --radius-lg: var(--radius-lg);
+  --radius-md-inset: var(--radius-md-inset);
+  --radius-lg-inset: var(--radius-lg-inset);
+
+  --spacing-row: var(--size-row);
+  --spacing-cell: var(--size-cell);
+  --spacing-bar: var(--size-bar);
+
+  --z-index-*: initial;
+  --z-index-raised: var(--layer-raised);
+  --z-index-overlay: var(--layer-overlay);
+
+  --font-sans: var(--font-sans);
+  --font-mono: var(--font-mono);
+}
+
+@theme {
+  --spacing: 4px; /* the token scale is 4px based; px, not rem */
+  --text-*: initial; /* use the type-* utilities instead */
+
+  /* Motion: short, and only where it shows what has changed. Use with motion-safe:. */
+  --default-transition-duration: var(--motion);
+  --animate-fade: fade var(--motion) ease-out;
+  --animate-pop: pop var(--motion) ease-out; /* menus, from just above */
+  --animate-slide-up: slide-up var(--motion) ease-out; /* menus that open upward, from just below */
+  --animate-dialog: dialog var(--motion) ease-out;
+  /* held back a beat, so that what is over in an instant does not flash */
+  --animate-fade-late: fade var(--motion) ease-out var(--motion) backwards;
+  --animate-reveal: fade calc(var(--motion) * 1.5) ease-out backwards; /* one of a series, each given its delay */
+  --animate-undim: undim calc(var(--motion) * 1.5) ease-out backwards; /* from dimmed to full */
+  --animate-leave: leave calc(var(--motion) * 1.5) ease-out backwards; /* a dimmed placeholder going, on an element left clear */
+  --animate-progress: progress calc(var(--motion) * 10) ease-in-out infinite;
+  --animate-blink: blink calc(var(--motion) * 4) ease-in-out var(--motion) 2; /* twice, to point something out */
+
+  @keyframes fade { from { opacity: 0; } }
+  @keyframes pop { from { opacity: 0; translate: 0 -4px; } }
+  @keyframes slide-up { from { opacity: 0; translate: 0 8px; } }
+  @keyframes dialog { from { opacity: 0; scale: 0.97; } }
+  /* a bar a third of the width, from off one side to off the other */
+  @keyframes undim { from { opacity: 0.4; } }
+  @keyframes leave { from { opacity: 0.4; } }
+  @keyframes blink { 50% { background-color: color-mix(in srgb, var(--accent) 30%, transparent); } }
+  @keyframes progress { from { translate: -100% 0; } to { translate: 300% 0; } }
+}
+
+@utility type-display { font: var(--text-display); }
+@utility type-title { font: var(--text-title); }
+@utility type-subtitle { font: var(--text-subtitle); }
+@utility type-body { font: var(--text-body); }
+@utility type-body-strong { font: var(--text-body-strong); }
+@utility type-small { font: var(--text-small); }
+@utility type-label { font: var(--text-label); letter-spacing: 0.6px; text-transform: uppercase; }
+@utility type-label-sm { font: var(--text-label-sm); letter-spacing: 0.6px; text-transform: uppercase; }
+@utility type-code { font: var(--text-code); }
+@utility type-code-sm { font: var(--text-code-sm); }
+
+/*
+  No scrollbar, for a strip that scrolls sideways and keeps what matters in view itself, such as
+  the request tabs. It still scrolls: by trackpad, wheel and keys. scrollbar-width is the
+  standard; ::-webkit-scrollbar is for WebKit before it (Safari 18.2).
+*/
+@utility scrollbar-none {
+  scrollbar-width: none;
+  &::-webkit-scrollbar { display: none; }
+}
+
+/* Text fields: a muted accent, since the field you type in holds focus all the time. */
+@utility focus-field {
+  &:focus-visible {
+    outline: 1px solid color-mix(in srgb, var(--accent) 45%, var(--border-strong));
+    outline-offset: -1px;
+    box-shadow: 0 0 0 2px color-mix(in srgb, var(--accent-wash) 55%, transparent);
+  }
+}
+
+/* A box around several controls: it takes the field focus of the input inside. */
+@utility focus-field-group {
+  &:has(input:focus-visible) {
+    outline: 1px solid color-mix(in srgb, var(--accent) 45%, var(--border-strong));
+    outline-offset: -1px;
+    box-shadow: 0 0 0 2px color-mix(in srgb, var(--accent-wash) 55%, transparent);
+  }
+}
+
+/* Buttons and other controls: the full ring, so keyboard focus is easy to find. */
+@utility focus-ring {
+  /* biome-ignore lint/style/noDescendingSpecificity: each @utility is a class of its own */
+  &:focus-visible {
+    outline: 1px solid var(--accent);
+    outline-offset: -1px;
+    box-shadow: 0 0 0 3px var(--accent-wash);
+  }
+}
+
+@layer base {
+  /* A desktop window, not a web page: it never scrolls or bounces as a whole.
+     Panes scroll themselves. */
+  html, body { height: 100%; overflow: hidden; }
+  * { overscroll-behavior: none; }
+
+  body {
+    background: var(--ground);
+    color: var(--text);
+    font: var(--text-body);
+  }
+  button:not(:disabled), summary, select { cursor: pointer; }
+
+  /* Hover and selection colours ease in. Not in menus, where the highlight must
+     keep up with the pointer and the arrow keys. */
+  @media (prefers-reduced-motion: no-preference) {
+    :root:not([data-motion="off"]) :is(button:not([role="menuitem"], [role="option"]), summary) {
+      transition-property: color, background-color, border-color, filter, opacity;
+      transition-duration: var(--motion);
+    }
+  }
+
+  /* UI chrome can't be selected. Content stays selectable: fields and code
+     here, anything else a developer copies with `select-text`. */
+  body { -webkit-user-select: none; user-select: none; }
+  input, textarea, pre, code { -webkit-user-select: text; user-select: text; }
+}

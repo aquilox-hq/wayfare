@@ -1,6 +1,6 @@
 import {createEffect, createSignal, flush, For, onSettled, Show} from "solid-js";
 import type {JSX} from "@solidjs/web";
-import {Icon, IconName, MethodTag, methodBorder, RowAction, slideFrom, StatusDot, tabKey} from "../design-system";
+import {Bar, Icon, IconName, MethodTag, RowAction, slideFrom, StatusDot, STRIP_TAB_BUTTON, StripButton, type StripMark, stripTab, tabKey} from "../design-system";
 import {isRenameKey, Key, tabMoveStep} from "./shortcuts";
 import {Menu} from "./menus";
 import {closeRunner, Phase, runnerTitle} from "../runner/runner";
@@ -50,7 +50,7 @@ function StripTab(props: {
     /** Its shift slides; off while it follows the pointer, and as a drop settles. */
     glides: boolean;
     /** The line along its top while it is shown: the request's method colour, or the accent. */
-    mark: string;
+    mark: StripMark;
     name: string;
     /** Before the name: the method, or the runner's icon. */
     lead: JSX.Element;
@@ -81,21 +81,13 @@ function StripTab(props: {
         <div
             data-menu={props.menu}
             data-target={props.target}
-            class={[
-                'group relative flex max-w-[196px] flex-none border-t-2 border-r border-r-border',
-                // A dragged tab passes over the others: above them, raised on a lighter ground
-                // so their names do not show through it, and edged all round. Its left edge takes
-                // the place of the line before it (-ml-px), so no tab moves by its width.
-                props.shown ? props.mark : props.dragging ? 'border-t-border' : 'border-t-transparent',
-                props.dragging ? '-ml-px border-l border-l-border z-10 bg-raised' : {'bg-pane': props.shown},
-                {'motion-safe:transition-transform': props.glides},
-            ]}
+            class={[stripTab(props.mark, props.shown, props.dragging), {'motion-safe:transition-transform': props.glides}]}
             style={{transform: props.shift ? `translateX(${props.shift}px)` : undefined}}
         >
             <button
                 type="button"
                 role="tab"
-                class="focus-ring flex min-w-0 items-center gap-1 pr-7 pl-2.5 whitespace-nowrap text-muted aria-selected:text-foreground"
+                class={STRIP_TAB_BUTTON}
                 aria-selected={props.shown ? 'true' : 'false'}
                 tabindex={props.shown ? 0 : -1}
                 aria-keyshortcuts={props.onRename ? `${Key.Rename} ${MOVE_KEYS}` : MOVE_KEYS}
@@ -246,7 +238,7 @@ export function RequestTabs() {
     );
 
     return (
-        <div class="flex h-[34px] flex-none border-b border-border bg-surface">
+        <Bar edge="bottom" surface="surface" class="flex h-bar flex-none">
             <div
                 ref={strip}
                 id={STRIP_ID}
@@ -303,10 +295,10 @@ export function RequestTabs() {
                                             dragging={drag()?.from === index()}
                                             glides={!settling() && drag()?.from !== index()}
                                             shift={shiftAt(index())}
-                                            mark="border-t-accent"
+                                            mark="runner"
                                             name={runnerTitle(runner())}
                                             // its margin makes up the 6px a method tag's own width leaves
-                                            lead={<Icon name={IconName.Play} size="xs" class="mr-0.5 text-accent"/>}
+                                            lead={<Icon name={IconName.Play} size="xs" tone="accent" class="mr-0.5"/>}
                                             status={<Show when={runner().phase === Phase.Running}><StatusDot variant="info" label={runner().paused ? 'Paused' : 'Running'}/></Show>}
                                             onShow={() => showRunner(runner().id)}
                                             onClose={() => closeRunner(runner().id)}
@@ -325,7 +317,7 @@ export function RequestTabs() {
                                     dragging={drag()?.from === index()}
                                     glides={!settling() && drag()?.from !== index()}
                                     shift={shiftAt(index())}
-                                    mark={methodBorder[request().method]}
+                                    mark={request().method}
                                     name={nameOf(request())}
                                     lead={<MethodTag method={request().method}/>}
                                     status={<Show when={holdsWork(request())}><StatusDot variant="muted" label="Unsaved changes"/></Show>}
@@ -340,24 +332,25 @@ export function RequestTabs() {
                 </For>
             </div>
             <p class="sr-only" aria-live="polite">{said()}</p>
-            {/* square: 33px tall inside the bar's bottom border, and as wide inside its own right one */}
-            <button type="button" class="focus-ring flex w-[34px] flex-none items-center justify-center border-r border-border text-muted hover:bg-selected hover:text-foreground" aria-label="New tab" title={`New tab (${Key.NewTab})`} onClick={() => openNew()}>
+            {/* square: as wide as the bar is tall (h-bar), each with one border inside */}
+            <StripButton edge="right" class="w-bar" aria-label="New tab" title={`New tab (${Key.NewTab})`} onClick={() => openNew()}>
                 <Icon name={IconName.Plus}/>
-            </button>
+            </StripButton>
             {/*
               Saves the selected tab. The full height of the bar, like the tabs. Muted while there is
               nothing to lose, but not disabled, so that it keeps the focus after saving.
             */}
-            <button
-                type="button"
-                class={['focus-ring ml-auto flex flex-none items-center gap-1.5 border-l border-border px-4 type-body-strong', holdsWork(active()) && state.runner === undefined ? 'bg-raised text-foreground hover:bg-selected' : 'text-muted']}
+            <StripButton
+                edge="left"
+                ready={holdsWork(active()) && state.runner === undefined}
+                class="ml-auto px-4"
                 title={`Save (${Key.Save})`}
                 // a runner tab has nothing to save
                 onClick={() => { if (state.runner === undefined) void save(); }}
             >
                 <Icon name={IconName.Save} size="sm"/>
                 Save
-            </button>
-        </div>
+            </StripButton>
+        </Bar>
     );
 }

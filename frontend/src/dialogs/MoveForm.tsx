@@ -1,6 +1,6 @@
 import {Show, untrack} from "solid-js";
 import {move} from "../collections/collectionFiles";
-import {Button, ErrorText} from "../design-system";
+import {Button, ErrorText, ModalActions} from "../design-system";
 import {closeDialog, type Question} from "./dialogs";
 import {focusRequestRow} from "../collections/Sidebar";
 import {createFolderChoice, FolderPicker} from "./FolderPicker";
@@ -30,10 +30,10 @@ export function MoveForm(props: {question: Question<'move'>}) {
             <Show when={action.error()}>
                 <ErrorText>{action.error()}</ErrorText>
             </Show>
-            <div class="flex justify-end gap-2">
+            <ModalActions>
                 <Button onClick={closeDialog}>Cancel</Button>
                 <Button type="submit" variant="primary" disabled={action.busy() || missing()}>Move</Button>
-            </div>
+            </ModalActions>
         </form>
     );
 }

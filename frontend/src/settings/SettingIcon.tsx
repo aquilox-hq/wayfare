@@ -1,5 +1,5 @@
 import {SettingId} from "../dialogs/dialogs";
-import {Icon, IconName} from "../design-system";
+import {Icon, IconBadge, IconName} from "../design-system";
 
 // by the setting each stands for
 const icons: Record<SettingId, IconName> = {
@@ -15,8 +15,8 @@ const icons: Record<SettingId, IconName> = {
 
 export function SettingIcon(props: {id: SettingId}) {
     return (
-        <span class="flex size-7 flex-none items-center justify-center rounded-md bg-muted/15 text-muted">
+        <IconBadge tone="muted">
             <Icon name={icons[props.id]}/>
-        </span>
+        </IconBadge>
     );
 }

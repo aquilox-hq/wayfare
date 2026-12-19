@@ -1,5 +1,5 @@
 import {createSignal, Match, Show, Switch} from "solid-js";
-import {Breadcrumb, Button, Icon, IconName} from "../design-system";
+import {Bar, Breadcrumb, Button, Icon, IconName, Separator, Text} from "../design-system";
 import {Phase, type Runner} from "./runner";
 import {openExportMenu, RunHistory} from "./RunHistory";
 import {RunLive} from "./RunLive";
@@ -17,7 +17,7 @@ function RunBreadcrumb(props: {runner: Runner; onHistory: () => void}) {
         <div class="flex min-w-0 flex-1 items-center gap-2">
         <Breadcrumb steps={steps()}/>
         {/* the kind of run; a load test will have its own */}
-        <span class="flex flex-none items-center gap-2 type-label text-accent"><span class="text-faint" aria-hidden="true">•</span>{RUN_KIND}</span>
+        <Text variant="label" tone="accent" class="flex flex-none items-center gap-2"><Text tone="faint" aria-hidden="true">•</Text>{RUN_KIND}</Text>
         </div>
         <div class="flex flex-none items-center gap-1">
             <Button variant="ghost" size="xs" onClick={() => props.onHistory()}>
@@ -26,7 +26,7 @@ function RunBreadcrumb(props: {runner: Runner; onHistory: () => void}) {
             </Button>
             {/* a run that has ended and was kept */}
             <Show when={props.runner.phase === Phase.Done && props.runner.number}>
-                <span class="h-3.5 w-px bg-border-strong" aria-hidden="true"/>
+                <Separator vertical strong class="h-3.5 self-center"/>
                 <Button
                     variant="ghost"
                     size="xs"
@@ -46,13 +46,13 @@ function RunBreadcrumb(props: {runner: Runner; onHistory: () => void}) {
 export function RunnerView(props: {runner: Runner}) {
     const [history, setHistory] = createSignal(false);
     return (
-        <div class="flex min-h-0 flex-1 flex-col bg-pane">
+        <Bar edge="none" surface="pane" class="flex min-h-0 flex-1 flex-col">
             <RunBreadcrumb runner={props.runner} onHistory={() => setHistory(true)}/>
             <RunHistory open={history()} collection={props.runner.collection} onClose={() => setHistory(false)}/>
             <Switch fallback={<RunResults runner={props.runner}/>}>
                 <Match when={props.runner.phase === Phase.Setup}><RunSetup runner={props.runner}/></Match>
                 <Match when={props.runner.phase === Phase.Running}><RunLive runner={props.runner}/></Match>
             </Switch>
-        </div>
+        </Bar>
     );
 }

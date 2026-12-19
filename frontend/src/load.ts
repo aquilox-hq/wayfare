@@ -1,7 +1,7 @@
 // Data asked of Go for whatever is showing, such as the history of the
 // collection in the sidebar, kept up to date as that changes.
 import {createEffect, createSignal} from "solid-js";
-import {errorText} from "./lib/errors";
+import {failedWith} from "./lib/errors";
 
 /** The state of a load: unset before the first answer, or after an ask that failed. */
 const NOTHING_SHOWN = Symbol('nothing shown');
@@ -52,7 +52,7 @@ export function createLoad<K, T>(options: {
                 (failed: unknown) => {
                     if (stale) return;
                     setValue(() => options.empty);
-                    setError(`${options.failure} ${errorText(failed)}`);
+                    setError(failedWith(options.failure, failed));
                     setShownFor(() => key);
                 },
             );

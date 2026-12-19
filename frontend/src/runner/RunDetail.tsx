@@ -1,6 +1,6 @@
 import {createMemo, createSignal, For, Show} from "solid-js";
 import {State} from "../../bindings/wayfare/internal/core/runner";
-import {Button, CodeEditor, Icon, IconName, MethodTag, panelId, ReadOnlyTable, StatusBadge, Tabs} from "../design-system";
+import {Bar, Button, Card, CodeEditor, Divided, Icon, IconName, MethodTag, panelId, ReadOnlyTable, StatusBadge, Tabs, Text} from "../design-system";
 import {library} from "../collections/collections";
 import {formatSize, formatTime, statusVariant} from "../lib/format";
 import {prettify} from "../lib/pretty";
@@ -55,14 +55,13 @@ export function RunDetail(props: {runner: Runner; at: number; onClose?: () => vo
         void send();
     };
 
-    // its text is softer than the main text: a pane read at length beside the table
     return (
-        <section class="flex min-h-[280px] flex-1 flex-col overflow-hidden rounded-md border border-border bg-surface text-foreground/80" aria-labelledby="run-detail-name">
-            <div class="flex flex-col gap-1.5 border-b border-border px-4 py-3">
+        <Card as="section" class="flex min-h-70 flex-1 flex-col overflow-hidden" aria-labelledby="run-detail-name">
+            <Bar edge="bottom" class="flex flex-col gap-2 px-4 py-3">
                 <div class="flex min-w-0 items-center gap-2">
                     <MethodTag method={row().method}/>
-                    <h2 id="run-detail-name" class="min-w-0 flex-1 truncate type-subtitle">{row().name}</h2>
-                    <span class="flex-none type-small text-faint">Request {props.at + 1}</span>
+                    <Text as="h2" id="run-detail-name" variant="subtitle" class="min-w-0 flex-1 truncate">{row().name}</Text>
+                    <Text variant="small" tone="faint" class="flex-none">Request {props.at + 1}</Text>
                     <Show when={props.onClose}>
                         <Button variant="ghost" size="tool" aria-label="Close details" onClick={() => props.onClose?.()}>
                             <Icon name={IconName.Close} size="sm"/>
@@ -75,31 +74,31 @@ export function RunDetail(props: {runner: Runner; at: number; onClose?: () => vo
                         fallback={<StatusBadge variant="danger" label={failed() ? whyFailed(step()).title : 'No response'}/>}
                     >
                         <StatusBadge variant={statusVariant(response()!.status)} label={response()!.line}/>
-                        <span class="type-code-sm text-muted">{formatTime(response()!.duration)}</span>
-                        <span class="type-code-sm text-muted">{formatSize(response()!.size)}</span>
+                        <Text variant="code-sm" tone="muted">{formatTime(response()!.duration)}</Text>
+                        <Text variant="code-sm" tone="muted">{formatSize(response()!.size)}</Text>
                     </Show>
                 </div>
-            </div>
-            <div class="border-b border-border px-3 py-2">
+            </Bar>
+            <Bar edge="bottom" class="px-3 py-2">
                 <Tabs name={TABS} label="Step details" tabs={tabs()} value={section()} onChange={setSection}/>
-            </div>
+            </Bar>
             {/* the Request tab fits its body into the height left; the others scroll as a whole */}
             <div id={panelId(TABS, section())} role="tabpanel" aria-label={section()} class={['min-h-0 flex-1 p-3', section() === Section.Request ? 'flex flex-col' : 'overflow-auto']}>
                 <Show when={section() === Section.Tests}>
                     <Show
                         when={step().outcome?.pre || step().outcome?.tests}
-                        fallback={<p class="text-faint">{step().error ?? (step().outcome?.response.failure ? whyFailed(step()).detail : 'This request has no scripts.')}</p>}
+                        fallback={<Text as="p" tone="faint">{step().error ?? (step().outcome?.response.failure ? whyFailed(step()).detail : 'This request has no scripts.')}</Text>}
                     >
-                        <div class="-m-3 flex flex-col divide-y divide-border">
+                        <Divided class="-m-3 flex flex-col">
                             <Show when={step().outcome?.pre}>{(result) => <Findings result={result()} title="Before request"/>}</Show>
                             <Show when={step().outcome?.tests}>{(result) => <Findings result={result()} title="After response" expectsTests/>}</Show>
-                        </div>
+                        </Divided>
                     </Show>
                 </Show>
                 <Show when={section() === Section.Body}>
                     <Show
                         when={body()}
-                        fallback={<p class="text-faint">{response()?.status && !props.runner.keepResponses ? 'Responses were not kept for this run.' : 'No body.'}</p>}
+                        fallback={<Text as="p" tone="faint">{response()?.status && !props.runner.keepResponses ? 'Responses were not kept for this run.' : 'No body.'}</Text>}
                     >
                         {(b) => <CodeEditor label="Response body" docKey={b().key} value={b().text} language={b().language} readOnly/>}
                     </Show>
@@ -107,16 +106,16 @@ export function RunDetail(props: {runner: Runner; at: number; onClose?: () => vo
                 <Show when={section() === Section.Headers}>
                     <Show
                         when={response()?.headers?.length}
-                        fallback={<p class="text-faint">{response()?.status && !props.runner.keepResponses ? 'Responses were not kept for this run.' : 'No headers.'}</p>}
+                        fallback={<Text as="p" tone="faint">{response()?.status && !props.runner.keepResponses ? 'Responses were not kept for this run.' : 'No headers.'}</Text>}
                     >
                         <ReadOnlyTable headings={['Key', 'Value']} rows={(response()?.headers ?? []).map((h) => ({name: h.key, value: h.value}))} menu={Menu.Text}/>
                     </Show>
                 </Show>
                 <Show when={section() === Section.Request}>
                     <div class="flex min-h-0 flex-1 flex-col gap-3">
-                        <div class="overflow-x-auto rounded-md border border-border bg-field px-2.5 py-1.5 type-code-sm whitespace-nowrap select-text" data-menu={Menu.Text}>
-                            {row().method} {step().url ?? row().url}
-                        </div>
+                        <Card surface="field" class="overflow-x-auto px-3 py-2 whitespace-nowrap">
+                            <Text variant="code-sm" select data-menu={Menu.Text}>{row().method} {step().url ?? row().url}</Text>
+                        </Card>
                         <Show when={sent()?.headers?.length}>
                             {/* many headers scroll on their own, so the body keeps its room */}
                             <div class="max-h-[40%] flex-none overflow-y-auto">
@@ -124,12 +123,12 @@ export function RunDetail(props: {runner: Runner; at: number; onClose?: () => vo
                             </div>
                         </Show>
                         <SentBody id={props.runner.id} index={index()}/>
-                        <p class="type-small text-faint">Headers and body as written; the URL with its variables filled.</p>
+                        <Text as="p" variant="small" tone="faint">Headers and body as written; the URL with its variables filled.</Text>
                     </div>
                 </Show>
             </div>
             {/* one line, even in a narrow pane: short labels, the whole of each in its tooltip */}
-            <div class="mt-auto flex flex-none items-center gap-2 border-t border-border bg-surface px-4 py-2.5">
+            <Bar edge="top" class="mt-auto flex flex-none items-center gap-2 px-4 py-3">
                 <For each={[
                     {label: 'Open', title: 'Open the request in a tab', run: () => saved() && openSaved(saved()!)},
                     {label: 'Copy as cURL', title: 'Copy the request as a cURL command', run: () => saved() && void copySavedCurl(saved()!)},
@@ -137,7 +136,7 @@ export function RunDetail(props: {runner: Runner; at: number; onClose?: () => vo
                 ]}>
                     {(action) => <Button variant="outline" size="sm" regular title={action.title} disabled={!saved()} onClick={action.run}>{action.label}</Button>}
                 </For>
-            </div>
-        </section>
+            </Bar>
+        </Card>
     );
 }

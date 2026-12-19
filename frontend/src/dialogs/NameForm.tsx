@@ -1,7 +1,7 @@
 import {createSignal, onSettled, Show, untrack} from "solid-js";
 import {currentCollection} from "../collections/collections";
 import {rename} from "../collections/collectionFiles";
-import {Button, ErrorText, Field, Input} from "../design-system";
+import {Button, ErrorText, Field, Input, ModalActions} from "../design-system";
 import {closeDialog, type Question} from "./dialogs";
 import {saveNew} from "../request/saving";
 import {close, destination, state} from "../request/store";
@@ -58,10 +58,10 @@ export function NameForm(props: {question: Question<'save'> | Question<'rename'>
             <Show when={action.error()}>
                 <ErrorText>{action.error()}</ErrorText>
             </Show>
-            <div class="flex justify-end gap-2">
+            <ModalActions>
                 <Button onClick={closeDialog}>Cancel</Button>
                 <Button type="submit" variant="primary" disabled={action.busy() || missing()}>{saving() ? 'Save' : 'Rename'}</Button>
-            </div>
+            </ModalActions>
         </form>
     );
 }

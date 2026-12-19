@@ -1,0 +1,6 @@
+/* Sizes: the heights the layout repeats (rows, cells, bars) — kept in step with tokens.json by hand; tokens.test.ts checks that they agree */
+:root {
+  --size-row: 26px; /* A list row (sidebar, history, command palette), a compact field, the status bar. */
+  --size-cell: 30px; /* A table row, including the runner's; a menu option. */
+  --size-bar: 34px; /* A tab bar: the request tabs, and the section tabs above the request and response. */
+}

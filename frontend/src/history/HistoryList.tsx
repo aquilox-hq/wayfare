@@ -1,7 +1,7 @@
 import {createMemo, For, Show} from "solid-js";
 import type {Entry} from "../../bindings/wayfare/internal/store/history";
 import {currentCollection} from "../collections/collections";
-import {Button, EmptyState, ErrorText, Loading, MethodTag, statusText, type Method} from "../design-system";
+import {Button, EmptyState, ErrorText, ListRowButton, Loading, type Method, MethodTag, statusText, Text, textLook} from "../design-system";
 import {openDialog} from "../dialogs/dialogs";
 import {deleteEntry, entries, historyError, historyLoading} from "./history";
 import {dayOf, formatTime, statusVariant} from "../lib/format";
@@ -21,9 +21,10 @@ const details = (entry: Entry) => [
 
 function HistoryRow(props: {entry: Entry}) {
     return (
-        <button
-            type="button"
-            class="focus-ring flex min-h-[26px] w-full items-center gap-2 rounded-sm px-2 text-left hover:bg-selected/60 aria-[current=true]:bg-selected aria-[current=true]:hover:bg-selected"
+        <ListRowButton
+            size="row"
+            mark="current"
+            class="flex items-center gap-2"
             data-menu={Menu.History}
             data-target={props.entry.id}
             aria-current={active().entry === entryKey(props.entry) ? 'true' : 'false'}
@@ -37,11 +38,11 @@ function HistoryRow(props: {entry: Entry}) {
             }}
         >
             <MethodTag method={props.entry.request.method as Method} width="sm"/>
-            <span class="min-w-0 flex-1 truncate type-code-sm">{urlPath(props.entry.request.url)}</span>
-            <span class={['flex-none type-code-sm', props.entry.status ? statusText[statusVariant(props.entry.status)] : 'text-danger']}>
+            <Text variant="code-sm" class="min-w-0 flex-1 truncate">{urlPath(props.entry.request.url)}</Text>
+            <span class={['flex-none', textLook('code-sm'), statusText[props.entry.status ? statusVariant(props.entry.status) : 'danger']]}>
                 {props.entry.status || FAILED}
             </span>
-        </button>
+        </ListRowButton>
     );
 }
 
@@ -82,7 +83,7 @@ export function HistoryList(props: {query: string}) {
             {/* also the way out of a history that cannot be read */}
             <Show when={!historyLoading() && (entries().length || historyError())}>
                 <div class="px-2 pt-3">
-                    <Button variant="link" class="type-small" onClick={() => openDialog({kind: 'clearHistory', collection: currentCollection()})}>
+                    <Button variant="link" regular onClick={() => openDialog({kind: 'clearHistory', collection: currentCollection()})}>
                         Clear history
                     </Button>
                 </div>

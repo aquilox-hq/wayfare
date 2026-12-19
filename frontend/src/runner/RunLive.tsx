@@ -1,6 +1,6 @@
 import {createEffect, createMemo, createSignal, For, onSettled, Show} from "solid-js";
 import {State} from "../../bindings/wayfare/internal/core/runner";
-import {Button, Icon, IconName, MethodTag, Panel, Stat, StatusIcon} from "../design-system";
+import {Bar, Button, Card, Divided, Icon, IconName, MethodTag, Panel, Stat, StatusDot, StatusIcon, Text, type TextTone, TrackSegment, type TrackTone} from "../design-system";
 import {environments} from "../environments/environments";
 import {formatTime} from "../lib/format";
 import {progressCell, progressGrid} from "../lib/progressGrid";
@@ -12,18 +12,26 @@ import {RunLog} from "./RunLog";
 import {SentBody} from "./SentBody";
 import {MAIN_COLUMN} from "./layout";
 
-const card = 'rounded-md border border-border bg-surface';
 // Above this many requests in a row the bar has no room for a name under each.
 const NAMED_SEGMENTS = 8;
 const TICK = 100; // ms between updates of the elapsed time
 const VARIABLE = /\{\{\s*([^{}]+?)\s*\}\}/g;
 
-const segment: Record<State, string> = {
-    [QUEUED]: 'bg-selected',
-    [State.Sending]: 'bg-accent',
-    [State.Passed]: 'bg-success',
-    [State.Failed]: 'bg-danger',
-    [State.NotRun]: 'bg-border',
+const segment: Record<State, TrackTone> = {
+    [QUEUED]: 'empty',
+    [State.Sending]: 'accent',
+    [State.Passed]: 'success',
+    [State.Failed]: 'danger',
+    [State.NotRun]: 'skipped',
+};
+
+/** The colour of a request's name under its column: as its segment says, in words. */
+const nameTone: Record<State, TextTone | undefined> = {
+    [QUEUED]: 'faint',
+    [State.Sending]: 'default',
+    [State.Passed]: undefined,
+    [State.Failed]: 'danger',
+    [State.NotRun]: 'faint',
 };
 
 /**
@@ -55,15 +63,12 @@ function ProgressBar(props: {runner: Runner}) {
                     {(step, n) => {
                         const cell = () => progressCell(grid(), n);
                         return (
-                            <div
-                                class={['min-w-0.5 rounded-sm motion-safe:transition-colors', segment[step().state], {
-                                    // stacked rows are thinner, so several fit in the height of one
-                                    'h-2.5': grid().rows === 1,
-                                    'h-1.5': grid().rows > 1,
-                                    // more space between iterations, where one is more than a row or shares one
-                                    'mt-1': cell().iterationTop,
-                                    'ml-1': cell().iterationLeft,
-                                }]}
+                            <TrackSegment
+                                tone={segment[step().state]}
+                                // stacked rows are thinner, so several fit in the height of one
+                                thin={grid().rows > 1}
+                                // more space between iterations, where one is more than a row or shares one
+                                class={{'mt-1': cell().iterationTop, 'ml-1': cell().iterationLeft}}
                                 style={{'grid-row': `${cell().row}`, 'grid-column': `${cell().column}`}}
                             />
                         );
@@ -71,19 +76,11 @@ function ProgressBar(props: {runner: Runner}) {
                 </For>
             </div>
             <Show when={named()}>
-                <div class="grid gap-1 type-small text-muted" style={columns()} aria-hidden="true">
+                <Text as="div" variant="small" tone="muted" class="grid gap-1" style={columns()} aria-hidden="true">
                     <For each={props.runner.ran} keyed={false}>
-                        {(request, n) => (
-                            <span class={['min-w-0 truncate', {
-                                'text-danger': current(n) === State.Failed,
-                                'text-foreground': current(n) === State.Sending,
-                                'text-faint': current(n) === QUEUED || current(n) === State.NotRun,
-                            }]}>
-                                {request().name}
-                            </span>
-                        )}
+                        {(request, n) => <Text tone={nameTone[current(n)]} class="min-w-0 truncate">{request().name}</Text>}
                     </For>
-                </div>
+                </Text>
             </Show>
         </div>
     );
@@ -112,20 +109,22 @@ function NowSending(props: {runner: Runner; at: number; foldable: boolean}) {
             // with a body, it takes the height left in the side
             size={body().trim() ? 'fill' : 'auto'}
             foldable={props.foldable}
-            actions={<span class="ml-auto type-code-sm text-accent">{props.runner.paused ? 'paused after this' : `request ${props.at + 1}`}</span>}
+            actions={<Text variant="code-sm" tone="accent" class="ml-auto">{props.runner.paused ? 'paused after this' : `request ${props.at + 1}`}</Text>}
         >
             <div class="flex min-h-0 flex-1 flex-col gap-3 p-4">
                 <div class="flex min-w-0 items-center gap-2">
                     <MethodTag method={row().method}/>
-                    <span class="truncate type-body-strong">{row().name}</span>
+                    <Text variant="strong" class="truncate">{row().name}</Text>
                 </div>
-                <div class="overflow-x-auto rounded-md border border-border bg-field px-2.5 py-1.5 type-code-sm whitespace-nowrap select-text">{step().url ?? row().url}</div>
+                <Card surface="field" class="overflow-x-auto px-3 py-2 whitespace-nowrap">
+                    <Text variant="code-sm" select>{step().url ?? row().url}</Text>
+                </Card>
                 <For each={sources()}>
                     {(source) => (
-                        <div class="flex items-start gap-2 type-small text-muted">
+                        <Text as="div" variant="small" tone="muted" class="flex items-start gap-2">
                             <StatusIcon variant="success"/>
-                            <span><span class="type-code-sm text-foreground">{source.name}</span>, set by {source.by} ({source.n})</span>
-                        </div>
+                            <span><Text variant="code-sm" tone="default">{source.name}</Text>, set by {source.by} ({source.n})</span>
+                        </Text>
                     )}
                 </For>
                 <SentBody id={props.runner.id} index={index()}/>
@@ -143,28 +142,28 @@ function Failures(props: {runner: Runner; at: number[]; foldable: boolean}) {
             heading="label"
             size="fill"
             foldable={props.foldable}
-            actions={<span class="ml-auto type-code-sm text-danger">{props.at.length} failed</span>}
+            actions={<Text variant="code-sm" tone="danger" class="ml-auto">{props.at.length} failed</Text>}
         >
-            <ul class="flex min-h-0 flex-1 flex-col overflow-y-auto">
+            <Divided as="ul" class="flex min-h-0 flex-1 flex-col overflow-y-auto">
                 <For each={props.at}>
                     {(at) => {
                         const why = () => whyFailed(props.runner.steps[at]);
                         return (
-                            <li class="flex items-start gap-2 border-b border-border px-4 py-2.5 last:border-b-0">
+                            <li class="flex items-start gap-2 px-4 py-3">
                                 <span class="mt-0.5"><StatusIcon variant="danger"/></span>
                                 <div class="flex min-w-0 flex-1 flex-col">
                                     <span class="truncate">{props.runner.ran[at % props.runner.ran.length].name}</span>
-                                    <span class="type-small text-danger">{why().title}</span>
+                                    <Text variant="small" tone="danger">{why().title}</Text>
                                     <Show when={why().detail}>
-                                        <span class="type-code-sm break-words text-muted select-text">{why().detail}</span>
+                                        <Text variant="code-sm" tone="muted" select class="break-words">{why().detail}</Text>
                                     </Show>
                                 </div>
-                                <Button variant="link" class="flex-none type-small" onClick={() => selectStep(props.runner.id, at)}>Inspect</Button>
+                                <Button variant="link" regular class="flex-none" onClick={() => selectStep(props.runner.id, at)}>Inspect</Button>
                             </li>
                         );
                     }}
                 </For>
-            </ul>
+            </Divided>
         </Panel>
     );
 }
@@ -206,14 +205,14 @@ export function RunLive(props: {runner: Runner}) {
         <div class="flex min-h-0 flex-1 flex-col gap-2 overflow-auto px-2 pt-2 pb-2">
             <div class="flex flex-wrap items-end gap-3">
                 <div class="min-w-0 flex-1" role="status">
-                    <div class="flex items-center gap-2 type-label text-accent">
-                        <span class="size-2 rounded-full bg-accent" aria-hidden="true"/>
+                    <Text as="div" variant="label" tone="accent" class="flex items-center gap-2">
+                        <StatusDot variant="accent" size="md"/>
                         {props.runner.paused ? 'Paused' : 'Running'}
-                    </div>
-                    <h1 class="type-title">{runnerName(props.runner)} — request {Math.min(position(), steps().length)} of {steps().length}</h1>
-                    <p class="text-muted">
+                    </Text>
+                    <Text as="h1" variant="title">{runnerName(props.runner)} — request {Math.min(position(), steps().length)} of {steps().length}</Text>
+                    <Text as="p" tone="muted">
                         {environment()} · {props.runner.keepVariables ? 'what scripts set is kept' : 'what scripts set is kept for this run only'}
-                    </p>
+                    </Text>
                 </div>
                 <Button variant="outline" onClick={() => (props.runner.paused ? resumeRun : pauseRun)(props.runner.id)}>
                     {props.runner.paused ? 'Resume' : 'Pause'}
@@ -226,23 +225,23 @@ export function RunLive(props: {runner: Runner}) {
                 </Button>
             </div>
 
-            <section class={[card, 'flex flex-col gap-4 p-4']} aria-label="Progress">
+            <Card as="section" class="flex flex-col gap-4 p-4" aria-label="Progress">
                 <ProgressBar runner={props.runner}/>
-                <div class="flex flex-wrap gap-x-8 gap-y-3 border-t border-border pt-3">
-                    <Stat label="Passed" value={<span class={{'text-success': count(State.Passed) > 0}}>{count(State.Passed)}</span>}/>
-                    <Stat label="Failed" value={<span class={{'text-danger': count(State.Failed) > 0}}>{count(State.Failed)}</span>}/>
+                <Bar edge="top" class="flex flex-wrap gap-x-8 gap-y-3 pt-3">
+                    <Stat label="Passed" value={<Text tone={count(State.Passed) > 0 ? 'success' : undefined}>{count(State.Passed)}</Text>}/>
+                    <Stat label="Failed" value={<Text tone={count(State.Failed) > 0 ? 'danger' : undefined}>{count(State.Failed)}</Text>}/>
                     <Stat label="Remaining" value={count(QUEUED) + count(State.Sending)}/>
                     <Stat label="Assertions" value={assertions().passed} unit={`/ ${assertions().total} passed`}/>
                     <Stat label="Elapsed" value={formatTime(now() - (props.runner.started ?? now()))} mono/>
-                </div>
-            </section>
+                </Bar>
+            </Card>
 
-            <div class="flex min-h-[320px] flex-1 gap-2">
-                <section class={[card, MAIN_COLUMN, 'flex flex-[999_1_480px] flex-col overflow-hidden']} aria-labelledby="live-log">
-                    <div class="flex flex-wrap items-center gap-x-3 border-b border-border px-4 py-2.5">
-                        <h2 id="live-log" class="type-subtitle">Live log</h2>
-                        <span class="type-small text-faint">Pick a finished request to look at it while the run goes on</span>
-                    </div>
+            <div class="flex min-h-80 flex-1 gap-2">
+                <Card as="section" class={[MAIN_COLUMN, 'flex flex-[999_1_480px] flex-col overflow-hidden']} aria-labelledby="live-log">
+                    <Bar edge="bottom" class="flex flex-wrap items-center gap-x-3 px-4 py-3">
+                        <Text as="h2" id="live-log" variant="subtitle">Live log</Text>
+                        <Text variant="small" tone="faint">Pick a finished request to look at it while the run goes on</Text>
+                    </Bar>
                     <div
                         ref={log}
                         class="min-h-0 flex-1 overflow-auto"
@@ -252,8 +251,8 @@ export function RunLive(props: {runner: Runner}) {
                     >
                         <RunLog runner={props.runner} onSelect={(n) => selectStep(props.runner.id, n)}/>
                     </div>
-                </section>
-                <aside class="flex min-h-0 min-w-[300px] flex-[1_1_320px] flex-col gap-2 overflow-y-auto" aria-label="Details">
+                </Card>
+                <aside class="flex min-h-0 min-w-75 flex-[1_1_320px] flex-col gap-2 overflow-y-auto" aria-label="Details">
                     <Show when={props.runner.selected !== undefined && props.runner.steps[props.runner.selected]}>
                         <RunDetail runner={props.runner} at={props.runner.selected!} onClose={() => selectStep(props.runner.id, undefined)}/>
                     </Show>

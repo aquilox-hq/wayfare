@@ -7,5 +7,7 @@ export default defineConfig({
     test: {
         include: ['src/**/*.test.ts'],
         environment: 'node',
+        // Vitest empties CSS by default; the tokens test reads these as text (?raw).
+        css: {include: [/design-system\/(tokens|theme)\/[\w-]+\.css/]},
     },
 });

@@ -1,0 +1,4 @@
+/* Motion: how long a transition takes — kept in step with tokens.json by hand; tokens.test.ts checks that they agree */
+:root {
+  --motion: 120ms; /* How long every transition and entrance takes. */
+}

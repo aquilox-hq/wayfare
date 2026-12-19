@@ -1,5 +1,5 @@
 import {createSignal, Show} from "solid-js";
-import {Dropdown, Field, Input, panelId, Tabs} from "../design-system";
+import {Bar, Dropdown, Field, Input, panelId, Tabs, Text} from "../design-system";
 import {countRows} from "../lib/rows";
 import {holdsBody} from "./outgoing";
 import {setAuth, setToken, Table} from "./editing";
@@ -27,8 +27,8 @@ export function RequestPane() {
     const [section, setSection] = createSignal(Section.Params);
 
     return (
-        <section class="flex min-h-0 flex-col bg-pane" aria-label="Request">
-            <div class="flex min-h-[34px] flex-none items-center border-b border-border px-3 py-0.5">
+        <Bar as="section" edge="none" surface="pane" class="flex min-h-0 flex-col" aria-label="Request">
+            <Bar edge="bottom" class="flex min-h-bar flex-none items-center px-3 py-0.5">
                 <Tabs
                     name={TABS}
                     label="Request sections"
@@ -43,7 +43,7 @@ export function RequestPane() {
                         {id: Section.Settings, label: 'Settings'},
                     ]}
                 />
-            </div>
+            </Bar>
 
             <div id={panelId(TABS, Section.Params)} role="tabpanel" class={panel} hidden={section() !== Section.Params}>
                 <KeyValueTable table={Table.Params} rows={active().params} noun="Parameter" descriptions/>
@@ -56,7 +56,7 @@ export function RequestPane() {
             </div>
             <div id={panelId(TABS, Section.Auth)} role="tabpanel" class={panel} hidden={section() !== Section.Auth}>
                 <div class="flex flex-col gap-2">
-                    <span class="type-small text-muted">Type</span>
+                    <Text variant="small" tone="muted">Type</Text>
                     <Dropdown
                         label="Auth type"
                         value={active().auth}
@@ -76,6 +76,6 @@ export function RequestPane() {
             <div id={panelId(TABS, Section.Settings)} role="tabpanel" class={panel} hidden={section() !== Section.Settings}>
                 <RequestSettings/>
             </div>
-        </section>
+        </Bar>
     );
 }

@@ -1,5 +1,5 @@
 import {createSignal, Show, untrack} from "solid-js";
-import {Button, ErrorText, Field, Input} from "../design-system";
+import {Button, ErrorText, Field, Input, ModalActions} from "../design-system";
 import {closeDialog} from "./dialogs";
 import {createFormAction} from "./formAction";
 
@@ -23,10 +23,10 @@ export function TextForm(props: {label: string; initial?: string; action: string
             <Show when={action.error()}>
                 <ErrorText>{action.error()}</ErrorText>
             </Show>
-            <div class="flex justify-end gap-2">
+            <ModalActions>
                 <Button onClick={closeDialog}>Cancel</Button>
                 <Button type="submit" variant="primary" disabled={action.busy() || missing()}>{props.action}</Button>
-            </div>
+            </ModalActions>
         </form>
     );
 }

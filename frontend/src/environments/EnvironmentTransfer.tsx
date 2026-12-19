@@ -1,8 +1,8 @@
 import {Clipboard} from "@wailsio/runtime";
 import {createMemo, createSignal, Show} from "solid-js";
 import {Format} from "../../bindings/wayfare/internal/formats/envtransfer";
-import {Button, CodeEditor, Dropdown, Field, Icon, IconName, Input} from "../design-system";
-import {errorText} from "../lib/errors";
+import {Button, CodeEditor, Dropdown, Field, Icon, IconName, Input, Separator, Text} from "../design-system";
+import {errorSentence} from "../lib/errors";
 import {formatJson} from "../lib/json";
 import {
     environments, exportEnvironmentFile, exportEnvironmentText, importEnvironmentFile, importEnvironmentText, type Transferred,
@@ -63,7 +63,7 @@ export function EnvironmentTransfer(props: {
             const message = await action();
             setResult(message ? {message, failed: false} : undefined);
         } catch (error) {
-            setResult({message: errorText(error), failed: true});
+            setResult({message: errorSentence(error), failed: true});
         } finally {
             setBusy(false);
         }
@@ -96,17 +96,17 @@ export function EnvironmentTransfer(props: {
     });
 
     return (
-        <div class="flex h-[480px] flex-col gap-3 p-4">
+        <div class="flex h-120 flex-col gap-3 p-4">
             <div class="flex items-center gap-3">
                 <Button variant="ghost" size="sm" onClick={props.onBack}>
                     <Icon name={IconName.CaretLeft} size="sm"/>
                     Environments
                 </Button>
-                <span class="ml-auto type-small text-muted">Format</span>
+                <Text variant="small" tone="muted" class="ml-auto">Format</Text>
                 <Dropdown label="Format" size="sm" class="w-32" value={label()} options={labels.map((value) => ({value}))} onChange={setLabel}/>
             </div>
             <div class="flex items-center gap-3">
-                <p class="min-w-0 flex-1 type-small text-faint">{current().note}</p>
+                <Text as="p" variant="small" tone="faint" class="min-w-0 flex-1">{current().note}</Text>
                 <Show when={isJson()}>
                     {/* it indents what it can read, and mends what JSON does not allow, such as a trailing comma */}
                     <Button size="sm" class="flex-none" disabled={!checked()?.text} onClick={() => { const pretty = checked()?.text; if (pretty) setText(pretty); }}>Prettify</Button>
@@ -124,9 +124,9 @@ export function EnvironmentTransfer(props: {
                 onChange={setText}
             />
             <Show when={isJson() && text().trim()}>
-                <p class={['type-small', problem() ? 'text-danger' : 'text-success']} role="status">
+                <Text as="p" variant="small" tone={problem() ? 'danger' : 'success'} role="status">
                     {problem() ? `Line ${line(problem()!.at)}: ${problem()!.message}` : 'Valid JSON'}
-                </p>
+                </Text>
             </Show>
             <Show when={current().format === Format.Bruno}>
                 <Field label="Name for the imported environment">
@@ -136,17 +136,21 @@ export function EnvironmentTransfer(props: {
             <div class="flex items-center gap-2">
                 <Button variant="primary" size="sm" disabled={busy() || !text().trim() || !!problem()} onClick={() => void importPasted()}><Icon name={IconName.Import} size="sm"/>Import text</Button>
                 <Button size="sm" disabled={busy()} onClick={() => void importFile()}>Import from file…</Button>
-                <span class="mx-1 h-5 w-px bg-border" aria-hidden="true"/>
+                <Separator vertical class="mx-1 h-5"/>
                 <Dropdown label="Environment to export" size="sm" class="min-w-0" value={exportName()} options={environments().map((e) => ({value: e.name}))} onChange={setExportName}/>
                 <Button size="sm" disabled={busy() || !exportId()} onClick={() => void exportText()}>Show text</Button>
                 <Button size="sm" disabled={busy() || !exportId()} onClick={() => void exportFile()}><Icon name={IconName.Export} size="sm"/>Export to file…</Button>
             </div>
-            <p
-                class={['min-h-4 type-small break-words select-text', result()?.failed ? 'text-danger' : 'text-muted']}
+            <Text
+                as="p"
+                variant="small"
+                tone={result()?.failed ? 'danger' : 'muted'}
+                select
+                class="min-h-4 break-words"
                 role={result()?.failed ? 'alert' : 'status'}
             >
                 {result()?.message}
-            </p>
+            </Text>
         </div>
     );
 }

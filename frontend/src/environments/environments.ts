@@ -6,7 +6,7 @@ import {Scope} from "../../bindings/wayfare/internal/core/script";
 import type {Environment} from "../../bindings/wayfare/internal/store/environment";
 import type {Format} from "../../bindings/wayfare/internal/formats/envtransfer";
 import {changeSettings, settings} from "../settings/settings";
-import {errorText} from "../lib/errors";
+import {failedWith} from "../lib/errors";
 
 const NEW_NAME = 'New environment';
 
@@ -58,7 +58,7 @@ export const variableNames = () =>
     new Set((activeEnvironment()?.variables ?? []).filter((v) => !v.off && v.key.trim()).map((v) => v.key.trim()));
 
 // shown in the Environments dialog, as environmentError; dialogs.ts's failed opens a notice instead
-const showError = (what: string) => (error: unknown) => setError(`${what} ${errorText(error)}`);
+const showError = (what: string) => (error: unknown) => setError(failedWith(what, error));
 
 export async function loadEnvironments() {
     try {

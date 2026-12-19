@@ -1,0 +1,40 @@
+/* The dark theme's colours, the default — kept in step with tokens.json by hand; tokens.test.ts checks that they agree */
+:root, [data-theme="dark"] {
+  --ground: #131211; /* Page background, the furthest-back surface. */
+  --pane: #151412; /* The request side: selected tab, URL row and request editor. A tint of the sidebar's colour. */
+  --well: #131210; /* The response pane: darker than the request side in the dark theme, whiter in the light. */
+  --field: #131210; /* Text fields, the URL field, the code editor and dropdown buttons. */
+  --surface: #181715; /* Sidebars, toolbars, panels sitting on ground. */
+  --raised: #1c1a18; /* Cards, menus, popovers — one step above surface. */
+  --selected: #262523; /* Selected list row, active tab background, secondary button. Dark: a grey only slightly warm. Light: a shade of the sidebar. */
+  --selected-hover: #32302d; /* A secondary button under the pointer. */
+  --border: #26231f; /* Default hairline between regions. */
+  --border-strong: #3d3832; /* Input borders, focus-adjacent dividers. */
+  --text: #c9c3bb; /* Primary text and icons. */
+  --text-muted: #a59d93; /* Secondary text: labels, metadata, placeholders. */
+  --text-faint: #77706a; /* Tertiary text: timestamps, disabled copy. */
+  --scrim: rgb(0 0 0 / 0.55); /* Dims the app behind a modal. */
+  --accent: #cc7744; /* Primary action (Send), checked boxes, variables, focus rings. */
+  --accent-wash: #2b1c11; /* Accent background wash, e.g. a variable token chip. */
+  --accent-ink: #231003; /* Text or icons placed on a solid accent background. */
+  --success: #7cc98f; /* 2xx status, passed checks. Always paired with a text label. */
+  --warning: #f08a5d; /* 4xx / rate-limit status, pending checks. */
+  --danger: #ee6f6f; /* 5xx status, failed checks, destructive actions. */
+  --info: #7eb6f2; /* Informational accents: JSON keys, neutral callouts. */
+  --success-wash: color-mix(in srgb, var(--success) 15%, transparent); /* Background behind success text: a passed check, a 2xx chip, an "On" pill. */
+  --warning-wash: color-mix(in srgb, var(--warning) 15%, transparent); /* Background behind warning text, such as a Secret pill. */
+  --danger-wash: color-mix(in srgb, var(--danger) 15%, transparent); /* Background behind danger text: a failed check, an unknown variable, a failure badge; the hover of a danger button. */
+  --muted-wash: color-mix(in srgb, var(--text-muted) 15%, transparent); /* Background behind a muted icon, such as a setting's. */
+  --danger-tint: color-mix(in srgb, var(--danger) 8%, transparent); /* A whole row that failed, such as a run step: quieter than a wash, as it spans the width. */
+  --row-hover: color-mix(in srgb, var(--selected) 60%, transparent); /* A list or table row under the pointer; `selected` once it is chosen. */
+  --method-get: #2ee06f; /* GET request-method tag. */
+  --method-post: #3d9dff; /* POST request-method tag. */
+  --method-put: #ffb000; /* PUT request-method tag. */
+  --method-patch: #b47aff; /* PATCH request-method tag. */
+  --method-delete: #ff4d4f; /* DELETE request-method tag. */
+  --timing-dns: #4fb8ab; /* DNS lookup bar in the timing chart. */
+  --timing-tcp: #e0985a; /* TCP connect bar. */
+  --timing-tls: #b394e8; /* TLS handshake bar. */
+  --timing-waiting: #6fc383; /* Waiting for the first byte. */
+  --timing-download: #6ca9ee; /* Downloading the body. */
+}

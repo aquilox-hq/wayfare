@@ -1,15 +1,12 @@
 import {For, Show} from "solid-js";
 import {RunService} from "../../bindings/wayfare/internal/services/runs";
 import type {Run} from "../../bindings/wayfare/internal/store/runs";
-import {Button, EmptyState, ErrorText, IconName, Loading, Modal, openContextMenu, StatusText, Table, TableCell, TableHeading, TableRow} from "../design-system";
+import {Bar, Button, EmptyState, ErrorText, IconName, Loading, Modal, openContextMenu, StatusText, Table, TableCell, TableHeading, TableRow, Text} from "../design-system";
 import {clock, dayOf, formatTime} from "../lib/format";
 import {exportRun, REPORT_FORMATS, reportName, runsCleared} from "./keptRuns";
 import {createLoad} from "../load";
 import {MenuIcon} from "../shell/menus";
 import {openDialog} from "../dialogs/dialogs";
-
-// the row's height
-const cell = 'h-9';
 
 /** Offer the report formats of a kept run, under the button that asked. */
 export function openExportMenu(button: HTMLElement, collection: string, number: number) {
@@ -64,17 +61,17 @@ export function RunHistory(props: {open: boolean; collection: string; onClose: (
                                             const failed = run.summary.failed;
                                             return (
                                                 <TableRow>
-                                                    <TableCell class={[cell, 'type-code-sm text-faint']}>{run.number}</TableCell>
-                                                    <TableCell class={[cell, 'truncate type-small text-muted']}>{dayOf(run.at)}, {clock(run.at)}</TableCell>
-                                                    <TableCell class={[cell, 'truncate']}>{run.folder || 'Whole collection'}{run.iterations > 1 ? ` × ${run.iterations}` : ''}</TableCell>
-                                                    <TableCell class={[cell, 'truncate type-small text-muted']}>{run.environment || 'None'}</TableCell>
-                                                    <TableCell class={cell}>
-                                                        <StatusText variant={failed ? 'danger' : 'success'} class="type-small">
+                                                    <TableCell variant="code-sm" tone="faint">{run.number}</TableCell>
+                                                    <TableCell variant="small" tone="muted" class="truncate">{dayOf(run.at)}, {clock(run.at)}</TableCell>
+                                                    <TableCell class="truncate">{run.folder || 'Whole collection'}{run.iterations > 1 ? ` × ${run.iterations}` : ''}</TableCell>
+                                                    <TableCell variant="small" tone="muted" class="truncate">{run.environment || 'None'}</TableCell>
+                                                    <TableCell>
+                                                        <StatusText variant={failed ? 'danger' : 'success'} small>
                                                             {failed ? `${failed} of ${total} failed` : run.summary.stopped ? 'Stopped' : `${total} passed`}
                                                         </StatusText>
                                                     </TableCell>
-                                                    <TableCell class={[cell, 'text-right type-code-sm text-muted']}>{formatTime(run.summary.millis)}</TableCell>
-                                                    <TableCell class={[cell, 'text-right']}>
+                                                    <TableCell variant="code-sm" tone="muted" class="text-right">{formatTime(run.summary.millis)}</TableCell>
+                                                    <TableCell class="text-right">
                                                         <Button variant="ghost" size="sm" aria-haspopup="menu" onClick={(e) => openExportMenu(e.currentTarget, props.collection, run.number)}>Export</Button>
                                                     </TableCell>
                                                 </TableRow>
@@ -87,12 +84,12 @@ export function RunHistory(props: {open: boolean; collection: string; onClose: (
                     </Show>
                 </Show>
             </div>
-            <div class="flex min-h-8 items-center gap-3 border-t border-border px-4 py-0.5">
-                <p class="min-w-0 flex-1 type-small text-faint">The newest {RUNS_KEPT} runs of this collection are kept, as summaries: no URLs, headers or bodies.</p>
+            <Bar edge="top" class="flex min-h-8 items-center gap-3 px-4 py-0.5">
+                <Text as="p" variant="small" tone="faint" class="min-w-0 flex-1">The newest {RUNS_KEPT} runs of this collection are kept, as summaries: no URLs, headers or bodies.</Text>
                 <Show when={!loading() && runs().length}>
                     <Button variant="ghost" size="sm" onClick={() => openDialog({kind: 'clearRuns', collection: props.collection})}>Clear history</Button>
                 </Show>
-            </div>
+            </Bar>
         </Modal>
     );
 }

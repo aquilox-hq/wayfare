@@ -1,5 +1,5 @@
 import {createEffect, createSignal, For, Show} from "solid-js";
-import {Button, Dropdown, Field, Icon, IconName, Input, Panel, StatusIcon, Switch} from "../design-system";
+import {Bar, Button, Card, Dropdown, Field, Icon, IconBadge, IconName, Input, Panel, StatusIcon, Switch, Text} from "../design-system";
 import {environmentChanges, environments} from "../environments/environments";
 import {Key} from "../shell/shortcuts";
 import {runsCleared} from "./keptRuns";
@@ -13,7 +13,6 @@ import {MAIN_COLUMN, PAGE_BODY} from "./layout";
 const NO_ENVIRONMENT = 'No environment';
 
 
-const card = 'rounded-md border border-border bg-surface';
 
 function RunSettings(props: {runner: Runner}) {
     const r = () => props.runner;
@@ -66,19 +65,19 @@ function RunSettings(props: {runner: Runner}) {
                     />
                 </Field>
             </div>
-            <div class="flex flex-col gap-3 border-t border-border pt-4">
+            <Bar edge="top" class="flex flex-col gap-3 pt-4">
                 <For each={toggles}>
                     {(toggle) => (
                         <label class="flex cursor-pointer items-start gap-3">
                             <Switch class="mt-px flex-none" checked={r()[toggle.key]} onChange={(e) => setRunOption(r().id, toggle.key, e.currentTarget.checked)}/>
                             <span class="flex flex-col">
                                 <span>{toggle.label}</span>
-                                <span class="type-small text-faint">{r()[toggle.key] ? toggle.on : toggle.off}</span>
+                                <Text variant="small" tone="faint">{r()[toggle.key] ? toggle.on : toggle.off}</Text>
                             </span>
                         </label>
                     )}
                 </For>
-            </div>
+            </Bar>
         </div>
     );
 }
@@ -92,19 +91,21 @@ function BeforeYouRun(props: {check: RunCheck; foldable: boolean; size: 'fill' |
             title="Before you run"
             size={props.size}
             foldable={props.foldable}
-            actions={<span class={['type-small', warnings() ? 'text-warning' : 'text-faint']}>{warnings() ? plural(warnings(), 'warning') : 'No warnings'}</span>}
+            actions={<Text variant="small" tone={warnings() ? 'warning' : 'faint'}>{warnings() ? plural(warnings(), 'warning') : 'No warnings'}</Text>}
         >
                 <ul class="flex min-h-0 flex-1 flex-col gap-2 overflow-y-auto px-4 py-3">
                     <For each={props.check.findings} keyed={false}>
                         {(finding) => (
                             <li class="flex items-start gap-2">
                                 <span class="mt-0.5 flex"><StatusIcon variant={finding().ok ? 'success' : 'warning'} label={finding().ok ? 'Fine' : 'Warning'}/></span>
-                                <span class={['select-text', finding().ok ? 'text-muted' : 'text-foreground']}>{finding().text}</span>
+                                <Text tone={finding().ok ? 'muted' : 'default'} select>{finding().text}</Text>
                             </li>
                         )}
                     </For>
                 </ul>
-                <p class="border-t border-border px-4 py-2 type-small text-faint">Read from the requests and the text of their scripts, so a name built while the script runs is not seen.</p>
+                <Bar edge="top" class="px-4 py-2">
+                    <Text as="p" variant="small" tone="faint">Read from the requests and the text of their scripts, so a name built while the script runs is not seen.</Text>
+                </Bar>
         </Panel>
     );
 }
@@ -144,25 +145,25 @@ export function RunSetup(props: {runner: Runner}) {
     return (
         <div class="flex min-h-0 flex-1 flex-col gap-2 overflow-auto px-2 pt-2 pb-2">
             <div class="flex min-w-0 items-center gap-3 px-1 py-1">
-                <span class="flex size-9 flex-none items-center justify-center rounded-md bg-selected text-muted" aria-hidden="true">
+                <IconBadge tone="neutral" size="md">
                     <Icon name={props.runner.folder ? IconName.Folder : IconName.Library} size="lg"/>
-                </span>
+                </IconBadge>
                 <div class="min-w-0">
-                    <h1 class="truncate type-subtitle">{runnerName(props.runner)}</h1>
-                    <div class="flex min-w-0 items-center gap-1.5 type-small text-muted">
-                        <Show when={last()} fallback={<span class="truncate text-faint">Not run yet</span>}>
+                    <Text as="h1" variant="subtitle" class="truncate">{runnerName(props.runner)}</Text>
+                    <Text as="div" variant="small" tone="muted" class="flex min-w-0 items-center gap-1">
+                        <Show when={last()} fallback={<Text tone="faint" class="truncate">Not run yet</Text>}>
                             {(run) => (
                                 <>
                                     <StatusIcon variant={run().summary.failed || run().summary.stopped ? 'danger' : 'success'}/>
                                     <span class="truncate">
                                         Last run #{run().number}{' '}
                                         {run().summary.failed ? `${run().summary.failed} of ${run().steps?.length ?? 0} failed` : run().summary.stopped ? 'was stopped' : 'passed'}
-                                        <span class="text-faint"> · {dayOf(run().at)}, {clock(run().at)}</span>
+                                        <Text tone="faint"> · {dayOf(run().at)}, {clock(run().at)}</Text>
                                     </span>
                                 </>
                             )}
                         </Show>
-                    </div>
+                    </Text>
                 </div>
             </div>
             <div class={PAGE_BODY}>
@@ -175,7 +176,7 @@ export function RunSetup(props: {runner: Runner}) {
                         onToggle={setRequestsOpen}
                         actions={
                             <>
-                                <span class="type-small text-faint">{checked().length} of {props.runner.rows.length} checked · {plural(tests(), 'test')}</span>
+                                <Text variant="small" tone="faint">{checked().length} of {props.runner.rows.length} checked · {plural(tests(), 'test')}</Text>
                                 <Show when={props.runner.rows.length}>
                                     <Button variant="ghost" size="sm" class="ml-auto" onClick={() => checkAll(props.runner.id, !checked().length)}>
                                         {checked().length ? 'Uncheck all' : 'Check all'}
@@ -184,24 +185,27 @@ export function RunSetup(props: {runner: Runner}) {
                             </>
                         }
                     >
-                        <Show when={props.runner.rows.length} fallback={<p class="px-4 py-6 text-muted">No requests in this {props.runner.folder ? 'folder' : 'collection'}.</p>}>
+                        <Show when={props.runner.rows.length} fallback={<Text as="p" tone="muted" class="px-4 py-6">No requests in this {props.runner.folder ? 'folder' : 'collection'}.</Text>}>
                             <div class="min-h-0 flex-1 overflow-y-auto" data-scrolls>
                                 <RunList runner={props.runner} check={check()}/>
                             </div>
-                            <p class="border-t border-border px-4 py-2 type-small text-faint">Drag to reorder, or Alt ↑ ↓ on a checkbox. Runs top to bottom.</p>
+                            <Bar edge="top" class="px-4 py-2">
+                                <Text as="p" variant="small" tone="faint">Drag to reorder, or Alt ↑ ↓ on a checkbox. Runs top to bottom.</Text>
+                            </Bar>
                         </Show>
                     </Panel>
                     <Show when={checksShown()}>
                         <BeforeYouRun check={check()!} foldable size={requestsOpen() ? 'part' : 'fill'}/>
                     </Show>
                 </div>
-                <aside class={[card, 'flex min-h-0 min-w-[300px] flex-[1_1_340px] flex-col overflow-y-auto']} aria-labelledby="run-settings">
-                    <div class="border-b border-border px-4 py-2.5"><h2 id="run-settings" class="type-subtitle">Run settings</h2></div>
+                <Card as="aside" class="flex min-h-0 min-w-75 flex-[1_1_340px] flex-col overflow-y-auto" aria-labelledby="run-settings">
+                    <Bar edge="bottom" class="px-4 py-3"><Text as="h2" id="run-settings" variant="subtitle">Run settings</Text></Bar>
                     <RunSettings runner={props.runner}/>
-                    <div class="mt-auto flex flex-wrap items-center gap-3 rounded-b-md border-t border-border bg-surface px-4 py-3">
+                    {/* the card's own ground, so the settings scroll under it */}
+                    <Bar edge="top" surface="surface" class="mt-auto flex flex-wrap items-center gap-3 px-4 py-3">
                         <div class="min-w-0 flex-1">
-                            <div class="type-body-strong">{plural(checked().length * props.runner.iterations, 'send')} · {plural(tests() * props.runner.iterations, 'assertion')}</div>
-                            <div class="type-small text-faint">{plural(checked().length, 'request')}, {times()}{environmentName() ? `, on ${environmentName()}` : ', with no environment'}</div>
+                            <Text as="div" variant="strong">{plural(checked().length * props.runner.iterations, 'send')} · {plural(tests() * props.runner.iterations, 'assertion')}</Text>
+                            <Text as="div" variant="small" tone="faint">{plural(checked().length, 'request')}, {times()}{environmentName() ? `, on ${environmentName()}` : ', with no environment'}</Text>
                         </div>
                         <Button variant="primary" disabled={!checked().length} title={`Start run (${Key.Send})`} onClick={() => void startRun(props.runner.id)}>
                             <span class="flex items-center gap-2">
@@ -209,8 +213,8 @@ export function RunSetup(props: {runner: Runner}) {
                                 Start run
                             </span>
                         </Button>
-                    </div>
-                </aside>
+                    </Bar>
+                </Card>
             </div>
         </div>
     );

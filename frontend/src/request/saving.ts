@@ -6,7 +6,7 @@ import {CollectionService} from "../../bindings/wayfare/internal/services/collec
 import type {Entry} from "../../bindings/wayfare/internal/store/history";
 import {currentCollection, loadCollections} from "../collections/collections";
 import {closeDialog, openDialog} from "../dialogs/dialogs";
-import {errorText} from "../lib/errors";
+import {failedWith} from "../lib/errors";
 import {snapshot, toFile} from "./saved";
 import {active, close, closeOthers, holdsWork, isDirty, nameOf, openEntry, show, state, update} from "./store";
 
@@ -41,7 +41,7 @@ export async function save(id: number = active().id) {
         announceSaved(id);
         await loadCollections();
     } catch (error) {
-        update(id, (r) => { r.saveError = `Could not save. ${errorText(error)}`; });
+        update(id, (r) => { r.saveError = failedWith('Could not save.', error); });
     }
 }
 
