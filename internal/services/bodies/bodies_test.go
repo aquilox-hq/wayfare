@@ -5,6 +5,7 @@ import (
 	"net/http/httptest"
 	"strings"
 	"testing"
+	"unicode/utf8"
 
 	"wayfare/internal/store/bodies"
 )
@@ -58,6 +59,60 @@ func TestServesNothingElse(t *testing.T) {
 	for _, path := range []string{"/" + id, "/", "/../../etc/passwd", "/nothing"} {
 		if w := get(s, path); w.Code != http.StatusNotFound {
 			t.Errorf("%s: %d", path, w.Code)
+		}
+	}
+}
+
+func TestReadsABodyInPagesOfWholeCharacters(t *testing.T) {
+	s := serviceIn(t)
+	// "é" is two bytes, so a page of PageBytes would end inside one
+	text := "a" + strings.Repeat("é", PageBytes)
+	id, _ := s.Keep(strings.NewReader(text), "text/plain")
+	var read strings.Builder
+	offset := int64(0)
+	for pages := 0; offset < int64(len(text)); pages++ {
+		page, err := s.Page(id, offset)
+		if err != nil || page.Size != int64(len(text)) || pages > 3 {
+			t.Fatalf("page %d: %+v, %v", pages, page.Next, err)
+		}
+		if !utf8.ValidString(page.Text) {
+			t.Fatalf("page %d splits a character", pages)
+		}
+		read.WriteString(page.Text)
+		offset = page.Next
+	}
+	if read.String() != text {
+		t.Error("the pages do not add up to the body")
+	}
+	if page, err := s.Page(id, offset); err != nil || page.Text != "" || page.Next != page.Size {
+		t.Errorf("past the end: %+v, %v", page, err)
+	}
+}
+
+func TestKeepsAnIndentedCopy(t *testing.T) {
+	s := serviceIn(t)
+	id, _ := s.Keep(strings.NewReader(`{"a":[1]}`), "application/json")
+	made, err := s.Pretty(id)
+	if err != nil {
+		t.Fatal(err)
+	}
+	page, _ := s.Page(made.ID, 0)
+	if page.Text != "{\n  \"a\": [\n    1\n  ]\n}" || made.Size != int64(len(page.Text)) {
+		t.Errorf("got %q, size %d", page.Text, made.Size)
+	}
+	bad, _ := s.Keep(strings.NewReader(`{"a":`), "application/json")
+	if _, err := s.Pretty(bad); err == nil || !strings.Contains(err.Error(), "ends before") {
+		t.Errorf("not valid: %v", err)
+	}
+}
+
+func TestSuggestsAnExtension(t *testing.T) {
+	for contentType, want := range map[string]string{
+		"application/json; charset=utf-8": ".json", "application/problem+json": ".json",
+		"text/plain": ".txt", "image/png": ".png", "image/jpeg": ".jpg", "application/pdf": ".pdf", "": "", "x/unknown": "",
+	} {
+		if got := extension(contentType); got != want {
+			t.Errorf("%q: %q, want %q", contentType, got, want)
 		}
 	}
 }

@@ -18,11 +18,14 @@ import (
 	"strings"
 	"sync"
 	"time"
+
+	"wayfare/internal/core/bodytools"
 )
 
 const (
-	// MaxBody is the most of a response body that is kept in Body.
-	MaxBody = 5 << 20
+	// PreviewBytes is how much of a response's body Body holds: what the
+	// screen shows at first. The rest is read from the Keeper, a page at a time.
+	PreviewBytes = 1536 << 10
 	// MaxStored is the most of a body that a Keeper is given. The download
 	// stops there, so that a server that keeps sending cannot fill the disk.
 	MaxStored = 200 << 20
@@ -99,7 +102,9 @@ type Response struct {
 	URL  string `json:"url"`
 	// Size is the length of the whole body in bytes, after decompression.
 	Size      int64 `json:"size"`
-	Truncated bool  `json:"truncated"` // Body holds only the first MaxBody bytes.
+	Truncated bool  `json:"truncated"` // Body holds only the first PreviewBytes of the body.
+	// Shown is how many bytes of the body Body holds, where the rest starts.
+	Shown int64 `json:"shown"`
 	// BodyID names the whole body, given to the request's Keeper; empty without one.
 	BodyID string `json:"bodyId"`
 	// Stopped says the body was longer than MaxStored, and the rest was not read.
@@ -219,20 +224,23 @@ func sendOnce(ctx context.Context, r Request, transport http.RoundTripper) (_ Re
 		return Response{}, true, explain(ctx, err, r.Timeout)
 	}
 	timing, duration, reused := trace.finish()
+	shown := bodytools.WholeRunes(read.start.Bytes())
 
 	answered := *res.Request.URL
 	answered.User = nil
 
 	response := Response{
-		Status:    res.StatusCode,
-		Line:      res.Status,
-		Headers:   []Header{},
-		Cookies:   cookies.set,
-		Body:      read.start.String(),
+		Status:  res.StatusCode,
+		Line:    res.Status,
+		Headers: []Header{},
+		Cookies: cookies.set,
+		// cut at a whole character, as a page is
+		Body:      string(shown),
+		Shown:     int64(len(shown)),
 		Host:      answered.Host,
 		URL:       answered.String(),
 		Size:      read.size,
-		Truncated: read.size > MaxBody,
+		Truncated: read.size > PreviewBytes,
 		BodyID:    read.id,
 		Stopped:   read.stopped,
 		Duration:  duration,
@@ -249,7 +257,7 @@ func sendOnce(ctx context.Context, r Request, transport http.RoundTripper) (_ Re
 
 // read is what readBody found.
 type read struct {
-	start   bytes.Buffer // the first MaxBody bytes
+	start   bytes.Buffer // the first PreviewBytes
 	size    int64        // how many bytes were read, the whole body unless stopped
 	id      string       // the Keeper's id for the whole body
 	stopped bool         // the body went on past MaxStored
@@ -257,7 +265,7 @@ type read struct {
 
 // Write keeps the start of what it is given, and counts all of it.
 func (b *read) Write(p []byte) (int, error) {
-	if room := MaxBody - b.start.Len(); room > 0 {
+	if room := PreviewBytes - b.start.Len(); room > 0 {
 		b.start.Write(p[:min(room, len(p))])
 	}
 	b.size += int64(len(p))
@@ -268,12 +276,12 @@ func (b *read) Write(p []byte) (int, error) {
 // text, and with a Keeper, the whole of it is kept there as it is read.
 func readBody(res *http.Response, keep Keeper) (*read, error) {
 	got := &read{}
-	body := io.TeeReader(io.LimitReader(res.Body, MaxStored), got)
+	limited := io.LimitReader(res.Body, MaxStored)
 	var err error
 	if keep != nil {
-		got.id, err = keep.Keep(body, res.Header.Get("Content-Type"))
+		got.id, err = keep.Keep(io.TeeReader(limited, got), res.Header.Get("Content-Type"))
 	} else {
-		_, err = io.Copy(io.Discard, body)
+		_, err = io.Copy(got, limited)
 	}
 	if err != nil {
 		return nil, fmt.Errorf("read response: %w", err)

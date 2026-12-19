@@ -120,3 +120,17 @@ func TestReadsAWholeBodyUpToALimit(t *testing.T) {
 		t.Errorf("an unknown id: %v", err)
 	}
 }
+
+func TestReadsAPage(t *testing.T) {
+	s := New(t.TempDir())
+	id, _ := s.Keep(strings.NewReader("0123456789"), "")
+	for _, c := range []struct {
+		offset, length int64
+		want           string
+	}{{0, 4, "0123"}, {8, 4, "89"}, {10, 4, ""}, {-1, 4, ""}} {
+		page, size, err := s.ReadAt(id, c.offset, c.length)
+		if string(page) != c.want || size != 10 || err != nil {
+			t.Errorf("at %d: %q of %d, %v", c.offset, page, size, err)
+		}
+	}
+}

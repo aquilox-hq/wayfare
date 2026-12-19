@@ -10,9 +10,38 @@
 // @ts-ignore: Unused imports
 import { Call as $Call, CancellablePromise as $CancellablePromise } from "@wailsio/runtime";
 
+// eslint-disable-next-line @typescript-eslint/ban-ts-comment
+// @ts-ignore: Unused imports
+import * as $models from "./models.js";
+
+/**
+ * Page gives the page of a body that starts at offset. A page ends with a
+ * whole character, so its Next may be a few bytes short of a full page.
+ */
+export function Page(id: string, offset: number): $CancellablePromise<$models.Page> {
+    return $Call.ByID(2734153724, id, offset);
+}
+
+/**
+ * Pretty keeps a copy of a JSON body, indented, to be read in pages as the
+ * body is. The copy is released as the body is. JSON that is not valid gives
+ * an error that says where.
+ */
+export function Pretty(id: string): $CancellablePromise<$models.Copy> {
+    return $Call.ByID(1925922883, id);
+}
+
 /**
  * Release removes a body that is no longer shown.
  */
 export function Release(id: string): $CancellablePromise<void> {
     return $Call.ByID(3716852172, id);
+}
+
+/**
+ * Save asks where to save a whole body, suggesting name and an extension for
+ * its type, and writes it there. It returns the path, or "" if none was chosen.
+ */
+export function Save(id: string, name: string): $CancellablePromise<string> {
+    return $Call.ByID(3705157826, id, name);
 }

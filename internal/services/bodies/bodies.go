@@ -10,12 +10,33 @@ import (
 	"os"
 	"strings"
 
+	"wayfare/internal/core/bodytools"
+	"wayfare/internal/core/engine"
+	"wayfare/internal/services/files"
 	"wayfare/internal/store/bodies"
 )
 
 // Route is where the asset server serves the bodies that are shown as they
 // are, such as images: Route + id.
 const Route = "/bodies/"
+
+// PageBytes is how much of a body one page holds, read each time the screen
+// asks for more: as much as a response holds at first.
+const PageBytes = engine.PreviewBytes
+
+// Page is a part of a body, as text.
+type Page struct {
+	Text string `json:"text"`
+	// Next is where the next page starts. It is Size after the last one.
+	Next int64 `json:"next"`
+	Size int64 `json:"size"` // the size of the whole body, in bytes
+}
+
+// Copy is a body made from another, such as its JSON indented.
+type Copy struct {
+	ID   string `json:"id"`
+	Size int64  `json:"size"`
+}
 
 // BodyService holds the kept bodies.
 type BodyService struct {
@@ -41,6 +62,96 @@ func (s *BodyService) Keep(r io.Reader, contentType string) (string, error) {
 //wails:ignore
 func (s *BodyService) Read(id string, limit int64) ([]byte, error) {
 	return s.store.Read(id, limit)
+}
+
+// Page gives the page of a body that starts at offset. A page ends with a
+// whole character, so its Next may be a few bytes short of a full page.
+func (s *BodyService) Page(id string, offset int64) (Page, error) {
+	data, size, err := s.store.ReadAt(id, offset, PageBytes)
+	if err != nil {
+		return Page{}, err
+	}
+	text := bodytools.WholeRunes(data)
+	next := offset + int64(len(text))
+	if len(text) == 0 {
+		next = size // past the end
+	}
+	return Page{Text: string(text), Next: next, Size: size}, nil
+}
+
+// Pretty keeps a copy of a JSON body, indented, to be read in pages as the
+// body is. The copy is released as the body is. JSON that is not valid gives
+// an error that says where.
+func (s *BodyService) Pretty(id string) (Copy, error) {
+	body, err := s.store.Get(id)
+	if err != nil {
+		return Copy{}, err
+	}
+	file, err := s.store.Open(id)
+	if err != nil {
+		return Copy{}, err
+	}
+	defer file.Close()
+	// The copy is written as it is made: Keep reads what Pretty writes.
+	read, write := io.Pipe()
+	go func() { _ = write.CloseWithError(bodytools.Pretty(file, write)) }()
+	copyID, err := s.store.Keep(read, body.ContentType)
+	_ = read.Close() // stops Pretty if Keep stopped first
+	if err != nil {
+		return Copy{}, err
+	}
+	kept, err := s.store.Get(copyID)
+	if err != nil {
+		return Copy{}, err
+	}
+	info, err := os.Stat(kept.Path)
+	if err != nil {
+		s.store.Release(copyID)
+		return Copy{}, err
+	}
+	return Copy{ID: copyID, Size: info.Size()}, nil
+}
+
+// Save asks where to save a whole body, suggesting name and an extension for
+// its type, and writes it there. It returns the path, or "" if none was chosen.
+func (s *BodyService) Save(id, name string) (string, error) {
+	body, err := s.store.Get(id)
+	if err != nil {
+		return "", err
+	}
+	kind := files.Kind{Label: "Response body", Extension: extension(body.ContentType)}
+	path, err := files.PickToSave(name+kind.Extension, kind)
+	if err != nil || path == "" {
+		return "", err
+	}
+	file, err := s.store.Open(id)
+	if err != nil {
+		return "", err
+	}
+	defer file.Close()
+	// A response may hold what is the user's alone, so a new file is theirs alone.
+	return path, files.CopyExport(path, file, 0o600)
+}
+
+// extension is the usual one of a type of body, such as ".json", or "" if it
+// has none.
+func extension(contentType string) string {
+	media, _, err := mime.ParseMediaType(contentType)
+	if err != nil {
+		return ""
+	}
+	switch {
+	case media == "application/json" || strings.HasSuffix(media, "+json"):
+		return ".json"
+	case media == "text/plain":
+		return ".txt"
+	case media == "image/jpeg":
+		return ".jpg" // the list below starts with .jfif
+	}
+	if all, err := mime.ExtensionsByType(media); err == nil && len(all) > 0 {
+		return all[0]
+	}
+	return ""
 }
 
 // Release removes a body that is no longer shown.

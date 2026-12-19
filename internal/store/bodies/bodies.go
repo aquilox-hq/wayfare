@@ -155,6 +155,42 @@ func (s *Store) Read(id string, limit int64) ([]byte, error) {
 	return data, nil
 }
 
+// ReadAt gives up to length bytes of a body from offset, and its size. Past
+// the end, it gives none.
+func (s *Store) ReadAt(id string, offset, length int64) ([]byte, int64, error) {
+	body, err := s.Get(id)
+	if err != nil {
+		return nil, 0, err
+	}
+	file, err := os.Open(body.Path)
+	if err != nil {
+		return nil, 0, err
+	}
+	defer file.Close()
+	info, err := file.Stat()
+	if err != nil {
+		return nil, 0, err
+	}
+	if offset < 0 || offset >= info.Size() {
+		return nil, info.Size(), nil
+	}
+	page := make([]byte, min(length, info.Size()-offset))
+	n, err := file.ReadAt(page, offset)
+	if err != nil && !errors.Is(err, io.EOF) {
+		return nil, 0, err
+	}
+	return page[:n], info.Size(), nil
+}
+
+// Open opens a body to be read whole, as a stream; the caller closes it.
+func (s *Store) Open(id string) (*os.File, error) {
+	body, err := s.Get(id)
+	if err != nil {
+		return nil, err
+	}
+	return os.Open(body.Path)
+}
+
 // Release removes a body. An id that names none is ignored, as the body is
 // already gone.
 func (s *Store) Release(id string) {

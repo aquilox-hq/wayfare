@@ -377,7 +377,7 @@ func TestARunCarriesVariablesWithoutKeepingThem(t *testing.T) {
 
 func TestAScriptReadsTheWholeOfALargeBody(t *testing.T) {
 	// a JSON body longer than the start that Body holds
-	large := `{"items":"` + strings.Repeat("x", engine.MaxBody) + `","last":true}`
+	large := `{"items":"` + strings.Repeat("x", engine.PreviewBytes) + `","last":true}`
 	server := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		w.Header().Set("Content-Type", "application/json")
 		_, _ = w.Write([]byte(large))

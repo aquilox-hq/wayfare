@@ -248,9 +248,14 @@ export interface Response {
     "size": number;
 
     /**
-     * Body holds only the first MaxBody bytes.
+     * Body holds only the first PreviewBytes of the body.
      */
     "truncated": boolean;
+
+    /**
+     * Shown is how many bytes of the body Body holds, where the rest starts.
+     */
+    "shown": number;
 
     /**
      * BodyID names the whole body, given to the request's Keeper; empty without one.

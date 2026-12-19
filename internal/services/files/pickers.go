@@ -51,6 +51,25 @@ func PickToSave(name string, kind Kind) (string, error) {
 		PromptForSingleSelection()
 }
 
+// CopyExport writes what r gives to where the user chose to export it, as a
+// stream, for a file too large to hold. perm is as for WriteExport. If r fails,
+// the part written is removed.
+func CopyExport(path string, r io.Reader, perm os.FileMode) error {
+	file, err := os.OpenFile(path, os.O_WRONLY|os.O_CREATE|os.O_TRUNC, perm)
+	if err != nil {
+		return fmt.Errorf("write the file: %w", err)
+	}
+	_, err = io.Copy(file, r)
+	if closeErr := file.Close(); err == nil {
+		err = closeErr
+	}
+	if err != nil {
+		_ = os.Remove(path)
+		return fmt.Errorf("write the file: %w", err)
+	}
+	return nil
+}
+
 // maxImport is the largest file that is imported, in bytes.
 const maxImport = 50 << 20
 

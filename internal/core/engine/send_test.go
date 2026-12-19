@@ -250,10 +250,10 @@ func TestGivesUpAfterTheRetries(t *testing.T) {
 
 func TestKeepsOnlyTheStartOfALargeBody(t *testing.T) {
 	server := serve(t, func(w http.ResponseWriter, r *http.Request) {
-		_, _ = w.Write(make([]byte, MaxBody+10))
+		_, _ = w.Write(make([]byte, PreviewBytes+10))
 	})
 	response := mustSend(t, Request{URL: server.URL})
-	if len(response.Body) != MaxBody || response.Size != MaxBody+10 || !response.Truncated {
+	if len(response.Body) != PreviewBytes || response.Shown != PreviewBytes || response.Size != PreviewBytes+10 || !response.Truncated {
 		t.Errorf("kept %d of %d, truncated %v", len(response.Body), response.Size, response.Truncated)
 	}
 }
@@ -368,14 +368,14 @@ func (k *keeper) Release(id string) {
 func TestKeepsTheWholeBody(t *testing.T) {
 	server := serve(t, func(w http.ResponseWriter, r *http.Request) {
 		w.Header().Set("Content-Type", "image/png")
-		_, _ = w.Write(make([]byte, MaxBody+10))
+		_, _ = w.Write(make([]byte, PreviewBytes+10))
 	})
 	k := &keeper{}
 	response := mustSend(t, Request{URL: server.URL, Keep: k})
-	if len(k.kept[response.BodyID]) != MaxBody+10 || response.BodyID != "0:image/png" {
+	if len(k.kept[response.BodyID]) != PreviewBytes+10 || response.BodyID != "0:image/png" {
 		t.Errorf("kept %d bytes as %q", len(k.kept[response.BodyID]), response.BodyID)
 	}
-	if len(response.Body) != MaxBody || response.Size != MaxBody+10 || !response.Truncated || response.Stopped {
+	if len(response.Body) != PreviewBytes || response.Size != PreviewBytes+10 || !response.Truncated || response.Stopped {
 		t.Errorf("shown %d of %d, truncated %v, stopped %v", len(response.Body), response.Size, response.Truncated, response.Stopped)
 	}
 }
