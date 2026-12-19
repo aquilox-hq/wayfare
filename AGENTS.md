@@ -111,7 +111,7 @@ main.go                     embeds the built frontend and calls internal/app (th
 internal/app/               app and window setup; makes the services and registers them
 internal/services/          the services the frontend calls, one package for each; plain Go with Wails only for events and dialogs
   files/                    the system's file pickers, which every service opens through, and reading and writing the files they chose
-  settings/                 the settings service (theme, animations, redirects, retries, connection reuse, cookies, timeout, TLS verification, collection, environment), saved as JSON in the user's config folder
+  settings/                 the settings service, which loads and saves them through internal/store/settings
   requests/                 the request service: hands a request to the engine; curl commands, the scripts of a send (runs them around it, keeps the variables they set), and the Scripts tab's import from and export to a Postman collection
   environments/             the environment service, with its export and import
   collections/              the collection service: saved requests, folders and collections, and their Postman export and import
@@ -128,6 +128,7 @@ internal/formats/           other tools' formats, read and written; plain Go, no
   envtransfer/              environments written and read in Wayfare's, Postman's and Bruno's formats
 internal/store/             what is kept on disk; plain Go, no Wails imports
   appfolders/               where the app keeps its files (settings, collections, environments, history, runs) under wayfare/ in the user's config folder
+  settings/                 the settings (theme, animations, redirects, retries, connection reuse, cookies, timeout, TLS verification, collection, environment), a JSON file in the user's config folder, with their defaults and checks
   diskfile/                 the app's folders, only the user's to read, files written whole (one per collection for history and runs), and file names made from the user's words
   storage/                  saved requests, one YAML file each
   environment/              environments, one YAML file each

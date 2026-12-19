@@ -12,12 +12,12 @@ import { Call as $Call, CancellablePromise as $CancellablePromise } from "@wails
 
 // eslint-disable-next-line @typescript-eslint/ban-ts-comment
 // @ts-ignore: Unused imports
-import * as $models from "./models.js";
+import * as settings$0 from "../../store/settings/models.js";
 
 /**
  * Load returns the saved settings, or the defaults if none were saved yet.
  */
-export function Load(): $CancellablePromise<$models.Settings> {
+export function Load(): $CancellablePromise<settings$0.Settings> {
     return $Call.ByID(1547300873);
 }
 
@@ -25,6 +25,6 @@ export function Load(): $CancellablePromise<$models.Settings> {
  * Save writes the settings, replacing the file in one step so that a crash
  * cannot leave half of it behind.
  */
-export function Save(settings: $models.Settings): $CancellablePromise<void> {
+export function Save(settings: settings$0.Settings): $CancellablePromise<void> {
     return $Call.ByID(1085778792, settings);
 }

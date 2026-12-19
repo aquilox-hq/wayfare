@@ -1,7 +1,8 @@
 // The user's settings. Go keeps them on disk; this holds them for the screen
 // and applies them.
 import {createSignal} from "solid-js";
-import {SettingsService, Theme, type Settings} from "../bindings/wayfare/internal/services/settings";
+import {SettingsService} from "../bindings/wayfare/internal/services/settings";
+import {Theme, type Settings} from "../bindings/wayfare/internal/store/settings";
 import {setMotion} from "./design-system/motion";
 
 export {Theme};
