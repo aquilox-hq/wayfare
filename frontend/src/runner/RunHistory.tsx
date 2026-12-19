@@ -1,7 +1,7 @@
 import {For, Show} from "solid-js";
 import {RunService} from "../../bindings/wayfare/internal/services/runs";
 import type {Run} from "../../bindings/wayfare/internal/store/runs";
-import {Bar, Button, EmptyState, ErrorText, IconName, Loading, Modal, openContextMenu, StatusText, Table, TableCell, TableHeading, TableRow, Text} from "../design-system";
+import {Bar, Button, EmptyState, ErrorText, IconName, Loading, Modal, StatusText, Table, TableCell, TableHeading, TableRow, Text, toggleContextMenu} from "../design-system";
 import {clock, dayOf, formatTime} from "../lib/format";
 import {exportRun, REPORT_FORMATS, reportName, runsCleared} from "./keptRuns";
 import {createLoad} from "../load";
@@ -10,8 +10,7 @@ import {openDialog} from "../dialogs/dialogs";
 
 /** Offer the report formats of a kept run, under the button that asked. */
 export function openExportMenu(button: HTMLElement, collection: string, number: number) {
-    const box = button.getBoundingClientRect();
-    openContextMenu(box.left, box.bottom + 4, REPORT_FORMATS.map((format) => ({
+    toggleContextMenu(button, REPORT_FORMATS.map((format) => ({
         label: `${reportName(format)}…`,
         icon: MenuIcon.export,
         run: () => void exportRun(collection, number, format),

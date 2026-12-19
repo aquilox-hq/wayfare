@@ -363,6 +363,7 @@ The app's own right-click menu, replacing the webview's.
 - A row that has a menu may also offer it from a ⋯ button (20px, `text-faint`), shown under the pointer or the focus, opening the same items under the button. Sidebar folders have one.
 - Over a modal dialog it is drawn inside the dialog, as the page behind is out of reach.
 - Opens at the pointer and stays inside the window. Arrows, Home, End and letters move; Enter picks; Escape, Tab, scrolling or a click elsewhere close it.
+- A button that opens a menu (`toggleContextMenu`: a ⋯, Preferences, Export) closes it when pressed again.
 - Offer only actions that work.
 
 ### Dropdown
