@@ -3,6 +3,7 @@ package storage
 // BodyType says which of a request's bodies is sent.
 type BodyType string
 
+// The types of body a request can send.
 const (
 	BodyNone       BodyType = "none"
 	BodyJSON       BodyType = "json"
@@ -15,6 +16,7 @@ const (
 // RawFormat is what a raw body holds.
 type RawFormat string
 
+// The formats a raw body can hold.
 const (
 	RawText       RawFormat = "text"
 	RawXML        RawFormat = "xml"
@@ -25,6 +27,7 @@ const (
 // AuthType is how a request signs in.
 type AuthType string
 
+// The ways a request can sign in.
 const (
 	AuthNone   AuthType = "none"
 	AuthBearer AuthType = "bearer"
@@ -36,7 +39,7 @@ type Row struct {
 	Value       string `json:"value" yaml:"value,omitempty"`
 	Description string `json:"description" yaml:"description,omitempty"`
 	Off         bool   `json:"off" yaml:"disabled,omitempty"`
-	File        bool   `json:"file" yaml:"file,omitempty"` // Value is the path of a file
+	File        bool   `json:"file" yaml:"file,omitempty"` // File says that Value is the path of a file.
 }
 
 // Body holds every kind of body, so that changing the type loses nothing.
@@ -55,13 +58,15 @@ type Request struct {
 	Name   string `json:"name" yaml:"name"`
 	Method string `json:"method" yaml:"method"`
 	URL    string `json:"url" yaml:"url"`
-	// Params holds only what the URL cannot: rows switched off and descriptions.
+	// Params holds only what the URL cannot: rows that are switched off, and
+	// descriptions.
 	Params  []Row    `json:"params" yaml:"params,omitempty"`
 	Headers []Row    `json:"headers" yaml:"headers,omitempty"`
 	Body    Body     `json:"body" yaml:"body"`
 	Auth    AuthType `json:"auth" yaml:"auth"`
-	// Pre and Tests are scripts, run before a send and on its response; see
-	// internal/script. Files without them read as before, so the version stays.
+	// Pre and Tests are scripts, run before a send and on its response (see
+	// internal/core/script). A file without them reads as before, so the
+	// version stays the same.
 	Pre   string `json:"pre" yaml:"pre,omitempty"`
 	Tests string `json:"tests" yaml:"tests,omitempty"`
 }

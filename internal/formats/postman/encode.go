@@ -1,4 +1,5 @@
-// Writing a collection in Postman's format.
+// This file writes a collection in Postman's format.
+
 package postman
 
 import (
@@ -54,7 +55,7 @@ func fromRequest(r storage.Request) item {
 		out.Header = append(out.Header, fromRow(row))
 	}
 	if r.Auth == storage.AuthBearer {
-		// the token is the user's own, so only the kind of sign-in goes along
+		// The token is the user's own, so only the kind of sign-in is written.
 		out.Auth = &auth{Type: authBearer, Bearer: json.RawMessage(`[{"key":"token","value":"","type":"string"}]`)}
 	}
 	switch r.Body.Type {
@@ -89,8 +90,9 @@ func fromRow(row storage.Row) pair {
 	return pair{Key: row.Key, Value: text(row.Value), Description: text(row.Description), Disabled: row.Off}
 }
 
-// toAddress splits a URL by hand: net/url would encode its {{variables}}.
-// params holds what the URL cannot: rows switched off and descriptions.
+// toAddress splits a URL by hand, because net/url would encode its
+// {{variables}}. params holds what the URL cannot: rows that are switched off,
+// and descriptions.
 func toAddress(url string, params []storage.Row) address {
 	a := address{Raw: url}
 	rest, hash, _ := strings.Cut(url, "#")

@@ -43,7 +43,8 @@ export function Duplicate(id: string): $CancellablePromise<environment$0.Environ
 }
 
 /**
- * ExportFile asks where, and writes an environment there in a format.
+ * ExportFile asks the user where to save an environment, and writes it there
+ * in a format.
  */
 export function ExportFile(id: string, format: envtransfer$0.Format): $CancellablePromise<$models.EnvironmentTransfer> {
     return $Call.ByID(3717929332, id, format);
@@ -57,15 +58,16 @@ export function ExportText(id: string, format: envtransfer$0.Format): $Cancellab
 }
 
 /**
- * ImportFile asks for a file in a format and saves what is in it as a new environment.
+ * ImportFile asks for a file in a format, and saves what is in it as a new
+ * environment.
  */
 export function ImportFile(format: envtransfer$0.Format): $CancellablePromise<$models.EnvironmentTransfer> {
     return $Call.ByID(3650728591, format);
 }
 
 /**
- * ImportText saves the text of an environment in a format as a new one. A
- * format whose files have no name gives it name.
+ * ImportText saves the text of an environment in a format as a new one. In a
+ * format whose files have no name, the environment is given name.
  */
 export function ImportText(format: envtransfer$0.Format, text: string, name: string): $CancellablePromise<$models.EnvironmentTransfer> {
     return $Call.ByID(2246785770, format, text, name);

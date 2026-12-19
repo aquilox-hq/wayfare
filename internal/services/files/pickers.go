@@ -1,5 +1,5 @@
 // Package files is how the services reach the user's files: the system's file
-// pickers, and reading and writing what they chose.
+// pickers, and the reading and writing of the files chosen in them.
 package files
 
 import (
@@ -17,18 +17,20 @@ import (
 // extension its files end with. The zero value offers any file.
 type Kind struct {
 	Label     string
-	Extension string // with its dot: ".json"
+	Extension string // Extension includes its dot, as in ".json".
 }
 
 // PostmanCollection is a collection in Postman's format (v2.1).
 var PostmanCollection = Kind{Label: "Postman collection", Extension: ".json"}
 
-// EnvironmentFile is an environment in one of the formats it is exported in.
+// EnvironmentFile is an environment in one of the formats it can be exported
+// in.
 func EnvironmentFile(format envtransfer.Format) Kind {
 	return Kind{Label: format.Label() + " environment", Extension: format.Extension()}
 }
 
-// PickToOpen asks the user for a file to read, of a kind; "" if none was chosen.
+// PickToOpen asks the user for a file of a kind to read. It returns "" if none
+// was chosen.
 func PickToOpen(title string, kind Kind) (string, error) {
 	dialog := application.Get().Dialog.OpenFile().
 		SetTitle(title).
@@ -39,8 +41,8 @@ func PickToOpen(title string, kind Kind) (string, error) {
 	return dialog.PromptForSingleSelection()
 }
 
-// PickToSave asks the user where to write a file of a kind, suggesting a
-// name; "" if none was chosen.
+// PickToSave asks the user where to write a file of a kind, and suggests a
+// name. It returns "" if none was chosen.
 func PickToSave(name string, kind Kind) (string, error) {
 	return application.Get().Dialog.SaveFile().
 		SetFilename(name).
@@ -49,11 +51,12 @@ func PickToSave(name string, kind Kind) (string, error) {
 		PromptForSingleSelection()
 }
 
-// The largest file that is imported.
+// maxImport is the largest file that is imported, in bytes.
 const maxImport = 50 << 20
 
 // WriteExport writes a file to where the user chose to export it. perm is
-// 0o600 for a file that holds keys, so that a new one is the user's alone.
+// 0o600 for a file that holds keys, so that a new file can be read by the user
+// alone.
 func WriteExport(path string, data []byte, perm os.FileMode) error {
 	if err := os.WriteFile(path, data, perm); err != nil {
 		return fmt.Errorf("write the file: %w", err)

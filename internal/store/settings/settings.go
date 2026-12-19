@@ -14,12 +14,13 @@ import (
 	"wayfare/internal/store/diskfile"
 )
 
-// The longest limit that can be set on a request, in seconds.
+// maxTimeout is the longest limit that can be set on a request, in seconds.
 const maxTimeout = 60 * 60
 
 // Theme is the colour theme the user picked.
 type Theme string
 
+// The themes: the system's own, dark and light.
 const (
 	ThemeSystem Theme = "system"
 	ThemeDark   Theme = "dark"
@@ -42,13 +43,15 @@ type Settings struct {
 	ReuseConnections bool `json:"reuseConnections"`
 	// Cookies keeps the cookies servers set and sends them back.
 	Cookies bool `json:"cookies"`
-	// Collection is the one the sidebar shows; empty, or gone, means the first.
+	// Collection is the one the sidebar shows. If it is empty, or gone, the
+	// first one is shown.
 	Collection string `json:"collection"`
-	// Environment is the ID of the one whose variables are filled in; empty, or
-	// gone, means none.
+	// Environment is the ID of the one whose variables are filled in. If it is
+	// empty, or gone, no variables are filled in.
 	Environment string `json:"environment"`
 }
 
+// defaultSettings are the settings before the user changes any.
 func defaultSettings() Settings {
 	return Settings{Theme: ThemeDark, Animations: true, FollowRedirects: true, Cookies: true, Timeout: 30, VerifyTLS: true}
 }
@@ -69,7 +72,8 @@ func (s Store) Load() (Settings, error) {
 		return defaultSettings(), fmt.Errorf("read settings: %w", err)
 	}
 
-	// Start from the defaults, so a setting missing from the file keeps its own.
+	// Start from the defaults, so that a setting missing from the file keeps
+	// its default.
 	settings := defaultSettings()
 	if err := json.Unmarshal(data, &settings); err != nil {
 		return defaultSettings(), fmt.Errorf("parse %s: %w", s.Path, err)
@@ -102,6 +106,7 @@ func (s Store) Save(settings Settings) error {
 	return nil
 }
 
+// validate refuses a theme it does not know, and numbers out of range.
 func (s Settings) validate() error {
 	switch s.Theme {
 	case ThemeSystem, ThemeDark, ThemeLight:

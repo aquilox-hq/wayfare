@@ -1,4 +1,4 @@
-// Package cookies keeps the cookies the requests receive, a jar for each
+// Package cookies keeps the cookies that responses set, in a jar for each
 // collection, in memory only. It knows nothing about the app.
 package cookies
 
@@ -29,11 +29,11 @@ func SiteOf(u *url.URL) string {
 }
 
 // SiteJar is a cookie jar that can also forget one site's cookies. A
-// cookiejar.Jar cannot list what it holds, so this notes what was set.
+// cookiejar.Jar cannot list what it holds, so SiteJar notes what was set.
 type SiteJar struct {
 	*cookiejar.Jar
 	mu  sync.Mutex
-	set map[string]map[string]setCookie // by site, then by what tells cookies apart
+	set map[string]map[string]setCookie // The cookies set, by site and then by what tells them apart.
 }
 
 type setCookie struct {
@@ -50,6 +50,8 @@ func newSiteJar() (*SiteJar, error) {
 	return &SiteJar{Jar: jar, set: map[string]map[string]setCookie{}}, nil
 }
 
+// SetCookies keeps the cookies a response from an address set, and notes them
+// under their site.
 func (j *SiteJar) SetCookies(u *url.URL, cookies []*http.Cookie) {
 	j.mu.Lock()
 	defer j.mu.Unlock()
@@ -64,7 +66,7 @@ func (j *SiteJar) SetCookies(u *url.URL, cookies []*http.Cookie) {
 	}
 }
 
-// Forget removes a site's cookies, by setting each one again as expired.
+// Forget removes a site's cookies by setting each one again as expired.
 func (j *SiteJar) Forget(site string) {
 	j.mu.Lock()
 	defer j.mu.Unlock()
@@ -75,8 +77,8 @@ func (j *SiteJar) Forget(site string) {
 	delete(j.set, site)
 }
 
-// Remove forgets the cookies of a name that are sent to an address, and leaves
-// those of the same name that go elsewhere.
+// Remove forgets the cookies of a name that are sent to an address, and keeps
+// those of the same name that are sent elsewhere.
 func (j *SiteJar) Remove(u *url.URL, name string) error {
 	j.mu.Lock()
 	defer j.mu.Unlock()
@@ -85,7 +87,7 @@ func (j *SiteJar) Remove(u *url.URL, name string) error {
 		if s.cookie.Name != name {
 			continue
 		}
-		// a jar holding only this one tells whether it goes to the address
+		// A jar that holds only this cookie tells whether it is sent to the address.
 		alone, err := newSiteJar()
 		if err != nil {
 			return err
@@ -109,7 +111,7 @@ type Jars struct {
 	jars map[string]*SiteJar
 }
 
-// Of returns a collection's jar, making it when first asked.
+// Of returns a collection's jar, and makes it the first time it is asked for.
 func (c *Jars) Of(collection string) (http.CookieJar, error) {
 	if c == nil {
 		return nil, nil
@@ -131,7 +133,7 @@ func (c *Jars) Of(collection string) (http.CookieJar, error) {
 }
 
 // Applying returns a collection's jar and the address, if the jar has cookies
-// to send there. The address may be half typed.
+// to send there. The address may be only partly typed.
 func (c *Jars) Applying(collection, address string) (*SiteJar, *url.URL) {
 	u, err := engine.ParseURL(address)
 	if c == nil || err != nil {

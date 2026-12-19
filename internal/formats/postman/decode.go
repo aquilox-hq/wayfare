@@ -1,4 +1,5 @@
-// Reading a collection in Postman's format, which is untrusted.
+// This file reads a collection in Postman's format, which is untrusted.
+
 package postman
 
 import (
@@ -11,7 +12,7 @@ import (
 	"wayfare/internal/store/storage"
 )
 
-// What an import may have to leave out.
+// These notes say what an import may have to leave out.
 const (
 	lostScripts   = "Scripts of folders and of the whole collection were left out: Wayfare runs the scripts of a request."
 	lostScriptUse = "Some scripts use pm.sendRequest or require(), which Wayfare cannot run."
@@ -36,8 +37,8 @@ func (r *reader) note(what string) {
 }
 
 // Decode reads a collection and says what of it could not be kept. The file is
-// not trusted: the paths of files to upload are dropped, so that one cannot make
-// the app send a file the user never chose.
+// not trusted: the paths of files to upload are dropped, so that a file cannot
+// make the app send a file the user never chose.
 func Decode(data []byte) (storage.Tree, []string, error) {
 	var in collection
 	if err := json.Unmarshal(data, &in); err != nil {
@@ -57,10 +58,11 @@ func Decode(data []byte) (storage.Tree, []string, error) {
 	return r.tree, r.notes, nil
 }
 
-// items adds what is in one folder, named by the folders that lead to it. A
-// request with no sign-in of its own takes the one of the folder around it.
+// items adds what is in one folder, which is named by the folders that lead to
+// it. A request with no sign-in of its own takes the sign-in of the folder
+// around it.
 func (r *reader) items(items []item, names []string, inherited *auth) {
-	index := -1 // of this folder in the tree, once something is put in it
+	index := -1 // The index of this folder in the tree, once something is put in it.
 	for _, it := range items {
 		if it.Item != nil {
 			if len(it.Event) > 0 {
@@ -98,8 +100,8 @@ func (r *reader) items(items []item, names []string, inherited *auth) {
 }
 
 // scripts takes the scripts of a request. They are code to run, so they are the
-// one thing taken from the file that does something: Wayfare runs them in a
-// sandbox that can read the response and change variables, nothing else.
+// only thing taken from the file that acts: Wayfare runs them in a sandbox that
+// can read the response and change variables, and nothing else.
 func (r *reader) scripts(into *storage.Request, events []event) {
 	for _, e := range events {
 		source := strings.Join(e.Script.Exec, "\n")
@@ -161,7 +163,7 @@ func (r *reader) request(name string, in request, inherited *auth) storage.Reque
 	return out
 }
 
-// url prefers the URL as written, and else puts it together.
+// url prefers the URL as it is written, and otherwise puts it together.
 func (r *reader) url(a address) string {
 	if len(a.Variable) > 0 {
 		r.note(lostPathVars)
@@ -191,8 +193,8 @@ func (r *reader) url(a address) string {
 	return url
 }
 
-// hasToken says that a bearer sign-in carries a value: a list of pairs in 2.1,
-// an object in 2.0.
+// hasToken says that a bearer sign-in carries a value. The value is a list of
+// pairs in version 2.1, and an object in version 2.0.
 func hasToken(data json.RawMessage) bool {
 	var list []pair
 	if json.Unmarshal(data, &list) == nil {

@@ -16,20 +16,20 @@ import (
 )
 
 // Command is what a curl command asks for. The request has no name. A bearer
-// token is kept apart, as it is never written to a file.
+// token is kept separately, as it is never written to a file.
 type Command struct {
 	Request storage.Request `json:"request"`
 	Token   string          `json:"token"`
-	// Notes say what could not be brought over.
+	// Notes say what could not be imported.
 	Notes []string `json:"notes"`
 }
 
 const formType = "application/x-www-form-urlencoded"
 
-// The methods the app offers.
+// methods are the methods the app offers.
 var methods = []string{"GET", "POST", "PUT", "PATCH", "DELETE", engine.MethodQuery}
 
-// Short options by their long names.
+// long gives the long name of each short option.
 var long = map[byte]string{
 	'X': "--request", 'H': "--header", 'd': "--data", 'F': "--form", 'u': "--user",
 	'A': "--user-agent", 'e': "--referer", 'b': "--cookie", 'G': "--get", 'I': "--head",
@@ -39,19 +39,21 @@ var long = map[byte]string{
 	'E': "--cert", 'w': "--write-out", 'c': "--cookie-jar",
 }
 
-// Options that change nothing about the request, or that the app does anyway.
+// ignored are the options that change nothing about the request, or that the
+// app applies anyway.
 var ignored = []string{
 	"--location", "--silent", "--show-error", "--verbose", "--include", "--fail",
 	"--globoff", "--compressed", "--no-progress-meter",
 }
 
-// Options that are left out, and take a value that must be skipped with them.
+// leftOut are the options that are left out. Each takes a value, which is
+// skipped with it.
 var leftOut = []string{
 	"--output", "--max-time", "--connect-timeout", "--proxy",
 	"--cert", "--key", "--cacert", "--write-out", "--cookie-jar", "--retry", "--resolve",
 }
 
-// Options that are read, and take a value.
+// valued are the options that are read and that take a value.
 var valued = []string{
 	"--request", "--header", "--data", "--data-raw", "--data-binary", "--data-ascii",
 	"--data-urlencode", "--json", "--form", "--form-string", "--user", "--user-agent",
@@ -77,9 +79,10 @@ func (p *parser) note(format string, args ...any) {
 	}
 }
 
-// Parse reads a curl command. Files it names are never taken from it.
+// Parse reads a curl command. The files it names are never taken from it.
 func Parse(text string) (Command, error) {
-	// cmd.exe escapes with ^, which is read quite differently
+	// cmd.exe escapes with ^, which is read in a very different way, so such a
+	// command is refused.
 	if strings.Contains(text, `^"`) {
 		return Command{}, errors.New(`this is a command for Windows cmd; copy it as "cURL (bash)" instead`)
 	}
@@ -123,7 +126,7 @@ func (p *parser) read(words []word) error {
 			}
 			p.option(w.text, value)
 		case len(w.text) > 1 && w.text[0] == '-':
-			// -sSL is three options, and -XPOST one with its value
+			// -sSL is three options, and -XPOST is one option with its value.
 			for at := 1; at < len(w.text); at++ {
 				name, ok := long[w.text[at]]
 				if !ok {
@@ -227,7 +230,7 @@ func (p *parser) header(line string) {
 	}
 	key, value, found := strings.Cut(line, ":")
 	if !found {
-		// "Name;" sends a header with no value
+		// "Name;" sends a header with no value.
 		if key, ok := strings.CutSuffix(line, ";"); ok {
 			p.add(key, "")
 		}
@@ -235,8 +238,8 @@ func (p *parser) header(line string) {
 	}
 	key, value = strings.TrimSpace(key), strings.TrimSpace(value)
 	switch {
-	case key == "", value == "": // "Name:" only stops curl sending its own
-	// Asked for by hand, a compressed body would arrive still compressed. The
+	case key == "", value == "": // "Name:" only stops curl from sending its own header.
+	// If it is asked for by hand, a compressed body arrives still compressed. The
 	// length is worked out from what is sent.
 	case strings.EqualFold(key, "Accept-Encoding"), strings.EqualFold(key, "Content-Length"):
 	default:
@@ -266,7 +269,7 @@ func (p *parser) field(value string, literal bool) {
 	}
 	row := storage.Row{Key: key, Value: content}
 	if !literal && (strings.HasPrefix(content, "@") || strings.HasPrefix(content, "<")) {
-		// switched off until the user chooses the file
+		// The field is switched off until the user chooses the file.
 		row = storage.Row{Key: key, Off: true}
 		p.note("Choose the file for the form field %q: it was not taken from the command.", key)
 	}
@@ -319,7 +322,7 @@ func (p *parser) finish() (Command, error) {
 	case len(p.form) > 0:
 		body.Type = storage.BodyMultipart
 		body.Multipart = p.form
-		// the one sent is made with the body
+		// The Content-Type that is sent is made with the body.
 		p.headers = slices.DeleteFunc(p.headers, func(h storage.Row) bool { return strings.EqualFold(h.Key, "Content-Type") })
 		if hasData {
 			p.note("The command has both a form and other data; only the form was kept.")
@@ -327,7 +330,7 @@ func (p *parser) finish() (Command, error) {
 	case hasData:
 		p.body(&body, data)
 	case p.upload:
-		body.Type = storage.BodyBinary // with no file until the user chooses one
+		body.Type = storage.BodyBinary // It has no file until the user chooses one.
 	}
 
 	auth := storage.AuthNone
@@ -369,7 +372,7 @@ func (p *parser) body(body *storage.Body, data string) {
 			p.add("Accept", "application/json")
 		}
 	}
-	// what curl says when the command does not
+	// This is the type curl sends when the command gives none.
 	if given == "" {
 		given = formType
 		if rows, ok := formRows(data); ok {
@@ -400,7 +403,7 @@ func (p *parser) body(body *storage.Body, data string) {
 	}
 }
 
-// formRows reads name=value pairs, if that is what the data is.
+// formRows reads name=value pairs, if the data is made of them.
 func formRows(data string) ([]storage.Row, bool) {
 	if strings.HasPrefix(data, "{") || strings.HasPrefix(data, "[") || strings.HasPrefix(data, "<") {
 		return nil, false

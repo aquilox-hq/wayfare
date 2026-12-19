@@ -6,7 +6,7 @@
 import * as storage$0 from "../storage/models.js";
 
 /**
- * Entry is one send.
+ * Entry is one send of a request.
  */
 export interface Entry {
     "id": number;
@@ -23,13 +23,13 @@ export interface Entry {
     "token": string;
 
     /**
-     * 0 if no response came
+     * Status is 0 if no response came.
      */
     "status": number;
     "duration": number;
 
     /**
-     * BodyLeftOut says the body was too long to keep.
+     * BodyLeftOut says that the body was too long to keep.
      */
     "bodyLeftOut": boolean;
 }

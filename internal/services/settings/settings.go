@@ -7,10 +7,11 @@ import (
 	settingsfile "wayfare/internal/store/settings"
 )
 
-// SettingsService keeps the settings in a JSON file on the user's machine.
+// SettingsService loads and saves the settings, kept in a JSON file on the
+// user's machine.
 type SettingsService struct {
 	store settingsfile.Store
-	mu    sync.Mutex // a save rewrites the file, so calls take turns
+	mu    sync.Mutex // A save rewrites the file, so calls take turns.
 }
 
 // New makes the service, keeping the settings in a file.
@@ -25,7 +26,7 @@ func (s *SettingsService) Load() (settingsfile.Settings, error) {
 	return s.store.Load()
 }
 
-// Save writes the settings, replacing the file in one step so that a crash
+// Save writes the settings, and replaces the file in one step so that a crash
 // cannot leave half of it behind.
 func (s *SettingsService) Save(settings settingsfile.Settings) error {
 	s.mu.Lock()

@@ -57,8 +57,9 @@ export function Cookies(collection: string, environmentID: string, address: stri
 }
 
 /**
- * ExportRequest asks where, and writes a request there with its scripts, as a
- * Postman collection of one request. Its token is not part of it.
+ * ExportRequest asks the user where to save a request, and writes it there
+ * with its scripts, as a Postman collection of one request. Its token is not
+ * included.
  */
 export function ExportRequest(request: storage$0.Request): $CancellablePromise<$models.ScriptTransfer> {
     return $Call.ByID(1863248295, request);
@@ -74,7 +75,7 @@ export function FormatCurl(environmentID: string, request: engine$0.Request): $C
 
 /**
  * ImportScripts asks for a Postman collection and returns the scripts of the
- * request in it that is named as name, or of the only one there is.
+ * request in it that is named name, or of the only request there is.
  */
 export function ImportScripts(name: string): $CancellablePromise<$models.ScriptTransfer> {
     return $Call.ByID(3056968951, name);
@@ -106,7 +107,7 @@ export function ScriptVariables(collection: string): $CancellablePromise<$models
  * Send runs the Before script, fills in the variables, sends the request with
  * the cookies of its collection, and runs the other script on the response.
  * Cancelling the call in the frontend cancels ctx, which stops the request.
- * A Before script that fails stops the send, and says so as a failure.
+ * A Before script that fails stops the send, and is reported as a failure.
  */
 export function Send(collection: string, environmentID: string, request: engine$0.Request, scripts: $models.Scripts): $CancellablePromise<$models.Sent> {
     return $Call.ByID(3975281410, collection, environmentID, request, scripts);
@@ -114,8 +115,8 @@ export function Send(collection: string, environmentID: string, request: engine$
 
 /**
  * SetScriptVariables replaces a collection's variables, or the global ones, with
- * an edited list. A row with no name is left out, and of two with the same name
- * the last stands.
+ * an edited list. A row with no name is left out, and of two rows with the same
+ * name, the last one stands.
  */
 export function SetScriptVariables(scope: script$0.Scope, collection: string, variables: $models.ScriptVariable[] | null): $CancellablePromise<void> {
     return $Call.ByID(2471970416, scope, collection, variables);

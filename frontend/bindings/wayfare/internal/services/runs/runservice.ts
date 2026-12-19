@@ -24,8 +24,8 @@ import * as $models from "./models.js";
 
 /**
  * Check reads the items, in the order they will be sent, for variables used
- * before anything sets them, as the run would start now in the collection and
- * the environment given.
+ * before anything sets them, as if the run started now in the given collection
+ * and environment.
  */
 export function Check(collection: string, environmentID: string, items: runner$0.Item[] | null): $CancellablePromise<runner$0.Review> {
     return $Call.ByID(1288195388, collection, environmentID, items);
@@ -39,8 +39,8 @@ export function ClearRuns(collection: string): $CancellablePromise<void> {
 }
 
 /**
- * Export asks where to save a run's report, and writes it there. It returns the
- * path, or "" if none was chosen.
+ * Export asks the user where to save a run's report, and writes it there. It
+ * returns the path, or "" if none was chosen.
  */
 export function Export(collection: string, $number: number, format: runs$0.Format): $CancellablePromise<string> {
     return $Call.ByID(3253905122, collection, $number, format);
@@ -54,7 +54,7 @@ export function Pause(id: number): $CancellablePromise<void> {
 }
 
 /**
- * Resume lets a paused run go on.
+ * Resume lets a paused run continue.
  */
 export function Resume(id: number): $CancellablePromise<void> {
     return $Call.ByID(2756920391, id);
@@ -68,10 +68,10 @@ export function Runs(collection: string): $CancellablePromise<runs$0.Run[] | nul
 }
 
 /**
- * Start runs a plan, pushing each step as a RunStepEvent, and returns how the
- * run went once it has ended. Stop, or cancelling the call, stops it; Stop
- * still brings the answer back.
- * id is the frontend's name for the run, for Pause and Resume.
+ * Start runs a plan, pushes each step as a RunStepEvent, and returns how the
+ * run went once it has ended. Stop, or cancelling the call, stops it; after
+ * Stop, the answer is still returned. id is the frontend's name for the run,
+ * for Pause and Resume.
  */
 export function Start(id: number, folder: string, plan: runner$0.Plan, options: $models.RunOptions): $CancellablePromise<$models.Finished> {
     return $Call.ByID(450107384, id, folder, plan, options);

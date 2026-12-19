@@ -12,7 +12,8 @@ export interface Change {
 
 /**
  * Result is what a run found. Error is set when the script itself could not
- * run to its end: a syntax error, a throw outside a test, or the time limit.
+ * run to its end, because of a syntax error, a throw outside a test, or the
+ * time limit.
  * The tests that finished before then are still in Tests.
  */
 export interface Result {
@@ -32,8 +33,7 @@ export interface Result {
 }
 
 /**
- * Scope says which variables a script meant, from the one that wins to the one
- * that loses.
+ * Scope says which variables a script refers to.
  */
 export enum Scope {
     /**
@@ -42,12 +42,14 @@ export enum Scope {
     $zero = "",
 
     /**
+     * The scopes, from the one that wins to the one that loses.
+     *
      * ScopeEnvironment is saved in the environment's file.
      */
     ScopeEnvironment = "environment",
 
     /**
-     * ScopeCollection and ScopeGlobals have no file: the caller keeps them.
+     * ScopeCollection and ScopeGlobals have no file, so the caller keeps them.
      */
     ScopeCollection = "collection",
     ScopeGlobals = "globals",
@@ -61,12 +63,12 @@ export interface Test {
     "passed": boolean;
 
     /**
-     * test.skip: it was not run
+     * Skipped says that test.skip kept it from running.
      */
     "skipped": boolean;
 
     /**
-     * why it failed, empty if it passed
+     * Error says why it failed; it is empty if it passed.
      */
     "error": string;
 }

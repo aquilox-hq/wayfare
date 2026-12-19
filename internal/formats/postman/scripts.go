@@ -1,4 +1,6 @@
-// The scripts of one request, taken from a collection or sent out in one.
+// This file takes the scripts of one request from a collection, and notes what
+// will not work when they are exported in one.
+
 package postman
 
 import (
@@ -11,7 +13,7 @@ import (
 
 // ScriptsOf finds, in a collection read from a file, the request whose scripts
 // are wanted: the one named name, whatever the case, or else the only request
-// there is. One with no scripts is refused, as there is nothing to take.
+// there is. A request with no scripts is refused, as there is nothing to take.
 func ScriptsOf(tree storage.Tree, name string) (storage.Request, error) {
 	requests := tree.AllRequests()
 	if len(requests) == 0 {
@@ -40,8 +42,8 @@ func ScriptsOf(tree storage.Tree, name string) (storage.Request, error) {
 	return chosen, nil
 }
 
-// ScriptNotes say what of a request's scripts will not work in Postman. Never
-// nil, so the frontend always gets a list.
+// ScriptNotes say what of a request's scripts will not work in Postman. The
+// list is never nil, so the frontend always receives a list.
 func ScriptNotes(r storage.Request) []string {
 	notes := []string{}
 	if strings.Contains(r.Pre+r.Tests, "wa.") {

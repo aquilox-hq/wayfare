@@ -15,7 +15,7 @@ import (
 const MaxSlug = 60
 
 // Reserved says that Windows keeps the name for a device ("con", "com1"), so
-// that no file or folder there can have it, whatever follows the first dot.
+// that no file or folder there can have it, whatever follows its first dot.
 func Reserved(name string) bool {
 	base, _, _ := strings.Cut(strings.ToLower(name), ".")
 	switch base {
@@ -26,8 +26,9 @@ func Reserved(name string) bool {
 }
 
 // Slug turns a name into a file name that every system can use: "List users!"
-// is "list-users". A name with nothing usable in it gives fallback, and one
-// that Windows keeps has "-" and fallback added: "con" is "con-request".
+// becomes "list-users". A name with nothing usable in it gives fallback, and a
+// name that Windows keeps has "-" and fallback added: "con" becomes
+// "con-request".
 func Slug(name, fallback string) string {
 	words := strings.FieldsFunc(strings.ToLower(name), func(c rune) bool {
 		return !unicode.IsLetter(c) && !unicode.IsDigit(c) && !unicode.IsMark(c)
@@ -44,13 +45,14 @@ func Slug(name, fallback string) string {
 }
 
 // FreeName finds a name for a new file in dir that no file there has yet:
-// base, then base-2, base-3… It returns the name without dir or extension.
-// Make base with Slug.
+// base, then base-2, base-3, and so on. It returns the name without dir or
+// extension. base should be made with Slug.
 func FreeName(root *os.Root, dir, base, extension string) (string, error) {
 	name := base
 	for n := 2; ; n++ {
 		at := path.Join(dir, name+extension)
-		// Lstat, so that a link counts as taken and is never written through
+		// Lstat is used so that a link counts as taken and is never written
+		// through.
 		_, err := root.Lstat(at)
 		if errors.Is(err, fs.ErrNotExist) {
 			return name, nil

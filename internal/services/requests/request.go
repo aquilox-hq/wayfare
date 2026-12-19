@@ -1,3 +1,5 @@
+// Package requests is the service that sends the user's requests, with their
+// scripts and cookies, and reads and writes curl commands.
 package requests
 
 import (
@@ -17,12 +19,12 @@ import (
 type RequestService struct {
 	sender       engine.Sender
 	cookies      *cookies.Jars
-	environments *environments.EnvironmentService // read and changed under its lock
-	memory       script.Memory                    // what scripts set that has no file
+	environments *environments.EnvironmentService // It is read and changed under its own lock.
+	memory       script.Memory                    // It holds what scripts set that has no file.
 }
 
-// New makes the service. Its sends use the cookie jars, and read and change the
-// environments.
+// New makes the service. Its sends use the cookie jars, and they read and
+// change the environments.
 func New(jars *cookies.Jars, environments *environments.EnvironmentService) *RequestService {
 	return &RequestService{cookies: jars, environments: environments}
 }
@@ -35,7 +37,7 @@ func (s *RequestService) Environment(id string) (environment.Environment, error)
 	return s.environments.Load(id)
 }
 
-// values are the variables of an environment, given by its ID.
+// values are the variables of the environment with an ID.
 func (s *RequestService) values(id string) (map[string]string, error) {
 	e, err := s.environments.Load(id)
 	if err != nil {
@@ -47,7 +49,7 @@ func (s *RequestService) values(id string) (map[string]string, error) {
 // Send runs the Before script, fills in the variables, sends the request with
 // the cookies of its collection, and runs the other script on the response.
 // Cancelling the call in the frontend cancels ctx, which stops the request.
-// A Before script that fails stops the send, and says so as a failure.
+// A Before script that fails stops the send, and is reported as a failure.
 func (s *RequestService) Send(ctx context.Context, collection, environmentID string, request engine.Request, scripts Scripts) (Sent, error) {
 	env, err := s.environments.Load(environmentID)
 	if err != nil {
@@ -57,14 +59,14 @@ func (s *RequestService) Send(ctx context.Context, collection, environmentID str
 	return s.Execute(ctx, collection, env, request, scripts, &scopes, true)
 }
 
-// Execute is Send with the variables to work on given, and left as the scripts
-// changed them, so that a run can hand them from one request to the next. keep
-// says whether what the scripts change is also saved, as a lone send does. It
+// Execute is Send, with the variables to work on given, and left as the scripts
+// changed them, so that a run can pass them from one request to the next. keep
+// says whether what the scripts change is also saved, as a single send does. It
 // is for the run service, not the frontend.
 //
 //wails:ignore
 func (s *RequestService) Execute(ctx context.Context, collection string, env environment.Environment, request engine.Request, scripts Scripts, scopes *script.Scopes, keep bool) (Sent, error) {
-	// local variables last for one send
+	// Local variables last for one send.
 	scopes.Local = map[string]string{}
 	in := script.Input{Request: script.RequestOf(request), Scopes: *scopes, HasEnvironment: env.ID != ""}
 	var sent Sent
@@ -104,7 +106,8 @@ func (s *RequestService) Execute(ctx context.Context, collection string, env env
 	if cancelled(ctx) {
 		return Sent{}, nil
 	}
-	// returned as a value, so that the screen gets its parts and not one line
+	// The failure is returned as a value, not an error, so that the screen
+	// receives its parts separately and not as one line.
 	var failure *engine.Failure
 	if errors.As(err, &failure) {
 		sent.Response = engine.Response{Failure: failure}
@@ -116,7 +119,7 @@ func (s *RequestService) Execute(ctx context.Context, collection string, env env
 	}
 
 	if strings.TrimSpace(scripts.Tests) != "" {
-		// the request as it went out, with its variables filled
+		// The script sees the request as it was sent, with its variables filled.
 		in.Event, in.Request, in.Response = script.After, script.RequestOf(request), &response
 		sent.Tests = run(scripts.Tests)
 		if cancelled(ctx) {
@@ -126,8 +129,8 @@ func (s *RequestService) Execute(ctx context.Context, collection string, env env
 	return sent, nil
 }
 
-// cancelled says that the frontend cancelled the send. It has stopped
-// listening then, and an error returned would be logged on both sides as a
+// cancelled says that the frontend cancelled the send. The frontend has then
+// stopped listening, and a returned error would be logged on both sides as a
 // failure, so a cancelled send returns nothing.
 func cancelled(ctx context.Context) bool {
 	return errors.Is(ctx.Err(), context.Canceled)

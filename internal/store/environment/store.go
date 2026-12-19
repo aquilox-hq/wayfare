@@ -1,5 +1,5 @@
-// Package environment keeps named sets of variables as YAML files, one each. It
-// knows nothing about the app.
+// Package environment keeps named sets of variables as YAML files, one for
+// each set. It knows nothing about the app.
 package environment
 
 import (
@@ -20,7 +20,7 @@ const (
 	extension = ".yaml"
 )
 
-// Variable is a name and what stands for it.
+// Variable is a name and the value that stands for it.
 type Variable struct {
 	Key   string `json:"key" yaml:"key"`
 	Value string `json:"value" yaml:"value,omitempty"`
@@ -37,7 +37,8 @@ type Environment struct {
 	Variables []Variable `json:"variables" yaml:"variables,omitempty"`
 }
 
-// Values are the variables that are on, by name. A later one wins.
+// Values are the variables that are on, by name. Of two with the same name,
+// the later one wins.
 func (e Environment) Values() map[string]string {
 	values := map[string]string{}
 	for _, v := range e.Variables {
@@ -53,11 +54,11 @@ func named(name string) func(Variable) bool {
 	return func(v Variable) bool { return strings.TrimSpace(v.Key) == name }
 }
 
-// Set gives a variable a value and turns it on, adding it if there is none of
-// that name.
+// Set gives a variable a value and turns it on. It adds the variable if there
+// is none of that name.
 func (e *Environment) Set(name, value string) {
-	// Of two of a name the last is the one in use (see Values), so it is the
-	// one changed.
+	// Of two variables with the same name, the last is the one in use (see
+	// Values), so it is the one that is changed.
 	for i := len(e.Variables) - 1; i >= 0; i-- {
 		if named(name)(e.Variables[i]) {
 			e.Variables[i].Value, e.Variables[i].Off = value, false
@@ -127,8 +128,8 @@ func (s Store) List() (Listing, error) {
 	return list, nil
 }
 
-// Get returns one environment. An ID that is empty, or of one that is gone,
-// gives an environment with no variables.
+// Get returns one environment. An empty ID, or the ID of an environment that
+// is gone, gives an environment with no variables.
 func (s Store) Get(id string) (Environment, error) {
 	if id == "" {
 		return Environment{}, nil
@@ -159,7 +160,7 @@ func (s Store) Create(name string) (Environment, error) {
 	if err != nil {
 		return Environment{}, err
 	}
-	// the ID is the file's name, so it must be free
+	// The ID is the name of the file, so it must be free.
 	id, err := diskfile.FreeName(root, ".", diskfile.Slug(name, "env"), extension)
 	if err != nil {
 		return Environment{}, err
@@ -168,8 +169,8 @@ func (s Store) Create(name string) (Environment, error) {
 	return e, write(root, e)
 }
 
-// Add saves an environment that came from elsewhere. If its name is taken, or it
-// has none, it is given one that is free.
+// Add saves an environment that came from elsewhere. If its name is taken, or
+// it has none, it is given a name that is free.
 func (s Store) Add(e Environment) (Environment, error) {
 	list, err := s.List()
 	if err != nil {
@@ -198,7 +199,7 @@ func (s Store) Add(e Environment) (Environment, error) {
 	return added, s.Save(added)
 }
 
-// Save writes over an environment that exists, its name included.
+// Save writes over an environment that exists, including its name.
 func (s Store) Save(e Environment) error {
 	root, err := s.open()
 	if err != nil {
@@ -227,7 +228,7 @@ func (s Store) Delete(id string) error {
 	return nil
 }
 
-// freeName tidies a name, and refuses one that another environment has.
+// freeName tidies a name, and refuses a name that another environment has.
 func (s Store) freeName(name, own string) (string, error) {
 	name = strings.TrimSpace(name)
 	if name == "" {
@@ -261,7 +262,8 @@ func load(root *os.Root, id string) (Environment, error) {
 	return f.Environment, nil
 }
 
-// write replaces the file in one step, so that a crash cannot leave half of it.
+// write replaces the file in one step, so that a crash cannot leave half a
+// file.
 func write(root *os.Root, e Environment) error {
 	return diskfile.WriteYAML(root, e.ID+extension, "environment", file{version, e})
 }

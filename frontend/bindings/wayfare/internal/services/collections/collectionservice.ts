@@ -19,7 +19,8 @@ import * as storage$0 from "../../store/storage/models.js";
 import * as $models from "./models.js";
 
 /**
- * Create saves a new request in a collection; folder "" is its top.
+ * Create saves a new request in a collection. A folder of "" is the
+ * collection's top.
  */
 export function Create(collection: string, folder: string, request: storage$0.Request): $CancellablePromise<storage$0.Saved> {
     return $Call.ByID(3395350660, collection, folder, request);
@@ -48,8 +49,9 @@ export function Delete(path: string): $CancellablePromise<void> {
 
 /**
  * DeleteCollection removes a collection's requests, and the collection if that
- * empties it. Its history and runs are cleared first: if they cannot be, the
- * collection stays, as a later one of the same name would get them.
+ * empties it. Its history and runs are cleared first. If they cannot be
+ * cleared, the collection stays, as a later collection of the same name would
+ * receive them.
  */
 export function DeleteCollection(collection: string): $CancellablePromise<void> {
     return $Call.ByID(3553554451, collection);
@@ -63,7 +65,8 @@ export function DeleteFolder(folder: string): $CancellablePromise<void> {
 }
 
 /**
- * Export asks where, and writes a collection there for Postman and others.
+ * Export asks the user where to save a collection, and writes it there for
+ * Postman and other tools.
  */
 export function Export(collection: string): $CancellablePromise<$models.Transfer> {
     return $Call.ByID(4161784454, collection);
@@ -84,7 +87,8 @@ export function List(): $CancellablePromise<storage$0.Library> {
 }
 
 /**
- * Move puts a saved request in another folder of its collection; "" is its top.
+ * Move puts a saved request in another folder of its collection. A folder of
+ * "" is the collection's top.
  */
 export function Move(path: string, folder: string): $CancellablePromise<storage$0.Saved> {
     return $Call.ByID(4042758573, path, folder);

@@ -13,10 +13,11 @@ type Transfer struct {
 	Collection string   `json:"collection"`
 	Requests   int      `json:"requests"`
 	Path       string   `json:"path"`
-	Notes      []string `json:"notes"` // what could not be brought over
+	Notes      []string `json:"notes"` // Notes say what could not be carried over.
 }
 
-// Export asks where, and writes a collection there for Postman and others.
+// Export asks the user where to save a collection, and writes it there for
+// Postman and other tools.
 func (s *CollectionService) Export(collection string) (Transfer, error) {
 	path, err := files.PickToSave(collection+".postman_collection.json", files.PostmanCollection)
 	if err != nil || path == "" {
@@ -25,6 +26,7 @@ func (s *CollectionService) Export(collection string) (Transfer, error) {
 	return s.exportTo(collection, path)
 }
 
+// exportTo writes a collection to a path.
 func (s *CollectionService) exportTo(collection, path string) (Transfer, error) {
 	s.mu.Lock()
 	defer s.mu.Unlock()
@@ -55,6 +57,7 @@ func (s *CollectionService) Import() (Transfer, error) {
 	return s.importFrom(path)
 }
 
+// importFrom reads the collection in the file at path and saves it.
 func (s *CollectionService) importFrom(path string) (Transfer, error) {
 	data, err := files.ReadImport(path)
 	if err != nil {

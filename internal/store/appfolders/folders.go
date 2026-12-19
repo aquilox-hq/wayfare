@@ -7,7 +7,7 @@ import "path/filepath"
 // Folders are where the app keeps its files: under wayfare/ in the user's
 // config folder.
 type Folders struct {
-	Settings    string // a file
+	Settings    string // Settings is a file, not a folder.
 	Collections string
 	// Environments sit beside the collections, not inside them: people put
 	// collections in Git, and environments hold keys.

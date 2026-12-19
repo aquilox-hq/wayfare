@@ -1,6 +1,6 @@
-// Package storage keeps saved requests as YAML files, one each, in a folder the
-// user owns: collection/request.yaml, or collection/folder/request.yaml. It knows
-// nothing about the app.
+// Package storage keeps saved requests as YAML files, one for each request, in
+// a folder the user owns: collection/request.yaml, or
+// collection/folder/request.yaml. It knows nothing about the app.
 package storage
 
 import (
@@ -21,7 +21,8 @@ const (
 	extension = ".yaml"
 	maxFile   = 10 << 20
 
-	// DefaultCollection is made when there is none, so that there is always one.
+	// DefaultCollection is made when there is no collection, so that there is
+	// always one.
 	DefaultCollection = "My Collection"
 )
 
@@ -35,7 +36,7 @@ type Saved struct {
 	// Path is relative to the collections folder, with forward slashes.
 	Path       string  `json:"path"`
 	Collection string  `json:"collection"`
-	Folder     string  `json:"folder"` // its name; empty at the collection's top
+	Folder     string  `json:"folder"` // Folder is its name, or empty at the collection's top.
 	Request    Request `json:"request"`
 }
 
@@ -77,7 +78,7 @@ func (s Store) open() (*os.Root, error) {
 	return root, nil
 }
 
-// List returns the saved requests. A file that cannot be read is reported and
+// List returns the saved requests. A file that cannot be read is reported, and
 // does not hide the others.
 func (s Store) List() (Library, error) {
 	all := Library{Dir: s.Dir, Collections: []Collection{}, Requests: []Saved{}, Problems: []string{}}
@@ -141,8 +142,9 @@ func (s Store) List() (Library, error) {
 	return all, nil
 }
 
-// destination is the directory for a request: in a collection, which must exist,
-// and in a folder of it, made if need be, or "" for the collection's top.
+// destination is the directory for a request: in a collection, which must
+// exist, and in a folder of it, which is made if it is missing, or "" for the
+// collection's top.
 func destination(root *os.Root, collection, folder string) (string, error) {
 	if _, err := dirInfo(root, collection, 1); err != nil {
 		return "", err
@@ -202,7 +204,7 @@ func (s Store) Update(at string, r Request) (Saved, error) {
 	return savedAt(at, r), write(root, at, r)
 }
 
-// Rename changes a saved request's name, and its file's name to match.
+// Rename changes a saved request's name, and the name of its file to match.
 func (s Store) Rename(at, name string) (Saved, error) {
 	root, err := s.open()
 	if err != nil {
@@ -236,8 +238,8 @@ func (s Store) Rename(at, name string) (Saved, error) {
 	return savedAt(next, r), nil
 }
 
-// Move puts a saved request in another folder of its collection, made if need
-// be; "" is the collection's top.
+// Move puts a saved request in another folder of its collection, which is made
+// if it is missing. "" is the collection's top.
 func (s Store) Move(at, folder string) (Saved, error) {
 	root, err := s.open()
 	if err != nil {
@@ -260,7 +262,7 @@ func (s Store) Move(at, folder string) (Saved, error) {
 	if err != nil {
 		return Saved{}, err
 	}
-	// the file itself moves, so that what is in it is not rewritten
+	// The file itself is moved, so that its content is not rewritten.
 	if err := root.Rename(at, next); err != nil {
 		return Saved{}, fmt.Errorf("move request: %w", err)
 	}
@@ -292,7 +294,8 @@ func clean(r *Request) error {
 	return nil
 }
 
-// freePath finds a file name that is not taken: list.yaml, then list-2.yaml.
+// freePath finds a file name that is not taken: list.yaml, then list-2.yaml,
+// and so on.
 func freePath(root *os.Root, folder, name string) (string, error) {
 	free, err := diskfile.FreeName(root, folder, diskfile.Slug(name, "request"), extension)
 	if err != nil {
@@ -320,7 +323,8 @@ func load(root *os.Root, at string) (Request, error) {
 	return f.Request, nil
 }
 
-// write replaces the file in one step, so that a crash cannot leave half of it.
+// write replaces the file in one step, so that a crash cannot leave half a
+// file.
 func write(root *os.Root, at string, r Request) error {
 	return diskfile.WriteYAML(root, at, "request", file{version, r})
 }

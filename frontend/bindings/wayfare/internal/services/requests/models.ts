@@ -16,13 +16,13 @@ export interface ScriptTransfer {
     "path": string;
 
     /**
-     * the request of the file the scripts came from
+     * Request names the request in the file that the scripts came from.
      */
     "request": string;
     "scripts": Scripts;
 
     /**
-     * what could not be brought over
+     * Notes say what could not be carried over.
      */
     "notes": string[] | null;
 }
@@ -36,8 +36,8 @@ export interface ScriptVariable {
 }
 
 /**
- * ScriptVariables are those that scripts have set and that no file holds: a
- * collection's, and the global ones.
+ * ScriptVariables are the variables that scripts have set and that no file
+ * holds: those of a collection, and the global ones.
  */
 export interface ScriptVariables {
     "collection": ScriptVariable[] | null;
@@ -49,12 +49,12 @@ export interface ScriptVariables {
  */
 export interface Scripts {
     /**
-     * run before the request is sent
+     * Pre runs before the request is sent.
      */
     "pre": string;
 
     /**
-     * run on the response
+     * Tests runs on the response.
      */
     "tests": string;
 }
@@ -70,7 +70,7 @@ export interface Sent {
 }
 
 /**
- * StoredCookie is one that is kept; the jar tells no more about it.
+ * StoredCookie is a cookie that is kept. The jar tells nothing more about it.
  */
 export interface StoredCookie {
     "name": string;
@@ -78,11 +78,11 @@ export interface StoredCookie {
 }
 
 /**
- * StoredCookies are those that would be sent to an address.
+ * StoredCookies are the cookies that would be sent to an address.
  */
 export interface StoredCookies {
     /**
-     * their domain, empty if there are none
+     * Site is their domain, or empty if there are none.
      */
     "site": string;
     "cookies": StoredCookie[] | null;

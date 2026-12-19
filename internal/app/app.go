@@ -1,5 +1,5 @@
-// Package app builds the application: it makes the services, sets up the window
-// and runs the app.
+// Package app builds the application: it makes the services, sets up the
+// window and runs the app.
 package app
 
 import (
@@ -59,8 +59,9 @@ func Run(assets fs.FS) error {
 		},
 	})
 
-	// The menu macOS would get, less its File menu: all that holds is Close, which
-	// would take ⌘W from the tabs and close the window instead.
+	// This is the menu macOS would give, without its File menu. That menu holds
+	// only Close, which would take ⌘W from the tabs and close the window
+	// instead.
 	if runtime.GOOS == "darwin" {
 		menu := application.NewMenu()
 		menu.AddRole(application.AppMenu)
@@ -75,8 +76,9 @@ func Run(assets fs.FS) error {
 	titleBar := application.MacTitleBarHiddenInset
 	titleBar.ToolbarStyle = application.MacToolbarStyleUnifiedCompact
 
-	// Elsewhere there is no frame: the top bar is the title bar, and draws the window's
-	// buttons. On Linux this is also what gives the edges that resize it.
+	// On other systems there is no frame: the top bar is the title bar, and it
+	// draws the window's buttons. On Linux, this also gives the edges that
+	// resize the window.
 	app.Window.NewWithOptions(application.WebviewWindowOptions{
 		Title:     "Wayfare",
 		Frameless: runtime.GOOS != "darwin",

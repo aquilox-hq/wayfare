@@ -9,7 +9,8 @@ import (
 )
 
 // checkVersion refuses a file written in a version other than the one this
-// app reads, as its format may differ. what names the file: "the history".
+// app reads, as its format may differ. what names the file, such as "the
+// history".
 func checkVersion(what string, got, want int) error {
 	if got != want {
 		return fmt.Errorf("%s is in version %d, which this app cannot read", what, got)
@@ -21,7 +22,8 @@ func checkVersion(what string, got, want int) error {
 // version is refused, as v may not read its format.
 func ReadYAML(data []byte, version int, v any) error {
 	// The version is read on its own first, so that a file of another format
-	// is refused by its version, not by whatever its fields fail to decode as.
+	// is refused because of its version, not because of a field that fails to
+	// decode.
 	var head struct {
 		Version int `yaml:"version"`
 	}
@@ -35,7 +37,7 @@ func ReadYAML(data []byte, version int, v any) error {
 }
 
 // WriteYAML encodes v as YAML, indented by two spaces, and replaces the file
-// at name with it whole. what names the file in errors: "request".
+// at name with it whole. what names the file in errors, such as "request".
 func WriteYAML(root *os.Root, name, what string, v any) error {
 	var data bytes.Buffer
 	encoder := yaml.NewEncoder(&data)

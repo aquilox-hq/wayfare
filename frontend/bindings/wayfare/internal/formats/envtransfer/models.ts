@@ -10,6 +10,9 @@ export enum Format {
      */
     $zero = "",
 
+    /**
+     * The formats, named after the tools that write them.
+     */
     Wayfare = "wayfare",
     Postman = "postman",
     Bruno = "bruno",

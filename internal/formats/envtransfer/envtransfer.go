@@ -2,8 +2,8 @@
 // tools: Wayfare's own, Postman's (which Bruno and others also read) and Bruno's
 // .bru file. It knows nothing about the app.
 //
-// What is read is untrusted. A secret's value is never written: the formats
-// that have a place for secrets get the name alone.
+// What is read is untrusted. The value of a secret is never written: the
+// formats that have a place for secrets receive the name alone.
 package envtransfer
 
 import (
@@ -19,13 +19,15 @@ import (
 // Format is a way of writing an environment.
 type Format string
 
+// The formats, named after the tools that write them.
 const (
 	Wayfare Format = "wayfare"
 	Postman Format = "postman"
 	Bruno   Format = "bruno"
 )
 
-// Formats are those that can be read and written, in the order to show them.
+// Formats are the formats that can be read and written, in the order in which
+// they are shown.
 var Formats = []Format{Wayfare, Postman, Bruno}
 
 // Label is the name of the format, for the user.
@@ -61,8 +63,9 @@ func (f Format) Valid() bool {
 // MaxVariables is the most variables that are read from one environment.
 const MaxVariables = 5000
 
-// wayfareMark says that a JSON file is a Wayfare environment, and wayfareVersion
-// which form of it. A change to the form raises the version.
+// wayfareMark says that a JSON file is a Wayfare environment, and
+// wayfareVersion says which form of it. A change to the form raises the
+// version.
 const (
 	wayfareMark    = "wayfare-environment"
 	wayfareVersion = 1
@@ -103,9 +106,9 @@ func Encode(e environment.Environment, f Format) ([]byte, error) {
 	return nil, fmt.Errorf("unknown format %q", f)
 }
 
-// Decode reads an environment written in a format. A format whose files carry
-// no name, Bruno's, takes name; so does any file whose name is empty. What is
-// returned has no ID: it is not saved yet.
+// Decode reads an environment written in a format. Bruno's format, whose files
+// carry no name, takes name, and so does any file whose name is empty. What is
+// returned has no ID, as it is not saved yet.
 func Decode(data []byte, f Format, name string) (environment.Environment, error) {
 	var (
 		e   environment.Environment
@@ -139,15 +142,16 @@ func Decode(data []byte, f Format, name string) (environment.Environment, error)
 }
 
 // checkJSON says where the text stops being JSON, so that a stray or missing
-// comma is found, and not mistaken for a file of another kind.
+// comma is reported as such, and not mistaken for a file of another kind.
 func checkJSON(data []byte) error {
 	var syntax *json.SyntaxError
 	var anything any
 	err := json.Unmarshal(data, &anything)
 	if !errors.As(err, &syntax) {
-		return nil // valid; whether it is the right kind is for the format to say
+		return nil // The text is valid JSON; the format decides whether it is the right kind.
 	}
-	// Offset counts the bytes read, the bad one last: the problem is at Offset-1
+	// Offset counts the bytes read, with the bad one last, so the problem is at
+	// Offset-1.
 	at := min(max(int(syntax.Offset)-1, 0), len(data))
 	line := 1 + strings.Count(string(data[:at]), "\n")
 	start := strings.LastIndexByte(string(data[:at]), '\n') + 1

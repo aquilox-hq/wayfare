@@ -7,19 +7,19 @@ import (
 	"wayfare/internal/core/engine"
 )
 
-// StoredCookie is one that is kept; the jar tells no more about it.
+// StoredCookie is a cookie that is kept. The jar tells nothing more about it.
 type StoredCookie struct {
 	Name  string `json:"name"`
 	Value string `json:"value"`
 }
 
-// StoredCookies are those that would be sent to an address.
+// StoredCookies are the cookies that would be sent to an address.
 type StoredCookies struct {
-	Site    string         `json:"site"` // their domain, empty if there are none
+	Site    string         `json:"site"` // Site is their domain, or empty if there are none.
 	Cookies []StoredCookie `json:"cookies"`
 }
 
-// applying is cookieJars.applying for an address that may hold variables.
+// applying is cookies.Jars.Applying for an address that may hold variables.
 func (s *RequestService) applying(collection, environmentID, address string) (*cookies.SiteJar, *url.URL, error) {
 	values, err := s.values(environmentID)
 	if err != nil {

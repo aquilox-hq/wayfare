@@ -9,7 +9,7 @@ import (
 	"wayfare/internal/core/engine"
 )
 
-// Merged is every scope in one, the most specific winning.
+// Merged is every scope in one map, where the most specific scope wins.
 func (s Scopes) Merged() map[string]string {
 	all := map[string]string{}
 	for _, values := range []map[string]string{s.Globals, s.Collection, s.Environment, s.Local} {
@@ -26,17 +26,17 @@ func RequestOf(r engine.Request) Request {
 // errNotInMemory is returned for a scope that Memory does not keep.
 var errNotInMemory = errors.New("only collection and global variables are kept in memory")
 
-// Memory keeps the variables that scripts set and that have no file to live
-// in: each collection's, and the global ones. They last until the app closes.
-// The zero value is ready to use, and sends running at once may share it.
+// Memory keeps the variables that scripts set and that have no file: those of
+// each collection, and the global ones. They last until the app closes. The
+// zero value is ready to use, and sends that run at the same time may share it.
 type Memory struct {
 	mu          sync.Mutex
 	globals     map[string]string
 	collections map[string]map[string]string
 }
 
-// ofCollection is the map of a collection's variables, made if need be. The
-// caller holds the lock.
+// ofCollection is the map of a collection's variables, which it makes if there
+// is none yet. The caller holds the lock.
 func (m *Memory) ofCollection(collection string) map[string]string {
 	if m.collections == nil {
 		m.collections = map[string]map[string]string{}
@@ -47,8 +47,8 @@ func (m *Memory) ofCollection(collection string) map[string]string {
 	return m.collections[collection]
 }
 
-// ofGlobals is the map of the global variables, made if need be. The caller
-// holds the lock.
+// ofGlobals is the map of the global variables, which it makes if there is
+// none yet. The caller holds the lock.
 func (m *Memory) ofGlobals() map[string]string {
 	if m.globals == nil {
 		m.globals = map[string]string{}
@@ -69,9 +69,9 @@ func (m *Memory) Scopes(collection string, environment map[string]string) Scopes
 	}
 }
 
-// Keep puts what a script changed in a collection's variables and the global
-// ones. It says whether the script also changed the environment's, which have
-// a file, so the caller keeps them.
+// Keep puts what a script changed into a collection's variables and the global
+// ones. It reports whether the script also changed the environment's
+// variables, which have a file, so the caller keeps those.
 func (m *Memory) Keep(collection string, result Result) (environmental bool) {
 	m.mu.Lock()
 	defer m.mu.Unlock()
@@ -103,7 +103,8 @@ func (m *Memory) Values(collection string) (ofCollection, globals map[string]str
 }
 
 // Replace sets a collection's variables, or the global ones, to values. The
-// limits are those a script has, so that a script reading them still runs.
+// limits are those that a script has, so that a script that reads them still
+// runs.
 func (m *Memory) Replace(scope Scope, collection string, values map[string]string) error {
 	if scope != ScopeCollection && scope != ScopeGlobals {
 		return errNotInMemory

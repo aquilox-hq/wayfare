@@ -13,13 +13,14 @@ import (
 // FailureKind is the way a send failed, for what to suggest about it.
 type FailureKind string
 
+// The kinds of failure that are told apart.
 const (
 	FailureTimeout     FailureKind = "timeout"
 	FailureCertificate FailureKind = "certificate"
-	FailureHost        FailureKind = "host"     // no server by that name
-	FailureConnect     FailureKind = "connect"  // it could not be reached
-	FailureClosed      FailureKind = "closed"   // cut short
-	FailureVariable    FailureKind = "variable" // a {{name}} with no value
+	FailureHost        FailureKind = "host"     // No server has that name.
+	FailureConnect     FailureKind = "connect"  // The server could not be reached.
+	FailureClosed      FailureKind = "closed"   // The connection was cut short.
+	FailureVariable    FailureKind = "variable" // A {{name}} has no value.
 	FailureOther       FailureKind = "other"
 )
 
@@ -35,6 +36,7 @@ type Failure struct {
 	cause    error
 }
 
+// Error gives the message, with the technical detail after it if there is one.
 func (f *Failure) Error() string {
 	if f.Detail != "" {
 		return f.Message + " (" + f.Detail + ")"
@@ -42,16 +44,19 @@ func (f *Failure) Error() string {
 	return f.Message
 }
 
+// Unwrap returns the error the failure was made from, for errors.Is and
+// errors.As.
 func (f *Failure) Unwrap() error { return f.cause }
 
 // explain puts the common ways a send fails into plain words. ctx is the
-// attempt's, and seconds its limit, if it had one.
+// context of the attempt, and seconds is its time limit, if it had one.
 func explain(ctx context.Context, err error, seconds int) *Failure {
 	fail := func(kind FailureKind, title, detail, format string, args ...any) *Failure {
 		return &Failure{Kind: kind, Title: title, Message: fmt.Sprintf(format, args...), Detail: detail, cause: err}
 	}
 
-	// net/http starts with the method and URL, which are on screen already
+	// The error from net/http starts with the method and the URL, which are
+	// already on screen, so only its cause is used.
 	cause, host := err, "the server"
 	var request *url.Error
 	if errors.As(err, &request) {
@@ -65,7 +70,7 @@ func explain(ctx context.Context, err error, seconds int) *Failure {
 	var name *net.DNSError
 	var network *net.OpError
 	switch {
-	// the attempt's own limit, not a shorter one inside net/http
+	// This is the attempt's own time limit, not a shorter one inside net/http.
 	case errors.Is(ctx.Err(), context.DeadlineExceeded):
 		within := ""
 		if seconds > 0 {

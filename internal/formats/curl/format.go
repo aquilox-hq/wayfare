@@ -9,7 +9,8 @@ import (
 )
 
 // Format writes a request as a curl command that sends what the app would. The
-// token is in it, so that it runs as it is. Cookies the app has stored are not.
+// token is in it, so that it runs as it is. The cookies the app has stored are
+// not in it.
 func Format(r engine.Request) (string, error) {
 	address := strings.TrimSpace(r.URL)
 	if address == "" {
@@ -55,9 +56,9 @@ func Format(r engine.Request) (string, error) {
 
 	lines := []string{"curl " + quote(address)}
 	if strings.ContainsAny(address, "[]{}") {
-		lines = append(lines, "--globoff") // or curl reads them as ranges
+		lines = append(lines, "--globoff") // Otherwise curl reads them as ranges.
 	}
-	// curl's own choice is GET, or POST with a body
+	// curl sends a GET by itself, or a POST if there is a body.
 	usual := "GET"
 	if len(body) > 0 {
 		usual = "POST"
@@ -78,7 +79,7 @@ func Format(r engine.Request) (string, error) {
 		switch {
 		case h.Key == "":
 		case r.Token != "" && strings.EqualFold(h.Key, "Authorization"):
-		case isType && r.Encoding == engine.EncodingMultipart: // curl makes its own
+		case isType && r.Encoding == engine.EncodingMultipart: // curl makes its own Content-Type.
 		case h.Value == "":
 			lines = append(lines, "--header "+quote(h.Key+";"))
 		default:
@@ -92,14 +93,14 @@ func Format(r engine.Request) (string, error) {
 	switch {
 	case typed || len(body) == 0 || r.Encoding == engine.EncodingMultipart:
 	case contentType == "":
-		lines = append(lines, "--header 'Content-Type:'") // or curl calls it a form
-	case contentType != formType: // which curl says by itself
+		lines = append(lines, "--header 'Content-Type:'") // Otherwise curl calls it a form.
+	case contentType != formType: // curl names the form type by itself.
 		lines = append(lines, "--header "+quote("Content-Type: "+contentType))
 	}
 	return strings.Join(append(lines, body...), " \\\n  "), nil
 }
 
-// quote makes text one argument, exactly as it is.
+// quote makes text a single argument, exactly as it is.
 func quote(text string) string {
 	return "'" + strings.ReplaceAll(text, "'", `'\''`) + "'"
 }

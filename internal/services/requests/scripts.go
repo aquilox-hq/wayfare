@@ -12,8 +12,8 @@ import (
 
 // Scripts are the two scripts of a request.
 type Scripts struct {
-	Pre   string `json:"pre"`   // run before the request is sent
-	Tests string `json:"tests"` // run on the response
+	Pre   string `json:"pre"`   // Pre runs before the request is sent.
+	Tests string `json:"tests"` // Tests runs on the response.
 }
 
 // Sent is what a send brought back: the response, and what each script found.
@@ -45,7 +45,7 @@ func (s *RequestService) keep(collection string, env environment.Environment, re
 }
 
 // keepEnvironment writes the changes into the environment as it is on disk now,
-// so that an edit made meanwhile is not lost.
+// so that an edit made in the meantime is not lost.
 func (s *RequestService) keepEnvironment(id string, result *script.Result) error {
 	return s.environments.Change(id, func(fresh *environment.Environment) {
 		for _, change := range result.Changes {
@@ -67,13 +67,14 @@ type ScriptVariable struct {
 	Value string `json:"value"`
 }
 
-// ScriptVariables are those that scripts have set and that no file holds: a
-// collection's, and the global ones.
+// ScriptVariables are the variables that scripts have set and that no file
+// holds: those of a collection, and the global ones.
 type ScriptVariables struct {
 	Collection []ScriptVariable `json:"collection"`
 	Globals    []ScriptVariable `json:"globals"`
 }
 
+// sorted lists variables in the order of their names.
 func sorted(values map[string]string) []ScriptVariable {
 	list := make([]ScriptVariable, 0, len(values))
 	for _, name := range slices.Sorted(maps.Keys(values)) {
@@ -90,8 +91,8 @@ func (s *RequestService) ScriptVariables(collection string) ScriptVariables {
 }
 
 // SetScriptVariables replaces a collection's variables, or the global ones, with
-// an edited list. A row with no name is left out, and of two with the same name
-// the last stands.
+// an edited list. A row with no name is left out, and of two rows with the same
+// name, the last one stands.
 func (s *RequestService) SetScriptVariables(scope script.Scope, collection string, variables []ScriptVariable) error {
 	values := map[string]string{}
 	for _, v := range variables {

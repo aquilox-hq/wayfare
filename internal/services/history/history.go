@@ -1,3 +1,5 @@
+// Package history is the service that keeps what has been sent, for each
+// collection.
 package history
 
 import (
@@ -9,7 +11,7 @@ import (
 // HistoryService keeps what has been sent, for each collection.
 type HistoryService struct {
 	store historylog.Store
-	mu    sync.Mutex // calls arrive at the same time, and each rewrites a file
+	mu    sync.Mutex // Calls arrive at the same time, and each rewrites a file.
 }
 
 // List returns a collection's entries, the newest first.
