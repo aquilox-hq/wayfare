@@ -6,7 +6,8 @@ import {type MenuItem, SEPARATOR} from "./ContextMenu.types";
 
 
 /** host is where the menu is drawn: an open modal dialog, or else the page. */
-const [menu, setMenu] = createSignal<{x: number; y: number; items: MenuItem[]; above: boolean; host: Element} | null>(null);
+/** button is the one that opened it, if one did: pressing it again closes the menu. */
+const [menu, setMenu] = createSignal<{x: number; y: number; items: MenuItem[]; above: boolean; host: Element; button?: Element} | null>(null);
 
 let box: HTMLDivElement | undefined;
 let opener: HTMLElement | null = null; // gets the focus back
@@ -20,17 +21,33 @@ function close() {
     opener?.focus({preventScroll: true});
 }
 
+/** Show a menu at a point in the window. Render <ContextMenu/> once in the app. */
+export function openContextMenu(x: number, y: number, items: MenuItem[]) {
+    show(x, y, items);
+}
+
 /**
- * Show a menu at a point in the window. Render <ContextMenu/> once in the app.
- * With `above`, the point is the menu's bottom right corner, for a button at the window's foot.
+ * Show a button's menu under it, or close it if that button's menu is open.
+ * With `above`, it goes over the button, their right edges in line, for a button at the window's foot.
  */
-export function openContextMenu(x: number, y: number, items: MenuItem[], above = false) {
+export function toggleContextMenu(button: Element, items: MenuItem[], above = false) {
+    if (menu()?.button === button) {
+        close();
+        return;
+    }
+    const box = button.getBoundingClientRect();
+    if (above) show(box.right, box.top - 4, items, button, true);
+    else show(box.left, box.bottom + 4, items, button);
+}
+
+/** With `above`, the point is the menu's bottom right corner, not its top left one. */
+function show(x: number, y: number, items: MenuItem[], button?: Element, above = false) {
     close();
     opener = document.activeElement as HTMLElement | null;
     // A modal dialog is drawn above the page, and leaves the rest of it dead to
     // the pointer and keys: the menu of something in it must be drawn in it.
     const host = shownModal() ?? document.body;
-    setMenu({x, y, items, above, host});
+    setMenu({x, y, items, above, host, button});
     flush(); // it must be on screen to be measured and focused
     if (!box) return;
     const left = above ? x - box.offsetWidth : x;
@@ -66,12 +83,15 @@ export function ContextMenu() {
         (isOpen) => {
             if (!isOpen) return;
             const outside = (e: Event) => { if (!box?.contains(e.target as Node)) close(); };
-            document.addEventListener('pointerdown', outside, true);
+            // A press on the menu's own button is left to its click, which closes the menu.
+            // Closing it here would have that click open it again.
+            const press = (e: Event) => { if (!menu()?.button?.contains(e.target as Node)) outside(e); };
+            document.addEventListener('pointerdown', press, true);
             document.addEventListener('wheel', outside, true);
             window.addEventListener('resize', close);
             window.addEventListener('blur', close);
             return () => {
-                document.removeEventListener('pointerdown', outside, true);
+                document.removeEventListener('pointerdown', press, true);
                 document.removeEventListener('wheel', outside, true);
                 window.removeEventListener('resize', close);
                 window.removeEventListener('blur', close);

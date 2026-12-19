@@ -25,7 +25,7 @@ function Banner(props: {runner: Runner}) {
     const failed = () => r().summary?.failed ?? 0;
     const ended = () => (r().summary?.passed ?? 0) + failed();
     const failing = () => failedPaths(r());
-    const variant = () => (r().error || failed() ? 'danger' : r().summary?.stopped ? 'muted' : 'success');
+    const variant = () => (r().error || failed() ? 'danger' : r().summary?.stopped ? 'neutral' : 'success');
     const title = () => {
         if (r().error) return 'The run could not start';
         if (failed()) return `${failed()} of ${plural(total(), 'request')} failed`;
@@ -36,9 +36,9 @@ function Banner(props: {runner: Runner}) {
 
     return (
         <Card class="flex flex-wrap items-center gap-3 px-4 py-3" role="status">
-            <IconBadge tone={variant() === 'muted' ? 'neutral' : variant()} size="md" round>
+            <IconBadge tone={variant()} size="md" round>
                 {/* stopped: the stop button's square */}
-                <Show when={variant() !== 'muted'} fallback={<Icon name={IconName.Stop} size="xs"/>}>
+                <Show when={variant() !== 'neutral'} fallback={<Icon name={IconName.Stop} size="xs"/>}>
                     <StatusIcon variant={variant() === 'danger' ? 'danger' : 'success'}/>
                 </Show>
             </IconBadge>

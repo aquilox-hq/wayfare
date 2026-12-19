@@ -24,7 +24,6 @@
   --success-wash: color-mix(in srgb, var(--success) 15%, transparent);
   --warning-wash: color-mix(in srgb, var(--warning) 15%, transparent);
   --danger-wash: color-mix(in srgb, var(--danger) 15%, transparent);
-  --muted-wash: color-mix(in srgb, var(--text-muted) 15%, transparent);
   --danger-tint: color-mix(in srgb, var(--danger) 8%, transparent);
   --row-hover: color-mix(in srgb, var(--selected) 60%, transparent);
   --method-get: #047a2e;

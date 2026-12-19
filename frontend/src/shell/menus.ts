@@ -3,7 +3,7 @@
 import {EditorView} from "@codemirror/view";
 import {Clipboard} from "@wailsio/runtime";
 import {currentCollection, library} from "../collections/collections";
-import {IconName, openContextMenu, SEPARATOR, type MenuItem} from "../design-system";
+import {IconName, openContextMenu, SEPARATOR, toggleContextMenu, type MenuItem} from "../design-system";
 import {openDialog} from "../dialogs/dialogs";
 import {deleteEntry, entries} from "../history/history";
 import {shortcut} from "../lib/platform";
@@ -201,9 +201,8 @@ const menus: Record<Menu, (element: HTMLElement, target: string) => MenuItem[]> 
 
 /** The menu of the button beside the collection's name, shown under it: first what acts on that collection. */
 export function openLibraryMenu(button: HTMLElement) {
-    const box = button.getBoundingClientRect();
     const name = currentCollection();
-    openContextMenu(box.left, box.bottom + 4, [
+    toggleContextMenu(button, [
         {heading: 'Collection'},
         {label: 'Rename', icon: MenuIcon.rename, disabled: !name, run: () => openDialog({kind: 'renameCollection', name})},
         {label: 'Run Collection', icon: MenuIcon.run, disabled: !name, run: () => openRunner(name)},
@@ -225,8 +224,7 @@ export function openMenuFrom(button: HTMLElement) {
     const owner = button.closest<HTMLElement>('[data-menu]');
     const items = owner && menus[owner.dataset.menu as Menu]?.(owner, owner.dataset.target ?? '');
     if (!items?.length) return;
-    const box = button.getBoundingClientRect();
-    openContextMenu(box.left, box.bottom + 4, items);
+    toggleContextMenu(button, items);
 }
 
 const textField = 'input:is([type="text"], [type="search"], [type="password"], :not([type])), textarea';

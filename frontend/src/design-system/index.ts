@@ -65,6 +65,7 @@ export * from './components/Table';
 export * from './components/Tabs';
 export * from './components/TabStrip';
 export * from './components/TextButton';
+export * from './components/ThemeCards';
 export * from './components/Track';
 export * from './components/UrlField';
 export {checkJavaScript} from './components/CodeEditor/javascript';

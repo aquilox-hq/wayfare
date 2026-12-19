@@ -1,5 +1,5 @@
 import {createSignal, Show} from "solid-js";
-import {Bar, BarButton, Icon, IconName, type MenuItem, openContextMenu, SEPARATOR, StatusDot, textLook} from "../design-system";
+import {Bar, BarButton, Icon, IconName, type MenuItem, SEPARATOR, StatusDot, textLook, toggleContextMenu} from "../design-system";
 import {openEnvironmentsAt, openSettings, openShortcuts, SettingId} from "../dialogs/dialogs";
 import {changeSettings, dark, settings, Theme} from "../settings/settings";
 import {storedCookies} from "../request/cookies";
@@ -9,7 +9,6 @@ import {CookieDialog} from "../dialogs/CookieDialog";
 import {Scripted} from "../environments/ScriptedVariables";
 
 function openPreferences(e: MouseEvent) {
-    const box = (e.currentTarget as HTMLElement).getBoundingClientRect();
     const items: MenuItem[] = [
         {label: 'Keyboard shortcuts', icon: IconName.Keyboard, run: openShortcuts},
         {label: 'Global variables', icon: IconName.Globe, run: () => openEnvironmentsAt(Scripted.Globals)},
@@ -21,7 +20,7 @@ function openPreferences(e: MouseEvent) {
             run: () => changeSettings({theme: dark() ? Theme.ThemeLight : Theme.ThemeDark}),
         },
     ];
-    openContextMenu(box.right, box.top - 4, items, true);
+    toggleContextMenu(e.currentTarget as HTMLElement, items, true);
 }
 
 export function StatusBar() {
