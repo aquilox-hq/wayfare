@@ -1,4 +1,5 @@
 // Typing a {{variable}}: what is being typed at the caret, and what completes it.
+import type {UrlPart} from "./url";
 
 export const MAX_SUGGESTIONS = 3;
 
@@ -37,4 +38,9 @@ export function ghostText(text: string, caret: number, name: string): string {
     const replaced = text.slice(caret, completion(text, caret, name).to);
     if (replaced === '') return rest + CLOSE;
     return replaced === CLOSE ? rest : '';
+}
+
+/** Splits a text so its {{variables}} can be coloured, as the URL's are. */
+export function variableParts(text: string): UrlPart[] {
+    return text.split(/(\{\{[^{}]*\}\})/).filter(Boolean).map((part) => ({text: part, kind: /^\{\{[^{}]*\}\}$/.test(part) ? 'variable' : 'plain'}));
 }

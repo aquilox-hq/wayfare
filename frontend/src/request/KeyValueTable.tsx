@@ -50,6 +50,7 @@ export function KeyValueTable(props: {table: EditedTable; rows: Row[]; noun: str
                                                         />
                                                     ) : (
                                                         <VariableInput
+                                                            cell
                                                             type="text"
                                                             aria-label={`${props.noun} ${field}`}
                                                             spellcheck="false"

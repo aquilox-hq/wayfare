@@ -629,7 +629,7 @@ Up to three variable names that start with what is typed after `{{`, in a Floati
 
 ### VariableInput
 
-A `cell` Input that takes variables, for keys and values: it shows a VariableList, and the rest of the chosen name in `text-faint` after the caret.
+An Input that takes variables, for keys, values (`cell`) and the token: each `{{name}}` is a chip as in the UrlField (`danger` with a wavy underline when no environment gives it), drawn by a copy under the transparent input, except while the token is hidden. It shows a VariableList, and the rest of the chosen name in `text-faint` at the caret. `endRoom` leaves 32px at the right for a button over it, such as the token's eye.
 
 ### TextButton
 

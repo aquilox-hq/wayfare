@@ -1,5 +1,5 @@
 import {describe, expect, it} from 'vitest';
-import {completion, ghostText, matchingNames, typedName} from "./variables";
+import {completion, ghostText, matchingNames, variableParts, typedName} from "./variables";
 
 const complete = (text: string, caret: number, name: string) => {
     const {from, to, insert} = completion(text, caret, name);
@@ -61,5 +61,16 @@ describe('ghostText', () => {
 
     it('is nothing inside a longer name', () => {
         expect(ghostText('{{basePath}}', 4, 'baseUrl')).toBe('');
+    });
+});
+
+describe('variableParts', () => {
+    it('marks each {{name}}, and nothing else', () => {
+        expect(variableParts('Bearer {{token}}?a=1')).toEqual([
+            {text: 'Bearer ', kind: 'plain'},
+            {text: '{{token}}', kind: 'variable'},
+            {text: '?a=1', kind: 'plain'},
+        ]);
+        expect(variableParts('{{b')).toEqual([{text: '{{b', kind: 'plain'}]);
     });
 });

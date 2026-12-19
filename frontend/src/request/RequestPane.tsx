@@ -1,5 +1,6 @@
 import {createSignal, Show} from "solid-js";
-import {Bar, Dropdown, Field, Input, panelId, Tabs, Text} from "../design-system";
+import {Bar, Dropdown, Field, IconName, panelId, RowAction, Tabs, Text, VariableInput} from "../design-system";
+import {variableNames} from "../environments/environments";
 import {countRows} from "../lib/rows";
 import {holdsBody} from "./outgoing";
 import {setAuth, setToken, Table} from "./editing";
@@ -25,6 +26,9 @@ const panel = 'flex min-h-0 flex-1 flex-col gap-3 overflow-auto p-3';
 
 export function RequestPane() {
     const [section, setSection] = createSignal(Section.Params);
+    // the tab whose token is shown, so that another tab's starts hidden
+    const [shownFor, setShownFor] = createSignal<number>();
+    const tokenShown = () => shownFor() === active().id;
 
     return (
         <Bar as="section" edge="none" surface="pane" class="flex min-h-0 flex-col" aria-label="Request">
@@ -66,7 +70,25 @@ export function RequestPane() {
                 </div>
                 <Show when={active().auth === AuthType.Bearer}>
                     <Field label="Token">
-                        <Input type="password" value={active().token} onInput={(e) => setToken(e.currentTarget.value)}/>
+                        <div class="relative">
+                            <VariableInput
+                                type={tokenShown() ? 'text' : 'password'}
+                                aria-label="Token"
+                                spellcheck="false"
+                                endRoom
+                                // nothing is suggested for text that cannot be seen
+                                variables={tokenShown() ? [...variableNames()] : []}
+                                value={active().token}
+                                onInput={(e) => setToken(e.currentTarget.value)}
+                            />
+                            <RowAction
+                                icon={tokenShown() ? IconName.EyeSlash : IconName.Eye}
+                                label={tokenShown() ? 'Hide token' : 'Show token'}
+                                reveal="always"
+                                class="absolute inset-y-0 right-2 my-auto"
+                                onClick={() => setShownFor(tokenShown() ? undefined : active().id)}
+                            />
+                        </div>
                     </Field>
                 </Show>
             </div>
