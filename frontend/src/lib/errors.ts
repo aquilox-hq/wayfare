@@ -3,3 +3,18 @@
  * whose message is Go's; anything else thrown is shown as it is.
  */
 export const errorText = (error: unknown) => (error instanceof Error ? error.message : String(error));
+
+/**
+ * An error as a sentence: Go's errors start in lower case and end without a full
+ * stop, as Go's style asks, so the first letter is raised and the stop added.
+ * One that already ends a sentence keeps its own mark.
+ */
+export function errorSentence(error: unknown): string {
+    const text = errorText(error).trim();
+    if (!text) return '';
+    const raised = `${text.charAt(0).toUpperCase()}${text.slice(1)}`;
+    return /[.!?]$/.test(raised) ? raised : `${raised}.`;
+}
+
+/** What could not be done, then why, as two sentences: "Could not save. The disk is full." */
+export const failedWith = (what: string, error: unknown) => `${what} ${errorSentence(error)}`.trim();

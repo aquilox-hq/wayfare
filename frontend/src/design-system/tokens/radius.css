@@ -1,0 +1,10 @@
+/* Radius: the corners of chips, controls and cards — kept in step with tokens.json by hand; tokens.test.ts checks that they agree */
+:root {
+  --radius-xs: 1px; /* A highlighted word inside a field, such as a URL's variable. */
+  --radius-sm: 4px; /* Chips, tags, checkboxes. */
+  --radius-md: 6px; /* Buttons, inputs, tabs. */
+  --radius-lg: 10px; /* Cards, panels, dialogs. */
+  --radius-md-inset: calc(var(--radius-md) - 1px); /* A corner inside a 1px border of radius-md, such as a joined dropdown's. */
+  --radius-lg-inset: calc(var(--radius-lg) - 1px); /* A corner inside a 1px border of radius-lg, such as a dialog's close button. */
+  --radius-full: 999px; /* Pills, status dots, avatars. */
+}

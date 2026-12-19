@@ -1,0 +1,31 @@
+
+export type CodeLanguage = 'json' | 'javascript' | 'markup' | 'text';
+/** Finds what is wrong with the text, if anything, to underline it. */
+export type CodeCheck = (text: string) => {at: number; message: string} | undefined;
+
+/** What can be asked of an editor from outside. */
+export type CodeControls = {
+    /** Fold what is inside the outermost object or array, to show its shape. */
+    collapse: () => void;
+    expand: () => void;
+    /** Indent every line by the rules of the language; it does not move text between lines. */
+    format: () => void;
+};
+
+export type CodeEditorProps = {
+    label: string;
+    docKey: number;
+    value: string;
+    language: CodeLanguage;
+    check?: CodeCheck;
+    placeholder?: string;
+    onChange?: (value: string) => void;
+    /** Fixed for the life of the editor. */
+    readOnly?: boolean;
+    /** Wraps long lines, so that only the vertical scroll is left. Fixed for the life of the editor; a read-only editor always wraps. */
+    wrap?: boolean;
+    controls?: (controls: CodeControls) => void;
+    /** Shows the focus as its border at full strength, not the accent outline: for the editor under attached `Tabs`. Fixed for the life of the editor. */
+    quietFocus?: boolean;
+    class?: string;
+};

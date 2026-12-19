@@ -1,0 +1,11 @@
+/* Spacing: the 4px scale, and a 2px nudge — kept in step with tokens.json by hand; tokens.test.ts checks that they agree */
+:root {
+  --space-half: 2px; /* A nudge inside a dense control, such as a tab's vertical padding (`p-0.5`). */
+  --space-1: 4px; /* Tightest gap: icon to its label. */
+  --space-2: 8px; /* Gap between related controls. */
+  --space-3: 12px; /* Inner padding of compact controls. */
+  --space-4: 16px; /* Standard card and panel padding. */
+  --space-5: 20px; /* Section padding. */
+  --space-6: 24px; /* Gap between major regions. */
+  --space-8: 32px; /* Page-level margins. */
+}

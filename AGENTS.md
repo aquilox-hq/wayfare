@@ -57,12 +57,12 @@ Ask the user, and wait for a yes, before:
 - Frontend: SolidJS 2 + TypeScript + Vite
 - Tailwind CSS v4, themed by the design system's tokens
 - Fonts bundled with `@fontsource/inter` and `@fontsource/jetbrains-mono`
-- CodeMirror 6 for code editing (JSON, JavaScript, markup), used only through `design-system/CodeEditor`
+- CodeMirror 6 for code editing (JSON, JavaScript, markup), used only through the design system's `CodeEditor`
 - `go.yaml.in/yaml/v3` for the saved request files
 - `golang.org/x/net/publicsuffix` for the cookie jars
 - `github.com/dop251/goja` for the scripts of a request (pure Go JavaScript, no cgo)
 - npm (`frontend/package-lock.json`)
-- Vitest for the frontend's tests: the pure helpers in `src/lib/`, and `saved.ts` and `runResults.ts`, each with a `.test.ts` beside it
+- Vitest for the frontend's tests: the pure helpers in `src/lib/`, and `request/saved.ts` and `runner/results.ts`, each with a `.test.ts` beside it
 - Linters: golangci-lint for Go (`.golangci.yml`), Biome for the frontend (`frontend/biome.json`). Fix what they find; where a finding is wrong, suppress that one line with a comment that says why (`// biome-ignore lint/…: reason`), never a whole rule. Biome's formatter is off: keep the style of the file you are in (4 spaces, double quotes on imports, single quotes elsewhere).
 
 Planned in the roadmap, not installed yet: TanStack Virtual (Phase 3).
@@ -141,37 +141,44 @@ frontend/
   src/
     index.tsx               renders the app
     App.tsx                 the screen's layout
-    components/             app components, a folder for each area: request/, response/, sidebar/, environments/, settings/, dialogs/, runner/, and shell/ (the window's frame: top bar, status bar, command palette)
-    store.ts                open requests (the tabs) and the actions on them: opening, closing, saving, sending
-    editing.ts              changing what is in the active request: its fields, key/value tables and scripts
-    outgoing.ts             what a tab's request becomes when it is sent (rows, body, token)
-    collectionFiles.ts      saved requests, folders and collections made, renamed, moved, deleted, imported and exported, with the tabs kept in step
-    cookies.ts              the stored cookies that go with the active request
-    curl.ts                 a pasted curl command opened as a request; a request copied as one
-    saved.ts                between an open request and its file
-    collections.ts          the listing of saved requests
-    environments.ts         the environments, and the one in use
-    history.ts              what has been sent from the collection showing
-    runner.ts               the runner tabs: their setup, and the run going
-    tabStrip.ts             the order of the tab strip, where request and runner tabs mix
-    runResults.ts           reading a run's results: what failed, why, and where a variable came from
-    keptRuns.ts             the runs kept on disk: cleared, and written as a report
     load.ts                 createLoad: data asked of Go for what is showing, newest answer only
-    dialogs.ts              which request is being given a name; Settings, and the setting it opens at; notices (`failed`)
-    request.ts              the choices a request is made of
-    settings.ts             the user's settings, loaded from and saved by Go
-    menus.ts                what each right-click menu offers
-    commands.ts             what the command palette offers
-    shortcuts.ts            every keyboard shortcut: the window-wide ones run from here, and Settings lists them all
-    lib/                    pure helpers: url, rows, json, markup, pretty, format, tree, platform, errors, savedPath, progressGrid (no Solid imports), each tested in a .test.ts beside it
-    design-system/          tokens, Tailwind theme and the base components
+    lib/                    pure helpers: url, rows, json, markup, pretty, format, tree, platform, errors, savedPath, progressGrid (no Solid imports), each tested in a .test.ts beside it; and method, the HTTP methods (`Method`), which the requests and the design system share
+    design-system/          the design system; index.ts is its only entry point
+      tokens/               tokens.json (the source), one CSS file per concern (spacing, radius, sizes, layers, motion, typography), and the status colour map
+      theme/                dark.css and light.css (the colours of each theme), globals.css (Tailwind, its theme of the tokens, the base styles)
+      primitives/           Text, Separator, Divided: the plain pieces the components are made of
+      icons/                Icon (every icon) and Logo
+      components/           one folder per component: Name.tsx, Name.types.ts (its props and variants), Name.styles.ts (its class maps), index.ts
+    the folders below are one for each feature, holding its state and its components
+    request/                the open requests and the request editor
+      store.ts              open requests (the tabs) and the actions on them: opening, closing, sending
+      saving.ts             writing tabs to their files, the questions before closing, tabs following moved, renamed and deleted files
+      editing.ts            changing what is in the active request: its fields, key/value tables and scripts
+      outgoing.ts           what a tab's request becomes when it is sent (rows, body, token)
+      saved.ts              between an open request and its file
+      request.ts            an open request, and the choices it is made of
+      cookies.ts            the stored cookies that go with the active request
+      curl.ts               a pasted curl command opened as a request; a request copied as one
+    response/               the response pane (screens only; its state is the request's)
+    collections/            collections.ts (the listing of saved requests); collectionFiles.ts (saved requests, folders and collections made, renamed, moved, deleted, imported and exported, with the tabs kept in step); the sidebar
+    history/                history.ts (what has been sent from the collection showing), and its list in the sidebar
+    environments/           environments.ts (the environments, and the one in use), and the Environments dialog
+    runner/                 runner.ts (the runner tabs: their setup, and the run going); results.ts (reading a run's results: what failed, why, and where a variable came from); keptRuns.ts (the runs kept on disk: cleared, and written as a report); the runner's pages
+    settings/               settings.ts (the user's settings, loaded from and saved by Go), and the Settings dialog
+    dialogs/                dialogs.ts (which request is being given a name; Settings, and the setting it opens at; notices, `failed`), and the request dialogs
+    shell/                  the window's frame and what spans every feature:
+      menus.ts              what each right-click menu offers
+      commands.ts           what the command palette offers
+      shortcuts.ts          every keyboard shortcut: the window-wide ones run from here, and Settings lists them all
+      tabStrip.ts           the order of the tab strip, where request and runner tabs mix
+      *.tsx                 the top bar, the tab strip (RequestTabs), the status bar, the command palette and the window controls
 DESIGN.md                   the design system: principles, tokens, component guidelines
 docs/architect-skills.md    how to plan a feature: done first, hard-to-reverse decisions, interface first, small steps, quality gates, review
 docs/frontend-skills.md     how to build frontend features: workflow, components, state, a11y, security, checklist
 docs/go-skills.md           how to build Go features: workflow, errors, concurrency, storage, security, tests, checklist
 ```
 
-When a file grows past one clear job, split it by area (for example `components/sidebar/HistoryList.tsx`, `lib/url.ts`), not by kind.
+When a file grows past one clear job, split it by area (for example `history/HistoryList.tsx`, `lib/url.ts`), not by kind. A feature's state and its components share its folder.
 
 ### Go ↔ frontend
 
@@ -231,7 +238,7 @@ Solid 2 breaks with 1.x, and it is not React. Before writing a component, read `
 
 ### State
 
-- Shared state lives in `store.ts` (open requests, a Solid store), `settings.ts` (the user's settings) and the area modules (`environments.ts`, `history.ts`, `runner.ts`, `keptRuns.ts`, `collections.ts`, `cookies.ts`, `dialogs.ts`), and changes only through their exported actions. A new area with shared state gets its own module like these. A module that imports `store.ts` (`cookies.ts`, `curl.ts`, `collectionFiles.ts`, `runner.ts`, `editing.ts`, `tabStrip.ts`) is never imported back by it, so the store exists before their module-level effects run.
+- Shared state lives in `request/store.ts` (open requests, a Solid store), `settings/settings.ts` (the user's settings) and the feature modules (`environments.ts`, `history.ts`, `runner.ts`, `keptRuns.ts`, `collections.ts`, `cookies.ts`, `dialogs.ts`), and changes only through their exported actions. A new feature with shared state gets its own folder and module like these. A module that imports `store.ts` (`saving.ts`, `editing.ts`, `cookies.ts`, `curl.ts`, `collectionFiles.ts`, `runner.ts`, and in `shell/` `menus.ts`, `commands.ts`, `shortcuts.ts`, `tabStrip.ts`) is never imported back by it, so the store exists before their module-level effects run.
 - Local UI state (selected section, search text) is a signal in the component that owns it.
 - Anything that must survive a restart (collections, environments, history, settings) is stored by Go on disk, never in `localStorage`.
 - Do not add a state-management library.
@@ -249,10 +256,11 @@ The full tokens and component guidelines are in `DESIGN.md`.
 
 - Use the token utilities (`bg-surface`, `text-muted`, `border-border`, `p-4`, `rounded-md`, `type-body`); never hardcode a hex value or font stack. Tailwind's default colours and text sizes are switched off.
 - Arbitrary values (`h-[26px]`) only for the layout sizes listed under "Layout" in `DESIGN.md`, never for colour, type or radius. A size used in more than one place becomes a token or a component prop.
-- Use the components in `design-system/`; `design-system/index.ts` lists them all. Reuse before building new.
+- Use the components in `design-system/`; `design-system/index.ts` lists them all. Reuse before building new. A feature imports from `design-system` itself, never from a file inside it, except `tokens/motion`, which `settings.ts` needs without the components.
+- **Features arrange; the design system looks.** A feature's component sets only layout classes (flex, gap, padding, size, overflow, position, truncation, alignment). Colour, type, borders, radius, backgrounds, shadows and opacity come from a design-system component or a class it exports (`textLook`, `listRow`, `stripTab`). `src/styles.test.ts` fails on a feature file that sets a look; when one is missing, add a component or a prop to the design system.
 - A pattern used by several screens becomes a design-system component, not a copied class string.
-- Tokens live in `design-system/tokens.css` and reach Tailwind through `design-system/theme.css`. Keep `tokens.json`, `tokens.css`, `theme.css` and `DESIGN.md` in step.
-- A new token or component goes into `design-system/` and `DESIGN.md` together.
+- Tokens are set in `design-system/tokens/*.css` and, for colours, `design-system/theme/dark.css` and `light.css`, and reach Tailwind through `design-system/theme/globals.css`. Keep them, `tokens/tokens.json` and `DESIGN.md` in step: `tokens/tokens.test.ts` fails until they agree.
+- A new token or component goes into `design-system/` and `DESIGN.md` together. A component gets a folder of its own under `components/`: its props and variant types in `Name.types.ts`, its maps of classes in `Name.styles.ts`, and an `index.ts` that exports what is public.
 - Style with Tailwind classes in the component. There is no app stylesheet.
 - Write class names out in full (`text-method-get`, not `` `text-method-${m}` ``), or Tailwind cannot find them.
 - Do not pass a class that conflicts with one a component already sets; add a prop (`size`, `variant`) instead.
@@ -263,7 +271,7 @@ The full tokens and component guidelines are in `DESIGN.md`.
 - Monospace (`--font-mono`) for anything a developer copies: URLs, headers, JSON, IDs, file paths.
 - Dark first; every screen must also work with `data-theme="light"` on `<html>`.
 - Focus: `focus-field` (muted) on text fields, `focus-ring` (full accent ring) on everything else. Never remove an outline without replacing it.
-- Icons: soft and rounded, from `design-system/Icon` (Lucide shapes, 1.5px line, `currentColor`); add a new one there. No inline icon SVG elsewhere (the logo apart).
+- Icons: soft and rounded, from `design-system/icons/Icon` (Lucide shapes, 1.5px line, `currentColor`); add a new one there. No inline icon SVG elsewhere (the logo apart).
 
 ### Desktop
 

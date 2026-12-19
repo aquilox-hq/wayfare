@@ -1,0 +1,15 @@
+/* Type: the two families and the type styles — kept in step with tokens.json by hand; tokens.test.ts checks that they agree */
+:root {
+  --font-sans: Inter, system-ui, sans-serif;
+  --font-mono: 'JetBrains Mono', ui-monospace, SFMono-Regular, monospace;
+  --text-display: 600 28px/36px var(--font-sans); /* Page and canvas titles. */
+  --text-title: 600 20px/28px var(--font-sans); /* Section headings, dialog titles. */
+  --text-subtitle: 600 15px/22px var(--font-sans); /* Card and panel headings. */
+  --text-body: 400 13px/20px var(--font-sans); /* Default UI text. */
+  --text-body-strong: 600 13px/20px var(--font-sans); /* Emphasised UI text. */
+  --text-small: 400 12px/18px var(--font-sans); /* Secondary text, table cells. */
+  --text-label: 600 11px/16px var(--font-sans); /* Uppercase section labels — apply text-transform: uppercase in use. */
+  --text-label-sm: 400 10px/16px var(--font-sans); /* Quiet uppercase headings inside a menu, such as a context menu group. */
+  --text-code: 400 12.5px/20px var(--font-mono); /* Request bodies, response JSON, code snippets. */
+  --text-code-sm: 400 11.5px/18px var(--font-mono); /* Inline mono text: status chips, header values. */
+}
