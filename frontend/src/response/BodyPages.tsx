@@ -1,35 +1,19 @@
-import {createSignal, Show} from "solid-js";
+import {Show} from "solid-js";
 import type {Response as HttpResponse} from "../../bindings/wayfare/internal/core/engine";
 import {Button, Floating, Icon, IconName, Text} from "../design-system";
 import {failed} from "../dialogs/dialogs";
 import {formatSize} from "../lib/format";
 import {MAX_SHOWN, MORE_TIMES, readOf, saveBody, type Pages} from "./bodies";
 
-const SAVED_FOR = 1500; // ms the tick stays
 const SAVE_NAME = 'response';
 
-/** Saves the whole body to a file the user picks. An icon, as Copy is beside it. */
-export function SaveBody(props: {response: HttpResponse}) {
-    const [saved, setSaved] = createSignal(false);
-    let timer: number | undefined;
-    const save = async () => {
-        try {
-            if (!(await saveBody(props.response, SAVE_NAME))) return;
-            setSaved(true);
-            clearTimeout(timer);
-            timer = setTimeout(() => setSaved(false), SAVED_FOR);
-        } catch (error) {
-            failed('Could not save the body')(error);
-        }
-    };
-    const label = () => (saved() ? 'Saved' : 'Save body…');
-    return (
-        <Show when={props.response.bodyId}>
-            <Button variant="ghost" size="icon" aria-label={label()} title={label()} onClick={save}>
-                <Icon name={saved() ? IconName.Check : IconName.Save} size="sm" class={{'motion-safe:animate-fade': saved()}}/>
-            </Button>
-        </Show>
-    );
+/** Asks where to save the whole body, and writes it there; says so if it fails. */
+export async function saveWholeBody(response: HttpResponse) {
+    try {
+        await saveBody(response, SAVE_NAME);
+    } catch (error) {
+        failed('Could not save the body')(error);
+    }
 }
 
 /**

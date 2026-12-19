@@ -30,6 +30,9 @@ export const look = EditorView.theme({
         backgroundColor: 'var(--danger-wash)', boxShadow: 'none',
         textDecoration: 'underline wavy', textUnderlineOffset: '4px',
     },
+    // a search's hits, and the one it is at
+    '.cm-found': {backgroundColor: 'color-mix(in srgb, var(--warning) 22%, transparent)', borderRadius: 'var(--radius-xs)'},
+    '.cm-found-current': {backgroundColor: 'color-mix(in srgb, var(--warning) 45%, transparent)', outline: '1px solid var(--warning)'},
     // what Tab would write, not yet in the text
     '.cm-variable-ghost': {color: 'var(--text-faint)'},
     // the names suggested, as a Floating of `option` rows

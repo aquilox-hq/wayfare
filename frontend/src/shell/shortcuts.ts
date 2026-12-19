@@ -36,6 +36,7 @@ export const Key = {
     Send: shortcut('Enter'),
     Save: shortcut('S'),
     Search: shortcut('K'),
+    Find: shortcut('F'),
     Settings: shortcut(','),
     NewTab: shortcut('T'),
     Close: shortcut('W'),
@@ -64,6 +65,9 @@ const DELETE_KEYS = isMac ? ['⌫'] : ['Delete', 'Backspace'];
 export const isRenameKey = (e: KeyboardEvent) => e.key === Key.Rename;
 /** M on its own: move what has the focus. */
 export const isMoveKey = (e: KeyboardEvent) => e.key.toUpperCase() === Key.Move && !e.metaKey && !e.ctrlKey && !e.altKey;
+/** ⌘F on a Mac, Ctrl+F elsewhere, alone: find in what has the focus, such as a response body. */
+export const isFindKey = (e: KeyboardEvent) =>
+    e.key.toLowerCase() === 'f' && (isMac ? e.metaKey && !e.ctrlKey : e.ctrlKey && !e.metaKey) && !e.shiftKey && !e.altKey;
 /** Delete, or Backspace, which is a Mac's delete key: delete what has the focus. */
 export const isDeleteKey = (e: KeyboardEvent) => e.key === 'Delete' || e.key === 'Backspace';
 
@@ -96,6 +100,8 @@ export const SHORTCUTS: (Listed | Bound)[] = [
         },
     },
     {group: ShortcutGroup.General, what: 'Search and commands', keys: [Key.Search]},
+    {group: ShortcutGroup.General, what: 'Find in the response body, from the body', keys: [Key.Find]},
+    {group: ShortcutGroup.General, what: 'Next or previous match in the body', keys: ['Enter', '⇧ Enter']},
     {group: ShortcutGroup.General, what: 'Move through commands and run one', keys: ['↑', '↓', 'Enter']},
     {group: ShortcutGroup.General, what: 'Look in one group of commands', keys: ['/', 'Tab']},
     {

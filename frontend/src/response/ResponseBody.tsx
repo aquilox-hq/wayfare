@@ -2,12 +2,16 @@ import {Clipboard} from "@wailsio/runtime";
 import {createEffect, createMemo, createSignal, Show} from "solid-js";
 import type {Response as HttpResponse} from "../../bindings/wayfare/internal/core/engine";
 import {formatSize} from "../lib/format";
-import {Bar, BodyPreview, Button, type CodeControls, CodeEditor, type CodeLanguage, HtmlPreview, Icon, IconName, Modal, Segmented, Text} from "../design-system";
+import {Bar, BodyPreview, toggleContextMenu, type MenuItem, Button, type CodeControls, CodeEditor, type CodeLanguage, HtmlPreview, Icon, IconName, Modal, Segmented, Text} from "../design-system";
 import {EmptyResponse} from "./EmptyResponse";
 import {isJsonType, prettify, previewKind} from "../lib/pretty";
-import {bodySource, indent, loadMore, readOf} from "./bodies";
-import {BodyPages, SaveBody} from "./BodyPages";
+import {bodySource, filterBody, indent, loadMore, loadUpTo, MAX_SHOWN, readOf, searchBody} from "./bodies";
+import {BodyFilter, BodyFind} from "./BodyFind";
+import {findIn, type Hits} from "../lib/find";
+import {BodyPages, saveWholeBody} from "./BodyPages";
 import {Menu} from "../shell/menus";
+import {isFindKey, Key} from "../shell/shortcuts";
+import {MenuIcon} from "../shell/menus";
 import {CONTENT_TYPE} from "../request/outgoing";
 import {active} from "../request/store";
 import {TimingChart, TIMING_DONE, TIMING_ID} from "./TimingChart";
@@ -55,8 +59,24 @@ enum View {
 
 const COPIED_FOR = 1500; // ms the tick stays
 
-/** Copies the body as it is shown. An icon, or words where there is room for them. */
-function CopyBody(props: {response: HttpResponse; text: string; words?: boolean}) {
+/** How many frames a hit waits for the editor to be given the text that holds it. */
+const REVEAL_TRIES = 10;
+
+/** Scrolls to text in the editor once it holds it: its text is given to it a frame after it is read. */
+function revealSoon(editor: CodeControls | undefined, from: number, to: number) {
+    let tries = 0;
+    const attempt = () => {
+        if (editor?.reveal(from, to) || ++tries > REVEAL_TRIES) return;
+        requestAnimationFrame(attempt);
+    };
+    attempt();
+}
+
+/** The length of a text in UTF-8 bytes, as Go counts a body. */
+const byteLength = (text: string) => new TextEncoder().encode(text).length;
+
+/** Copies the body as it is shown, in the full-screen view's bar; the tick says it is done. */
+function CopyBody(props: {response: HttpResponse; text: string}) {
     const [copied, setCopied] = createSignal(false);
     let timer: number | undefined;
     const label = () => (copied() ? 'Copied' : props.response.truncated ? 'Copy shown body' : 'Copy body');
@@ -69,18 +89,9 @@ function CopyBody(props: {response: HttpResponse; text: string; words?: boolean}
     };
 
     return (
-        <Show
-            when={props.words}
-            fallback={
-                <Button variant="ghost" size="icon" aria-label={label()} title={label()} onClick={copy}>
-                    <Icon name={copied() ? IconName.Check : IconName.Copy} size="sm" class={{'motion-safe:animate-fade': copied()}}/>
-                </Button>
-            }
-        >
-            <Button variant="ghost" size="sm" title={label()} onClick={copy}>
-                <Show when={copied()} fallback="Copy"><span class="motion-safe:animate-fade">Copied</span></Show>
-            </Button>
-        </Show>
+        <Button variant="ghost" size="sm" title={label()} onClick={copy}>
+            <Show when={copied()} fallback="Copy"><span class="motion-safe:animate-fade">Copied</span></Show>
+        </Button>
     );
 }
 
@@ -112,7 +123,7 @@ function FullBody(props: {
                             <Button variant="ghost" size="sm" onClick={() => editor?.expand()}>Expand all</Button>
                         </Show>
                         <Segmented name="response-view-full" label="Body view" value={props.view} options={props.views} grouped onChange={props.onView}/>
-                        <CopyBody response={props.response} text={props.text} words/>
+                        <CopyBody response={props.response} text={props.text}/>
                     </div>
                 </Bar>
                 <Bar edge="none" surface="well" class="min-h-0 flex-1">
@@ -158,15 +169,99 @@ export function ResponseBody(props: {response: HttpResponse; fresh: boolean; tim
         const copy = kept().pretty;
         return copy ? {text: copy.text, language: 'json' as const} : undefined;
     };
+    // A JSONPath filter's result, shown in place of the body until it is cleared;
+    // it belongs to the response it was made from.
+    const [filtered, setFiltered] = createSignal<{bodyId: string; text: string}>();
+    const filteredText = () => (filtered()?.bodyId === props.response.bodyId ? filtered()?.text : undefined);
     // until Go's copy is ready, or if it cannot be made, the body as it was sent
-    const text = () => indented()?.text ?? kept().raw?.text ?? props.response.body;
+    const text = () => filteredText() ?? indented()?.text ?? kept().raw?.text ?? props.response.body;
     const showingPretty = () => view() === View.Pretty && indentedByGo() && !!kept().pretty;
     const more = (all: boolean) => loadMore(props.response, showingPretty(), all);
     // Raw is plain for every type. In Pretty, a JSON type is coloured even when a
     // mistake keeps it from being indented.
     const language = (): CodeLanguage =>
-        indented()?.language ?? (view() === View.Pretty && isJson(props.response) ? 'json' : 'text');
+        filteredText() !== undefined ? 'json' : indented()?.language ?? (view() === View.Pretty && isJson(props.response) ? 'json' : 'text');
     const [full, setFull] = createSignal(false);
+    const [finding, setFinding] = createSignal(false);
+    const [filtering, setFiltering] = createSignal(false);
+    let editor: CodeControls | undefined;
+    // ⌘F from the body opens the find box, or puts the focus back in it: each press is a new number
+    const [findPressed, setFindPressed] = createSignal(0);
+    const openFind = () => {
+        setFinding(true);
+        setFindPressed((n) => n + 1);
+    };
+    const closeFind = () => {
+        setFinding(false);
+        // the box had the focus, or the text did: either way it goes back to the text
+        editor?.focus();
+    };
+    const onBodyKey = (e: KeyboardEvent) => {
+        if (e.key === 'Escape' && finding()) {
+            e.preventDefault();
+            closeFind();
+        } else if (isFindKey(e) && view() !== View.Preview) {
+            e.preventDefault();
+            openFind();
+        }
+    };
+    // the body bar's menu: what is done with the body
+    const bodyActions = (): MenuItem[] => [
+        {
+            label: 'Find in body', icon: IconName.Search, shortcut: Key.Find,
+            // a picture or PDF has nothing to find; an HTML page's Preview gives way to its text
+            disabled: view() === View.Preview && !!drawnKind(props.response),
+            run: () => {
+                if (view() === View.Preview) setView(views()[0]);
+                openFind();
+            },
+        },
+        {label: props.response.truncated ? 'Copy shown body' : 'Copy body', icon: MenuIcon.copy, run: () => void Clipboard.SetText(text())},
+        ...(props.response.bodyId ? [{label: 'Save body…', icon: IconName.Save, run: () => void saveWholeBody(props.response)}] : []),
+    ];
+    // Go searches the whole body when only part of it is here, and what is shown
+    // is that file: as sent, or Go's indented copy. Anything else shown is all in
+    // memory, and is searched here: a small body, a filter's result, or a body
+    // indented here.
+    const searchedByGo = () =>
+        props.response.truncated && filteredText() === undefined && (view() === View.Raw || showingPretty());
+    const search = async (query: string): Promise<Hits> => {
+        if (!searchedByGo()) return findIn(text(), query);
+        const found = await searchBody(props.response, showingPretty(), query);
+        const length = byteLength(query);
+        return {hits: (found.matches ?? []).map((m) => ({at: m.at, line: m.line, text: m.text, end: m.offset + length})), more: found.more};
+    };
+    // The hits marked in the body; marked again as more of it is read.
+    const [marked, setMarked] = createSignal<{hits: Hits; current: number; length: number}>({hits: {hits: [], more: false}, current: -1, length: 0});
+    createEffect(
+        () => ({...marked(), shown: text().length}),
+        (m) => editor?.mark(m.hits.hits.map((h) => ({from: h.at, to: h.at + m.length})), m.current),
+    );
+    const show = async (hits: Hits, current: number, query: string) => {
+        const hit = hits.hits[current];
+        if (!hit) return;
+        if (hit.end !== undefined && !(await loadUpTo(props.response, showingPretty(), hit.end))) {
+            throw new Error(hit.end > MAX_SHOWN
+                ? `this match is past the ${formatSize(MAX_SHOWN)} the editor shows; save the body to read it`
+                : 'could not read the body up to this match');
+        }
+        revealSoon(editor, hit.at, hit.at + query.length);
+    };
+    const canFilter = () => isJson(props.response) && !!props.response.bodyId;
+    /** Opens or closes the filter bar; closed, the body comes back. */
+    const closeFilter = (open: boolean) => {
+        setFiltering(open);
+        if (!open) setFiltered(undefined);
+    };
+    const filter = async (path: string) => {
+        const id = props.response.bodyId;
+        if (!path || !id) {
+            setFiltered(undefined);
+            return;
+        }
+        const result = await filterBody(props.response, path);
+        setFiltered({bodyId: id, text: result});
+    };
     // The button is in the body's bar, so with no body the chart stays.
     const timingHidden = () => !props.timingOpen && props.response.body !== '';
     const toggleLabel = () => (props.timingOpen ? 'Hide timing' : 'Show timing');
@@ -206,15 +301,39 @@ export function ResponseBody(props: {response: HttpResponse; fresh: boolean; tim
                         <Text as="code" variant="code-sm" tone="faint" class="truncate" data-menu={Menu.Text}>{mediaType(props.response)}</Text>
                     </div>
                     <div class="flex flex-none items-center gap-1">
+                        <Show when={view() !== View.Preview}>
+                            <Show when={canFilter()}>
+                                <Button
+                                    variant="ghost"
+                                    size="icon"
+                                    aria-label="Filter using JSONPath"
+                                    title="Filter using JSONPath"
+                                    aria-pressed={filtering() ? 'true' : 'false'}
+                                    onClick={() => closeFilter(!filtering())}
+                                >
+                                    <Icon name={IconName.Filter} size="sm"/>
+                                </Button>
+                            </Show>
+                        </Show>
                         <Segmented name="response-view" label="Body view" value={view()} options={views()} grouped onChange={setView}/>
-                        <CopyBody response={props.response} text={text()}/>
-                        <SaveBody response={props.response}/>
                         <Button variant="ghost" size="icon" aria-label="Full screen" title="Full screen" aria-haspopup="dialog" onClick={() => setFull(true)}>
                             <Icon name={IconName.Expand} size="sm"/>
                         </Button>
+                        <Button
+                            variant="ghost"
+                            size="icon"
+                            aria-label="Body actions"
+                            title="Body actions"
+                            aria-haspopup="menu"
+                            onClick={(e) => toggleContextMenu(e.currentTarget, bodyActions())}
+                        >
+                            <Icon name={IconName.Menu} size="sm"/>
+                        </Button>
                     </div>
                 </Bar>
-                <div class={['relative min-h-30 flex-1', entrance()]} style={after(0.33)}>
+                {/* ⌘F works with the focus in the body or its find box, not elsewhere in the window */}
+                {/* biome-ignore lint/a11y/noStaticElementInteractions: it only hears ⌘F rising from the editor and the find field inside it, which take the focus themselves */}
+                <div class={['relative min-h-30 flex-1', entrance()]} style={after(0.33)} onKeyDown={onBodyKey}>
                     <Show
                         when={view() === View.Preview}
                         fallback={
@@ -226,14 +345,25 @@ export function ResponseBody(props: {response: HttpResponse; fresh: boolean; tim
                                     docKey={active().id}
                                     value={text()}
                                     language={language()}
+                                    controls={(controls) => { editor = controls; }}
                                 />
                             </div>
                         }
                     >
                         <Preview response={props.response}/>
                     </Show>
+                    <Show when={finding() && view() !== View.Preview}>
+                        <BodyFind
+                            source={`${props.response.bodyId}:${view()}:${showingPretty()}:${filteredText() !== undefined}`}
+                            focus={findPressed()}
+                            search={search}
+                            onFound={(hits, current, query) => setMarked({hits, current, length: query.length})}
+                            show={show}
+                            onClose={closeFind}
+                        />
+                    </Show>
                     {/* over the foot of the body: how much of it is shown, and Load more */}
-                    <Show when={props.response.stopped || (props.response.truncated && !(view() === View.Preview && drawnKind(props.response)))}>
+                    <Show when={filteredText() === undefined && (props.response.stopped || (props.response.truncated && !(view() === View.Preview && drawnKind(props.response))))}>
                         <BodyPages
                             response={props.response}
                             pages={showingPretty() ? kept().pretty : kept().raw}
@@ -242,6 +372,9 @@ export function ResponseBody(props: {response: HttpResponse; fresh: boolean; tim
                         />
                     </Show>
                 </div>
+                <Show when={filtering() && canFilter() && view() !== View.Preview}>
+                    <BodyFilter filter={filter} filtered={filteredText() !== undefined} onClose={() => closeFilter(false)}/>
+                </Show>
                 <FullBody response={props.response} text={text()} language={language()} view={view()} views={views()} onView={setView} open={full()} onClose={() => setFull(false)}/>
             </Show>
         </>

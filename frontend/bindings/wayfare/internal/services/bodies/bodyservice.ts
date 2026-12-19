@@ -15,6 +15,14 @@ import { Call as $Call, CancellablePromise as $CancellablePromise } from "@wails
 import * as $models from "./models.js";
 
 /**
+ * Filter gives the values a JSONPath picks in a kept JSON body, as one JSON
+ * array, indented.
+ */
+export function Filter(id: string, path: string): $CancellablePromise<string> {
+    return $Call.ByID(106080753, id, path);
+}
+
+/**
  * Page gives the page of a body that starts at offset. A page ends with a
  * whole character, so its Next may be a few bytes short of a full page.
  */
@@ -44,4 +52,12 @@ export function Release(id: string): $CancellablePromise<void> {
  */
 export function Save(id: string, name: string): $CancellablePromise<string> {
     return $Call.ByID(3705157826, id, name);
+}
+
+/**
+ * Search finds a text in a kept body, ignoring the case of A to Z, and gives
+ * the first MaxMatches places. A new search cancels the one before through ctx.
+ */
+export function Search(id: string, query: string): $CancellablePromise<$models.Found> {
+    return $Call.ByID(2945077143, id, query);
 }

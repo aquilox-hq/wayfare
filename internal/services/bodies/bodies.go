@@ -3,7 +3,10 @@
 package bodies
 
 import (
+	"bytes"
+	"context"
 	"errors"
+	"fmt"
 	"io"
 	"mime"
 	"net/http"
@@ -110,6 +113,77 @@ func (s *BodyService) Pretty(id string) (Copy, error) {
 		return Copy{}, err
 	}
 	return Copy{ID: copyID, Size: info.Size()}, nil
+}
+
+// MaxMatches is how many places Search gives at most.
+const MaxMatches = 1000
+
+// MaxFiltered is how long a filter's result may be, indented: what the
+// editor is given at most, as with Load all.
+const MaxFiltered = 8 << 20
+
+// Found is what Search found: its places, and whether there are more.
+type Found struct {
+	Matches []bodytools.Match `json:"matches"`
+	More    bool              `json:"more"`
+}
+
+// Search finds a text in a kept body, ignoring the case of A to Z, and gives
+// the first MaxMatches places. A new search cancels the one before through ctx.
+func (s *BodyService) Search(ctx context.Context, id, query string) (Found, error) {
+	file, err := s.store.Open(id)
+	if err != nil {
+		return Found{}, err
+	}
+	defer file.Close()
+	matches, more, err := bodytools.Search(ctx, file, query, MaxMatches)
+	if err != nil {
+		return Found{}, err
+	}
+	return Found{Matches: matches, More: more}, nil
+}
+
+// Filter gives the values a JSONPath picks in a kept JSON body, as one JSON
+// array, indented.
+func (s *BodyService) Filter(ctx context.Context, id, path string) (string, error) {
+	file, err := s.store.Open(id)
+	if err != nil {
+		return "", err
+	}
+	defer file.Close()
+	picked, err := bodytools.Query(ctx, file, path, MaxFiltered)
+	if errors.Is(err, bodytools.ErrTooLong) {
+		return "", tooLong()
+	}
+	if err != nil {
+		return "", err
+	}
+	var out bytes.Buffer
+	if err := bodytools.Pretty(bytes.NewReader(picked), &limited{w: &out, left: MaxFiltered}); err != nil {
+		if errors.Is(err, bodytools.ErrTooLong) {
+			return "", tooLong()
+		}
+		return "", err
+	}
+	return out.String(), nil
+}
+
+func tooLong() error {
+	return fmt.Errorf("what the path picks is over %d MB; narrow it, or save the body", MaxFiltered>>20)
+}
+
+// limited writes to w until left bytes are written, then fails with ErrTooLong.
+type limited struct {
+	w    io.Writer
+	left int
+}
+
+func (l *limited) Write(p []byte) (int, error) {
+	if len(p) > l.left {
+		return 0, bodytools.ErrTooLong
+	}
+	l.left -= len(p)
+	return l.w.Write(p)
 }
 
 // Save asks where to save a whole body, suggesting name and an extension for

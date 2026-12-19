@@ -11,6 +11,7 @@ import {drawSelection, EditorView, highlightActiveLine, highlightActiveLineGutte
 import {createEffect, onSettled} from "solid-js";
 import {markup} from "./markupLanguage";
 import {variables} from "./variables";
+import {found, setFound} from "./found";
 import type {CodeLanguage, CodeCheck, CodeEditorProps} from "./CodeEditor.types";
 import {look, quiet, bare, colours} from "./CodeEditor.styles";
 
@@ -63,6 +64,7 @@ export function CodeEditor(props: CodeEditorProps) {
         extensions: [
             lineNumbers(),
             foldGutter(),
+            found,
             drawSelection(),
             readOnly
                 ? [EditorState.readOnly.of(true), EditorView.lineWrapping, keymap.of([...defaultKeymap, ...foldKeymap]), bare]
@@ -134,6 +136,13 @@ export function CodeEditor(props: CodeEditorProps) {
             collapse: () => view && collapse(view),
             expand: () => view && unfoldAll(view),
             format: () => view?.dispatch({changes: indentRange(view.state, 0, view.state.doc.length)}),
+            focus: () => view?.focus(),
+            mark: (ranges, current) => view?.dispatch({effects: setFound.of({ranges, current})}),
+            reveal: (from, to) => {
+                if (!view || to > view.state.doc.length) return false;
+                view.dispatch({effects: EditorView.scrollIntoView(from, {y: 'center'})});
+                return true;
+            },
         });
         return () => view?.destroy();
     });

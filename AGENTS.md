@@ -116,12 +116,12 @@ internal/services/          the services the frontend calls, one package for eac
   environments/             the environment service, with its export and import
   collections/              the collection service: saved requests, folders and collections, and their Postman export and import
   history/                  the history service
-  bodies/                   the body service: draws a picture or PDF response from its kept file (the asset server's `/bodies/` route), and lets go of a body no tab shows
+  bodies/                   the body service: draws a picture or PDF response from its kept file (the asset server's `/bodies/` route), reads, indents, searches, filters and saves it, and lets go of a body no tab shows
   runs/                     the run service: runs a list of requests (a Normal test), pushes each step as an event, keeps and exports the runs
 internal/core/              the logic, the middle of the app; plain Go, no Wails imports
   engine/                   sends HTTP requests and times them
   cookies/                  the cookie jars, one for each collection, in memory only
-  bodytools/                works on a response's body as a stream: indents JSON, cuts a page at a whole character
+  bodytools/                works on a response's body as a stream: indents JSON, cuts a page at a whole character, searches it, picks values by a JSONPath
   runner/                   sends a plan of requests in order (delay, iterations, pause, stop) and checks it before it starts
   script/                   runs a script (JavaScript, in goja): the `wa.*` API, with `pm.*` for Postman's; and keeps in memory the collection and global variables scripts set
 internal/formats/           other tools' formats, read and written; plain Go, no Wails imports
@@ -145,7 +145,7 @@ frontend/
     index.tsx               renders the app
     App.tsx                 the screen's layout
     load.ts                 createLoad: data asked of Go for what is showing, newest answer only
-    lib/                    pure helpers: url, rows, json, markup, pretty, format, tree, platform, errors, savedPath, progressGrid, variables (no Solid imports), each tested in a .test.ts beside it; and method, the HTTP methods (`Method`), which the requests and the design system share
+    lib/                    pure helpers: url, rows, json, markup, pretty, format, tree, platform, errors, savedPath, progressGrid, variables, find (no Solid imports), each tested in a .test.ts beside it; and method, the HTTP methods (`Method`), which the requests and the design system share
     design-system/          the design system; index.ts is its only entry point
       tokens/               tokens.json (the source), one CSS file per concern (spacing, radius, sizes, layers, motion, typography), and the status colour map
       theme/                dark.css and light.css (the colours of each theme), globals.css (Tailwind, its theme of the tokens, the base styles)
@@ -209,7 +209,7 @@ A runner tab (Run Folder, Run Collection) sends the checked requests in order, e
 
 ### Response bodies
 
-A response's `Body` holds its first 1.5 MB as text (`engine.PreviewBytes`), what the screen shows at first, and `Shown` how many bytes that is. Load more reads the next 1.5 MB from Go (`BodyService.Page`), three times; then Load all reads up to 8 MB, what the editor is given; past that, Save body writes the whole of it to a file. A JSON body longer than its first page is indented by Go (`BodyService.Pretty`, as a stream), into a copy read in pages too. The whole body, up to 200 MB (`engine.MaxStored`, where the download stops), is written as it arrives to a file of `internal/store/bodies`: in a folder of the system's temporary folder that only the user can open, under a random id. It lasts only while a tab shows its response: `response/bodies.ts` releases it when the response is replaced or the tab closes, the folder is removed when the app quits, and one a day old is removed at the next start. A run releases each body after its step. Only a picture (not SVG, which can hold a script) or a PDF is served from it, at `/bodies/<id>`, with a policy that loads nothing (and for a picture, a sandbox: WebKit draws no PDF in one); the Preview of such a response draws it.
+A response's `Body` holds its first 1.5 MB as text (`engine.PreviewBytes`), what the screen shows at first, and `Shown` how many bytes that is. Load more reads the next 1.5 MB from Go (`BodyService.Page`), three times; then Load all reads up to 8 MB, what the editor is given; past that, Save body writes the whole of it to a file. A JSON body longer than its first page is indented by Go (`BodyService.Pretty`, as a stream), into a copy read in pages too. Find (⌘/Ctrl F with the focus in the body, or the menu button over it, which also holds Copy and Save body) searches the body from a box in its top right corner and marks every hit, Postman's way; for JSON, Filter takes a JSONPath (`$`, `.key`, `['key']`, `[n]`, `[*]`, `..key`, `..*`; no filters such as `[?()]`) in a bar under the body, whose result, up to 8 MB, is shown in place of the body until cleared. Go searches and filters the whole kept body as a stream (`BodyService.Search`, `Filter`, in `internal/core/bodytools`), and a search of what is all on screen runs in `lib/find.ts`; going to a hit reads pages up to it, as far as 8 MB. The whole body, up to 200 MB (`engine.MaxStored`, where the download stops), is written as it arrives to a file of `internal/store/bodies`: in a folder of the system's temporary folder that only the user can open, under a random id. It lasts only while a tab shows its response: `response/bodies.ts` releases it when the response is replaced or the tab closes, the folder is removed when the app quits, and one a day old is removed at the next start. A run releases each body after its step. Only a picture (not SVG, which can hold a script) or a PDF is served from it, at `/bodies/<id>`, with a policy that loads nothing (and for a picture, a sandbox: WebKit draws no PDF in one); the Preview of such a response draws it.
 
 ### Environments and variables
 

@@ -10,6 +10,12 @@ export type CodeControls = {
     expand: () => void;
     /** Indent every line by the rules of the language; it does not move text between lines. */
     format: () => void;
+    /** Puts the focus in the text. */
+    focus: () => void;
+    /** Marks a search's hits in the text, in UTF-16 units, the current one apart (-1 for none). */
+    mark: (ranges: {from: number; to: number}[], current: number) => void;
+    /** Scrolls text to the middle, in UTF-16 units as JavaScript counts a string. False if the text does not reach it yet. */
+    reveal: (from: number, to: number) => boolean;
 };
 
 export type CodeEditorProps = {
