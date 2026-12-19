@@ -24,6 +24,8 @@ export type CodeEditorProps = {
     readOnly?: boolean;
     /** Wraps long lines, so that only the vertical scroll is left. Fixed for the life of the editor; a read-only editor always wraps. */
     wrap?: boolean;
+    /** The names of the variables that have a value: each `{{name}}` is coloured as in the URL, and typing `{{` suggests them. Not for one that is only read. */
+    variables?: string[];
     controls?: (controls: CodeControls) => void;
     /** Shows the focus as its border at full strength, not the accent outline: for the editor under attached `Tabs`. Fixed for the life of the editor. */
     quietFocus?: boolean;

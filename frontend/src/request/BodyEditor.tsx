@@ -1,5 +1,6 @@
 import {createMemo, Match, Show, Switch} from "solid-js";
 import {Button, CodeEditor, Dropdown, Segmented, Text} from "../design-system";
+import {variableNames} from "../environments/environments";
 import {formatJson} from "../lib/json";
 import {Menu} from "../shell/menus";
 import {bodyContentType, CONTENT_TYPE} from "./outgoing";
@@ -58,6 +59,7 @@ export function BodyEditor() {
                                 value={active().body}
                                 language={isJson() ? 'json' : 'text'}
                                 check={isJson() ? check : undefined}
+                                variables={[...variableNames()]}
                                 onChange={setBody}
                             />
                         </div>

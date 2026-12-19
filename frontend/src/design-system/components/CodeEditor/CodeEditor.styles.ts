@@ -22,6 +22,22 @@ export const look = EditorView.theme({
     '&.cm-focused > .cm-scroller > .cm-selectionLayer .cm-selectionBackground, .cm-selectionBackground': {backgroundColor: 'color-mix(in srgb, var(--accent) 30%, transparent)'},
     '&.cm-focused .cm-matchingBracket': {backgroundColor: 'var(--accent-wash)', outline: '1px solid var(--accent)'},
     '.cm-placeholder': {color: 'var(--text-faint)'},
+    // a {{variable}}, as in the UrlField; the colours of what it is written in give way to it
+    '.cm-variable, .cm-variable *': {color: 'var(--accent)'},
+    '.cm-variable': {backgroundColor: 'var(--accent-wash)', borderRadius: 'var(--radius-xs)', boxShadow: '0 0 0 2px var(--accent-wash)'},
+    '.cm-variable-unknown, .cm-variable-unknown *': {color: 'var(--danger)'},
+    '.cm-variable-unknown': {
+        backgroundColor: 'var(--danger-wash)', boxShadow: 'none',
+        textDecoration: 'underline wavy', textUnderlineOffset: '4px',
+    },
+    // what Tab would write, not yet in the text
+    '.cm-variable-ghost': {color: 'var(--text-faint)'},
+    // the names suggested, as a Floating of `option` rows
+    '.cm-tooltip.cm-tooltip-autocomplete': {borderRadius: 'var(--radius-md)', padding: '4px', minWidth: '192px'},
+    '.cm-tooltip.cm-tooltip-autocomplete > ul': {fontFamily: 'inherit', maxHeight: 'none'},
+    '.cm-tooltip.cm-tooltip-autocomplete > ul > li': {height: 'var(--size-cell)', display: 'flex', alignItems: 'center', padding: '0 8px', borderRadius: 'var(--radius-sm)', color: 'var(--text-muted)'},
+    '.cm-tooltip.cm-tooltip-autocomplete > ul > li:hover': {backgroundColor: 'var(--row-hover)'},
+    '.cm-tooltip.cm-tooltip-autocomplete > ul > li[aria-selected]': {backgroundColor: 'var(--selected)', color: 'var(--text)'},
     '.cm-tooltip': {backgroundColor: 'var(--raised)', color: 'var(--text)', border: '1px solid var(--border-strong)', borderRadius: 'var(--radius-sm)'},
 });
 

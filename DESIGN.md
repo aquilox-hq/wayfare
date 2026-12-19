@@ -333,6 +333,7 @@ A multi-line editor for code, such as a request body, and the viewer for a respo
 - Looks like an Input: `field` background, `border-strong` outline, `radius-md`, the muted field focus. Text in `code`. Under attached `Tabs` (`quietFocus`), the focus is the border at full strength instead.
 - Line numbers in `text-faint`; the current line is lightly `selected`.
 - JSON colours match the response: keys `info`, strings `success`, numbers `warning`, `true`/`false`/`null` `method-patch`.
+- With `variables` (the request body), each `{{name}}` is a chip as in the UrlField, and typing `{{` suggests names as a VariableList does: up to three `option` rows on `raised`, the rest of the chosen name in `text-faint` at the caret, Tab or Enter to take it.
 - JavaScript (the test script) uses the same colours; keywords are `method-patch` too, and comments `text-faint`.
 - Indented HTML and XML: tags `info`, attribute names `warning`, their values `success`, comments and doctype `text-faint`.
 - A mistake is underlined, and said in words beside the editor, never by the underline alone. The script editor finds syntax errors with the parser (`checkJavaScript`), so it says where the code stopped making sense (for example "Line 3: unexpected =>"), not always why.
