@@ -34,10 +34,11 @@ Its screens follow the sample design: a collections sidebar, request tabs, a URL
 
 1. Understand the request. If it is unclear, ask. If there is a better approach, suggest it.
 2. Plan it with `docs/architect-skills.md`, then read the skills doc for each side it touches.
-3. Build the smallest useful version end to end, following the existing patterns. Keep the change focused: do not rewrite unrelated code.
-4. Keep it simple. Refactor only when repetition or complexity appears.
-5. Fix every error, run the commands under "Validation", and for a UI change look at the result.
-6. Report briefly: what changed, how to test it, and only what was actually checked.
+3. Justify each change to the user before you make it: what it changes, the rule in these docs or the problem in the app that asks for it, and what it costs (a visible change, a renamed binding, a moved file). Leave out a change you cannot justify. This lets the user drop a change before the work is done, not after.
+4. Build the smallest useful version end to end, following the existing patterns. Keep the change focused: do not rewrite unrelated code.
+5. Keep it simple. Refactor only when repetition or complexity appears.
+6. Fix every error, run the commands under "Validation", and for a UI change look at the result.
+7. Report briefly: what changed, how to test it, and only what was actually checked.
 
 Suggest only what solves a real problem in this app. A general rule that buys nothing here is left out, not proposed.
 
