@@ -35,6 +35,14 @@ func (s *BodyService) Keep(r io.Reader, contentType string) (string, error) {
 	return s.store.Keep(r, contentType)
 }
 
+// Read gives the whole of a body, if it is no longer than limit bytes. It is
+// for the requests service, which gives it to a script.
+//
+//wails:ignore
+func (s *BodyService) Read(id string, limit int64) ([]byte, error) {
+	return s.store.Read(id, limit)
+}
+
 // Release removes a body that is no longer shown.
 func (s *BodyService) Release(id string) {
 	s.store.Release(id)

@@ -21,12 +21,19 @@ type RequestService struct {
 	cookies      *cookies.Jars
 	environments *environments.EnvironmentService // It is read and changed under its own lock.
 	memory       script.Memory                    // It holds what scripts set that has no file.
-	bodies       engine.Keeper                    // It keeps the whole body of each response; nil keeps none.
+	bodies       Bodies                           // It keeps the whole body of each response; nil keeps none.
+}
+
+// Bodies keeps the whole bodies of responses, and reads one back for a script.
+type Bodies interface {
+	engine.Keeper
+	// Read gives the whole of a body, if it is no longer than limit bytes.
+	Read(id string, limit int64) ([]byte, error)
 }
 
 // New makes the service. Its sends use the cookie jars, they read and change
 // the environments, and bodies keeps the whole body of each response.
-func New(jars *cookies.Jars, environments *environments.EnvironmentService, bodies engine.Keeper) *RequestService {
+func New(jars *cookies.Jars, environments *environments.EnvironmentService, bodies Bodies) *RequestService {
 	return &RequestService{cookies: jars, environments: environments, bodies: bodies}
 }
 
@@ -135,6 +142,12 @@ func (s *RequestService) Execute(ctx context.Context, collection string, env env
 	if strings.TrimSpace(scripts.Tests) != "" {
 		// The script sees the request as it was sent, with its variables filled.
 		in.Event, in.Request, in.Response = script.After, script.RequestOf(request), &response
+		if response.BodyID != "" {
+			in.ReadBody = func() (string, error) {
+				body, err := s.bodies.Read(response.BodyID, script.MaxBody)
+				return string(body), err
+			}
+		}
 		sent.Tests = run(scripts.Tests)
 		if cancelled(ctx) {
 			s.ReleaseBody(response.BodyID)

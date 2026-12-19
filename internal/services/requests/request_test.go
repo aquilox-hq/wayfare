@@ -15,6 +15,7 @@ import (
 	"wayfare/internal/core/engine"
 	"wayfare/internal/core/script"
 	"wayfare/internal/services/environments"
+	"wayfare/internal/store/bodies"
 	"wayfare/internal/store/environment"
 	"wayfare/internal/store/storage"
 )
@@ -371,5 +372,29 @@ func TestARunCarriesVariablesWithoutKeepingThem(t *testing.T) {
 	}
 	if vars := s.ScriptVariables("c"); len(vars.Collection) != 0 {
 		t.Errorf("collection variables = %+v", vars.Collection)
+	}
+}
+
+func TestAScriptReadsTheWholeOfALargeBody(t *testing.T) {
+	// a JSON body longer than the start that Body holds
+	large := `{"items":"` + strings.Repeat("x", engine.MaxBody) + `","last":true}`
+	server := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		w.Header().Set("Content-Type", "application/json")
+		_, _ = w.Write([]byte(large))
+	}))
+	defer server.Close()
+	kept := bodies.New(t.TempDir())
+	s := New(nil, environments.New(""), kept)
+
+	sent, err := s.Send(context.Background(), "c", "", engine.Request{Method: "GET", URL: server.URL},
+		Scripts{Tests: `wa.test('the end of the body', () => wa.expect(wa.response.json().last).to.equal(true));`})
+	if err != nil || !sent.Response.Truncated {
+		t.Fatalf("%v, truncated %v", err, sent.Response.Truncated)
+	}
+	if sent.Tests.Error != "" || len(sent.Tests.Tests) != 1 || !sent.Tests.Tests[0].Passed {
+		t.Errorf("tests %+v", sent.Tests)
+	}
+	if _, err := kept.Get(sent.Response.BodyID); err != nil {
+		t.Errorf("the body is not kept for the screen: %v", err)
 	}
 }

@@ -106,3 +106,17 @@ func TestRemovesTheFoldersOfOldRuns(t *testing.T) {
 		}
 	}
 }
+
+func TestReadsAWholeBodyUpToALimit(t *testing.T) {
+	s := New(t.TempDir())
+	id, _ := s.Keep(strings.NewReader("12345"), "")
+	if got, err := s.Read(id, 5); string(got) != "12345" || err != nil {
+		t.Errorf("got %q, %v", got, err)
+	}
+	if _, err := s.Read(id, 4); err == nil {
+		t.Error("read past the limit")
+	}
+	if _, err := s.Read("nothing", 5); !errors.Is(err, ErrGone) {
+		t.Errorf("an unknown id: %v", err)
+	}
+}

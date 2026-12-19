@@ -8,6 +8,7 @@ import (
 	"crypto/rand"
 	"encoding/hex"
 	"errors"
+	"fmt"
 	"io"
 	"os"
 	"path/filepath"
@@ -130,6 +131,28 @@ func (s *Store) Get(id string) (Body, error) {
 		return Body{}, ErrGone
 	}
 	return body, nil
+}
+
+// Read gives the whole of a body, if it is no longer than limit bytes.
+func (s *Store) Read(id string, limit int64) ([]byte, error) {
+	body, err := s.Get(id)
+	if err != nil {
+		return nil, err
+	}
+	file, err := os.Open(body.Path)
+	if err != nil {
+		return nil, err
+	}
+	defer file.Close()
+	// One byte past the limit says that it is longer.
+	data, err := io.ReadAll(io.LimitReader(file, limit+1))
+	if err != nil {
+		return nil, err
+	}
+	if int64(len(data)) > limit {
+		return nil, fmt.Errorf("the body is longer than %d bytes", limit)
+	}
+	return data, nil
 }
 
 // Release removes a body. An id that names none is ignored, as the body is
