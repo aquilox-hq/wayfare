@@ -57,7 +57,7 @@ Ask the user, and wait for a yes, before:
 - Frontend: SolidJS 2 + TypeScript + Vite
 - Tailwind CSS v4, themed by the design system's tokens
 - Fonts bundled with `@fontsource/inter` and `@fontsource/jetbrains-mono`
-- CodeMirror 6 for code editing (JSON, JavaScript, markup), used only through `design-system/CodeEditor`
+- CodeMirror 6 for code editing (JSON, JavaScript, markup), used only through the design system's `CodeEditor`
 - `go.yaml.in/yaml/v3` for the saved request files
 - `golang.org/x/net/publicsuffix` for the cookie jars
 - `github.com/dop251/goja` for the scripts of a request (pure Go JavaScript, no cgo)
@@ -142,8 +142,13 @@ frontend/
     index.tsx               renders the app
     App.tsx                 the screen's layout
     load.ts                 createLoad: data asked of Go for what is showing, newest answer only
-    lib/                    pure helpers: url, rows, json, markup, pretty, format, tree, platform, errors, savedPath, progressGrid (no Solid imports), each tested in a .test.ts beside it
-    design-system/          tokens, Tailwind theme and the base components
+    lib/                    pure helpers: url, rows, json, markup, pretty, format, tree, platform, errors, savedPath, progressGrid (no Solid imports), each tested in a .test.ts beside it; and method, the HTTP methods (`Method`), which the requests and the design system share
+    design-system/          the design system; index.ts is its only entry point
+      tokens/               tokens.json (the source), one CSS file per concern (spacing, radius, sizes, layers, motion, typography), and the status colour map
+      theme/                dark.css and light.css (the colours of each theme), globals.css (Tailwind, its theme of the tokens, the base styles)
+      primitives/           Text, Separator, Divided: the plain pieces the components are made of
+      icons/                Icon (every icon) and Logo
+      components/           one folder per component: Name.tsx, Name.types.ts (its props and variants), Name.styles.ts (its class maps), index.ts
     the folders below are one for each feature, holding its state and its components
     request/                the open requests and the request editor
       store.ts              open requests (the tabs) and the actions on them: opening, closing, sending
@@ -251,10 +256,11 @@ The full tokens and component guidelines are in `DESIGN.md`.
 
 - Use the token utilities (`bg-surface`, `text-muted`, `border-border`, `p-4`, `rounded-md`, `type-body`); never hardcode a hex value or font stack. Tailwind's default colours and text sizes are switched off.
 - Arbitrary values (`h-[26px]`) only for the layout sizes listed under "Layout" in `DESIGN.md`, never for colour, type or radius. A size used in more than one place becomes a token or a component prop.
-- Use the components in `design-system/`; `design-system/index.ts` lists them all. Reuse before building new.
+- Use the components in `design-system/`; `design-system/index.ts` lists them all. Reuse before building new. A feature imports from `design-system` itself, never from a file inside it, except `tokens/motion`, which `settings.ts` needs without the components.
+- **Features arrange; the design system looks.** A feature's component sets only layout classes (flex, gap, padding, size, overflow, position, truncation, alignment). Colour, type, borders, radius, backgrounds, shadows and opacity come from a design-system component or a class it exports (`textLook`, `listRow`, `stripTab`). `src/styles.test.ts` fails on a feature file that sets a look; when one is missing, add a component or a prop to the design system.
 - A pattern used by several screens becomes a design-system component, not a copied class string.
-- Tokens live in `design-system/tokens.css` and reach Tailwind through `design-system/theme.css`. Keep `tokens.json`, `tokens.css`, `theme.css` and `DESIGN.md` in step.
-- A new token or component goes into `design-system/` and `DESIGN.md` together.
+- Tokens are set in `design-system/tokens/*.css` and, for colours, `design-system/theme/dark.css` and `light.css`, and reach Tailwind through `design-system/theme/globals.css`. Keep them, `tokens/tokens.json` and `DESIGN.md` in step: `tokens/tokens.test.ts` fails until they agree.
+- A new token or component goes into `design-system/` and `DESIGN.md` together. A component gets a folder of its own under `components/`: its props and variant types in `Name.types.ts`, its maps of classes in `Name.styles.ts`, and an `index.ts` that exports what is public.
 - Style with Tailwind classes in the component. There is no app stylesheet.
 - Write class names out in full (`text-method-get`, not `` `text-method-${m}` ``), or Tailwind cannot find them.
 - Do not pass a class that conflicts with one a component already sets; add a prop (`size`, `variant`) instead.
@@ -265,7 +271,7 @@ The full tokens and component guidelines are in `DESIGN.md`.
 - Monospace (`--font-mono`) for anything a developer copies: URLs, headers, JSON, IDs, file paths.
 - Dark first; every screen must also work with `data-theme="light"` on `<html>`.
 - Focus: `focus-field` (muted) on text fields, `focus-ring` (full accent ring) on everything else. Never remove an outline without replacing it.
-- Icons: soft and rounded, from `design-system/Icon` (Lucide shapes, 1.5px line, `currentColor`); add a new one there. No inline icon SVG elsewhere (the logo apart).
+- Icons: soft and rounded, from `design-system/icons/Icon` (Lucide shapes, 1.5px line, `currentColor`); add a new one there. No inline icon SVG elsewhere (the logo apart).
 
 ### Desktop
 
