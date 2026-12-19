@@ -101,7 +101,7 @@ The system is ported to Tailwind v4 and SolidJS, in `frontend/src/design-system/
   - `theme/`: the two themes' colours and `globals.css`
   - `primitives/`: `Text` (and `textLook`), `Separator`, `Divided`
   - `icons/`: `Icon`, `Logo`
-  - `components/`, a folder each, holding `Name.tsx`, `Name.types.ts` (props and variants), `Name.styles.ts` (the maps of classes, when it has some) and `index.ts`: `Bar`, `BarButton`, `Breadcrumb`, `Button`, `CaptionButton`, `Card`, `Checkbox`, `Code`, `CodeEditor`, `ContextMenu`, `Disclosure`, `DropLine`, `Dropdown`, `EmptyState`, `ErrorText`, `Floating`, `Highlight`, `HtmlPreview`, `IconBadge`, `Input` (and `Field`), `Kbd`, `ListRow` (the `listRow` look, and `ListRowButton`), `Loading` (and `LoadingBar`), `MethodDropdown`, `MethodTag`, `Modal` (and `ModalActions`), `Panel`, `Pill`, `ReadOnlyTable`, `RowAction`, `Segmented`, `Splitter`, `Stat`, `StatusBadge`, `StatusDot`, `StatusIcon`, `StatusText`, `Switch`, `Table` (and its parts, and `CellButton`), `Tabs`, `TabStrip` (`stripTab`, `StripButton`), `TextButton`, `Track` (and `TrackFill`, `TrackSegment`), `UrlField`
+  - `components/`, a folder each, holding `Name.tsx`, `Name.types.ts` (props and variants), `Name.styles.ts` (the maps of classes, when it has some) and `index.ts`: `Bar`, `BarButton`, `Breadcrumb`, `Button`, `CaptionButton`, `Card`, `Checkbox`, `Code`, `CodeEditor`, `ContextMenu`, `Disclosure`, `DropLine`, `Dropdown`, `EmptyState`, `ErrorText`, `Floating`, `Highlight`, `HtmlPreview`, `IconBadge`, `Input` (and `Field`), `Kbd`, `ListRow` (the `listRow` look, and `ListRowButton`), `Loading` (and `LoadingBar`), `MethodDropdown`, `MethodTag`, `Modal` (and `ModalActions`), `Panel`, `Pill`, `ReadOnlyTable`, `RowAction`, `Segmented`, `Splitter`, `Stat`, `StatusBadge`, `StatusDot`, `StatusIcon`, `StatusText`, `Switch`, `Table` (and its parts, and `CellButton`), `Tabs`, `TabStrip` (`stripTab`, `StripButton`), `TextButton`, `ThemeCards`, `Track` (and `TrackFill`, `TrackSegment`), `UrlField`
 - **Features arrange; the design system looks.** A feature's component sets only layout: flex and grid, gaps, padding and margins, sizes, overflow, position, truncation, alignment. Colour, type, borders, radius, backgrounds, shadows and opacity come from a design-system component (`Text`, `Card`, `Bar`…) or a class it exports (`textLook`, `listRow`, `stripTab`). `src/styles.test.ts` reads every feature `.tsx` and fails on a class that sets a look. When a look is missing, add a component or a prop here, with its section below, rather than writing the classes in a feature
 - HTTP methods: the `Method` enum (`lib/method.ts`, also offered by the design system), not strings; their colours are `MethodTag`'s (`methodColor`)
 - Tab panels: give each the id from `panelId(name, tab.id)`
@@ -137,7 +137,6 @@ The system is ported to Tailwind v4 and SolidJS, in `frontend/src/design-system/
 | `--success-wash` | `success` at 15% | same | Background behind success text: a passed check, a 2xx chip, an "On" pill. |
 | `--warning-wash` | `warning` at 15% | same | Background behind warning text, such as a Secret pill. |
 | `--danger-wash` | `danger` at 15% | same | Background behind danger text: a failed check, an unknown variable, a failure badge; the hover of a danger button. |
-| `--muted-wash` | `muted` at 15% | same | Background behind a muted icon, such as a setting's. |
 | `--danger-tint` | `danger` at 8% | same | A whole row that failed, such as a run step: quieter than a wash, as it spans the width. |
 | `--row-hover` | `selected` at 60% | same | A list or table row under the pointer; `selected` once it is chosen. |
 
@@ -405,7 +404,7 @@ The top bar's search field, 26px high with a `border` edge and `type-small` text
 A short task over the app that doesn't need the screen behind it, such as Settings.
 
 - Centred, 460px wide, `pane` background (a tint of the sidebar's colour), `radius-lg`, over a `scrim`.
-- The `lg` size is 760px wide with its content edge to edge, for a dialog with a sidebar, such as Settings: 160px of vertical tabs (Appearance and Requests at the top, Shortcuts and About at the foot), then a scrolling panel, 480px high so that it does not jump between tabs. Each setting starts with a 16px icon in `text-muted` on a 28px `radius-md` tile of `text-muted` at 15%.
+- The `lg` size is 760px wide with its content edge to edge, for a dialog with a sidebar, such as Settings: 160px of vertical tabs (Appearance and Requests at the top, Shortcuts and About at the foot), then a scrolling panel, 480px high so that it does not jump between tabs. Each tab has its section's 14px icon before its label.
 - The `xl` size is 1040px wide (less in a narrow window), content edge to edge, for a table whose names need the room, such as Test history.
 - The `full` size fills the window but for a 32px margin, for reading something large, such as a response body. Its content runs edge to edge.
 - A 36px header with the title in `body-strong` and a close button that fills its right corner, 40px wide; Escape and a click on the scrim also close it.
@@ -570,6 +569,13 @@ A strip of a pane ruled off by a hairline: the top bar, the status bar, a toolba
 - `surface` gives it its own ground (`surface`, `pane`, `well`, `raised`) where it differs from the pane it sits in.
 - Height, padding and layout go on `class`; `as` makes it a `header`, `footer`, `section`, `nav`, `aside`, `li` or `dl`.
 
+### ThemeCards
+
+The Theme setting: System, Dark and Light, each a 150×95px miniature of Wayfare's window (`radius-md`, a `border` edge) with its name under it, 12px apart. The drawing holds the logo mark, saved requests in their method colours, the URL field and `accent` Send button, then the request beside its response. It is a sketch: a few large shapes, not every part of the window. Each drawing is in its own theme's colours, whichever is in use; System is dark on the left half and light on the right.
+
+- The chosen card has a 2px `accent` outline, 2px off it, and its name is `body-strong` in `text`; the others are `text-muted`.
+- Native radio buttons: the arrow keys move and choose. Keyboard focus adds an `accent-wash` ring around the outline.
+
 ### Separator and Divided
 
 - `Separator` is one hairline between items: across a column, or `vertical` between items in a row, in `border`, or `border-strong` (`strong`) between controls, such as Test history and Export beside a runner's breadcrumb (14px high). It is hidden from screen readers.
@@ -579,8 +585,8 @@ A strip of a pane ruled off by a hairline: the top bar, the status bar, a toolba
 
 An icon on a tile of its tone's wash: what a thing is, or how something went.
 
-- Square (`radius-md`) for what a thing is: a setting's icon (`sm`, 28px), a runner's folder or collection (`md`, 36px). `round` for how something went: a run's outcome (`md`), a failed send (`lg`, 40px).
-- `tone` is `muted` (`muted` on `muted-wash`), `neutral` (`muted` on `selected`), `success`, `warning` or `danger`, each on its own wash.
+- Square (`radius-md`) for what a thing is: a runner's folder or collection (`md`, 36px). `round` for how something went: a run's outcome (`md`), a failed send (`lg`, 40px).
+- `tone` is `neutral` (`muted` on `selected`), `success`, `warning` or `danger`, each on its own wash.
 - The icon is its child; its meaning is said in words beside it.
 
 ### Kbd

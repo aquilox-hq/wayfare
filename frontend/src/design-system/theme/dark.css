@@ -24,7 +24,6 @@
   --success-wash: color-mix(in srgb, var(--success) 15%, transparent); /* Background behind success text: a passed check, a 2xx chip, an "On" pill. */
   --warning-wash: color-mix(in srgb, var(--warning) 15%, transparent); /* Background behind warning text, such as a Secret pill. */
   --danger-wash: color-mix(in srgb, var(--danger) 15%, transparent); /* Background behind danger text: a failed check, an unknown variable, a failure badge; the hover of a danger button. */
-  --muted-wash: color-mix(in srgb, var(--text-muted) 15%, transparent); /* Background behind a muted icon, such as a setting's. */
   --danger-tint: color-mix(in srgb, var(--danger) 8%, transparent); /* A whole row that failed, such as a run step: quieter than a wash, as it spans the width. */
   --row-hover: color-mix(in srgb, var(--selected) 60%, transparent); /* A list or table row under the pointer; `selected` once it is chosen. */
   --method-get: #2ee06f; /* GET request-method tag. */

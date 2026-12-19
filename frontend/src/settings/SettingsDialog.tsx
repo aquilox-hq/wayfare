@@ -1,11 +1,10 @@
 import {createSignal, Show} from "solid-js";
 import type {JSX} from "@solidjs/web";
-import {Bar, Divided, Dropdown, ErrorText, Highlight, IconName, Modal, panelId, Switch, Tabs, Text} from "../design-system";
+import {Bar, Divided, Dropdown, ErrorText, Highlight, IconName, Modal, panelId, Switch, Tabs, Text, ThemeCards, type ThemeChoice} from "../design-system";
 import {SettingId} from "../dialogs/dialogs";
 import {formatLimit} from "../lib/format";
 import {changeSettings, settings, settingsError, Theme} from "./settings";
 import {AboutSettings} from "./AboutSettings";
-import {SettingIcon} from "./SettingIcon";
 import {ShortcutSettings} from "./ShortcutSettings";
 
 enum Section {
@@ -26,11 +25,17 @@ const sectionOf: Record<SettingId, Section> = {
     [SettingId.VerifyTls]: Section.Requests,
 };
 
+const sectionIcons: Record<Section, IconName> = {
+    [Section.Appearance]: IconName.Sun,
+    [Section.Requests]: IconName.Send,
+    [Section.Shortcuts]: IconName.Keyboard,
+    [Section.About]: IconName.Info,
+};
+
 const TABS = 'settings';
 
-const themeNames = {System: Theme.ThemeSystem, Dark: Theme.ThemeDark, Light: Theme.ThemeLight};
-type ThemeName = keyof typeof themeNames;
-const names = Object.keys(themeNames) as ThemeName[];
+const themeNames: Record<ThemeChoice, Theme> = {System: Theme.ThemeSystem, Dark: Theme.ThemeDark, Light: Theme.ThemeLight};
+const names = Object.keys(themeNames) as ThemeChoice[];
 const RETRY_CHOICES = ['0', '1', '2', '3', '5'];
 const TIMEOUT_CHOICES = [10, 30, 60, 300, 0]; // seconds; 0 is no limit
 
@@ -44,10 +49,7 @@ function Setting(props: {id: SettingId; pointed?: SettingId; children: JSX.Eleme
                 class="-mx-2 p-2"
                 data-autofocus={props.pointed === props.id ? '' : undefined}
             >
-                <div class="flex items-center gap-3">
-                    <SettingIcon id={props.id}/>
-                    <div class="min-w-0 flex-1">{props.children}</div>
-                </div>
+                {props.children}
             </Highlight>
         </div>
     );
@@ -68,7 +70,7 @@ export function SettingsDialog(props: {open: boolean; setting?: SettingId; short
                         value={section()}
                         onChange={setSection}
                         // Shortcuts and About, which change nothing, are a group at the foot
-                        tabs={Object.values(Section).map((id) => ({id, label: id, end: id === Section.Shortcuts}))}
+                        tabs={Object.values(Section).map((id) => ({id, label: id, icon: sectionIcons[id], end: id === Section.Shortcuts}))}
                     />
                 </Bar>
                 <div class="min-w-0 flex-1 overflow-auto p-4">
@@ -78,16 +80,13 @@ export function SettingsDialog(props: {open: boolean; setting?: SettingId; short
 
                     <Divided id={panelId(TABS, Section.Appearance)} role="tabpanel" aria-label={Section.Appearance} hidden={section() !== Section.Appearance}>
                         <Setting id={SettingId.Theme} pointed={props.setting}>
-                            <div class="flex items-center justify-between gap-4">
-                                <div>
-                                    <p>Theme</p>
-                                    <Text as="p" variant="small" tone="muted">System follows your computer's setting.</Text>
-                                </div>
-                                <Dropdown
+                            <p>Theme</p>
+                            {/* padded so that the chosen card's outline has room */}
+                            <div class="p-1 pt-3">
+                                <ThemeCards
+                                    name="theme"
                                     label="Theme"
-                                    class="min-w-30 flex-none"
                                     value={names.find((name) => themeNames[name] === settings().theme) ?? 'Dark'}
-                                    options={names.map((value) => ({value}))}
                                     onChange={(name) => changeSettings({theme: themeNames[name]})}
                                 />
                             </div>

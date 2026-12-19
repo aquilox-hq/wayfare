@@ -62,14 +62,6 @@ export enum IconName {
     CheckBold = "CheckBold",
     CloseBold = "CloseBold",
     WarningBold = "WarningBold",
-    CircleHalf = "CircleHalf",
-    Sparkle = "Sparkle",
-    Redirect = "Redirect",
-    Link = "Link",
-    Retry = "Retry",
-    Cookie = "Cookie",
-    Timer = "Timer",
-    ShieldCheck = "ShieldCheck",
 }
 
 const SHAPES: Record<IconName, string[]> = {
@@ -127,14 +119,6 @@ const SHAPES: Record<IconName, string[]> = {
     [IconName.CheckBold]: ["M20 6 9 17l-5-5"],
     [IconName.CloseBold]: ["M18 6 6 18", "m6 6 12 12"],
     [IconName.WarningBold]: ["m21.73 18-8-14a2 2 0 0 0-3.48 0l-8 14A2 2 0 0 0 4 21h16a2 2 0 0 0 1.73-3", "M12 9v4", "M12 17h.01"],
-    [IconName.CircleHalf]: ["M2 12a10 10 0 1 0 20 0a10 10 0 1 0 -20 0", "M12 18a6 6 0 0 0 0-12z"],
-    [IconName.Sparkle]: ["M11.017 2.814a1 1 0 0 1 1.966 0l1.051 5.558a2 2 0 0 0 1.594 1.594l5.558 1.051a1 1 0 0 1 0 1.966l-5.558 1.051a2 2 0 0 0-1.594 1.594l-1.051 5.558a1 1 0 0 1-1.966 0l-1.051-5.558a2 2 0 0 0-1.594-1.594l-5.558-1.051a1 1 0 0 1 0-1.966l5.558-1.051a2 2 0 0 0 1.594-1.594z", "M20 2v4", "M22 4h-4", "M2 20a2 2 0 1 0 4 0a2 2 0 1 0 -4 0"],
-    [IconName.Redirect]: ["m15 14 5-5-5-5", "M4 20v-7a4 4 0 0 1 4-4h12"],
-    [IconName.Link]: ["m11 6 1.5-1.5a5 5 0 0 1 8.415 3.51A5 5 0 0 1 19.5 11.5L18 13", "m13 18-1.5 1.5a5 5 0 0 1-8.415-3.51A5 5 0 0 1 4.5 12.5L6 11", "m9 15 6-6"],
-    [IconName.Retry]: ["M3 12a9 9 0 0 1 9-9 9.75 9.75 0 0 1 6.74 2.74L21 8", "M21 3v5h-5", "M21 12a9 9 0 0 1-9 9 9.75 9.75 0 0 1-6.74-2.74L3 16", "M8 16H3v5"],
-    [IconName.Cookie]: ["M11 17h.01", "M11.496 2c.324-.016.558.292.529.615a4 4 0 0 0 4.235 4.368.713.713 0 0 1 .758.757 4 4 0 0 0 4.366 4.237c.323-.03.63.204.614.527a10 10 0 0 1-2.915 6.566A1 1 0 1 1 4.93 4.918 10 10 0 0 1 11.496 2", "M12 12h.01", "M16 16h.01", "M16 3h.01", "M21 4h.01", "M21 8h.01", "M7 14h.01", "M9 8h.01"],
-    [IconName.Timer]: ["M10 2L14 2", "M12 14L15 11", "M4 14a8 8 0 1 0 16 0a8 8 0 1 0 -16 0"],
-    [IconName.ShieldCheck]: ["M20 13c0 5-3.5 7.5-7.66 8.95a1 1 0 0 1-.67-.01C7.5 20.5 4 18 4 13V6a1 1 0 0 1 1-1c2 0 4.5-1.2 6.24-2.72a1.17 1.17 0 0 1 1.52 0C14.51 3.81 17 5 19 5a1 1 0 0 1 1 1z", "m9 12 2 2 4-4"],
 };
 
 /** Drawn filled as well as stroked: solid shapes and dots. */
