@@ -34,8 +34,13 @@ func TestServesAPictureOrAPDF(t *testing.T) {
 		if w.Code != http.StatusOK || w.Body.String() != "data" || w.Header().Get("Content-Type") != contentType {
 			t.Errorf("%s: %d %q %q", contentType, w.Code, w.Body, w.Header().Get("Content-Type"))
 		}
-		if w.Header().Get("X-Content-Type-Options") != "nosniff" || !strings.Contains(w.Header().Get("Content-Security-Policy"), "sandbox") {
+		policy := w.Header().Get("Content-Security-Policy")
+		if w.Header().Get("X-Content-Type-Options") != "nosniff" || !strings.Contains(policy, "default-src 'none'") {
 			t.Errorf("%s: headers %v", contentType, w.Header())
+		}
+		// WebKit draws no PDF in a sandboxed document
+		if sandboxed := strings.Contains(policy, "sandbox"); sandboxed != (contentType != "application/pdf") {
+			t.Errorf("%s: policy %q", contentType, policy)
 		}
 	}
 }

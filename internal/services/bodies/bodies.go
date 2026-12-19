@@ -56,6 +56,18 @@ func Shown(contentType string) bool {
 	return media == "application/pdf" || (strings.HasPrefix(media, "image/") && media != "image/svg+xml")
 }
 
+// policy is the Content-Security-Policy a body is served with: it may load
+// nothing. A picture is also sandboxed. A PDF is not, as WebKit does not draw
+// a PDF in a sandboxed document (checked in a WKWebView, 20 December 2026); it
+// is drawn by the webview's own viewer, which runs no script of the file's.
+func policy(contentType string) string {
+	const none = "default-src 'none'; img-src 'self'; style-src 'unsafe-inline'"
+	if media, _, _ := mime.ParseMediaType(contentType); media == "application/pdf" {
+		return none
+	}
+	return none + "; sandbox"
+}
+
 // ServeHTTP serves a kept body by its id, at Route + id, if it is a type that
 // is drawn as it is. The id is only looked up: no path is ever taken from the
 // request.
@@ -82,10 +94,10 @@ func (s *BodyService) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 	}
 	header := w.Header()
 	header.Set("Content-Type", body.ContentType)
-	// The type is the server's, which the webview must not guess past, and what
-	// is drawn may run nothing and load nothing.
+	// The type is the server's, which the webview must not guess past, so a
+	// PDF or a picture is never read as a page.
 	header.Set("X-Content-Type-Options", "nosniff")
-	header.Set("Content-Security-Policy", "default-src 'none'; img-src 'self'; style-src 'unsafe-inline'; sandbox")
+	header.Set("Content-Security-Policy", policy(body.ContentType))
 	header.Set("Cache-Control", "no-store")
 	// ServeContent answers range requests, which a PDF viewer may make.
 	http.ServeContent(w, r, "", info.ModTime(), file)

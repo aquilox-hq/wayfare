@@ -7,7 +7,7 @@ import type {BodyPreviewProps} from "./BodyPreview.types";
  * A picture or a PDF from a response, drawn by the webview from the copy the
  * app keeps. A picture fits the pane, centred, at no more than its own size; a
  * PDF fills the pane, in the webview's own viewer. Go serves it with a policy
- * that runs nothing and loads nothing else.
+ * that loads nothing else.
  */
 export function BodyPreview(props: BodyPreviewProps) {
     // the picture that failed, so that a new one is tried again

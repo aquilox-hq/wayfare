@@ -622,7 +622,7 @@ Marks the setting a search or a link opened at: `radius-md`, blinking twice in a
 
 ### BodyPreview
 
-A picture or a PDF from a response, in the response's Preview, which such a body opens in. It sits on `well`, 12px in from each edge. A picture is centred and fits the pane, never larger than its own size; a PDF fills the pane in the webview's own viewer. While it loads, `text-faint` "Loading preview…" with a spinner covers it, as for an HTML preview; if it cannot be drawn, a `text-muted` sentence says so. Go serves it from the app's own copy (`/bodies/<id>`), with a policy that runs nothing and loads nothing else; SVG is never drawn, as it can hold a script.
+A picture or a PDF from a response, in the response's Preview, which such a body opens in. It sits on `well`, 12px in from each edge. A picture is centred and fits the pane, never larger than its own size; a PDF fills the pane in the webview's own viewer. While it loads, `text-faint` "Loading preview…" with a spinner covers it, as for an HTML preview; if it cannot be drawn, a `text-muted` sentence says so. Go serves it from the app's own copy (`/bodies/<id>`), with a policy that loads nothing else; SVG is never drawn, as it can hold a script.
 
 ### UrlField
 

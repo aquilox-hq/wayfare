@@ -208,7 +208,7 @@ A runner tab (Run Folder, Run Collection) sends the checked requests in order, e
 
 ### Response bodies
 
-A response's `Body` holds its first 5 MiB as text, for the screen and the scripts. The whole body, up to 200 MB (`engine.MaxStored`, where the download stops), is written as it arrives to a file of `internal/store/bodies`: in a folder of the system's temporary folder that only the user can open, under a random id. It lasts only while a tab shows its response: `response/bodies.ts` releases it when the response is replaced or the tab closes, the folder is removed when the app quits, and one a day old is removed at the next start. A run releases each body after its step. Only a picture (not SVG, which can hold a script) or a PDF is served from it, at `/bodies/<id>`, with a policy that runs nothing; the Preview of such a response draws it.
+A response's `Body` holds its first 5 MiB as text, for the screen and the scripts. The whole body, up to 200 MB (`engine.MaxStored`, where the download stops), is written as it arrives to a file of `internal/store/bodies`: in a folder of the system's temporary folder that only the user can open, under a random id. It lasts only while a tab shows its response: `response/bodies.ts` releases it when the response is replaced or the tab closes, the folder is removed when the app quits, and one a day old is removed at the next start. A run releases each body after its step. Only a picture (not SVG, which can hold a script) or a PDF is served from it, at `/bodies/<id>`, with a policy that loads nothing (and for a picture, a sandbox: WebKit draws no PDF in one); the Preview of such a response draws it.
 
 ### Environments and variables
 
