@@ -2,15 +2,15 @@
 // and applies them.
 import {createSignal} from "solid-js";
 import {SettingsService} from "../../bindings/wayfare/internal/services/settings";
-import {Theme, type Settings} from "../../bindings/wayfare/internal/store/settings";
+import {Palette, Theme, type Settings} from "../../bindings/wayfare/internal/store/settings";
 import {setMotion} from "../design-system/tokens/motion";
 
-export {Theme};
+export {Palette, Theme};
 
 const systemDark = window.matchMedia('(prefers-color-scheme: dark)');
 
 // What Go starts with, until the saved settings arrive.
-let saved: Settings = {theme: Theme.ThemeDark, animations: true, showTiming: true, followRedirects: true, retries: 0, reuseConnections: false, cookies: true, timeout: 30, verifyTls: true, collection: '', environment: ''}; // readable at once, unlike the signal
+let saved: Settings = {theme: Theme.ThemeDark, darkPalette: Palette.PaletteDark, lightPalette: Palette.PaletteLight, animations: true, showTiming: true, followRedirects: true, retries: 0, reuseConnections: false, cookies: true, timeout: 30, verifyTls: true, collection: '', environment: ''}; // readable at once, unlike the signal
 
 const [settings, show] = createSignal<Settings>(saved);
 const [dark, setDark] = createSignal(true);
@@ -20,7 +20,8 @@ export {settings, dark, settingsError};
 function apply(next: Settings) {
     saved = next;
     const isDark = next.theme === Theme.ThemeSystem ? systemDark.matches : next.theme === Theme.ThemeDark;
-    document.documentElement.dataset.theme = isDark ? Theme.ThemeDark : Theme.ThemeLight;
+    // theme/<palette>.css colours the window by this attribute
+    document.documentElement.dataset.theme = isDark ? next.darkPalette : next.lightPalette;
     setMotion(next.animations);
     show(next);
     setDark(isDark);

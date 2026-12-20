@@ -13,9 +13,11 @@ This system was built from scratch for this project's screen designs, not conver
 
 ## Color
 
-Colors are organized by role, not by hue, so a screen is built from what each color *means* (`surface`, `accent`, `method-get`) rather than a specific hex. Both themes share the same token names; only the values differ.
+Colors are organized by role, not by hue, so a screen is built from what each color *means* (`surface`, `accent`, `method-get`) rather than a specific hex. Every theme shares the same token names; only the values differ.
 
-- **Grounds:** `ground` → `surface` → `raised` is the back-to-front stack — page background, then panels, then cards and menus on top of those. The work area has two tones in both themes: `pane`, a tint of the sidebar's `surface`, for the request side (selected tab, URL row, request editor), and `well` for the response: darker than `pane` in the dark theme, white in the light.
+The dark and the light theme can each be drawn in one of two palettes (sets of colours), four in all. Wayfare's own, `dark` and `light`, are warm, with the burnt orange accent. PyCharm's, `pycharm-dark` and `pycharm-light`, take the colours of JetBrains' New UI: cool blue-greys, with a darker editor beside lighter tool windows, and its blue accent. The roles stay the same in each, so a screen built from tokens works in all four.
+
+- **Grounds:** `ground` → `surface` → `raised` is the back-to-front stack — page background, then panels, then cards and menus on top of those. The work area has two tones in every theme: `pane`, a tint of the sidebar's `surface`, for the request side (selected tab, URL row, request editor), and `well` for the response: darker than `pane` in the dark themes, white in the light.
 - **Borders:** `border` for ordinary hairlines, `border-strong` for inputs and anything that needs to read clearly against its surface.
 - **Text:** `text` (primary), `text-muted` (secondary — labels, metadata), `text-faint` (tertiary — timestamps, disabled copy).
 - **Accent:** `accent` is the one brand color: primary buttons, checked boxes, `{{variables}}`, focus rings and the divider being dragged. `accent-ink` is the text color to use *on* a solid accent background. `accent-wash` is a tinted background for things like variable chips.
@@ -80,7 +82,7 @@ Short, and only where it shows what has changed. Everything takes `--motion` (12
 
 The logo is a mark (an arc over a dot: a reduced ping) and the wordmark WAYFARE in Oswald 600, letter-spaced.
 
-- **In the app:** use `Logo`. The arc and wordmark take `text`, the dot takes `accent`, so it works in both themes. The wordmark is a path, so Oswald is not bundled.
+- **In the app:** use `Logo`. The arc and wordmark take `text`, the dot takes `accent`, so it works in every theme. The wordmark is a path, so Oswald is not bundled.
 - **Empty response:** `Logo faded` — the mark alone, large, all in `text` at 15% — sits above the message before a request has been sent, and when a response has no body.
 - **Failed send:** no logo. A `danger` warning sign in a tinted circle, a `body-strong` title, what happened in `text-muted`, the technical reason in a `well`-like box in `code-sm`, then buttons: Try again, and the setting that bears on it.
 - **App icon:** the mark in its own colours (arc `#2B1709`, dot `#CC7744`) on a `#EEE9E3` tile. The sources are `build/appicon.png` (Windows, Linux, older macOS) and `build/appicon.icon` (current macOS); after changing them run `wails3 task common:generate:icons`.
@@ -90,7 +92,7 @@ The logo is a mark (an arc over a dot: a reduced ping) and the wordmark WAYFARE 
 
 The system is ported to Tailwind v4 and SolidJS, in `frontend/src/design-system/`.
 
-- `tokens/tokens.json` is the source of the values. `tokens/*.css` sets them, one file per concern (`spacing`, `radius`, `sizes`, `layers`, `motion`, `typography`); `theme/dark.css` and `theme/light.css` set the colours of each theme; `theme/globals.css` exposes them all to Tailwind. Change them, and this file's tables, together: `tokens.test.ts` fails until they agree
+- `tokens/tokens.json` is the source of the values. `tokens/*.css` sets them, one file per concern (`spacing`, `radius`, `sizes`, `layers`, `motion`, `typography`); a file in `theme/` for each palette, named by its id in `tokens.json` (`dark.css`, `pycharm-light.css`…), sets its colours; `theme/globals.css` exposes them all to Tailwind. Change them, and this file's tables, together: `tokens.test.ts` fails until they agree
 - Colours: `bg-ground`, `bg-pane`, `bg-field`, `bg-well`, `bg-surface`, `bg-raised`, `bg-selected`, `text-foreground` (token `text`), `text-muted`, `text-faint`, `border-border`, `border-border-strong`, `text-accent`, `bg-accent-wash`, `text-success`, `text-method-get` and so on. Tailwind's default palette is switched off
 - Type: `type-display`, `type-title`, `type-subtitle`, `type-body`, `type-body-strong`, `type-small`, `type-label`, `type-label-sm`, `type-code`, `type-code-sm`, `type-code-dense`, `type-menu`, `type-menu-code`
 - Spacing: Tailwind's 4px steps match the scale (`p-4` is `--space-4`). Whole steps only, and `0.5` (2px) for a nudge; no `1.5` or `2.5`
@@ -107,7 +109,7 @@ The system is ported to Tailwind v4 and SolidJS, in `frontend/src/design-system/
 - **Features arrange; the design system looks.** A feature's component sets only layout: flex and grid, gaps, padding and margins, sizes, overflow, position, truncation, alignment. Colour, type, borders, radius, backgrounds, shadows and opacity come from a design-system component (`Text`, `Card`, `Bar`…) or a class it exports (`textLook`, `listRow`, `stripTab`). `src/styles.test.ts` reads every feature `.tsx` and fails on a class that sets a look. When a look is missing, add a component or a prop here, with its section below, rather than writing the classes in a feature
 - HTTP methods: the `Method` enum (`lib/method.ts`, also offered by the design system), not strings; their colours are `MethodTag`'s (`methodColor`)
 - Tab panels: give each the id from `panelId(name, tab.id)`
-- Theme: `data-theme="dark"` or `"light"` on `<html>`, set from the Theme setting (System, Dark or Light; dark by default)
+- Theme: `data-theme` on `<html>` names the palette in use, one of the ids in `tokens.json` (`"dark"`, `"pycharm-light"`…). The Theme setting (System, Dark or Light; dark by default) picks the dark or the light theme, System following the computer, and the `darkPalette` and `lightPalette` settings say which palette each is drawn in (Wayfare's by default)
 - Text selection is off for UI chrome (labels, tabs, buttons, the sidebar). Inputs, `pre` and `code` stay selectable; add `select-text` to any other text a developer would copy.
 
 ## Tokens
@@ -174,6 +176,34 @@ A colour is used whole or as one of these tokens, never with an opacity of its o
 | `--timing-tls` | #b394e8 | #7650b8 | TLS handshake bar. |
 | `--timing-waiting` | #6fc383 | #2e8a4e | Waiting for the first byte. |
 | `--timing-download` | #6ca9ee | #2f6fb3 | Downloading the body. |
+
+### Color · PyCharm palettes
+
+The two PyCharm palettes give each role the value below, from JetBrains' New UI palette: `#1e1f22` for the editor and `#2b2d30` for tool windows in the dark, `#ffffff` and `#f7f8fa` in the light, and `#3574f0` as the accent in both. Two dark values are Wayfare's own steps between the palette's greys, as the roles need more tones than it has: `well` and `field`, a shade under the editor, and `raised`, a shade over the tool windows. The other colours, `success-wash`, `warning-wash`, `danger-wash`, `danger-tint`, `row-hover`, `method-get`, `method-post`, `method-put`, `method-patch`, `method-delete`, `timing-dns`, `timing-tcp`, `timing-tls`, `timing-waiting`, `timing-download`, are as in Dark and Light, so a method or a timing phase keeps its colour, and each wash and tint is made from the theme's own status colour as in the tables above.
+
+| token | PyCharm dark | PyCharm light |
+| --- | --- | --- |
+| `ground` | #1e1f22 | #f7f8fa |
+| `pane` | #1e1f22 | #ffffff |
+| `well` | #191a1c | #ffffff |
+| `field` | #191a1c | #ffffff |
+| `surface` | #2b2d30 | #f7f8fa |
+| `raised` | #303235 | #ffffff |
+| `selected` | #43454a | #dfe1e5 |
+| `selected-hover` | #4e5157 | #c9ccd6 |
+| `border` | #393b40 | #ebecf0 |
+| `border-strong` | #4e5157 | #c9ccd6 |
+| `text` | #dfe1e5 | #27282e |
+| `text-muted` | #9da0a8 | #6c707e |
+| `text-faint` | #6f737a | #818594 |
+| `scrim` | rgb(0 0 0 / 0.55) | rgb(39 40 46 / 0.3) |
+| `accent` | #3574f0 | #3574f0 |
+| `accent-wash` | #25324d | #edf3ff |
+| `accent-ink` | #ffffff | #ffffff |
+| `success` | #5fad65 | #1f7536 |
+| `warning` | #e08855 | #b85516 |
+| `danger` | #e37774 | #cc3645 |
+| `info` | #6b9bfa | #315fbd |
 
 ### Type
 
@@ -605,7 +635,9 @@ A strip of a pane ruled off by a hairline: the top bar, the status bar, a toolba
 
 ### ThemeCards
 
-The Theme setting: System, Dark and Light, each a 150×95px miniature of Wayfare's window (`radius-md`, a `border` edge) with its name under it, 12px apart. The drawing holds the logo mark, saved requests in their method colours, the URL field and `accent` Send button, then the request beside its response. It is a sketch: a few large shapes, not every part of the window. Each drawing is in its own theme's colours, whichever is in use; System is dark on the left half and light on the right.
+The Theme setting: System, Dark and Light, each a 150×95px miniature of Wayfare's window (`radius-md`, a `border` edge) with its name under it, 12px apart. The drawing holds the logo mark, saved requests in their method colours, the URL field and `accent` Send button, then the request beside its response. It is a sketch: a few large shapes, not every part of the window. Each drawing is in its own theme's colours, in the palette chosen for it (`darkPalette`, `lightPalette`), whichever is in use; System is dark on the left half and light on the right.
+
+- `below` puts something under a card in place of its name, outside its label so that clicking it does not pick the card; the name is then only read out. Settings puts a 28px `ghost` `Dropdown` there, under Dark and Light, picking the palette each is drawn in (Wayfare or PyCharm, as Wayfare Dark, PyCharm Dark and so on, and the same for Light). System keeps its name.
 
 - The chosen card has a 2px `accent` outline, 2px off it, and its name is `body-strong` in `text`; the others are `text-muted`.
 - Native radio buttons: the arrow keys move and choose. Keyboard focus adds an `accent-wash` ring around the outline.

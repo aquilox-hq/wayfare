@@ -9,6 +9,7 @@ import (
 	"io/fs"
 	"os"
 	"path/filepath"
+	"slices"
 
 	"wayfare/internal/core/engine"
 	"wayfare/internal/store/diskfile"
@@ -27,9 +28,31 @@ const (
 	ThemeLight  Theme = "light"
 )
 
+// Palette is the set of colours a dark or a light theme is drawn in: Wayfare's
+// own, or PyCharm's. Its value names the stylesheet that holds them.
+type Palette string
+
+// The palettes, two for each theme.
+const (
+	PaletteDark         Palette = "dark"
+	PalettePyCharmDark  Palette = "pycharm-dark"
+	PaletteLight        Palette = "light"
+	PalettePyCharmLight Palette = "pycharm-light"
+)
+
+// darkPalettes and lightPalettes are the palettes each theme may be drawn in.
+var (
+	darkPalettes  = []Palette{PaletteDark, PalettePyCharmDark}
+	lightPalettes = []Palette{PaletteLight, PalettePyCharmLight}
+)
+
 // Settings is everything the user can change in the Settings dialog.
 type Settings struct {
 	Theme Theme `json:"theme"`
+	// DarkPalette colours the dark theme, and LightPalette the light one,
+	// whether picked or followed from the system.
+	DarkPalette  Palette `json:"darkPalette"`
+	LightPalette Palette `json:"lightPalette"`
 	// Animations are the app's short fades and movements.
 	Animations bool `json:"animations"`
 	// ShowTiming draws the timing chart above a response's body.
@@ -55,7 +78,7 @@ type Settings struct {
 
 // defaultSettings are the settings before the user changes any.
 func defaultSettings() Settings {
-	return Settings{Theme: ThemeDark, Animations: true, ShowTiming: true, FollowRedirects: true, Cookies: true, Timeout: 30, VerifyTLS: true}
+	return Settings{Theme: ThemeDark, DarkPalette: PaletteDark, LightPalette: PaletteLight, Animations: true, ShowTiming: true, FollowRedirects: true, Cookies: true, Timeout: 30, VerifyTLS: true}
 }
 
 // Store keeps the settings in a JSON file, at Path. Settings have no version:
@@ -108,12 +131,18 @@ func (s Store) Save(settings Settings) error {
 	return nil
 }
 
-// validate refuses a theme it does not know, and numbers out of range.
+// validate refuses a theme or palette it does not know, and numbers out of range.
 func (s Settings) validate() error {
 	switch s.Theme {
 	case ThemeSystem, ThemeDark, ThemeLight:
 	default:
 		return fmt.Errorf("unknown theme %q", s.Theme)
+	}
+	if !slices.Contains(darkPalettes, s.DarkPalette) {
+		return fmt.Errorf("unknown dark palette %q", s.DarkPalette)
+	}
+	if !slices.Contains(lightPalettes, s.LightPalette) {
+		return fmt.Errorf("unknown light palette %q", s.LightPalette)
 	}
 	if s.Retries < 0 || s.Retries > engine.MaxRetries {
 		return fmt.Errorf("retries must be from 0 to %d", engine.MaxRetries)
