@@ -2,6 +2,9 @@
 import {formatJson} from "./json";
 import {formatMarkup} from "./markup";
 
+/** The header that names a body's type. */
+export const CONTENT_TYPE = 'Content-Type';
+
 export type Pretty = {text: string; language: 'json' | 'markup' | 'text'};
 
 const LINES = /ndjson|jsonl|json-?lines/;

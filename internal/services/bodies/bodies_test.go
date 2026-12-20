@@ -2,6 +2,7 @@ package bodies
 
 import (
 	"context"
+	"fmt"
 	"net/http"
 	"net/http/httptest"
 	"strings"
@@ -44,6 +45,36 @@ func TestServesAPictureOrAPDF(t *testing.T) {
 		if sandboxed := strings.Contains(policy, "sandbox"); sandboxed != (contentType != "application/pdf") {
 			t.Errorf("%s: policy %q", contentType, policy)
 		}
+	}
+}
+
+// writes counts the pieces a response is written in.
+type writes struct {
+	*httptest.ResponseRecorder
+	count int
+}
+
+func (w *writes) Write(p []byte) (int, error) {
+	w.count++
+	return w.ResponseRecorder.Write(p)
+}
+
+func TestServesABodyInOnePiece(t *testing.T) {
+	s := serviceIn(t)
+	picture := strings.Repeat("p", 3<<20)
+	id, _ := s.Keep(strings.NewReader(picture), "image/png")
+	w := &writes{ResponseRecorder: httptest.NewRecorder()}
+	s.ServeHTTP(w, httptest.NewRequest(http.MethodGet, "/"+id, nil))
+	if w.Code != http.StatusOK || w.Body.Len() != len(picture) || w.count != 1 {
+		t.Errorf("%d, %d bytes in %d writes", w.Code, w.Body.Len(), w.count)
+	}
+	// a range, as a PDF viewer may ask for, is still answered
+	part := httptest.NewRequest(http.MethodGet, "/"+id, nil)
+	part.Header.Set("Range", "bytes=0-9")
+	w = &writes{ResponseRecorder: httptest.NewRecorder()}
+	s.ServeHTTP(w, part)
+	if w.Code != http.StatusPartialContent || w.Body.Len() != 10 {
+		t.Errorf("range: %d, %d bytes", w.Code, w.Body.Len())
 	}
 }
 
@@ -104,6 +135,19 @@ func TestKeepsAnIndentedCopy(t *testing.T) {
 	bad, _ := s.Keep(strings.NewReader(`{"a":`), "application/json")
 	if _, err := s.Pretty(bad); err == nil || !strings.Contains(err.Error(), "ends before") {
 		t.Errorf("not valid: %v", err)
+	}
+}
+
+func TestShowsABodyInHex(t *testing.T) {
+	s := serviceIn(t)
+	id, _ := s.Keep(strings.NewReader(strings.Repeat("\x00", HexBytes+20)), "application/octet-stream")
+	first, err := s.Hex(id, 0)
+	if err != nil || first.Next != HexBytes || first.Size != HexBytes+20 || strings.Count(first.Text, "\n") != HexBytes/16 {
+		t.Fatalf("first page: next %d, size %d, %v", first.Next, first.Size, err)
+	}
+	last, _ := s.Hex(id, first.Next)
+	if last.Next != HexBytes+20 || !strings.HasPrefix(last.Text, fmt.Sprintf("%08x  ", HexBytes)) {
+		t.Errorf("last page: next %d, %q", last.Next, last.Text[:20])
 	}
 }
 

@@ -14,7 +14,6 @@ import (
 	"strings"
 
 	"wayfare/internal/core/bodytools"
-	"wayfare/internal/core/engine"
 	"wayfare/internal/services/files"
 	"wayfare/internal/store/bodies"
 )
@@ -23,9 +22,10 @@ import (
 // are, such as images: Route + id.
 const Route = "/bodies/"
 
-// PageBytes is how much of a body one page holds, read each time the screen
-// asks for more: as much as a response holds at first.
-const PageBytes = engine.PreviewBytes
+// PageBytes is how much of a body one page holds when the screen reads the
+// rest of it: more than a response holds at first (engine.PreviewBytes), so
+// that the 32 MB the editor is given takes only a few calls.
+const PageBytes = 4 << 20
 
 // Page is a part of a body, as text.
 type Page struct {
@@ -115,12 +115,26 @@ func (s *BodyService) Pretty(id string) (Copy, error) {
 	return Copy{ID: copyID, Size: info.Size()}, nil
 }
 
+// HexBytes is how much of a body one page of its hex view shows: about 10 MB
+// of text, so that the 8 MB the screen reads at most (MAX_HEX) takes four calls.
+const HexBytes = 2 << 20
+
+// Hex gives a page of a body as a hex dump (bodytools.Hex), from offset, which
+// is in bytes of the body; its Next is too.
+func (s *BodyService) Hex(id string, offset int64) (Page, error) {
+	data, size, err := s.store.ReadAt(id, offset, HexBytes)
+	if err != nil {
+		return Page{}, err
+	}
+	return Page{Text: bodytools.Hex(data, offset), Next: offset + int64(len(data)), Size: size}, nil
+}
+
 // MaxMatches is how many places Search gives at most.
 const MaxMatches = 1000
 
 // MaxFiltered is how long a filter's result may be, indented: what the
-// editor is given at most, as with Load all.
-const MaxFiltered = 8 << 20
+// editor is given at most, as with Load all (MAX_SHOWN).
+const MaxFiltered = 32 << 20
 
 // Found is what Search found: its places, and whether there are more.
 type Found struct {
@@ -292,6 +306,25 @@ func (s *BodyService) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 	header.Set("X-Content-Type-Options", "nosniff")
 	header.Set("Content-Security-Policy", policy(body.ContentType))
 	header.Set("Cache-Control", "no-store")
-	// ServeContent answers range requests, which a PDF viewer may make.
-	http.ServeContent(w, r, "", info.ModTime(), file)
+	// ServeContent answers range requests, which a PDF viewer may make. What it
+	// writes is gathered and handed over in one piece: on macOS, Wails gives
+	// each Write to WebKit as its own didReceiveData, from a goroutine, and a
+	// picture written in ServeContent's 32 KB pieces was at times drawn from
+	// only its first few (a 2.7 MB PNG showed its size, but black).
+	whole := &oneWrite{ResponseWriter: w}
+	http.ServeContent(whole, r, "", info.ModTime(), file)
+	if whole.body.Len() > 0 {
+		_, _ = w.Write(whole.body.Bytes()) // the webview has gone if this fails: nobody to tell
+	}
+}
+
+// oneWrite keeps what is written to a response, to be written at the end in
+// one piece; the status and headers go through as they are set.
+type oneWrite struct {
+	http.ResponseWriter
+	body bytes.Buffer
+}
+
+func (o *oneWrite) Write(p []byte) (int, error) {
+	return o.body.Write(p)
 }

@@ -258,6 +258,24 @@ func TestKeepsOnlyTheStartOfALargeBody(t *testing.T) {
 	}
 }
 
+func TestSaysWhetherABodyIsData(t *testing.T) {
+	server := serve(t, func(w http.ResponseWriter, r *http.Request) {
+		if r.URL.Path == "/data" {
+			w.Header().Set("Content-Type", "application/octet-stream")
+			_, _ = w.Write([]byte{0x50, 0x4b, 0x03, 0x04, 0x00, 0xff})
+			return
+		}
+		w.Header().Set("Content-Type", "application/json")
+		_, _ = w.Write([]byte(`{"a":1}`))
+	})
+	if response := mustSend(t, Request{URL: server.URL + "/data"}); !response.Binary {
+		t.Error("data was taken for text")
+	}
+	if response := mustSend(t, Request{URL: server.URL + "/json"}); response.Binary {
+		t.Error("JSON was taken for data")
+	}
+}
+
 func TestRefusesWhatCannotBeSent(t *testing.T) {
 	for want, r := range map[string]Request{
 		"enter a URL":                      {URL: "  "},

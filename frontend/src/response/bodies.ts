@@ -1,43 +1,14 @@
 // The whole bodies of the open tabs' responses, which Go keeps in files while
-// they are on screen (performance plan, D1). A response holds the first page of
-// its body; more is read from Go a page at a time, and a JSON body is indented
-// by Go, as a copy read in pages too.
+// they are on screen (performance plan, D1). A response holds the first 1.5 MB
+// of its body; when the body is shown, the rest is read from Go by itself, up
+// to what the screen holds (LIMIT). A body is read in one of three forms, its
+// sources: as it was sent, as Go's indented copy of a JSON body, or as hex.
 import {createEffect, createRoot, createStore} from "solid-js";
 import {BodyService, type Found, type Page} from "../../bindings/wayfare/internal/services/bodies";
 import type {Response as HttpResponse} from "../../bindings/wayfare/internal/core/engine";
 import {failedWith} from "../lib/errors";
 import {state} from "../request/store";
-
-/** Where the app serves a body that is drawn as it is (bodies.Route in Go). */
-const ROUTE = '/bodies/';
-
-/**
- * The most text an editor is given, in bytes of the body: CodeMirror slows
- * past a few megabytes. Past it, the body is saved to be read elsewhere.
- */
-export const MAX_SHOWN = 8 << 20;
-
-/** The address of a response's whole body, if it is kept. */
-export const bodySource = (response: HttpResponse) => (response.bodyId ? `${ROUTE}${response.bodyId}` : undefined);
-
-/** How many times Load more reads one page; the next time, Load all reads up to MAX_SHOWN. */
-export const MORE_TIMES = 3;
-
-/**
- * What is read of a body, from its start: `next` is where the next page starts,
- * and `loads` how many times the user asked for more.
- */
-export type Pages = {text: string; next: number; size: number; loads: number};
-
-/** What the screen has read of one kept body. */
-type Read = {
-    raw?: Pages;
-    /** The indented copy, once Go has made it, and what is read of it. */
-    pretty?: Pages & {id: string};
-    /** Indenting failed, or a page could not be read. */
-    error?: string;
-    loading?: boolean;
-};
+import {LIMIT, type Pages, type Read, Source} from "./bodyView";
 
 const [read, setRead] = createStore<Record<string, Read>>({});
 
@@ -50,75 +21,93 @@ const change = (id: string, edit: (r: Read) => void) =>
         edit(all[id]);
     });
 
-/** Adds the next page to what is read. */
-async function readPage(id: string, from: Pages | undefined): Promise<Pages> {
-    const page: Page = await BodyService.Page(id, from?.next ?? 0);
-    return {text: (from?.text ?? '') + page.text, next: page.next, size: page.size, loads: from?.loads ?? 0};
-}
+/** Where the app serves a body that is drawn as it is (bodies.Route in Go). */
+const ROUTE = '/bodies/';
 
-/** Reads one more page, or with `all`, pages up to the end or MAX_SHOWN. */
-async function readMore(id: string, from: Pages | undefined, all: boolean): Promise<Pages> {
-    let pages = await readPage(id, from);
-    while (all && pages.next < Math.min(pages.size, MAX_SHOWN)) pages = await readPage(id, pages);
-    return {...pages, loads: pages.loads + 1};
-}
+/** The address of a response's whole body, if it is kept. */
+export const bodySource = (response: HttpResponse) => (response.bodyId ? `${ROUTE}${response.bodyId}` : undefined);
 
-/** What a response holds of its body: its first page, read with it. */
-const firstPage = (response: HttpResponse): Pages => ({text: response.body, next: response.shown, size: response.size, loads: 0});
+/** The reads going on, by body and form, so that asking again waits for the same one. */
+const reading = new Map<string, Promise<void>>();
 
 /**
- * Reads more of a body as it is shown: as it was sent, after the part the
- * response holds, or its indented copy. One page, or with `all`, up to the end
- * or MAX_SHOWN.
+ * Reads a body in one form, up to its LIMIT, unless that is done: the raw text
+ * from where the response's own first part ends, the indented copy (made
+ * first) and the hex dump from the start. The pages are joined once, at the
+ * end: adding each to the growing text would copy all of it again every time.
+ * A failure is kept in `errors`, for the screen to say and to try again.
  */
-export async function loadMore(response: HttpResponse, indented: boolean, all: boolean) {
+export function readAll(response: HttpResponse, source: Source): Promise<void> {
     const id = response.bodyId;
-    const now = readOf(response);
-    if (!id || now.loading || (indented && !now.pretty)) return;
-    change(id, (r) => { r.loading = true; r.error = undefined; });
-    try {
-        if (indented && now.pretty) {
-            const copy = now.pretty.id;
-            const pages = await readMore(copy, now.pretty, all);
-            change(id, (r) => { r.pretty = {...pages, id: copy}; });
-        } else {
-            const pages = await readMore(id, now.raw ?? firstPage(response), all);
-            change(id, (r) => { r.raw = pages; });
+    if (!id) return Promise.resolve();
+    const key = `${id}:${source}`;
+    const going = reading.get(key);
+    if (going) return going;
+    const done = readOf(response)[source];
+    if (done && done.next >= Math.min(done.size, LIMIT[source])) return Promise.resolve();
+
+    // Once the body is let go of (its entry gone), what a read finds is dropped,
+    // not written back, which would bring the entry back.
+    const update = (edit: (r: Read) => void) => { if (id in read) change(id, edit); };
+    const work = (async () => {
+        change(id, (r) => {
+            r.loading = source;
+            if (r.errors) delete r.errors[source];
+        });
+        try {
+            let from: Pages;
+            let of = id;
+            let page: (id: string, offset: number) => Promise<Page> = BodyService.Page;
+            if (source === Source.Raw) {
+                from = readOf(response).raw ?? {text: response.body, next: response.shown, size: response.size};
+            } else if (source === Source.Hex) {
+                from = readOf(response).hex ?? {text: '', next: 0, size: response.size};
+                page = BodyService.Hex;
+            } else {
+                of = readOf(response).prettyId ?? (await BodyService.Pretty(id)).id;
+                // the response went while Go worked: its copy goes too
+                if (!(id in read)) {
+                    void BodyService.Release(of);
+                    return;
+                }
+                update((r) => { r.prettyId = of; });
+                from = readOf(response).pretty ?? {text: '', next: 0, size: Number.POSITIVE_INFINITY};
+            }
+            const pieces = [from.text];
+            let {next, size} = from;
+            while (next < Math.min(size, LIMIT[source])) {
+                const got = await page(of, next);
+                pieces.push(got.text);
+                size = got.size;
+                // a page that reads nothing is the end, whatever the size said
+                if (got.next <= next) break;
+                next = got.next;
+            }
+            const pages = {text: pieces.join(''), next, size};
+            update((r) => { r[source] = pages; });
+        } catch (error) {
+            const what = source === Source.Pretty ? 'Could not indent the body.' : 'Could not read the body.';
+            update((r) => {
+                r.errors ??= {};
+                r.errors[source] = failedWith(what, error);
+            });
+        } finally {
+            update((r) => { r.loading = undefined; });
+            reading.delete(key);
         }
-    } catch (error) {
-        change(id, (r) => { r.error = failedWith('Could not read more of the body.', error); });
-    } finally {
-        change(id, (r) => { r.loading = false; });
-    }
+    })();
+    reading.set(key, work);
+    return work;
 }
 
-/**
- * Reads pages of the body as it is shown until they reach `end`, a byte of the
- * body (or of its indented copy), for a search's hit to be selected. Gives
- * false if that is past MAX_SHOWN, which the editor is never given.
- */
-export async function loadUpTo(response: HttpResponse, indented: boolean, end: number): Promise<boolean> {
-    if (end > MAX_SHOWN) return false;
-    const id = response.bodyId;
-    if (!id) return false;
-    const pagesOf = () => (indented ? readOf(response).pretty : readOf(response).raw ?? firstPage(response));
-    while ((pagesOf()?.next ?? 0) < end) {
-        const before = pagesOf()?.next;
-        await loadMore(response, indented, false);
-        // read nothing new: it failed, and loadMore says why, or another read was going
-        if (pagesOf()?.next === before) return false;
-    }
-    return true;
-}
+/** The id Go keeps a form of the body under: the body's own, or its indented copy's. */
+const idOf = (response: HttpResponse, source: Source) => (source === Source.Pretty ? readOf(response).prettyId : response.bodyId);
 
-/** The id of the body as it is shown: as it was sent, or its indented copy. */
-const shownId = (response: HttpResponse, indented: boolean) => (indented ? readOf(response).pretty?.id : response.bodyId);
-
-/** Finds a text in the whole body as it is shown, in Go. A new search cancels the one before. */
+/** Finds a text in the whole body, as it was sent or as Go's indented copy. A new search cancels the one before. */
 let searching: ReturnType<typeof BodyService.Search> | undefined;
-export function searchBody(response: HttpResponse, indented: boolean, query: string): Promise<Found> {
+export function searchBody(response: HttpResponse, source: Source, query: string): Promise<Found> {
     searching?.cancel();
-    const id = shownId(response, indented);
+    const id = idOf(response, source);
     if (!id || !query) return Promise.resolve({matches: [], more: false});
     searching = BodyService.Search(id, query);
     return searching;
@@ -133,28 +122,6 @@ export function filterBody(response: HttpResponse, path: string): Promise<string
     return filtering;
 }
 
-/** Has Go indent a JSON body, and reads the first page of the copy. */
-export async function indent(response: HttpResponse) {
-    const id = response.bodyId;
-    const now = readOf(response);
-    if (!id || now.loading || now.pretty || now.error) return;
-    change(id, (r) => { r.loading = true; });
-    try {
-        const made = await BodyService.Pretty(id);
-        // released already if the response went while Go worked
-        if (!response.bodyId || !(id in read)) {
-            void BodyService.Release(made.id);
-            return;
-        }
-        const pages = await readPage(made.id, undefined);
-        change(id, (r) => { r.pretty = {...pages, id: made.id}; });
-    } catch (error) {
-        change(id, (r) => { r.error = failedWith('Could not indent the body.', error); });
-    } finally {
-        change(id, (r) => { r.loading = false; });
-    }
-}
-
 /** Asks where to save the whole body, and writes it there. Gives the path, or "" if no file was chosen; throws if it failed. */
 export const saveBody = (response: HttpResponse, name: string) => (response.bodyId ? BodyService.Save(response.bodyId, name) : Promise.resolve(''));
 
@@ -167,8 +134,8 @@ createRoot(() => createEffect(
         for (const id of before ?? []) {
             if (held.has(id)) continue;
             void BodyService.Release(id);
-            const pretty = read[id]?.pretty;
-            if (pretty) void BodyService.Release(pretty.id);
+            const copy = read[id]?.prettyId;
+            if (copy) void BodyService.Release(copy);
             setRead((all) => { delete all[id]; });
         }
     },

@@ -9,7 +9,7 @@ import {countVariant, testCount, whyFailed} from "./results";
 import {type Runner, sentRequest} from "./runner";
 import {copySavedCurl} from "../request/curl";
 import {openSaved, send} from "../request/store";
-import {mediaType} from "../response/ResponseBody";
+import {mediaType} from "../response/bodyView";
 import {Findings} from "../response/ResponseTests";
 import {SentBody} from "./SentBody";
 

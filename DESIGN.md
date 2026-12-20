@@ -332,7 +332,7 @@ A multi-line editor for code, such as a request body, and the viewer for a respo
 
 - Looks like an Input: `field` background, `border-strong` outline, `radius-md`, the muted field focus. Text in `code`. Under attached `Tabs` (`quietFocus`), the focus is the border at full strength instead.
 - Line numbers in `text-faint`; the current line is lightly `selected`.
-- Read-only, a new text replaces the old and goes back to the top, unless it only adds to the end, as Load more does: then it is added, and the place being read stays.
+- Read-only, a new text replaces the old and goes back to the top, unless it only adds to the end, as the rest of a big body does when it is read: then it is added, and the place being read stays.
 - JSON colours match the response: keys `info`, strings `success`, numbers `warning`, `true`/`false`/`null` `method-patch`.
 - With `variables` (the request body), each `{{name}}` is a chip as in the UrlField, and typing `{{` suggests names as a VariableList does: up to three `option` rows on `raised`, the rest of the chosen name in `text-faint` at the caret, Tab or Enter to take it.
 - JavaScript (the test script) uses the same colours; keywords are `method-patch` too, and comments `text-faint`.
@@ -343,8 +343,9 @@ A multi-line editor for code, such as a request body, and the viewer for a respo
 - `wrap` makes an edited editor wrap long lines as a read-only one does, so that only the vertical scroll is left. `controls` gives `format`, which re-indents the text by the language's rules (indentation only; it does not move text between lines).
 - Objects and arrays fold from the arrows beside the line numbers, or with the keyboard.
 - Read-only (a response): uncoloured text is `text-muted`; no box, current-line tint, cursor or focus outline; text can still be selected and copied. Long lines wrap, and Tab moves on.
-- A response body has a 36px bar above it: a chevron that hides or shows the timing chart, the title "Body data" in uppercase `label` and the media type in `code-sm`, `text-faint`, on the left; Pretty/Raw (always there; a body with no better layout looks the same in both), plus Preview for HTML, which draws the page on a light ground, for JSON a filter button, full screen, and a menu button (three lines) whose menu (`toggleContextMenu`) holds Find in body (with its shortcut), Copy body (Copy shown body when only part is read) and Save body… on the right.
+- A response body has a 36px bar above it: a chevron that hides or shows the timing chart, the title "Body data" in uppercase `label` and the media type in `code-sm`, `text-faint`, on the left; Pretty/Raw (always there; a body with no better layout looks the same in both), plus Preview for HTML, which draws the page on a light ground (a picture or PDF offers Preview and Hex; other data Hex and Raw, Hex being a dump of 16 bytes a line: offset, bytes, and them as text; a line over 10,000 characters, as in a minified body, is drawn as rows of 10,000, so its line numbers count rows), for JSON a filter button, full screen, and a menu button (three lines) whose menu (`toggleContextMenu`) holds Find in body (with its shortcut), Copy body (Copy shown body when only part is read) and Save body… on the right.
 - Find (from that menu, or ⌘/Ctrl F with the focus in the body) opens a `Floating badge` in the body's top right corner, 384px wide, 4px from the top and 16px from the right: the field (the top bar's `search` look), "3 of 12" in `small`, `text-faint`, then previous, next and close as ghost icon buttons. Every hit is marked in the body in `warning` at 22%, the current one at 45% with a `warning` outline (the editor's `mark` control), and the current one is scrolled to the middle (`reveal`). Enter goes to the next, Shift+Enter the one before, Escape closes it. An error is an `ErrorText` inside the box.
+- The full-screen view has Find and, for JSON, Filter as ghost icon buttons in its bar, with its own find box and marks in its top right corner, and the same filter bar under its body.
 - Filter opens a bar under the body, ruled off at its top: a JSONPath field, Clear filter while one is applied, and close. Its result is shown in place of the body; an error is an `ErrorText` under the field.
 
 ### Code
@@ -623,6 +624,10 @@ A button that folds what follows it: a 12px chevron in `text-faint`, pointing do
 
 Marks the setting a search or a link opened at: `radius-md`, blinking twice in an accent tint, then staying on `selected` (`blink`; with reduced motion it is on `selected` at once).
 
+### HtmlPreview
+
+An HTML response's Preview: the page in a sandboxed frame on a white ground, with "Loading preview…" over it until it has loaded. When the page has pictures on other servers, which its policy keeps out, a strip above it (`pane`, a `border` edge below, `small` `text-muted`) says "Images from other servers are not shown." with a Show images link; the reason is its tooltip. Show images lets pictures over HTTPS in, for that page only; styles and fonts from other servers stay out.
+
 ### BodyPreview
 
 A picture or a PDF from a response, in the response's Preview, which such a body opens in. It sits on `well`, 12px in from each edge. A picture is centred and fits the pane, never larger than its own size; a PDF fills the pane in the webview's own viewer. While it loads, `text-faint` "Loading preview…" with a spinner covers it, as for an HTML preview; if it cannot be drawn, a `text-muted` sentence says so. Go serves it from the app's own copy (`/bodies/<id>`), with a policy that loads nothing else; SVG is never drawn, as it can hold a script.
@@ -653,7 +658,7 @@ Minimise, maximise or close at the end of the top bar on Windows and Linux, wher
 
 ### Floating
 
-A raised box that opens under what opened it, such as the command palette's list: `raised`, a `border-strong` edge, `radius-md`, 4px inside, above everything else (`z-overlay`), growing in as it opens. Its place and size come from `class`. With `badge`, it is 12px in at the sides and 4px at the top and bottom, a line of text high: the badge over the foot of a response body shown in part ("Showing 1.5 MB of 50.0 MB." in `text`, and a Load more link, Load all on the fourth time), at least 288px wide, centred at the foot of the body, 4px above its bottom edge, gone once the whole body is shown.
+A raised box that opens under what opened it, such as the command palette's list: `raised`, a `border-strong` edge, `radius-md`, 4px inside, above everything else (`z-overlay`), growing in as it opens. Its place and size come from `class`. With `badge`, it is 12px in at the sides and 4px at the top and bottom, a line of text high: the badge over the foot of a response body shown in part: while the rest is read, a spinner and "Loading 32.0 MB of 50.0 MB…" in `text`; then "Showing 32.0 MB of 50.0 MB. Save the body to read the rest." if it did not all fit, or the error and a Try again link, at least 288px wide, centred at the foot of the body, 4px above its bottom edge, gone once the whole body is shown.
 
 ### DropLine
 

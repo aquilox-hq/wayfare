@@ -23,6 +23,14 @@ export function Filter(id: string, path: string): $CancellablePromise<string> {
 }
 
 /**
+ * Hex gives a page of a body as a hex dump (bodytools.Hex), from offset, which
+ * is in bytes of the body; its Next is too.
+ */
+export function Hex(id: string, offset: number): $CancellablePromise<$models.Page> {
+    return $Call.ByID(1652365984, id, offset);
+}
+
+/**
  * Page gives the page of a body that starts at offset. A page ends with a
  * whole character, so its Next may be a few bytes short of a full page.
  */

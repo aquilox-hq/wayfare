@@ -268,6 +268,12 @@ export interface Response {
     "stopped": boolean;
 
     /**
+     * Binary says the body is data, not text, from its first bytes and its type:
+     * the screen shows it in hex.
+     */
+    "binary": boolean;
+
+    /**
      * Duration is in milliseconds, from the start until the body was read.
      */
     "duration": number;
