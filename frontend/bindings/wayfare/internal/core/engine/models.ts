@@ -202,7 +202,9 @@ export interface Hop {
      * Sent are the request's headers as they were written, in that order, the
      * ones net/http adds included (Host, Content-Length, Accept-Encoding, the
      * cookies). Over HTTP/2 their names are in lower case, and the
-     * pseudo-headers, such as ":authority", come first.
+     * pseudo-headers, such as ":authority", come first. A request that failed
+     * before its headers were written, as when no server has its name, holds
+     * those it carried instead, sorted by name, without the ones net/http adds.
      */
     "sent": Header[] | null;
 
@@ -413,7 +415,9 @@ export interface Response {
 
     /**
      * Hops are the requests that went on the wire, the first and one for each
-     * redirect, with the answer to each.
+     * redirect, with the answer to each. A send that fails still returns those
+     * that went, beside its error, so the console can show them; the last one
+     * may have no answer.
      */
     "hops": Hop[] | null;
 

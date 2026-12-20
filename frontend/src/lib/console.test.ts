@@ -2,7 +2,7 @@ import {describe, expect, it} from 'vitest';
 import {Kind} from '../../bindings/wayfare/internal/core/bodytools';
 import {FailureKind, type Hop} from '../../bindings/wayfare/internal/core/engine';
 import {Level} from '../../bindings/wayfare/internal/core/script';
-import {appendEntry, byteLength, ConsoleFilter, cutNote, type Entry, hopTexts, isCut, isError, keeps, LEVEL_TONES, logTime, requestText, responseText, RowKind, rowsOf, Script} from './console';
+import {appendEntry, byteLength, ConsoleFilter, bodyType, cutNote, type Entry, exchanges, isCut, isError, keeps, LEVEL_TONES, logTime, messageText, RowKind, rowsOf, Script} from './console';
 
 const hop: Hop = {
     method: 'POST',
@@ -89,14 +89,25 @@ describe('keeps', () => {
     });
 });
 
-describe('requestText and responseText', () => {
-    it('lay out a hop as HTTP, the body after a blank line', () => {
-        expect(requestText(hop, '{"a":1}')).toBe('POST https://api.test/orders\nHost: api.test\nAuthorization: Bearer abc\n\n{"a":1}');
-        expect(responseText(hop, '')).toBe('HTTP/1.1 201 Created\nContent-Type: application/json');
+describe('messageText', () => {
+    it('lays out a message as HTTP, the body after a blank line', () => {
+        const [{request, response}] = exchanges(entry(1));
+        expect(messageText(request)).toBe('POST https://api.test/orders\nHost: api.test\nAuthorization: Bearer abc\n\n{"a":1}');
+        expect(messageText(response!)).toBe('HTTP/1.1 201 Created\nContent-Type: application/json\n\n{"id":"o1"}');
     });
 
-    it('take Go’s empty header lists, sent as null, as none', () => {
-        expect(requestText({...hop, sent: null}, '')).toBe('POST https://api.test/orders');
+    it('takes Go’s empty header lists, sent as null, as none', () => {
+        const [{request}] = exchanges(entry(1, {body: '', response: {...entry(1).response, hops: [{...hop, sent: null}]}}));
+        expect(messageText(request)).toBe('POST https://api.test/orders');
+    });
+});
+
+describe('bodyType', () => {
+    it('reads the Content-Type in any case, without its parameters', () => {
+        const typed = (value: string, key = 'Content-Type') => bodyType({line: '', headers: [{key, value}], body: ''});
+        expect(typed('application/json; charset=utf-8')).toBe('application/json');
+        expect(typed('Text/HTML', 'content-type')).toBe('text/html');
+        expect(bodyType({line: '', headers: [], body: ''})).toBe('');
     });
 });
 
@@ -114,19 +125,27 @@ describe('logTime', () => {
     });
 });
 
-describe('hopTexts', () => {
+describe('exchanges', () => {
     it('puts the body under the first request and the response under the last answer', () => {
         const redirect: Hop = {...hop, status: 302, line: '302 Found', headers: [{key: 'Location', value: '/next'}]};
-        const texts = hopTexts(entry(1, {response: {...entry(1).response, hops: [redirect, hop]}}));
-        expect(texts).toHaveLength(2);
-        expect(texts[0].request).toBe(requestText(redirect, '{"a":1}'));
-        expect(texts[0].response).toBe(responseText(redirect, ''));
-        expect(texts[1].request).toBe(requestText(hop, ''));
-        expect(texts[1].response).toBe(responseText(hop, '{"id":"o1"}'));
+        const found = exchanges(entry(1, {response: {...entry(1).response, hops: [redirect, hop]}}));
+        expect(found).toHaveLength(2);
+        expect(found[0].request).toEqual({line: 'POST https://api.test/orders', headers: hop.sent, body: '{"a":1}'});
+        expect(found[0].response).toEqual({line: 'HTTP/1.1 302 Found', headers: [{key: 'Location', value: '/next'}], body: ''});
+        expect(found[1].request.body).toBe('');
+        expect(found[1].response).toEqual({line: 'HTTP/1.1 201 Created', headers: hop.headers, body: '{"id":"o1"}'});
     });
 
-    it('gives none for a send that never went', () => {
-        expect(hopTexts(entry(1, {response: {...entry(1).response, hops: null}}))).toEqual([]);
+    it('gives the request it would have sent for a send that never went', () => {
+        expect(exchanges(entry(1, {response: {...entry(1).response, hops: null}}))).toEqual([
+            {request: {line: 'POST https://api.test/orders', headers: [], body: '{"a":1}'}},
+        ]);
+    });
+
+    it('gives no answer to a request that got none', () => {
+        const unanswered: Hop = {...hop, protocol: '', status: 0, line: '', headers: []};
+        const found = exchanges(entry(1, {response: {...entry(1).response, hops: [unanswered]}}));
+        expect(found).toEqual([{request: {line: 'POST https://api.test/orders', headers: hop.sent, body: '{"a":1}'}, response: undefined}]);
     });
 });
 

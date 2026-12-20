@@ -17,7 +17,9 @@ type Hop struct {
 	// Sent are the request's headers as they were written, in that order, the
 	// ones net/http adds included (Host, Content-Length, Accept-Encoding, the
 	// cookies). Over HTTP/2 their names are in lower case, and the
-	// pseudo-headers, such as ":authority", come first.
+	// pseudo-headers, such as ":authority", come first. A request that failed
+	// before its headers were written, as when no server has its name, holds
+	// those it carried instead, sorted by name, without the ones net/http adds.
 	Sent []Header `json:"sent"`
 	// Protocol is the one the answer came in, such as "HTTP/1.1" or "HTTP/2.0".
 	Protocol string `json:"protocol"`
@@ -59,6 +61,12 @@ func (w *wire) RoundTrip(req *http.Request) (*http.Response, error) {
 	}
 	res, err := w.next.RoundTrip(req.WithContext(httptrace.WithClientTrace(req.Context(), trace)))
 	if err != nil {
+		w.mu.Lock()
+		defer w.mu.Unlock()
+		// Nothing was written, so what the request carried is all there is to show.
+		if len(hop.Sent) == 0 {
+			hop.Sent = headersOf(req.Header)
+		}
 		return nil, err
 	}
 

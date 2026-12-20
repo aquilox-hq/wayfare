@@ -1,7 +1,13 @@
 import {createContext, omit, useContext} from "solid-js";
 import {textLook} from "../../primitives/Text";
-import type {TableVariant, TableRowProps, TableProps, TableHeadingProps, TableCellProps, TableRowHeadingProps, CellButtonProps} from "./Table.types";
+import type {TableVariant, TableRowMark, TableRowProps, TableProps, TableHeadingProps, TableCellProps, TableRowHeadingProps, CellButtonProps} from "./Table.types";
 import {FRAME, tables, headings, rows, cells, marks} from "./Table.styles";
+
+/**
+ * The ground of a row marked for how it went, for a row that is not in a table,
+ * such as a send in the console, so both are tinted alike.
+ */
+export const rowMark = (mark: TableRowMark) => marks[mark];
 
 // Each part of a table takes its look from the table it is in.
 const Variant = createContext<TableVariant>();
@@ -48,7 +54,7 @@ export function TableRow(props: TableRowProps) {
                 {'cursor-pointer': props.pickable},
                 props.picked
                     ? 'bg-selected *:first:shadow-[inset_2px_0_0_var(--color-accent)]'
-                    : [props.mark ? marks[props.mark] : '', {'hover:bg-row-hover': props.pickable}],
+                    : [props.mark ? rowMark(props.mark) : '', {'hover:bg-row-hover': props.pickable}],
                 props.class,
             ]}
         />

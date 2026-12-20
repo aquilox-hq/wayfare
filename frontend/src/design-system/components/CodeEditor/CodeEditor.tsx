@@ -158,5 +158,5 @@ export function CodeEditor(props: CodeEditorProps) {
         return () => view?.destroy();
     });
 
-    return <div ref={host} class={['min-h-0 type-code', props.class]}/>;
+    return <div ref={host} class={['min-h-0', props.dense ? 'type-code-sm' : 'type-code', props.class]}/>;
 }

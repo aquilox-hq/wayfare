@@ -5,6 +5,7 @@ import type {Header, Hop} from "../../bindings/wayfare/internal/core/engine";
 import {Level} from "../../bindings/wayfare/internal/core/script";
 import type {ConsoleEntry} from "../../bindings/wayfare/internal/services/requests";
 import {formatSize} from "./format";
+import {CONTENT_TYPE} from "./pretty";
 
 /** The most sends the console holds; the oldest goes as one more comes. */
 export const MAX_ENTRIES = 500;
@@ -97,16 +98,28 @@ export function keeps(row: ConsoleRow, filter: ConsoleFilter, text: string): boo
     return shown && (!needle || wordsOf(row).toLowerCase().includes(needle));
 }
 
-const headerLines = (headers: Header[] | null) => (headers ?? []).map((h) => `${h.key}: ${h.value}`);
+/**
+ * An HTTP message in its parts, so a screen can set each apart: its first line
+ * (the request line, or the status line), its headers, and its body.
+ */
+export type Message = {line: string; headers: Header[]; body: string};
 
-/** Lines, then a blank line and the body if there is one: the shape of an HTTP message. */
-const message = (lines: string[], body: string) => [...lines, ...(body ? ['', body] : [])].join('\n');
-
-/** A request as it went on the wire: its line, the headers as written, and the body. */
-export const requestText = (hop: Hop, body: string) => message([`${hop.method} ${hop.url}`, ...headerLines(hop.sent)], body);
+/** A request as it went on the wire: its line, the headers as written, and the body. Go sends no headers as null. */
+const requestOf = (hop: Hop, body: string): Message => ({line: `${hop.method} ${hop.url}`, headers: hop.sent ?? [], body});
 
 /** An answer: its status line, its headers, and the body. */
-export const responseText = (hop: Hop, body: string) => message([`${hop.protocol} ${hop.line}`, ...headerLines(hop.headers)], body);
+const responseOf = (hop: Hop, body: string): Message => ({line: `${hop.protocol} ${hop.line}`, headers: hop.headers ?? [], body});
+
+/** A message as HTTP text, as it is copied: its line, its headers, then a blank line and the body if there is one. */
+export const messageText = (m: Message) =>
+    [m.line, ...m.headers.map((h) => `${h.key}: ${h.value}`), ...(m.body ? ['', m.body] : [])].join('\n');
+
+/**
+ * The type a message names for its body, without parameters such as the
+ * charset; its header's name in any case, as HTTP/2 writes it in lower case.
+ */
+export const bodyType = (m: Message) =>
+    m.headers.find((h) => h.key.toLowerCase() === CONTENT_TYPE.toLowerCase())?.value.split(';')[0].trim().toLowerCase() ?? '';
 
 const pad = (n: number, width = 2) => String(n).padStart(width, '0');
 
@@ -129,15 +142,22 @@ export const isCut = (text: string, size: number) => byteLength(text) < size;
 /** What is said under a body that is only its start. */
 export const cutNote = (shown: number, size: number) => `Only the first ${formatSize(shown)} of ${formatSize(size)} of the body is shown.`;
 
+/** A request and, if one came, its answer. */
+export type Exchange = {request: Message; response?: Message};
+
 /**
- * Each request that went on the wire and its answer, as HTTP text. The body went
+ * Each request that went on the wire and its answer. The body went
  * with the first request; the last answer is the response, so it holds the body.
- * A redirect's answers carry none worth showing.
+ * A redirect's answers carry none worth showing. A send that failed may end in a
+ * request with no answer; one that failed before anything went (its Before
+ * script, a variable with no value) has no hops, so it shows the request it
+ * would have sent, from its method, address and body.
  */
-export function hopTexts(entry: Entry): {request: string; response: string}[] {
+export function exchanges(entry: Entry): Exchange[] {
     const hops = entry.response.hops ?? [];
+    if (!hops.length) return [{request: {line: `${entry.method} ${entry.url}`, headers: [], body: entry.body}}];
     return hops.map((hop, i) => ({
-        request: requestText(hop, i === 0 ? entry.body : ''),
-        response: responseText(hop, i === hops.length - 1 ? entry.response.body : ''),
+        request: requestOf(hop, i === 0 ? entry.body : ''),
+        response: hop.status ? responseOf(hop, i === hops.length - 1 ? entry.response.body : '') : undefined,
     }));
 }

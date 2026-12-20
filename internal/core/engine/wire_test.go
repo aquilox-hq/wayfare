@@ -1,6 +1,7 @@
 package engine
 
 import (
+	"context"
 	"net/http"
 	"net/http/cookiejar"
 	"net/http/httptest"
@@ -143,5 +144,33 @@ func TestKeepsTheHopsOfTheLastAttempt(t *testing.T) {
 
 	if response.Attempts != 2 || len(response.Hops) != 1 || response.Hops[0].Status != http.StatusOK {
 		t.Errorf("got %d attempts, hops %+v", response.Attempts, response.Hops)
+	}
+}
+
+func TestAFailedSendKeepsWhatItCarried(t *testing.T) {
+	// A server that has gone, so the connection is refused before anything is written.
+	server := httptest.NewServer(http.NotFoundHandler())
+	server.Close()
+
+	response, err := new(Sender).Send(context.Background(), Request{
+		Method:  "GET",
+		URL:     server.URL + "/things",
+		Headers: []Header{{"X-Mine", "1"}},
+		Token:   "secret",
+	})
+	if err == nil {
+		t.Fatal("sent to a closed server")
+	}
+	if len(response.Hops) != 1 {
+		t.Fatalf("got %d hops, want 1", len(response.Hops))
+	}
+	hop := response.Hops[0]
+	if hop.Method != "GET" || hop.URL != server.URL+"/things" || hop.Status != 0 {
+		t.Errorf("got %+v", hop)
+	}
+	for name, value := range map[string]string{"X-Mine": "1", "Authorization": "Bearer secret"} {
+		if got, ok := sentValue(hop, name); !ok || got != value {
+			t.Errorf("%s: got %q, %v; want %q", name, got, ok, value)
+		}
 	}
 }

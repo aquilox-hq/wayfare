@@ -125,7 +125,9 @@ type Response struct {
 	// Hops are those of the last one.
 	Attempts int `json:"attempts"`
 	// Hops are the requests that went on the wire, the first and one for each
-	// redirect, with the answer to each.
+	// redirect, with the answer to each. A send that fails still returns those
+	// that went, beside its error, so the console can show them; the last one
+	// may have no answer.
 	Hops []Hop `json:"hops"`
 	// Failure is never set by Send, which returns it as its error. It is here
 	// for a caller that passes on one value.
@@ -145,7 +147,8 @@ type Sender struct {
 }
 
 // Send sends the request, again if it fails and retries were asked for, and
-// reads the response. The error means that no complete response arrived.
+// reads the response. The error means that no complete response arrived; the
+// Response then holds only the Hops of the last attempt.
 func (s *Sender) Send(ctx context.Context, r Request) (Response, error) {
 	if r.OAuth2 == nil {
 		return s.sendSigned(ctx, r)
@@ -245,13 +248,13 @@ func sendOnce(ctx context.Context, r Request, transport http.RoundTripper) (_ Re
 	if err != nil {
 		failure := explain(ctx, err, r.Timeout)
 		// A certificate failure is not retried, as the same certificate would come again.
-		return Response{}, failure.Kind != FailureCertificate, failure
+		return Response{Hops: wire.record()}, failure.Kind != FailureCertificate, failure
 	}
 	defer res.Body.Close()
 
 	read, err := readBody(res, r.Keep)
 	if err != nil {
-		return Response{}, true, explain(ctx, err, r.Timeout)
+		return Response{Hops: wire.record()}, true, explain(ctx, err, r.Timeout)
 	}
 	timing, duration, reused := trace.finish()
 	// Where the body goes on, the start is cut at a whole character, and the

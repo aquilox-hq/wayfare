@@ -30,22 +30,25 @@ const places: Partial<Record<Scope, string>> = {
 
 const changeText = (c: Change) => (c.removed ? `Removed ${c.name} from ${places[c.scope] ?? c.scope}` : `Set ${c.name} in ${places[c.scope] ?? c.scope}`);
 
-/** One test: a check or a cross, its name, and for a failure the reason. */
-function TestRow(props: {test: Test}) {
+/**
+ * One test: a check or a cross, its name, and for a failure the reason. `dense`
+ * fits it to a log read line by line, such as the console's.
+ */
+export function TestRow(props: {test: Test; dense?: boolean}) {
     return (
-        <li class="flex items-start gap-3 py-2">
-            <span class="flex h-5 items-center">
+        <li class={['flex items-start', props.dense ? 'gap-2' : 'gap-3 py-2']}>
+            <span class={['flex items-center', props.dense ? 'h-4' : 'h-5']}>
                 <Show when={!props.test.skipped} fallback={<Text tone="faint" class="w-3.5 text-center" aria-hidden="true">–</Text>}>
                     <StatusIcon variant={props.test.passed ? 'success' : 'danger'} label={props.test.passed ? PASSED : FAILED}/>
                 </Show>
             </span>
             <div class="flex min-w-0 flex-col">
-                <Text variant="body" tone={props.test.skipped ? 'faint' : undefined} select class="break-words" data-menu={Menu.Text}>
+                <Text variant={props.dense ? 'code-dense' : 'body'} tone={props.test.skipped ? 'faint' : undefined} select class="break-words" data-menu={Menu.Text}>
                     {props.test.name}
                     <Show when={props.test.skipped}><span class="sr-only"> ({SKIPPED})</span></Show>
                 </Text>
                 <Show when={props.test.error}>
-                    <Text variant="code" tone="danger" select class="break-words whitespace-pre-wrap" data-menu={Menu.Text}>{props.test.error}</Text>
+                    <Text variant={props.dense ? 'code-dense' : 'code'} tone="danger" select class="break-words whitespace-pre-wrap" data-menu={Menu.Text}>{props.test.error}</Text>
                 </Show>
             </div>
         </li>
