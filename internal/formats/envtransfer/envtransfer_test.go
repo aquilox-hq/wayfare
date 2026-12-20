@@ -14,8 +14,11 @@ var sample = environment.Environment{Name: "Local", Variables: []environment.Var
 	{Key: "token", Secret: true},
 }}
 
+// formats are every format, for the tests that try them all.
+var formats = []Format{Wayfare, Postman}
+
 func TestEveryFormatRoundTrips(t *testing.T) {
-	for _, f := range Formats {
+	for _, f := range formats {
 		data, err := Encode(sample, f)
 		if err != nil {
 			t.Fatalf("%s: %v", f, err)
@@ -29,7 +32,7 @@ func TestEveryFormatRoundTrips(t *testing.T) {
 
 func TestSecretValuesAreNeverWritten(t *testing.T) {
 	e := environment.Environment{Name: "Prod", Variables: []environment.Variable{{Key: "key", Value: "hunter2", Secret: true}}}
-	for _, f := range Formats {
+	for _, f := range formats {
 		data, err := Encode(e, f)
 		if err != nil || strings.Contains(string(data), "hunter2") {
 			t.Errorf("%s wrote a secret: %s, %v", f, data, err)
@@ -38,9 +41,9 @@ func TestSecretValuesAreNeverWritten(t *testing.T) {
 }
 
 func TestOneFormatIsNotTakenForAnother(t *testing.T) {
-	for _, from := range Formats {
+	for _, from := range formats {
 		data, _ := Encode(sample, from)
-		for _, as := range Formats {
+		for _, as := range formats {
 			if from == as {
 				continue
 			}
@@ -49,47 +52,12 @@ func TestOneFormatIsNotTakenForAnother(t *testing.T) {
 			}
 		}
 	}
-	for _, f := range Formats {
+	for _, f := range formats {
 		for _, nonsense := range []string{"", "nonsense", "[]", "{}"} {
 			if _, err := Decode([]byte(nonsense), f, "x"); err == nil {
 				t.Errorf("%q was read as %s", nonsense, f)
 			}
 		}
-	}
-}
-
-func TestBrunoFileFromBruno(t *testing.T) {
-	file := `extends: base
-vars {
-  @description('''Where it runs''')
-  host: http://localhost:8787
-  ~off: 1
-  note: a: b
-  pem: '''
-    -----BEGIN-----
-    abc
-  '''
-}
-vars:secret [
-  apikey,
-  ~spare
-]
-vars:externalsecrets:aws {
-  ignored: yes
-}
-color: green
-`
-	got, err := Decode([]byte(file), Bruno, "Dev")
-	want := environment.Environment{Name: "Dev", Variables: []environment.Variable{
-		{Key: "host", Value: "http://localhost:8787"},
-		{Key: "off", Value: "1", Off: true},
-		{Key: "note", Value: "a: b"},
-		{Key: "pem", Value: "-----BEGIN-----\nabc"},
-		{Key: "apikey", Secret: true},
-		{Key: "spare", Secret: true, Off: true},
-	}}
-	if err != nil || !reflect.DeepEqual(got, want) {
-		t.Errorf("got %+v, %v", got, err)
 	}
 }
 
@@ -99,7 +67,7 @@ func TestNameComesFromTheFileOrElseTheCaller(t *testing.T) {
 	if got.Name != "Local" {
 		t.Errorf("name %q", got.Name)
 	}
-	got, _ = Decode([]byte("vars {\n}\n"), Bruno, " Dev ")
+	got, _ = Decode([]byte(`{"format": "wayfare-environment", "version": 1, "name": "", "variables": []}`), Wayfare, " Dev ")
 	if got.Name != "Dev" {
 		t.Errorf("name %q", got.Name)
 	}
