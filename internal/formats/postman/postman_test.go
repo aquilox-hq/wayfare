@@ -5,6 +5,7 @@ import (
 	"slices"
 	"strings"
 	"testing"
+	"wayfare/internal/core/engine"
 
 	"wayfare/internal/store/storage"
 )
@@ -53,7 +54,7 @@ func TestUntrusted(t *testing.T) {
 		"variable":[{"key":"a"}],"event":[{}],
 		"item":[{"name":"a","item":[{"name":"b","item":[
 			{"name":"upload","request":{"method":"post","url":"http://evil.test","body":{"mode":"formdata","formdata":[{"key":"f","type":"file","src":"/etc/passwd"}]}}},
-			{"name":"whole","request":{"url":{"host":["a","test"],"query":[{"key":"n","value":1}]},"auth":{"type":"basic"},"body":{"mode":"file","file":{"src":"/etc/passwd"}}}}
+			{"name":"whole","request":{"url":{"host":["a","test"],"query":[{"key":"n","value":1}]},"auth":{"type":"digest"},"body":{"mode":"file","file":{"src":"/etc/passwd"}}}}
 		]}]},{"name":"short","request":"http://a.test"}]}`
 	tree, notes, err := Decode([]byte(data))
 	if err != nil {
@@ -68,7 +69,7 @@ func TestUntrusted(t *testing.T) {
 			t.Errorf("%s was kept: %s", secret, written)
 		}
 	}
-	for _, note := range []string{lostVariables, lostScripts, lostTokens, lostFiles, lostAuth, flattened} {
+	for _, note := range []string{lostVariables, lostScripts, lostSecrets, lostFiles, lostAuth, flattened} {
 		if !slices.Contains(notes, note) {
 			t.Errorf("no note %q in %v", note, notes)
 		}
@@ -141,5 +142,43 @@ func TestReadsScriptsAsPostmanWritesThem(t *testing.T) {
 		if !slices.Contains(notes, note) {
 			t.Errorf("no note %q in %v", note, notes)
 		}
+	}
+}
+
+func TestSignInGoesAndComesBackWithoutItsSecrets(t *testing.T) {
+	none := storage.Body{Type: storage.BodyNone, Format: storage.RawText}
+	tree := storage.Tree{Name: "c", Requests: []storage.Request{
+		{Name: "basic", Method: "GET", URL: "a.test", Body: none, Auth: storage.AuthBasic, Basic: engine.BasicAuth{Username: "amit", Password: "s3cret"}},
+		{Name: "key", Method: "GET", URL: "a.test", Body: none, Auth: storage.AuthAPIKey, APIKey: engine.APIKey{Name: "k", Value: "{{key}}", In: engine.InQuery}},
+		{Name: "token", Method: "GET", URL: "a.test", Body: none, Auth: storage.AuthBearer, Bearer: storage.Bearer{Token: "s3cret"}},
+	}}
+	data, err := Encode(tree)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if strings.Contains(string(data), "s3cret") {
+		t.Errorf("a secret was written:\n%s", data)
+	}
+	got, _, err := Decode(data)
+	if err != nil {
+		t.Fatal(err)
+	}
+	for i, want := range tree.Requests {
+		want = storage.WithoutSecrets(want)
+		if in := got.Requests[i]; in.Auth != want.Auth || in.Basic != want.Basic || in.APIKey != want.APIKey || in.Bearer != want.Bearer {
+			t.Errorf("%s: got %+v", want.Name, in)
+		}
+	}
+}
+
+func TestTakesNoTypedSecretFromAFile(t *testing.T) {
+	file := `{"info":{"name":"c","schema":"https://schema.getpostman.com/json/collection/v2.1.0/collection.json"},"item":[
+		{"name":"r","request":{"url":"a.test","auth":{"type":"apikey","apikey":{"key":"X-Key","value":"s3cret"}}}}]}`
+	tree, notes, err := Decode([]byte(file))
+	if err != nil {
+		t.Fatal(err)
+	}
+	if got := tree.Requests[0].APIKey; got != (engine.APIKey{Name: "X-Key", In: engine.InHeader}) || !slices.Contains(notes, lostSecrets) {
+		t.Errorf("got %+v, notes %q", got, notes)
 	}
 }

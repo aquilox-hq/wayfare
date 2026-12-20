@@ -8,8 +8,8 @@ import (
 	"wayfare/internal/core/engine"
 )
 
-// Format writes a request as a curl command that sends what the app would. The
-// token is in it, so that it runs as it is. The cookies the app has stored are
+// Format writes a request as a curl command that sends what the app would. Its
+// token, password or key is in it, so that it runs as it is. The cookies the app has stored are
 // not in it.
 func Format(r engine.Request) (string, error) {
 	address := strings.TrimSpace(r.URL)
@@ -19,6 +19,20 @@ func Format(r engine.Request) (string, error) {
 	base, query, found := strings.Cut(address, "?")
 	if found {
 		address = base + "?" + engine.EscapeQuery(query)
+	}
+	// The key to sign in with is a header or a part of the address.
+	var keyHeader string
+	if key := r.APIKey; key != nil && key.Name != "" {
+		if key.In == engine.InQuery {
+			rest, hash, hashed := strings.Cut(address, "#")
+			base, query, _ = strings.Cut(rest, "?")
+			address = base + "?" + engine.WithKey(query, *key)
+			if hashed {
+				address += "#" + hash
+			}
+		} else {
+			keyHeader = key.Name
+		}
 	}
 
 	var body []string
@@ -78,7 +92,9 @@ func Format(r engine.Request) (string, error) {
 		isType := strings.EqualFold(h.Key, "Content-Type")
 		switch {
 		case h.Key == "":
-		case r.Token != "" && strings.EqualFold(h.Key, "Authorization"):
+		// The sign-in wins over a header of the same name.
+		case (r.Token != "" || r.Basic != nil) && strings.EqualFold(h.Key, "Authorization"):
+		case keyHeader != "" && strings.EqualFold(h.Key, keyHeader):
 		case isType && r.Encoding == engine.EncodingMultipart: // curl makes its own Content-Type.
 		case h.Value == "":
 			lines = append(lines, "--header "+quote(h.Key+";"))
@@ -89,6 +105,17 @@ func Format(r engine.Request) (string, error) {
 	}
 	if r.Token != "" {
 		lines = append(lines, "--header "+quote("Authorization: Bearer "+r.Token))
+	}
+	if r.Basic != nil {
+		lines = append(lines, "--user "+quote(r.Basic.Username+":"+r.Basic.Password))
+	}
+	if keyHeader != "" {
+		// curl reads "Name:" as taking the header away, and "Name;" as an empty one.
+		if r.APIKey.Value == "" {
+			lines = append(lines, "--header "+quote(keyHeader+";"))
+		} else {
+			lines = append(lines, "--header "+quote(keyHeader+": "+r.APIKey.Value))
+		}
 	}
 	switch {
 	case typed || len(body) == 0 || r.Encoding == engine.EncodingMultipart:

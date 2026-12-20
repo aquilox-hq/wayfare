@@ -7,6 +7,14 @@ import type {Row} from "../lib/rows";
 export enum AuthType {
     None = 'No auth',
     Bearer = 'Bearer token',
+    Basic = 'Basic auth',
+    ApiKey = 'API key',
+}
+
+/** Where an API key is sent. */
+export enum KeyIn {
+    Header = 'Header',
+    Query = 'Query parameter',
 }
 
 export enum BodyType {
@@ -48,6 +56,13 @@ export type OpenRequest = {
     file: string;
     auth: AuthType;
     token: string;
+    /** What Basic auth sends. */
+    username: string;
+    password: string;
+    /** What an API key sends, and where. */
+    keyName: string;
+    keyValue: string;
+    keyIn: KeyIn;
     /** The scripts, before the request is sent and on its response; see internal/script. */
     pre: string;
     tests: string;

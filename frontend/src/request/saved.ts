@@ -1,10 +1,12 @@
 // Between an open tab and what is written in its file. The files use their own
 // names for the choices, so that a label can change without breaking them.
+import {KeyPlace} from "../../bindings/wayfare/internal/core/engine";
 import * as file from "../../bindings/wayfare/internal/store/storage";
 import type {Method} from "../lib/method";
 import {isBlank, withBlank, type Row} from "../lib/rows";
 import {paramsFromUrl} from "../lib/url";
-import {AuthType, BodyType, RawFormat} from "./request";
+import {keptSecret} from "../lib/variables";
+import {AuthType, BodyType, KeyIn, RawFormat} from "./request";
 import type {OpenRequest} from "./request";
 
 const bodyTypes: Record<BodyType, file.BodyType> = {
@@ -24,6 +26,12 @@ const rawFormats: Record<RawFormat, file.RawFormat> = {
 const authTypes: Record<AuthType, file.AuthType> = {
     [AuthType.None]: file.AuthType.AuthNone,
     [AuthType.Bearer]: file.AuthType.AuthBearer,
+    [AuthType.Basic]: file.AuthType.AuthBasic,
+    [AuthType.ApiKey]: file.AuthType.AuthAPIKey,
+};
+export const keyPlaces: Record<KeyIn, KeyPlace> = {
+    [KeyIn.Header]: KeyPlace.InHeader,
+    [KeyIn.Query]: KeyPlace.InQuery,
 };
 
 /** The screen's name for a value in a file, or the fallback for one it does not know. */
@@ -46,7 +54,24 @@ const fromRows = (rows: file.Row[] | null): Row[] => (rows ?? []).map((r) => ({
     isFile: r.file || undefined,
 }));
 
-/** What saving a tab writes. The token is left out: secrets never go into files. */
+/** The sign-in as a file holds it: that of the chosen type alone, and no typed secret. */
+function signIn(request: OpenRequest): Pick<file.Request, 'auth' | 'bearer' | 'basic' | 'apiKey'> {
+    const bearer = request.auth === AuthType.Bearer;
+    const basic = request.auth === AuthType.Basic;
+    const key = request.auth === AuthType.ApiKey;
+    return {
+        auth: authTypes[request.auth],
+        bearer: {token: bearer ? keptSecret(request.token) : ''},
+        basic: {username: basic ? request.username : '', password: basic ? keptSecret(request.password) : ''},
+        apiKey: {
+            name: key ? request.keyName : '',
+            value: key ? keptSecret(request.keyValue) : '',
+            in: key ? keyPlaces[request.keyIn] : KeyPlace.$zero,
+        },
+    };
+}
+
+/** What saving a tab writes. A typed token, password or key is left out: secrets never go into files. */
 export const toFile = (request: OpenRequest): file.Request => ({
     name: request.name,
     method: request.method,
@@ -62,7 +87,7 @@ export const toFile = (request: OpenRequest): file.Request => ({
         multipart: toRows(request.multipart),
         file: request.file,
     },
-    auth: authTypes[request.auth],
+    ...signIn(request),
     pre: request.pre,
     tests: request.tests,
 });
@@ -81,6 +106,12 @@ export const fromFile = (saved: file.Request) => ({
     multipart: withBlank(fromRows(saved.body.multipart)),
     file: saved.body.file,
     auth: shown(authTypes, saved.auth, AuthType.None),
+    token: saved.bearer.token,
+    username: saved.basic.username,
+    password: saved.basic.password,
+    keyName: saved.apiKey.name,
+    keyValue: saved.apiKey.value,
+    keyIn: shown(keyPlaces, saved.apiKey.in, KeyIn.Header),
     pre: saved.pre,
     tests: saved.tests,
 });

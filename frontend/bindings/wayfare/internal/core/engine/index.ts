@@ -4,10 +4,13 @@
 export {
     Encoding,
     FailureKind,
+    KeyPlace,
     Phase
 } from "./models.js";
 
 export type {
+    APIKey,
+    BasicAuth,
     Cookie,
     Failure,
     Field,

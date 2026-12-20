@@ -155,8 +155,9 @@ frontend/
       store.ts              open requests (the tabs) and the actions on them: opening, closing, sending
       saving.ts             writing tabs to their files, the questions before closing, tabs following moved, renamed and deleted files
       editing.ts            changing what is in the active request: its fields, key/value tables and scripts
-      outgoing.ts           what a tab's request becomes when it is sent (rows, body, token)
+      outgoing.ts           what a tab's request becomes when it is sent (rows, body, sign-in)
       saved.ts              between an open request and its file
+      AuthPanel.tsx         the Auth tab; SecretField.tsx is its field for a token, password or key
       request.ts            an open request, and the choices it is made of
       cookies.ts            the stored cookies that go with the active request
       curl.ts               a pasted curl command opened as a request; a request copied as one
@@ -193,9 +194,9 @@ When a file grows past one clear job, split it by area (for example `history/His
 
 ### Saved requests
 
-Each is a YAML file under `wayfare/collections/` in the user's config folder: `<collection>/<request>.yaml`, or `<collection>/<folder>/<request>.yaml`. There is always at least one collection, and the sidebar shows one at a time. The files have a `version`; change it, and add a migration, when the format changes. Tokens are never written to them. A request may hold two scripts, `pre` (before it is sent) and `tests` (on its response), run by `internal/core/script`. Scripts use `wa.*`; `pm.*` is there so that Postman's run too. A script can read the request and response and change variables, and nothing else (no network, no files), and stops after 5 seconds. It reads a response's whole body, from the file kept for the screen, only when it asks for it, and one over 10 MB (`script.MaxBody`) not at all: reading it fails the script with the size. A failing `pre` script stops the send. History does not keep scripts. Postman export and import carry the scripts of a request (`prerequest` and `test` events), not those of folders or the collection; one using `wa.*` will not run in Postman, and the export says so.
+Each is a YAML file under `wayfare/collections/` in the user's config folder: `<collection>/<request>.yaml`, or `<collection>/<folder>/<request>.yaml`. There is always at least one collection, and the sidebar shows one at a time. The files have a `version`; change it, and add a migration, when the format changes. A request signs in with nothing, a bearer token, Basic auth or an API key (in a header or the query), and its file holds only the chosen one. A typed token, password or key is never written: only one made of `{{names}}` alone (`storage.WithoutSecrets`, applied to every file written; the frontend has the same rule, `keptSecret`, so a tab knows what saving would change). An API key, like `Authorization`, is not carried to another domain on a redirect. A request may hold two scripts, `pre` (before it is sent) and `tests` (on its response), run by `internal/core/script`. Scripts use `wa.*`; `pm.*` is there so that Postman's run too. A script can read the request and response and change variables, and nothing else (no network, no files), and stops after 5 seconds. It reads a response's whole body, from the file kept for the screen, only when it asks for it, and one over 10 MB (`script.MaxBody`) not at all: reading it fails the script with the size. A failing `pre` script stops the send. History does not keep scripts. Postman export and import carry the scripts of a request (`prerequest` and `test` events), not those of folders or the collection; one using `wa.*` will not run in Postman, and the export says so.
 
-Export and import use Postman Collection v2.1. An imported file is untrusted: tokens and the paths of files to upload are never taken from it. A pasted curl command gives its token, which is the user's own, but never a file.
+Export and import use Postman Collection v2.1. An imported file is untrusted: the paths of files to upload are never taken from it, and a token, password or key only if it is made of `{{names}}`. A pasted curl command gives what it signs in with, which is the user's own (`--user` becomes Basic auth), but never a file.
 
 ### History
 
@@ -211,7 +212,7 @@ A response's `Body` holds its first 1.5 MB as text (`engine.PreviewBytes`), what
 
 ### Environments and variables
 
-An environment is a set of variables, a YAML file with a `version` under `wayfare/environments/` — beside the collections, never inside them, as they hold keys. Go fills `{{name}}` into the URL, headers, body, form fields and token as a request is sent (`engine.Fill`), never into the paths of files. One with no value is not sent, except in a body, where braces may be meant.
+An environment is a set of variables, a YAML file with a `version` under `wayfare/environments/` — beside the collections, never inside them, as they hold keys. Go fills `{{name}}` into the URL, headers, body, form fields, token, Basic auth and API key as a request is sent (`engine.Fill`), never into the paths of files. One with no value is not sent, except in a body, where braces may be meant.
 
 A script's `wa.environment.set` is written to the active environment's file, so an imported script can change a variable such as a base URL: the Tests tab always lists the variables a script changed. Collection and global variables set by scripts have no file and last until the app closes; the Environments dialog lists them, editable, with a Clear variables button in the footer.
 

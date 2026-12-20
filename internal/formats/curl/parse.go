@@ -3,7 +3,6 @@
 package curl
 
 import (
-	"encoding/base64"
 	"errors"
 	"fmt"
 	"mime"
@@ -15,11 +14,10 @@ import (
 	"wayfare/internal/store/storage"
 )
 
-// Command is what a curl command asks for. The request has no name. A bearer
-// token is kept separately, as it is never written to a file.
+// Command is what a curl command asks for. The request has no name. It holds
+// the command's secrets, which saving it leaves out (storage.WithoutSecrets).
 type Command struct {
 	Request storage.Request `json:"request"`
-	Token   string          `json:"token"`
 	// Notes say what could not be imported.
 	Notes []string `json:"notes"`
 }
@@ -70,6 +68,7 @@ type parser struct {
 	get     bool
 	json    bool
 	upload  bool
+	user    *engine.BasicAuth // user is what --user gave.
 }
 
 func (p *parser) note(format string, args ...any) {
@@ -189,7 +188,8 @@ func (p *parser) option(name, value string) {
 	case "--form", "--form-string":
 		p.field(value, name == "--form-string")
 	case "--user":
-		p.add("Authorization", "Basic "+base64.StdEncoding.EncodeToString([]byte(value)))
+		name, password, _ := strings.Cut(value, ":")
+		p.user = &engine.BasicAuth{Username: name, Password: password}
 		if !strings.Contains(value, ":") {
 			p.note("The command gives a user name and no password.")
 		}
@@ -333,12 +333,12 @@ func (p *parser) finish() (Command, error) {
 		body.Type = storage.BodyBinary // It has no file until the user chooses one.
 	}
 
-	auth := storage.AuthNone
+	request := storage.Request{Method: method, URL: p.address, Body: body, Auth: storage.AuthNone}
 	secret := false
-	p.headers = slices.DeleteFunc(p.headers, func(h storage.Row) bool {
+	request.Headers = slices.DeleteFunc(p.headers, func(h storage.Row) bool {
 		if strings.EqualFold(h.Key, "Authorization") {
 			if scheme, token, _ := strings.Cut(h.Value, " "); strings.EqualFold(scheme, "Bearer") {
-				auth, p.command.Token = storage.AuthBearer, strings.TrimSpace(token)
+				request.Auth, request.Bearer.Token = storage.AuthBearer, strings.TrimSpace(token)
 				return true
 			}
 			secret = true
@@ -346,17 +346,15 @@ func (p *parser) finish() (Command, error) {
 		secret = secret || strings.EqualFold(h.Key, "Cookie")
 		return false
 	})
+	// As in curl, an Authorization header of its own wins over --user.
+	if p.user != nil && request.Auth == storage.AuthNone && p.valueOf("Authorization") == "" {
+		request.Auth, request.Basic = storage.AuthBasic, *p.user
+	}
 	if secret {
 		p.note("The Authorization or Cookie header is written to the file if you save this request.")
 	}
 
-	p.command.Request = storage.Request{
-		Method:  method,
-		URL:     p.address,
-		Headers: p.headers,
-		Body:    body,
-		Auth:    auth,
-	}
+	p.command.Request = request
 	return p.command, nil
 }
 

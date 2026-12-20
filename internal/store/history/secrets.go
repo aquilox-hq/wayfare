@@ -59,7 +59,7 @@ func wordsOf(name string) []string {
 // keepsValue says whether a value may be written beside a secret name. Such a
 // value is empty, or only names variables.
 func keepsValue(value string) bool {
-	return value == "" || onlyVariables.MatchString(value)
+	return value == "" || storage.OnlyVariables(value)
 }
 
 // withoutSecretQuery empties the values of the secret parameters in a URL's

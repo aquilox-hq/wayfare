@@ -60,6 +60,12 @@ func scriptUses(text string) (sets, local, reads []string) {
 func requestReads(item Item) []string {
 	r := item.Request
 	texts := []string{r.URL, r.Token, r.Body}
+	if r.Basic != nil {
+		texts = append(texts, r.Basic.Username, r.Basic.Password)
+	}
+	if r.APIKey != nil {
+		texts = append(texts, r.APIKey.Name, r.APIKey.Value)
+	}
 	for _, h := range r.Headers {
 		texts = append(texts, h.Key, h.Value)
 	}

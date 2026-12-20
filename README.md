@@ -39,7 +39,7 @@ Everything stays on your computer, in a `wayfare` folder:
 - Windows: `%AppData%\wayfare`
 - Linux: `~/.config/wayfare`
 
-**Environment values are stored as plain text**, API keys included. Bearer tokens are not written to saved requests. History leaves out typed tokens and headers such as `Authorization`, but keeps URLs and request bodies as you typed them.
+**Environment values are stored as plain text**, API keys included. Typed bearer tokens, Basic passwords and API key values are not written to saved requests; `{{variables}}` are. History leaves them out too, with headers such as `Authorization`, but keeps URLs and request bodies as you typed them.
 
 ## Develop
 

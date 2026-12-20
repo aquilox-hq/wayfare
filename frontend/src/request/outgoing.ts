@@ -4,6 +4,7 @@ import type {Row} from "../lib/rows";
 import {AuthType, BodyType, RawFormat} from "./request";
 import {settings} from "../settings/settings";
 import {CONTENT_TYPE} from "../lib/pretty";
+import {keyPlaces} from "./saved";
 import type {OpenRequest} from "./request";
 
 const rawType: Record<RawFormat, string> = {
@@ -53,8 +54,19 @@ function bodyToSend(request: OpenRequest): Pick<HttpRequest, 'encoding' | 'body'
 export const tokenOf = (request: OpenRequest) => (request.auth === AuthType.Bearer ? request.token : '');
 
 /**
+ * What a request is missing to sign in, if anything, as after it is reopened:
+ * a typed secret is not saved.
+ */
+export function missingSecret(request: OpenRequest): string | undefined {
+    if (request.auth === AuthType.Bearer && !request.token.trim()) return 'sends a bearer token, and has none';
+    if (request.auth === AuthType.Basic && !request.password) return 'signs in with Basic auth, and has no password';
+    if (request.auth === AuthType.ApiKey && !request.keyValue) return 'sends an API key, and it has no value';
+    return undefined;
+}
+
+/**
  * What the engine is asked to send: the ticked headers, the body of the chosen
- * type, and the token if it is used. A text body with no Content-Type is given
+ * type, and what it signs in with. A text body with no Content-Type is given
  * one here; the engine does it for forms and files.
  */
 export function toSend(request: OpenRequest): HttpRequest {
@@ -70,6 +82,8 @@ export function toSend(request: OpenRequest): HttpRequest {
         headers,
         ...body,
         token: tokenOf(request),
+        basic: request.auth === AuthType.Basic ? {username: request.username, password: request.password} : null,
+        apiKey: request.auth === AuthType.ApiKey ? {name: request.keyName, value: request.keyValue, in: keyPlaces[request.keyIn]} : null,
         noRedirects: !settings().followRedirects,
         retries: settings().retries,
         reuse: settings().reuseConnections,

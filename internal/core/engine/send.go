@@ -55,6 +55,9 @@ type Request struct {
 	File     string   `json:"file"` // File is the path of a file.
 	// Token, if set, is sent as a bearer token.
 	Token string `json:"token"`
+	// Basic and APIKey, if set, are the other ways to sign in.
+	Basic  *BasicAuth `json:"basic"`
+	APIKey *APIKey    `json:"apiKey"`
 	// NoRedirects returns a redirect as the response instead of following it.
 	NoRedirects bool `json:"noRedirects"`
 	// Retries is how many more times to send after a failure: no complete
@@ -210,7 +213,7 @@ func sendOnce(ctx context.Context, r Request, transport http.RoundTripper) (_ Re
 	if r.NoCookies {
 		cookies.jar = nil
 	}
-	client := &http.Client{Transport: transport, Jar: cookies, CheckRedirect: followRedirect}
+	client := &http.Client{Transport: transport, Jar: cookies, CheckRedirect: followRedirect(r.APIKey)}
 	if r.NoRedirects {
 		client.CheckRedirect = func(*http.Request, []*http.Request) error { return http.ErrUseLastResponse }
 	}
@@ -320,6 +323,12 @@ func build(ctx context.Context, r Request) (*http.Request, error) {
 	for _, h := range r.Headers {
 		parts = append(parts, h.Key, h.Value)
 	}
+	if r.Basic != nil {
+		parts = append(parts, r.Basic.Username, r.Basic.Password)
+	}
+	if r.APIKey != nil {
+		parts = append(parts, r.APIKey.Name, r.APIKey.Value)
+	}
 	for _, part := range parts {
 		if name := variable.FindString(part); name != "" {
 			return nil, &Failure{
@@ -335,6 +344,9 @@ func build(ctx context.Context, r Request) (*http.Request, error) {
 		return nil, err
 	}
 	u.RawQuery = EscapeQuery(u.RawQuery)
+	if key := r.APIKey; key != nil && key.Name != "" && key.In == InQuery {
+		u.RawQuery = WithKey(u.RawQuery, *key)
+	}
 
 	body, contentType, err := encodeBody(r)
 	if err != nil {
@@ -364,6 +376,12 @@ func build(ctx context.Context, r Request) (*http.Request, error) {
 	}
 	if r.Token != "" {
 		req.Header.Set("Authorization", "Bearer "+r.Token)
+	}
+	if r.Basic != nil {
+		req.SetBasicAuth(r.Basic.Username, r.Basic.Password)
+	}
+	if key := r.APIKey; key != nil && key.Name != "" && key.In != InQuery {
+		req.Header.Set(key.Name, key.Value)
 	}
 	return req, nil
 }
