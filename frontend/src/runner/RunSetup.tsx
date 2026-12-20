@@ -1,9 +1,9 @@
 import {createEffect, createSignal, For, Show} from "solid-js";
-import {Bar, Button, Card, Dropdown, Field, Icon, IconBadge, IconName, Input, Panel, StatusIcon, Switch, Text} from "../design-system";
+import {Bar, Button, Card, Dropdown, ErrorText, Field, Icon, IconBadge, IconName, Input, Panel, StatusIcon, Switch, Text} from "../design-system";
 import {environmentChanges, environments} from "../environments/environments";
 import {Key} from "../shell/shortcuts";
 import {runsCleared} from "./keptRuns";
-import {checkAll, checkRun, type RunCheck, type Runner, runnerName, setRunOption, startRun} from "./runner";
+import {checkAll, checkRun, MAX_SENDS, type RunCheck, type Runner, runnerName, setRunOption, startRun} from "./runner";
 import {RunList} from "./RunList";
 import {RunService} from "../../bindings/wayfare/internal/services/runs";
 import type {Run} from "../../bindings/wayfare/internal/store/runs";
@@ -114,6 +114,8 @@ function BeforeYouRun(props: {check: RunCheck; foldable: boolean; size: 'fill' |
 export function RunSetup(props: {runner: Runner}) {
     const checked = () => props.runner.rows.filter((row) => row.on);
     const tests = () => checked().reduce((sum, row) => sum + row.tests, 0);
+    const sends = () => checked().length * props.runner.iterations;
+    const tooMany = () => sends() > MAX_SENDS;
     const times = () => (props.runner.iterations === 1 ? 'once' : `${props.runner.iterations} times`);
     const environmentName = () => environments().find((e) => e.id === props.runner.environment)?.name;
     const [check, setCheck] = createSignal<RunCheck>();
@@ -204,10 +206,13 @@ export function RunSetup(props: {runner: Runner}) {
                     {/* the card's own ground, so the settings scroll under it */}
                     <Bar edge="top" surface="surface" class="mt-auto flex flex-wrap items-center gap-3 px-4 py-3">
                         <div class="min-w-0 flex-1">
-                            <Text as="div" variant="strong">{plural(checked().length * props.runner.iterations, 'send')} · {plural(tests() * props.runner.iterations, 'assertion')}</Text>
+                            <Text as="div" variant="strong">{plural(sends(), 'send')} · {plural(tests() * props.runner.iterations, 'assertion')}</Text>
                             <Text as="div" variant="small" tone="faint">{plural(checked().length, 'request')}, {times()}{environmentName() ? `, on ${environmentName()}` : ', with no environment'}</Text>
+                            <Show when={tooMany()}>
+                                <ErrorText>A run can send at most {MAX_SENDS.toLocaleString('en-US')} requests. Check fewer requests or lower the iterations.</ErrorText>
+                            </Show>
                         </div>
-                        <Button variant="primary" disabled={!checked().length} title={`Start run (${Key.Send})`} onClick={() => void startRun(props.runner.id)}>
+                        <Button variant="primary" disabled={!checked().length || tooMany()} title={`Start run (${Key.Send})`} onClick={() => void startRun(props.runner.id)}>
                             <span class="flex items-center gap-2">
                                 <Icon name={IconName.Play} size="sm"/>
                                 Start run

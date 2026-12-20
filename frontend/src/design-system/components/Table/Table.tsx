@@ -9,7 +9,7 @@ const Variant = createContext<TableVariant>();
 /** A table in one of its three designs. Column widths go on its headings' `class`. */
 export function Table(props: TableProps) {
     const table = () => (
-        <table class={tables[props.variant]}>{props.children}</table>
+        <table class={tables[props.variant]} aria-rowcount={props.rowCount}>{props.children}</table>
     );
     return (
         <Variant value={props.variant}>

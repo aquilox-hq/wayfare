@@ -1,4 +1,4 @@
-import {createEffect, createMemo, createSignal, For, onSettled, Show} from "solid-js";
+import {createMemo, createSignal, For, onSettled, Show} from "solid-js";
 import {State} from "../../bindings/wayfare/internal/core/runner";
 import {Bar, Button, Card, Divided, Icon, IconName, MethodTag, Panel, Stat, StatusDot, StatusIcon, Text, type TextTone, TrackSegment, type TrackTone} from "../design-system";
 import {environments} from "../environments/environments";
@@ -185,17 +185,6 @@ export function RunLive(props: {runner: Runner}) {
         const t = testCount(step);
         return {passed: sum.passed + t.passed, total: sum.total + t.total};
     }, {passed: 0, total: 0}));
-    // the log follows the request going out, unless it is being read
-    let log!: HTMLDivElement;
-    let reading = false;
-    createEffect(sending, (at) => {
-        if (at < 0 || reading) return;
-        const row = log.querySelectorAll('tbody tr')[at] as HTMLElement | undefined;
-        const head = log.querySelector('thead')?.offsetHeight ?? 0;
-        if (!row) return;
-        if (row.offsetTop - head < log.scrollTop) log.scrollTop = row.offsetTop - head;
-        else if (row.offsetTop + row.offsetHeight > log.scrollTop + log.clientHeight) log.scrollTop = row.offsetTop + row.offsetHeight - log.clientHeight;
-    });
     const detailShown = () => props.runner.selected !== undefined && !!props.runner.steps[props.runner.selected];
     // how many panels share the side: each folds once there is more than one
     const asideCount = () => [detailShown(), sending() >= 0, failed().length > 0].filter(Boolean).length;
@@ -242,15 +231,7 @@ export function RunLive(props: {runner: Runner}) {
                         <Text as="h2" id="live-log" variant="subtitle">Live log</Text>
                         <Text variant="small" tone="faint">Pick a finished request to look at it while the run goes on</Text>
                     </Bar>
-                    <div
-                        ref={log}
-                        class="min-h-0 flex-1 overflow-auto"
-                        // while the pointer is on it, someone is reading: it stops following
-                        onPointerEnter={() => { reading = true; }}
-                        onPointerLeave={() => { reading = false; }}
-                    >
-                        <RunLog runner={props.runner} onSelect={(n) => selectStep(props.runner.id, n)}/>
-                    </div>
+                    <RunLog runner={props.runner} onSelect={(n) => selectStep(props.runner.id, n)}/>
                 </Card>
                 <aside class="flex min-h-0 min-w-75 flex-[1_1_320px] flex-col gap-2 overflow-y-auto" aria-label="Details">
                     <Show when={props.runner.selected !== undefined && props.runner.steps[props.runner.selected]}>

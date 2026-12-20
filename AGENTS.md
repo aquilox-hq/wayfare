@@ -65,8 +65,6 @@ Ask the user, and wait for a yes, before:
 - Vitest for the frontend's tests: the pure helpers in `src/lib/`, `request/saved.ts`, `response/bodyView.ts`, `runner/results.ts`, and the design system's tokens and `CodeEditor/lines.ts`, each with a `.test.ts` beside it
 - Linters: golangci-lint for Go (`.golangci.yml`), Biome for the frontend (`frontend/biome.json`). Fix what they find; where a finding is wrong, suppress that one line with a comment that says why (`// biome-ignore lint/…: reason`), never a whole rule. Biome's formatter is off: keep the style of the file you are in (4 spaces, double quotes on imports, single quotes elsewhere).
 
-Planned in the roadmap, not installed yet: TanStack Virtual (Phase 3).
-
 `frontend/.npmrc` asks for releases at least 7 days old. npm ignores that setting, so check the publish date (`npm view <pkg> time`) before installing.
 
 Do not add other major libraries (a component kit, a router, a state library) without a strong reason; see "Ask first".
@@ -145,7 +143,7 @@ frontend/
     index.tsx               renders the app
     App.tsx                 the screen's layout
     load.ts                 createLoad: data asked of Go for what is showing, newest answer only
-    lib/                    pure helpers: url, rows, json, markup, pretty, format, tree, platform, errors, savedPath, progressGrid, variables, find (no Solid imports), each tested in a .test.ts beside it; and method, the HTTP methods (`Method`), which the requests and the design system share
+    lib/                    pure helpers: url, rows, json, markup, pretty, format, tree, platform, errors, savedPath, progressGrid, variables, find, window (no Solid imports), each tested in a .test.ts beside it; and method, the HTTP methods (`Method`), which the requests and the design system share
     design-system/          the design system; index.ts is its only entry point
       tokens/               tokens.json (the source), one CSS file per concern (spacing, radius, sizes, layers, motion, typography), and the status colour map
       theme/                dark.css and light.css (the colours of each theme), globals.css (Tailwind, its theme of the tokens, the base styles)
@@ -205,7 +203,7 @@ Every send is recorded in `wayfare/history/<collection>.json` (with a `version`)
 
 ### Runs
 
-A runner tab (Run Folder, Run Collection) sends the checked requests in order, each as a normal send (scripts, variables, cookies, History). Go runs the loop (`internal/core/runner`) and pushes each step as `run:step`. Variables carry from one request to the next; "Keep variable values" decides whether they are saved after it. Responses stay in memory only. Each run is kept in `wayfare/runs/<collection>.json` (with a `version`), the newest 50, as a summary: names, methods, paths, status, time, size and test results, never a URL, header or body. A failure to send keeps only its title, as its message may quote the address; a script's error and a failed test's message are kept, so a report can say why, though they may quote a response value. Export writes a run as JSON or JUnit XML. The checks before a run read the scripts' text, so they are hints, and say so.
+A runner tab (Run Folder, Run Collection) sends the checked requests in order, each as a normal send (scripts, variables, cookies, History). Go runs the loop (`internal/core/runner`) and pushes each step as `run:step`. A run sends at most 5,000 requests, iterations included (`runner.MaxSends`), as its pages hold a row for each. The log and the results table draw only the rows in view (`runner/rows.ts`). Variables carry from one request to the next; "Keep variable values" decides whether they are saved after it. Responses stay in memory only. Each run is kept in `wayfare/runs/<collection>.json` (with a `version`), the newest 50, as a summary: names, methods, paths, status, time, size and test results, never a URL, header or body. A failure to send keeps only its title, as its message may quote the address; a script's error and a failed test's message are kept, so a report can say why, though they may quote a response value. Export writes a run as JSON or JUnit XML. The checks before a run read the scripts' text, so they are hints, and say so.
 
 ### Response bodies
 
