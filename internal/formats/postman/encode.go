@@ -20,13 +20,13 @@ var languages = map[storage.RawFormat]string{
 
 // Encode writes a collection. No typed token, password or key is written.
 func Encode(tree storage.Tree) ([]byte, error) {
-	out := collection{Info: info{tree.Name, schema}, Item: []item{}}
+	out := collection{Info: info{tree.Name, schema}, Item: []item{}, Auth: toAuth(tree.SignIn)}
 	for _, folder := range tree.Folders {
 		inside := []item{}
 		for _, r := range folder.Requests {
 			inside = append(inside, fromRequest(r))
 		}
-		out.Item = append(out.Item, item{Name: folder.Name, Item: &inside})
+		out.Item = append(out.Item, item{Name: folder.Name, Item: &inside, Auth: toAuth(folder.SignIn)})
 	}
 	for _, r := range tree.Requests {
 		out.Item = append(out.Item, fromRequest(r))
@@ -50,12 +50,9 @@ func events(r storage.Request) []event {
 }
 
 func fromRequest(r storage.Request) item {
-	out := request{Method: r.Method, Header: headers{}, URL: toAddress(r.URL, r.Params), Auth: &auth{Type: authNone}}
+	out := request{Method: r.Method, Header: headers{}, URL: toAddress(r.URL, r.Params), Auth: toAuth(r.SignIn())}
 	for _, row := range r.Headers {
 		out.Header = append(out.Header, fromRow(row))
-	}
-	if signed := toAuth(r); signed != nil {
-		out.Auth = signed
 	}
 	switch r.Body.Type {
 	case storage.BodyJSON, storage.BodyRaw:
@@ -85,11 +82,16 @@ func fromRequest(r storage.Request) item {
 	return item{Name: r.Name, Request: &out, Event: events(r)}
 }
 
-// toAuth is a request's sign-in, as Postman holds it, or nil without one. A
-// secret is the user's own, so only the {{names}} of one are written.
-func toAuth(r storage.Request) *auth {
+// toAuth is a sign-in as Postman holds it, or nil for one that is inherited or
+// not set, which Postman says by leaving it out. A secret is the user's own, so
+// only the {{names}} of one are written.
+func toAuth(signIn storage.SignIn) *auth {
+	var r storage.Request
+	r.SetSignIn(signIn)
 	r = storage.WithoutSecrets(r) // A request from a tab still holds what was typed.
 	switch r.Auth {
+	case storage.AuthNone:
+		return &auth{Type: authNone}
 	case storage.AuthBearer:
 		return &auth{Type: authBearer, Bearer: toValues(authToken, r.Bearer.Token)}
 	case storage.AuthBasic:
