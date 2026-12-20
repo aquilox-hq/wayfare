@@ -187,6 +187,43 @@ export interface Header {
 }
 
 /**
+ * Hop is one request as it went on the wire, and the answer to it. A send that
+ * follows redirects makes one for each request.
+ */
+export interface Hop {
+    "method": string;
+
+    /**
+     * URL is where the request went, without any user name or password.
+     */
+    "url": string;
+
+    /**
+     * Sent are the request's headers as they were written, in that order, the
+     * ones net/http adds included (Host, Content-Length, Accept-Encoding, the
+     * cookies). Over HTTP/2 their names are in lower case, and the
+     * pseudo-headers, such as ":authority", come first.
+     */
+    "sent": Header[] | null;
+
+    /**
+     * Protocol is the one the answer came in, such as "HTTP/1.1" or "HTTP/2.0".
+     */
+    "protocol": string;
+    "status": number;
+
+    /**
+     * Line is the status line, such as "302 Found".
+     */
+    "line": string;
+
+    /**
+     * Headers are the answer's, sorted by name.
+     */
+    "headers": Header[] | null;
+}
+
+/**
  * KeyPlace says where an API key is sent.
  */
 export enum KeyPlace {
@@ -369,10 +406,16 @@ export interface Response {
     "reused": boolean;
 
     /**
-     * Attempts is how many times the request was sent. Duration and Timing are
-     * those of the last one.
+     * Attempts is how many times the request was sent. Duration, Timing and
+     * Hops are those of the last one.
      */
     "attempts": number;
+
+    /**
+     * Hops are the requests that went on the wire, the first and one for each
+     * redirect, with the answer to each.
+     */
+    "hops": Hop[] | null;
 
     /**
      * Failure is never set by Send, which returns it as its error. It is here
