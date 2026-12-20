@@ -33,7 +33,7 @@ export function ResponsePane() {
                 {/* a line along the top while waiting; the words below say the same */}
                 <LoadingBar/>
             </Show>
-            <Bar edge="bottom" class="flex min-h-bar flex-none flex-wrap items-center justify-between gap-2 px-3 py-0.5">
+            <Bar edge="bottom" soft surface="surface" class="flex min-h-bar flex-none flex-wrap items-center justify-between gap-2 px-3 py-0.5">
                 <Text as="div" variant="code" tone="muted" select class="flex items-center gap-4 whitespace-nowrap" role="status" data-menu={Menu.Text}>
                     <Show when={active().response}>
                         {(response) => (

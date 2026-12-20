@@ -54,7 +54,7 @@ export function BodyPanel(props: {
 
     return (
         <>
-            <Bar edge="bottom" class={['flex h-8 flex-none items-center justify-between gap-2 px-3', props.entrance]} style={props.delay?.()}>
+            <Bar edge="bottom" soft surface="surface" class={['flex h-8 flex-none items-center justify-between gap-2 px-3', props.entrance]} style={props.delay?.()}>
                 <div class="flex min-w-0 items-center gap-2">{props.lead}</div>
                 <div class="flex flex-none items-center gap-1">
                     <Show when={props.full && reading() && props.body.shown().language === 'json'}>

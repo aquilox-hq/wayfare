@@ -1,6 +1,7 @@
 import {createEffect, createSignal, Show} from "solid-js";
 import {Button, Dropdown, DropZone, ErrorText, Modal, Text} from "../design-system";
 import {failedWith} from "../lib/errors";
+import {MenuIcon} from "../shell/menus";
 import {importDropped, importFile} from "./collectionFiles";
 import {choiceOf, IMPORTS} from "./formats";
 
@@ -29,7 +30,7 @@ export function ImportDialog(props: {open: boolean; onClose: () => void}) {
     };
 
     return (
-        <Modal open={props.open} title="Import" onClose={props.onClose}>
+        <Modal open={props.open} title="Import" icon={MenuIcon.import} onClose={props.onClose}>
             <div class="flex flex-col gap-3">
                 <div class="flex items-center gap-2">
                     <Text variant="small" tone="muted">Format</Text>
