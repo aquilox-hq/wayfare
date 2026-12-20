@@ -116,6 +116,8 @@ func withoutSecrets(e Entry) Entry {
 	e.Request, e.Token = storage.WithoutSecrets(e.Request), ""
 	e.Request.URL = password.ReplaceAllString(e.Request.URL, "$1@")
 	e.Request.URL = withoutSecretQuery(e.Request.URL)
+	token := password.ReplaceAllString(e.Request.OAuth2.TokenURL, "$1@")
+	e.Request.OAuth2.TokenURL = withoutSecretQuery(token)
 	e.Request.Params = withoutSecretRows(e.Request.Params)
 	e.Request.Headers = withoutSecretRows(e.Request.Headers)
 	e.Request.Body.Form = withoutSecretRows(e.Request.Body.Form)

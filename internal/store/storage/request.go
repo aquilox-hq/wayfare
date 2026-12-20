@@ -35,6 +35,7 @@ const (
 	AuthBearer AuthType = "bearer"
 	AuthBasic  AuthType = "basic"
 	AuthAPIKey AuthType = "apikey"
+	AuthOAuth2 AuthType = "oauth2" // With the client credentials grant.
 	// AuthInherit takes the sign-in of the folder or collection around.
 	AuthInherit AuthType = "inherit"
 )
@@ -80,6 +81,7 @@ type Request struct {
 	Bearer Bearer           `json:"bearer" yaml:"bearer,omitempty"`
 	Basic  engine.BasicAuth `json:"basic" yaml:"basic,omitempty"`
 	APIKey engine.APIKey    `json:"apiKey" yaml:"apikey,omitempty"`
+	OAuth2 engine.OAuth2    `json:"oauth2" yaml:"oauth2,omitempty"`
 	// Pre and Tests are scripts, run before a send and on its response (see
 	// internal/core/script). A file without them reads as before, so the
 	// version stays the same.

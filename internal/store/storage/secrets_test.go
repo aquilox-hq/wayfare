@@ -10,7 +10,7 @@ import (
 )
 
 func TestNeverWritesATypedSecret(t *testing.T) {
-	for _, auth := range []AuthType{AuthBearer, AuthBasic, AuthAPIKey} {
+	for _, auth := range []AuthType{AuthBearer, AuthBasic, AuthAPIKey, AuthOAuth2} {
 		s := Store{Dir: t.TempDir()}
 		if _, err := s.List(); err != nil {
 			t.Fatal(err)
@@ -20,6 +20,7 @@ func TestNeverWritesATypedSecret(t *testing.T) {
 			Bearer: Bearer{"s3cret"},
 			Basic:  engine.BasicAuth{Username: "amit", Password: "s3cret"},
 			APIKey: engine.APIKey{Name: "X-Api-Key", Value: "s3cret", In: engine.InHeader},
+			OAuth2: engine.OAuth2{TokenURL: "a.test/token", ClientID: "amit", ClientSecret: "s3cret"},
 		})
 		if err != nil {
 			t.Fatal(err)

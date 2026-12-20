@@ -25,6 +25,7 @@ type SignIn struct {
 	Bearer Bearer           `json:"bearer" yaml:"bearer,omitempty"`
 	Basic  engine.BasicAuth `json:"basic" yaml:"basic,omitempty"`
 	APIKey engine.APIKey    `json:"apiKey" yaml:"apikey,omitempty"`
+	OAuth2 engine.OAuth2    `json:"oauth2" yaml:"oauth2,omitempty"`
 }
 
 type signInContent struct {
@@ -34,12 +35,12 @@ type signInContent struct {
 
 // SignIn returns how a request signs in.
 func (r Request) SignIn() SignIn {
-	return SignIn{r.Auth, r.Bearer, r.Basic, r.APIKey}
+	return SignIn{r.Auth, r.Bearer, r.Basic, r.APIKey, r.OAuth2}
 }
 
 // SetSignIn changes how a request signs in.
 func (r *Request) SetSignIn(s SignIn) {
-	r.Auth, r.Bearer, r.Basic, r.APIKey = s.Auth, s.Bearer, s.Basic, s.APIKey
+	r.Auth, r.Bearer, r.Basic, r.APIKey, r.OAuth2 = s.Auth, s.Bearer, s.Basic, s.APIKey, s.OAuth2
 }
 
 // SetSignIn sets how a collection, or a folder given as collection/folder, signs

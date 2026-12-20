@@ -42,6 +42,9 @@ func (s SignIn) withoutSecrets() SignIn {
 		kept.Basic = engine.BasicAuth{Username: s.Basic.Username, Password: secret(s.Basic.Password)}
 	case AuthAPIKey:
 		kept.APIKey = engine.APIKey{Name: s.APIKey.Name, Value: secret(s.APIKey.Value), In: s.APIKey.In}
+	case AuthOAuth2:
+		kept.OAuth2 = s.OAuth2
+		kept.OAuth2.ClientSecret = secret(s.OAuth2.ClientSecret)
 	}
 	return kept
 }
