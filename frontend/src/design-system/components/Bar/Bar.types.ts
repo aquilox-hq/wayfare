@@ -9,5 +9,7 @@ export type BarProps = JSX.HTMLAttributes<HTMLElement> & {
     as?: 'div' | 'header' | 'footer' | 'section' | 'nav' | 'aside' | 'li' | 'dl';
     /** The side ruled off from what is next to it. */
     edge: BarEdge;
+    /** The hairline at half strength, for a line inside a panel, such as under the console's header. */
+    soft?: boolean;
     surface?: BarSurface;
 };

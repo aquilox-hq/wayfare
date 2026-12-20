@@ -13,5 +13,6 @@
   --text-menu: 400 11.5px/16px var(--font-sans); /* The items of a context menu. */
   --text-code: 400 12.5px/20px var(--font-mono); /* Request bodies, response JSON, code snippets. */
   --text-code-sm: 400 11.5px/18px var(--font-mono); /* Inline mono text: status chips, header values. */
+  --text-code-dense: 400 11.5px/16px var(--font-mono); /* A log read line by line, such as the console's rows. */
   --text-menu-code: 400 10.5px/16px var(--font-mono); /* A context menu's shortcuts. */
 }

@@ -3,9 +3,11 @@
 import {EditorView} from "@codemirror/view";
 import {Clipboard} from "@wailsio/runtime";
 import {currentCollection, library} from "../collections/collections";
+import {entryOf} from "../console/console";
 import {IconName, openContextMenu, SEPARATOR, toggleContextMenu, type MenuItem, selectedText} from "../design-system";
 import {openDialog, openExport, openImport} from "../dialogs/dialogs";
 import {deleteEntry, entries} from "../history/history";
+import {hopTexts} from "../lib/console";
 import {shortcut} from "../lib/platform";
 import {Key} from "./shortcuts";
 import {readPlace, requestPlace} from "../lib/savedPath";
@@ -25,6 +27,7 @@ export enum Menu {
     Editor = 'editor',
     History = 'history',
     Runner = 'runner',
+    Console = 'console',
 }
 
 /** The icons of the menu items, by what they do. */
@@ -178,6 +181,19 @@ const menus: Record<Menu, (element: HTMLElement, target: string) => MenuItem[]> 
             {label: 'Copy as cURL', icon: MenuIcon.curl, disabled: !entry.request.url.trim(), run: () => copyEntryCurl(entry)},
             SEPARATOR,
             {label: 'Delete', icon: MenuIcon.delete, danger: true, run: () => deleteEntry(entry.id)},
+        ];
+    },
+    [Menu.Console]: (_, target) => {
+        const entry = entryOf(Number(target));
+        if (!entry) return [];
+        // what the opened row shows: the first request, and the last answer, the response
+        const texts = hopTexts(entry);
+        const request = texts[0]?.request;
+        const response = texts.at(-1)?.response;
+        return [
+            {label: 'Copy URL', icon: MenuIcon.copy, run: () => Clipboard.SetText(entry.url)},
+            {label: 'Copy Request', icon: MenuIcon.copy, disabled: request === undefined, run: () => Clipboard.SetText(request ?? '')},
+            {label: 'Copy Response', icon: MenuIcon.copy, disabled: response === undefined, run: () => Clipboard.SetText(response ?? '')},
         ];
     },
     [Menu.Request]: (_, path) => {

@@ -112,14 +112,42 @@ type Change struct {
 	Removed bool   `json:"removed"`
 }
 
+// Level says which console method wrote a line.
+type Level string
+
+// The console methods a script can call.
+const (
+	LevelLog   Level = "log"
+	LevelInfo  Level = "info"
+	LevelWarn  Level = "warn"
+	LevelError Level = "error"
+	LevelDebug Level = "debug"
+)
+
+// levelOf reads the level a script passed. The script could pass anything, so
+// a name that is not a level counts as log.
+func levelOf(name string) Level {
+	switch level := Level(name); level {
+	case LevelLog, LevelInfo, LevelWarn, LevelError, LevelDebug:
+		return level
+	}
+	return LevelLog
+}
+
+// Log is one line a script wrote to the console.
+type Log struct {
+	Level Level  `json:"level"`
+	Text  string `json:"text"`
+}
+
 // Result is what a run found. Error is set when the script itself could not
 // run to its end, because of a syntax error, a throw outside a test, or the
 // time limit.
 // The tests that finished before then are still in Tests.
 type Result struct {
-	Tests []Test   `json:"tests"`
-	Logs  []string `json:"logs"`
-	Error string   `json:"error"`
+	Tests []Test `json:"tests"`
+	Logs  []Log  `json:"logs"`
+	Error string `json:"error"`
 	// Changes are the variables set or removed, other than local ones.
 	Changes []Change `json:"changes"`
 	// Millis is how long the run took, in milliseconds.
@@ -150,7 +178,7 @@ func Run(ctx context.Context, source string, in Input) Result {
 }
 
 func run(ctx context.Context, source string, in Input, limit time.Duration) Result {
-	result := Result{Tests: []Test{}, Logs: []string{}, Changes: []Change{}}
+	result := Result{Tests: []Test{}, Logs: []Log{}, Changes: []Change{}}
 	vm := goja.New()
 	scopes := map[Scope]map[string]string{
 		scopeLocal:       maps.Clone(in.Scopes.Local),
@@ -245,9 +273,9 @@ func run(ctx context.Context, source string, in Input, limit time.Duration) Resu
 		}
 		return body
 	})
-	set("__log", func(line string) {
+	set("__log", func(level, line string) {
 		if len(result.Logs) < MaxLogs {
-			result.Logs = append(result.Logs, line)
+			result.Logs = append(result.Logs, Log{levelOf(level), line})
 		}
 	})
 	set("__test", func(call goja.FunctionCall) goja.Value {

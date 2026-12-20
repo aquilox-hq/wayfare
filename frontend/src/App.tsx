@@ -18,9 +18,15 @@ import {UrlBar} from "./request/UrlBar";
 import {closeExport, closeImport, exporting, importOpen, closeEnvironments, closeSettings, environmentsOpen, openSettings, settingsDialog} from "./dialogs/dialogs";
 import {shownRunner} from "./runner/runner";
 import {listenForShortcuts} from "./shell/shortcuts";
+import {ConsolePanel} from "./console/ConsolePanel";
+import {CONSOLE_HEIGHT, consoleHeight, consoleOpen, resizeConsole} from "./console/console";
 
 const SIDEBAR = 257;
 const REQUEST_SHARE = 1 / 2.07; // of the work area; the response gets the rest
+const CONSOLE_MIN = 120;
+const WORK_MIN = 300; // the height the work area, its tab bar included, keeps above the console
+// what else takes the window's height: the top bar (37px) and the status bar (26px)
+const BARS = 63;
 
 export function App() {
     const [query, setQuery] = createSignal('');
@@ -41,6 +47,7 @@ export function App() {
             >
                 <Sidebar query={searchText(query())}/>
                 <Splitter label="Resize sidebar" min={180} max={480} reserve={600} onResize={setSidebar} onReset={() => setSidebar(SIDEBAR)}/>
+                {/* the work area, and the console under it, which the splitter between them shares out; the sidebar runs beside both */}
                 <main class="flex min-h-0 min-w-0 flex-col">
                     <RequestTabs/>
                     <Show
@@ -62,6 +69,23 @@ export function App() {
                         }
                     >
                         {(runner) => <RunnerView runner={runner()}/>}
+                    </Show>
+                    <Show when={consoleOpen()}>
+                        <Splitter
+                            orientation="horizontal"
+                            label="Resize the console"
+                            min={CONSOLE_MIN}
+                            reserve={WORK_MIN}
+                            onResize={resizeConsole}
+                            onReset={() => resizeConsole(CONSOLE_HEIGHT)}
+                        />
+                        <div
+                            class="flex min-h-0 flex-none flex-col"
+                            // The upper limit keeps the work area usable when the window shrinks.
+                            style={{height: `clamp(${CONSOLE_MIN}px, ${consoleHeight()}px, 100vh - ${BARS + WORK_MIN}px)`}}
+                        >
+                            <ConsolePanel/>
+                        </div>
                     </Show>
                 </main>
             </div>

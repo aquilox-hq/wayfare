@@ -254,8 +254,8 @@
 
     // ---- console ----------------------------------------------------------
 
-    const say = (...args) => __log(args.map((a) => (typeof a === 'string' ? a : show(a))).join(' '));
-    const console = {log: say, info: say, warn: say, error: say, debug: say};
+    const say = (level) => (...args) => __log(level, args.map((a) => (typeof a === 'string' ? a : show(a))).join(' '));
+    const console = {log: say('log'), info: say('info'), warn: say('warn'), error: say('error'), debug: say('debug')};
 
     // ---- variables --------------------------------------------------------
 

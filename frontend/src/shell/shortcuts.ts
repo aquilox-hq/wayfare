@@ -1,6 +1,7 @@
 // Every keyboard shortcut of the app, as Settings lists them. Those that work anywhere in the
 // window run from here; the rest belong to a component (a sidebar row, the tab list, the
 // command palette) and are only listed. Add each new shortcut here.
+import {toggleConsole} from "../console/console";
 import {openSettings} from "../dialogs/dialogs";
 import {shownModal} from "../design-system";
 import {isMac, shortcut} from "../lib/platform";
@@ -25,8 +26,13 @@ type Bound = Listed & {
     key: string;
     /** Only with the platform's own modifier and no Shift or Alt: a Mac keeps Ctrl with these for editing text. */
     exact?: boolean;
+    /** With Alt as well. Alt changes the character a key types on a Mac (⌥C types ç), so `key`, a letter, is matched by its place on the keyboard. */
+    alt?: boolean;
     run: (e: KeyboardEvent) => void;
 };
+
+// the key held to move a tab or a run's request with the arrows, and in the console's shortcut
+const ALT = isMac ? '⌥' : 'Alt';
 
 /**
  * Each shortcut's key as it is shown on this platform. Menus, commands and
@@ -42,10 +48,8 @@ export const Key = {
     Close: shortcut('W'),
     Rename: 'F2',
     Move: 'M',
+    Console: shortcut(`${ALT} C`),
 } as const;
-
-// the key held to move a tab or a run's request with the arrows
-const ALT = isMac ? '⌥' : 'Alt';
 
 /** Alt and the left or right arrow, on a tab: which way to move it, -1 or 1. */
 export function tabMoveStep(e: KeyboardEvent) {
@@ -66,8 +70,11 @@ export const isRenameKey = (e: KeyboardEvent) => e.key === Key.Rename;
 /** M on its own: move what has the focus. */
 export const isMoveKey = (e: KeyboardEvent) => e.key.toUpperCase() === Key.Move && !e.metaKey && !e.ctrlKey && !e.altKey;
 /** ⌘F on a Mac, Ctrl+F elsewhere, alone: find in what has the focus, such as a response body. */
+/** The platform's own modifier, ⌘ on a Mac or Ctrl elsewhere, without the other one. */
+const ownModifierOnly = (e: KeyboardEvent) => (isMac ? e.metaKey && !e.ctrlKey : e.ctrlKey && !e.metaKey);
+
 export const isFindKey = (e: KeyboardEvent) =>
-    e.key.toLowerCase() === 'f' && (isMac ? e.metaKey && !e.ctrlKey : e.ctrlKey && !e.metaKey) && !e.shiftKey && !e.altKey;
+    e.key.toLowerCase() === 'f' && ownModifierOnly(e) && !e.shiftKey && !e.altKey;
 /** Delete, or Backspace, which is a Mac's delete key: delete what has the focus. */
 export const isDeleteKey = (e: KeyboardEvent) => e.key === 'Delete' || e.key === 'Backspace';
 
@@ -111,6 +118,13 @@ export const SHORTCUTS: (Listed | Bound)[] = [
             openSettings();
         },
     },
+    {
+        group: ShortcutGroup.General, what: 'Show or hide the console', keys: [Key.Console], key: 'c', alt: true,
+        run: (e) => {
+            e.preventDefault();
+            if (!e.repeat && !shownModal()) toggleConsole();
+        },
+    },
     {group: ShortcutGroup.General, what: 'Close a dialog or menu', keys: ['Esc']},
 
     {
@@ -149,11 +163,20 @@ export const SHORTCUTS: (Listed | Bound)[] = [
 
 const bound = SHORTCUTS.filter((s): s is Bound => 'run' in s);
 
+/**
+ * The platform's modifier and Alt with a letter, found by its place. Ctrl and Alt
+ * together are AltGr on many keyboards outside the US, which types letters such
+ * as ć: that is typing, not a shortcut.
+ */
+const withAlt = (e: KeyboardEvent, letter: string) =>
+    ownModifierOnly(e) && e.altKey && !e.shiftKey
+    && !e.getModifierState('AltGraph') && e.code === `Key${letter.toUpperCase()}`;
+
 function onKey(e: KeyboardEvent) {
     if (!e.metaKey && !e.ctrlKey) return;
     const own = (isMac ? e.metaKey : e.ctrlKey) && !e.shiftKey && !e.altKey;
     const key = e.key.toLowerCase();
-    bound.find((s) => s.key === key && (own || !s.exact))?.run(e);
+    bound.find((s) => (s.alt ? withAlt(e, s.key) : s.key === key && (own || !s.exact)))?.run(e);
 }
 
 /** Run the window-wide shortcuts; returns what stops them. */

@@ -9,12 +9,10 @@ import (
 	"errors"
 	"fmt"
 	"io"
-	"maps"
 	"net/http"
 	"net/http/httptrace"
 	"net/url"
 	"regexp"
-	"slices"
 	"strings"
 	"sync"
 	"time"
@@ -123,9 +121,12 @@ type Response struct {
 	// Reused says the connection was already open, so DNS, TCP and TLS did not
 	// happen and are not in Timing.
 	Reused bool `json:"reused"`
-	// Attempts is how many times the request was sent. Duration and Timing are
-	// those of the last one.
+	// Attempts is how many times the request was sent. Duration, Timing and
+	// Hops are those of the last one.
 	Attempts int `json:"attempts"`
+	// Hops are the requests that went on the wire, the first and one for each
+	// redirect, with the answer to each.
+	Hops []Hop `json:"hops"`
 	// Failure is never set by Send, which returns it as its error. It is here
 	// for a caller that passes on one value.
 	Failure *Failure `json:"failure,omitempty"`
@@ -235,7 +236,8 @@ func sendOnce(ctx context.Context, r Request, transport http.RoundTripper) (_ Re
 	if r.NoCookies {
 		cookies.jar = nil
 	}
-	client := &http.Client{Transport: transport, Jar: cookies, CheckRedirect: followRedirect(r.APIKey)}
+	wire := &wire{next: transport}
+	client := &http.Client{Transport: wire, Jar: cookies, CheckRedirect: followRedirect(r.APIKey)}
 	if r.NoRedirects {
 		client.CheckRedirect = func(*http.Request, []*http.Request) error { return http.ErrUseLastResponse }
 	}
@@ -260,18 +262,15 @@ func sendOnce(ctx context.Context, r Request, transport http.RoundTripper) (_ Re
 		shown = bodytools.WholeRunes(shown)
 	}
 
-	answered := *res.Request.URL
-	answered.User = nil
-
 	response := Response{
 		Status:   res.StatusCode,
 		Line:     res.Status,
-		Headers:  []Header{},
+		Headers:  headersOf(res.Header),
 		Cookies:  cookies.set,
 		Body:     string(shown),
 		Shown:    int64(len(shown)),
-		Host:     answered.Host,
-		URL:      answered.String(),
+		Host:     res.Request.URL.Host,
+		URL:      Address(res.Request.URL),
 		Size:     read.size,
 		BodyID:   read.id,
 		Stopped:  read.stopped,
@@ -279,11 +278,7 @@ func sendOnce(ctx context.Context, r Request, transport http.RoundTripper) (_ Re
 		Duration: duration,
 		Timing:   timing,
 		Reused:   reused,
-	}
-	for _, key := range slices.Sorted(maps.Keys(res.Header)) {
-		for _, value := range res.Header[key] {
-			response.Headers = append(response.Headers, Header{key, value})
-		}
+		Hops:     wire.record(),
 	}
 	return response, isTemporary(res.StatusCode), nil
 }
@@ -414,6 +409,14 @@ func unfilled(parts ...string) *Failure {
 		}
 	}
 	return nil
+}
+
+// Address is u as it is shown: without any user name or password, which go in
+// an Authorization header and are never shown in an address.
+func Address(u *url.URL) string {
+	shown := *u
+	shown.User = nil
+	return shown.String()
 }
 
 // ParseURL reads an address as it is typed, where the scheme may be left out.

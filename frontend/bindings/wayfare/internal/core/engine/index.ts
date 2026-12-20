@@ -16,6 +16,7 @@ export type {
     Failure,
     Field,
     Header,
+    Hop,
     OAuth2,
     Request,
     Response,

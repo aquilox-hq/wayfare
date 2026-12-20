@@ -1,2 +1,2 @@
 export * from './Splitter';
-export type {SplitterProps} from './Splitter.types';
+export type {SplitterOrientation, SplitterProps} from './Splitter.types';
