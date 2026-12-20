@@ -15,7 +15,7 @@ export function ReadOnlyTable(props: ReadOnlyTableProps) {
         <Table variant="striped">
             <thead>
                 <tr>
-                    <TableHeading class="w-2/5">{props.headings[0]}</TableHeading>
+                    <TableHeading class="w-3/10">{props.headings[0]}</TableHeading>
                     <TableHeading>{props.headings[1]}</TableHeading>
                     <Show when={props.onRemove}>
                         <TableHeading class="w-10"><span class="sr-only">Remove</span></TableHeading>
