@@ -27,8 +27,8 @@ type RequestService struct {
 // Bodies keeps the whole bodies of responses, and reads one back for a script.
 type Bodies interface {
 	engine.Keeper
-	// Read gives the whole of a body, if it is no longer than limit bytes.
-	Read(id string, limit int64) ([]byte, error)
+	// Whole gives the whole of a body, if it is no longer than limit bytes.
+	Whole(id string, limit int64) ([]byte, error)
 }
 
 // New makes the service. Its sends use the cookie jars, they read and change
@@ -144,7 +144,7 @@ func (s *RequestService) Execute(ctx context.Context, collection string, env env
 		in.Event, in.Request, in.Response = script.After, script.RequestOf(request), &response
 		if response.BodyID != "" {
 			in.ReadBody = func() (string, error) {
-				body, err := s.bodies.Read(response.BodyID, script.MaxBody)
+				body, err := s.bodies.Whole(response.BodyID, script.MaxBody)
 				return string(body), err
 			}
 		}

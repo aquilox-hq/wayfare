@@ -23,28 +23,13 @@ export function Filter(id: string, path: string): $CancellablePromise<string> {
 }
 
 /**
- * Hex gives a page of a body as a hex dump (bodytools.Hex), from offset, which
- * is in bytes of the body; its Next is too.
+ * Read gives the page of a body, in one of its forms, that starts at offset.
+ * The offset, Next and Size are in bytes of the body, or, for pretty, of its
+ * indented copy. The copy is made on the first read, and released with the
+ * body. JSON that is not valid gives an error that says where.
  */
-export function Hex(id: string, offset: number): $CancellablePromise<$models.Page> {
-    return $Call.ByID(1652365984, id, offset);
-}
-
-/**
- * Page gives the page of a body that starts at offset. A page ends with a
- * whole character, so its Next may be a few bytes short of a full page.
- */
-export function Page(id: string, offset: number): $CancellablePromise<$models.Page> {
-    return $Call.ByID(2734153724, id, offset);
-}
-
-/**
- * Pretty keeps a copy of a JSON body, indented, to be read in pages as the
- * body is. The copy is released as the body is. JSON that is not valid gives
- * an error that says where.
- */
-export function Pretty(id: string): $CancellablePromise<$models.Copy> {
-    return $Call.ByID(1925922883, id);
+export function Read(id: string, form: $models.Form, offset: number): $CancellablePromise<$models.Page> {
+    return $Call.ByID(383072379, id, form, offset);
 }
 
 /**

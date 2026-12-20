@@ -2,6 +2,7 @@
 // picked and what is read of the body. Plain functions, no Solid: the pane and
 // the full-screen view both read them, and they are tested on their own.
 import type {Response as HttpResponse} from "../../bindings/wayfare/internal/core/engine";
+import {Form} from "../../bindings/wayfare/internal/services/bodies";
 import type {CodeLanguage} from "../design-system";
 import {formatSize} from "../lib/format";
 import {CONTENT_TYPE, isJsonType, type Pretty, prettify, previewKind} from "../lib/pretty";
@@ -14,15 +15,8 @@ export enum View {
     Hex = 'Hex',
 }
 
-/** The forms a body is read in from Go. */
-export enum Source {
-    /** As it was sent. */
-    Raw = 'raw',
-    /** Go's indented copy of a JSON body. */
-    Pretty = 'pretty',
-    /** A hex dump of its bytes. */
-    Hex = 'hex',
-}
+/** A form a body is read in from Go: Go's `Form`, without its empty zero value. */
+export type BodyForm = Exclude<Form, Form.$zero>;
 
 /**
  * The most of a body each form is read to, in bytes of the body. CodeMirror
@@ -31,10 +25,10 @@ export enum Source {
  * 80 MB of memory. Past these, the body is saved to be read elsewhere, and
  * search and filter, which Go runs on the whole of it, still cover the rest.
  */
-export const LIMIT: Record<Source, number> = {
-    [Source.Raw]: 32 << 20,
-    [Source.Pretty]: 32 << 20,
-    [Source.Hex]: 8 << 20,
+export const LIMIT: Record<BodyForm, number> = {
+    [Form.FormRaw]: 32 << 20,
+    [Form.FormPretty]: 32 << 20,
+    [Form.FormHex]: 8 << 20,
 };
 
 /** What is read of a body in one form, from its start: `next` is where reading stopped, `size` the whole. */
@@ -42,15 +36,13 @@ export type Pages = {text: string; next: number; size: number};
 
 /** What the screen has read of one kept body. */
 export type Read = {
-    [Source.Raw]?: Pages;
-    [Source.Pretty]?: Pages;
-    [Source.Hex]?: Pages;
-    /** The id of Go's indented copy, once it is made. */
-    prettyId?: string;
+    [Form.FormRaw]?: Pages;
+    [Form.FormPretty]?: Pages;
+    [Form.FormHex]?: Pages;
     /** The form being read now, if one is. */
-    loading?: Source;
+    loading?: BodyForm;
     /** Why the last read of a form failed. */
-    errors?: Partial<Record<Source, string>>;
+    errors?: Partial<Record<BodyForm, string>>;
 };
 
 /** The Content-Type without its parameters, such as the charset. */
@@ -82,17 +74,17 @@ export function viewsOf(response: HttpResponse): View[] {
 export const indentedByGo = (response: HttpResponse) => response.truncated && !!response.bodyId && isJson(response);
 
 /** The form of the body a view reads from Go, or none: a drawing, or a body not kept. */
-export function sourceOf(view: View, response: HttpResponse): Source | undefined {
+export function formOf(view: View, response: HttpResponse): BodyForm | undefined {
     if (!response.bodyId || !response.truncated && view !== View.Hex) return undefined;
     switch (view) {
         case View.Hex:
-            return Source.Hex;
+            return Form.FormHex;
         case View.Pretty:
-            return indentedByGo(response) ? Source.Pretty : Source.Raw;
+            return indentedByGo(response) ? Form.FormPretty : Form.FormRaw;
         case View.Preview:
-            return drawnKind(response) ? undefined : Source.Raw;
+            return drawnKind(response) ? undefined : Form.FormRaw;
         default:
-            return Source.Raw;
+            return Form.FormRaw;
     }
 }
 
@@ -129,7 +121,7 @@ export function shownBody(view: View, response: HttpResponse, read: Read, filter
             return {text: hex?.text ?? '', language: 'text', partial: (hex?.next ?? 0) < response.size};
         }
         case View.Pretty: {
-            if (sourceOf(view, response) === Source.Pretty) {
+            if (formOf(view, response) === Form.FormPretty) {
                 const copy = read.pretty;
                 // until Go's copy is ready, the body as it was sent, coloured as JSON
                 if (!copy) return {...raw, language: 'json'};
@@ -152,9 +144,9 @@ export function shownBody(view: View, response: HttpResponse, read: Read, filter
  */
 export function searchNote(view: View, response: HttpResponse, read: Read, shown: Shown): string {
     if (!shown.partial) return '';
-    const source = sourceOf(view, response);
-    if (source && read.loading === source) return 'Searching what is read so far.';
-    const readTo = source ? read[source]?.next ?? (source === Source.Hex ? 0 : response.shown) : response.shown;
+    const form = formOf(view, response);
+    if (form && read.loading === form) return 'Searching what is read so far.';
+    const readTo = form ? read[form]?.next ?? (form === Form.FormHex ? 0 : response.shown) : response.shown;
     if (!readTo) return '';
     return `Searches the first ${formatSize(readTo)}, which is what is shown. Save the body to search the rest.`;
 }

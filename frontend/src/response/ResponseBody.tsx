@@ -1,6 +1,7 @@
 import {Clipboard} from "@wailsio/runtime";
 import {createEffect, createMemo, createSignal, Show} from "solid-js";
 import type {Response as HttpResponse} from "../../bindings/wayfare/internal/core/engine";
+import {Form} from "../../bindings/wayfare/internal/services/bodies";
 import {Bar, Button, type CodeControls, CodeEditor, Icon, IconName, type MenuItem, Segmented, Text, toggleContextMenu} from "../design-system";
 import {findIn, type Hits} from "../lib/find";
 import {breakLongLines} from "../lib/lines";
@@ -11,7 +12,7 @@ import {filterBody, readAll, readOf} from "./bodies";
 import {BodyDrawing} from "./BodyDrawing";
 import {BodyFilter, BodyFind, createFinder, type Finder} from "./BodyFind";
 import {BodyPages, saveWholeBody} from "./BodyPages";
-import {drawnKind, isJson, mediaType, prettyHere, rawText, searchNote, Source, shownBody, sourceOf, View, viewsOf} from "./bodyView";
+import {drawnKind, isJson, formOf, mediaType, prettyHere, rawText, searchNote, shownBody, View, viewsOf} from "./bodyView";
 import {EmptyResponse} from "./EmptyResponse";
 import {FullBody} from "./FullBody";
 import {TimingChart, TIMING_DONE, TIMING_ID} from "./TimingChart";
@@ -23,18 +24,18 @@ export function ResponseBody(props: {response: HttpResponse; fresh: boolean; tim
     const view = () => (views().includes(picked()) ? picked() : views()[0]);
     const read = () => readOf(props.response);
     // the form of the body the view reads from Go, if it reads one
-    const source = () => sourceOf(view(), props.response);
+    const form = () => formOf(view(), props.response);
     // A body shown in part is read whole, up to its LIMIT, as soon as it is
     // shown: its start is there at once, and the rest follows, which the badge
     // says. After a failure it waits, saying why, for Try again.
     createEffect(
         () => {
-            const s = source();
-            return s && !read().errors?.[s] ? `${props.response.bodyId}:${s}` : undefined;
+            const f = form();
+            return f && !read().errors?.[f] ? `${props.response.bodyId}:${f}` : undefined;
         },
         (key) => {
-            const s = source();
-            if (key && s) void readAll(props.response, s);
+            const f = form();
+            if (key && f) void readAll(props.response, f);
         },
     );
 
@@ -44,7 +45,7 @@ export function ResponseBody(props: {response: HttpResponse; fresh: boolean; tim
     const applied = () => (filtered()?.bodyId === props.response.bodyId ? filtered() : undefined);
     const filteredText = () => applied()?.text;
     // Pretty of a type indented here; worked out only for Pretty, as it is the slow part
-    const here = createMemo(() => (view() === View.Pretty && source() !== Source.Pretty ? prettyHere(props.response, read()) : undefined));
+    const here = createMemo(() => (view() === View.Pretty && form() !== Form.FormPretty ? prettyHere(props.response, read()) : undefined));
     const shown = createMemo(() => shownBody(view(), props.response, read(), filteredText(), here()));
     // what the editor draws: the text, with a line too long for it broken into rows
     const drawn = createMemo(() => breakLongLines(shown().text));
@@ -85,7 +86,7 @@ export function ResponseBody(props: {response: HttpResponse; fresh: boolean; tim
      * It changes when another text takes the place of this one (another view,
      * Go's indented copy arriving, another filter), not when more is read.
      */
-    const findSource = () => `${props.response.bodyId}:${view()}:${source() === Source.Pretty && !!read().pretty}:${applied()?.path}`;
+    const findSource = () => `${props.response.bodyId}:${view()}:${form() === Form.FormPretty && !!read().pretty}:${applied()?.path}`;
     /** Opens or closes the filter bar; closed, the body comes back. */
     const openFilter = (open: boolean) => {
         setFiltering(open);
@@ -203,8 +204,8 @@ export function ResponseBody(props: {response: HttpResponse; fresh: boolean; tim
                         />
                     </Show>
                     {/* over the foot of the body: the rest being read, or how much is shown */}
-                    <Show when={filteredText() === undefined && source()}>
-                        {(s) => <BodyPages response={props.response} source={s()}/>}
+                    <Show when={filteredText() === undefined && form()}>
+                        {(f) => <BodyPages response={props.response} form={f()}/>}
                     </Show>
                 </div>
                 <Show when={filtering() && canFilter() && view() !== View.Preview}>

@@ -35,11 +35,15 @@ type Page struct {
 	Size int64 `json:"size"` // the size of the whole body, in bytes
 }
 
-// Copy is a body made from another, such as its JSON indented.
-type Copy struct {
-	ID   string `json:"id"`
-	Size int64  `json:"size"`
-}
+// Form is a form a body can be read in.
+type Form string
+
+// The forms of a body.
+const (
+	FormRaw    Form = "raw"    // as it was sent
+	FormPretty Form = "pretty" // its JSON, indented
+	FormHex    Form = "hex"    // a hex dump of its bytes (bodytools.Hex)
+)
 
 // BodyService holds the kept bodies.
 type BodyService struct {
@@ -59,74 +63,56 @@ func (s *BodyService) Keep(r io.Reader, contentType string) (string, error) {
 	return s.store.Keep(r, contentType)
 }
 
-// Read gives the whole of a body, if it is no longer than limit bytes. It is
+// Whole gives the whole of a body, if it is no longer than limit bytes. It is
 // for the requests service, which gives it to a script.
 //
 //wails:ignore
-func (s *BodyService) Read(id string, limit int64) ([]byte, error) {
-	return s.store.Read(id, limit)
+func (s *BodyService) Whole(id string, limit int64) ([]byte, error) {
+	return s.store.Whole(id, limit)
 }
 
-// Page gives the page of a body that starts at offset. A page ends with a
-// whole character, so its Next may be a few bytes short of a full page.
-func (s *BodyService) Page(id string, offset int64) (Page, error) {
-	data, size, err := s.store.ReadAt(id, offset, PageBytes)
-	if err != nil {
-		return Page{}, err
+// HexBytes is how much of a body one page of its hex view shows: about 10 MB
+// of text, so that the 8 MB the screen reads at most takes four calls.
+const HexBytes = 2 << 20
+
+// Read gives the page of a body, in one of its forms, that starts at offset.
+// The offset, Next and Size are in bytes of the body, or, for pretty, of its
+// indented copy. The copy is made on the first read, and released with the
+// body. JSON that is not valid gives an error that says where.
+func (s *BodyService) Read(id string, form Form, offset int64) (Page, error) {
+	switch form {
+	case FormRaw:
+		data, size, err := s.store.ReadAt(id, offset, PageBytes)
+		if err != nil {
+			return Page{}, err
+		}
+		return textPage(data, offset, size), nil
+	case FormPretty:
+		data, size, err := s.store.ReadCopyAt(id, bodytools.Pretty, offset, PageBytes)
+		if err != nil {
+			return Page{}, err
+		}
+		return textPage(data, offset, size), nil
+	case FormHex:
+		data, size, err := s.store.ReadAt(id, offset, HexBytes)
+		if err != nil {
+			return Page{}, err
+		}
+		return Page{Text: bodytools.Hex(data, offset), Next: offset + int64(len(data)), Size: size}, nil
+	default:
+		return Page{}, fmt.Errorf("a body has no form %q", form)
 	}
+}
+
+// textPage is what was read at offset as a page of text. A page ends with a
+// whole character, so its Next may be a few bytes short of a full page.
+func textPage(data []byte, offset, size int64) Page {
 	text := bodytools.WholeRunes(data)
 	next := offset + int64(len(text))
 	if len(text) == 0 {
 		next = size // past the end
 	}
-	return Page{Text: string(text), Next: next, Size: size}, nil
-}
-
-// Pretty keeps a copy of a JSON body, indented, to be read in pages as the
-// body is. The copy is released as the body is. JSON that is not valid gives
-// an error that says where.
-func (s *BodyService) Pretty(id string) (Copy, error) {
-	body, err := s.store.Get(id)
-	if err != nil {
-		return Copy{}, err
-	}
-	file, err := s.store.Open(id)
-	if err != nil {
-		return Copy{}, err
-	}
-	defer file.Close()
-	// The copy is written as it is made: Keep reads what Pretty writes.
-	read, write := io.Pipe()
-	go func() { _ = write.CloseWithError(bodytools.Pretty(file, write)) }()
-	copyID, err := s.store.Keep(read, body.ContentType)
-	_ = read.Close() // stops Pretty if Keep stopped first
-	if err != nil {
-		return Copy{}, err
-	}
-	kept, err := s.store.Get(copyID)
-	if err != nil {
-		return Copy{}, err
-	}
-	info, err := os.Stat(kept.Path)
-	if err != nil {
-		s.store.Release(copyID)
-		return Copy{}, err
-	}
-	return Copy{ID: copyID, Size: info.Size()}, nil
-}
-
-// HexBytes is how much of a body one page of its hex view shows: about 10 MB
-// of text, so that the 8 MB the screen reads at most (MAX_HEX) takes four calls.
-const HexBytes = 2 << 20
-
-// Hex gives a page of a body as a hex dump (bodytools.Hex), from offset, which
-// is in bytes of the body; its Next is too.
-func (s *BodyService) Hex(id string, offset int64) (Page, error) {
-	data, size, err := s.store.ReadAt(id, offset, HexBytes)
-	if err != nil {
-		return Page{}, err
-	}
-	return Page{Text: bodytools.Hex(data, offset), Next: offset + int64(len(data)), Size: size}, nil
+	return Page{Text: string(text), Next: next, Size: size}
 }
 
 // MaxFiltered is how long a filter's result may be, indented: what the

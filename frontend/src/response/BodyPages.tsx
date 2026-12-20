@@ -4,7 +4,7 @@ import {Button, Floating, Icon, IconName, Text} from "../design-system";
 import {failed} from "../dialogs/dialogs";
 import {formatSize} from "../lib/format";
 import {readAll, readOf, saveBody} from "./bodies";
-import {LIMIT, type Source} from "./bodyView";
+import {type BodyForm, LIMIT} from "./bodyView";
 
 const SAVE_NAME = 'response';
 
@@ -23,15 +23,15 @@ export async function saveWholeBody(response: HttpResponse) {
  * past what the screen holds (LIMIT), how much is shown, or if the download
  * stopped, where. A body shown whole has no badge.
  */
-export function BodyPages(props: {response: HttpResponse; source: Source}) {
+export function BodyPages(props: {response: HttpResponse; form: BodyForm}) {
     const read = () => readOf(props.response);
-    const pages = () => read()[props.source];
+    const pages = () => read()[props.form];
     // the indented copy's size is known once it is made; till then, the body's
     const size = () => pages()?.size ?? props.response.size;
-    const loading = () => read().loading === props.source;
+    const loading = () => read().loading === props.form;
     const shown = () => pages()?.next ?? 0;
     const cut = () => !!pages() && shown() < size();
-    const error = () => (loading() ? undefined : read().errors?.[props.source]);
+    const error = () => (loading() ? undefined : read().errors?.[props.form]);
 
     return (
         <Show when={loading() || error() || cut() || props.response.stopped}>
@@ -49,14 +49,14 @@ export function BodyPages(props: {response: HttpResponse; source: Source}) {
                                 }
                             >
                                 <Icon name={IconName.Spinner} size="sm" class="flex-none animate-spin motion-reduce:animate-none"/>
-                                Loading {formatSize(Math.min(size(), LIMIT[props.source]))} of {formatSize(size())}…
+                                Loading {formatSize(Math.min(size(), LIMIT[props.form]))} of {formatSize(size())}…
                             </Show>
                         </Text>
                     }
                 >
                     <Text as="p" variant="small" tone="danger" role="alert" class="truncate" title={error()}>{error()}</Text>
                     {/* a link, so that the badge is a line of text high */}
-                    <Button variant="link" onClick={() => void readAll(props.response, props.source)}>
+                    <Button variant="link" onClick={() => void readAll(props.response, props.form)}>
                         <Text variant="small">Try again</Text>
                     </Button>
                 </Show>

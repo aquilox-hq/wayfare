@@ -1,11 +1,15 @@
 package bodies
 
 import (
+	"bytes"
 	"errors"
+	"io"
 	"os"
 	"path/filepath"
 	"runtime"
 	"strings"
+	"sync"
+	"sync/atomic"
 	"testing"
 	"testing/iotest"
 	"time"
@@ -110,13 +114,13 @@ func TestRemovesTheFoldersOfOldRuns(t *testing.T) {
 func TestReadsAWholeBodyUpToALimit(t *testing.T) {
 	s := New(t.TempDir())
 	id, _ := s.Keep(strings.NewReader("12345"), "")
-	if got, err := s.Read(id, 5); string(got) != "12345" || err != nil {
+	if got, err := s.Whole(id, 5); string(got) != "12345" || err != nil {
 		t.Errorf("got %q, %v", got, err)
 	}
-	if _, err := s.Read(id, 4); err == nil {
+	if _, err := s.Whole(id, 4); err == nil {
 		t.Error("read past the limit")
 	}
-	if _, err := s.Read("nothing", 5); !errors.Is(err, ErrGone) {
+	if _, err := s.Whole("nothing", 5); !errors.Is(err, ErrGone) {
 		t.Errorf("an unknown id: %v", err)
 	}
 }
@@ -132,5 +136,76 @@ func TestReadsAPage(t *testing.T) {
 		if string(page) != c.want || size != 10 || err != nil {
 			t.Errorf("at %d: %q of %d, %v", c.offset, page, size, err)
 		}
+	}
+}
+
+// shout is a copy that can be told from its body.
+func shout(r io.Reader, w io.Writer) error {
+	data, err := io.ReadAll(r)
+	if err != nil {
+		return err
+	}
+	_, err = w.Write(bytes.ToUpper(data))
+	return err
+}
+
+func TestMakesOneCopyAndReleasesItWithItsBody(t *testing.T) {
+	temp := t.TempDir()
+	s := New(temp)
+	id, _ := s.Keep(strings.NewReader("hello"), "")
+	var made atomic.Int32
+	write := func(r io.Reader, w io.Writer) error {
+		made.Add(1)
+		return shout(r, w)
+	}
+	var readers sync.WaitGroup
+	for range 8 {
+		readers.Go(func() {
+			page, size, err := s.ReadCopyAt(id, write, 1, 10)
+			if string(page) != "ELLO" || size != 5 || err != nil {
+				t.Errorf("got %q of %d, %v", page, size, err)
+			}
+		})
+	}
+	readers.Wait()
+	if made.Load() != 1 {
+		t.Errorf("made %d copies", made.Load())
+	}
+	s.Release(id)
+	if files, _ := filepath.Glob(filepath.Join(temp, prefix+"*", "*")); len(files) != 0 {
+		t.Errorf("left %v", files)
+	}
+}
+
+func TestLeavesNoCopyOfABodyReleasedWhileItIsMade(t *testing.T) {
+	temp := t.TempDir()
+	s := New(temp)
+	id, _ := s.Keep(strings.NewReader("hello"), "")
+	_, _, err := s.ReadCopyAt(id, func(r io.Reader, w io.Writer) error {
+		err := shout(r, w)
+		s.Release(id)
+		return err
+	}, 0, 10)
+	if !errors.Is(err, ErrGone) {
+		t.Errorf("got %v", err)
+	}
+	if files, _ := filepath.Glob(filepath.Join(temp, prefix+"*", "copy-*")); len(files) != 0 {
+		t.Errorf("left %v", files)
+	}
+}
+
+func TestKeepsNoCopyThatFailed(t *testing.T) {
+	temp := t.TempDir()
+	s := New(temp)
+	id, _ := s.Keep(strings.NewReader("hello"), "")
+	failing := func(io.Reader, io.Writer) error { return errors.New("not valid") }
+	if _, _, err := s.ReadCopyAt(id, failing, 0, 10); err == nil {
+		t.Fatal("no error")
+	}
+	if files, _ := filepath.Glob(filepath.Join(temp, prefix+"*", "copy-*")); len(files) != 0 {
+		t.Errorf("left %v", files)
+	}
+	if page, _, err := s.ReadCopyAt(id, shout, 0, 10); string(page) != "HELLO" || err != nil {
+		t.Errorf("a later try: %q, %v", page, err)
 	}
 }

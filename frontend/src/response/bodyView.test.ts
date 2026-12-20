@@ -1,6 +1,7 @@
 import {describe, expect, it} from 'vitest';
 import type {Response as HttpResponse} from '../../bindings/wayfare/internal/core/engine';
-import {type Read, searchNote, shownBody, Source, sourceOf, View, viewsOf} from './bodyView';
+import {Form} from '../../bindings/wayfare/internal/services/bodies';
+import {type Read, searchNote, shownBody, formOf, View, viewsOf} from './bodyView';
 
 // Only the fields these functions read; the rest of a response is the screen's.
 const response = (type: string, parts: Partial<HttpResponse> = {}) => ({
@@ -33,25 +34,25 @@ describe('viewsOf', () => {
     });
 });
 
-describe('sourceOf', () => {
+describe('formOf', () => {
     it('reads nothing of a body the response holds whole, except its hex', () => {
         const whole = response('application/json');
-        expect(sourceOf(View.Pretty, whole)).toBeUndefined();
-        expect(sourceOf(View.Raw, whole)).toBeUndefined();
-        expect(sourceOf(View.Hex, whole)).toBe(Source.Hex);
+        expect(formOf(View.Pretty, whole)).toBeUndefined();
+        expect(formOf(View.Raw, whole)).toBeUndefined();
+        expect(formOf(View.Hex, whole)).toBe(Form.FormHex);
     });
 
     it('reads Go\'s indented copy for Pretty of big JSON, and the body as sent for anything else', () => {
-        expect(sourceOf(View.Pretty, cutJson())).toBe(Source.Pretty);
-        expect(sourceOf(View.Raw, cutJson())).toBe(Source.Raw);
+        expect(formOf(View.Pretty, cutJson())).toBe(Form.FormPretty);
+        expect(formOf(View.Raw, cutJson())).toBe(Form.FormRaw);
         const page = response('text/html', {truncated: true, shown: 4, size: 10});
-        expect(sourceOf(View.Pretty, page)).toBe(Source.Raw);
-        expect(sourceOf(View.Preview, page)).toBe(Source.Raw);
+        expect(formOf(View.Pretty, page)).toBe(Form.FormRaw);
+        expect(formOf(View.Preview, page)).toBe(Form.FormRaw);
     });
 
     it('reads nothing for a drawing, or a body not kept', () => {
-        expect(sourceOf(View.Preview, response('image/png', {truncated: true}))).toBeUndefined();
-        expect(sourceOf(View.Raw, response('application/json', {truncated: true, bodyId: ''}))).toBeUndefined();
+        expect(formOf(View.Preview, response('image/png', {truncated: true}))).toBeUndefined();
+        expect(formOf(View.Raw, response('application/json', {truncated: true, bodyId: ''}))).toBeUndefined();
     });
 });
 
@@ -98,7 +99,7 @@ describe('searchNote', () => {
     });
 
     it('says the rest is still being read', () => {
-        expect(note(View.Raw, cutJson(), {loading: Source.Raw})).toBe('Searching what is read so far.');
+        expect(note(View.Raw, cutJson(), {loading: Form.FormRaw})).toBe('Searching what is read so far.');
     });
 
     it('says how much is searched of a body that is not all shown', () => {
