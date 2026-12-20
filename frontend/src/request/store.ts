@@ -14,10 +14,10 @@ import {errorSentence} from "../lib/errors";
 import {withBlank} from "../lib/rows";
 import {placeText, readPlace, requestPlace, type Place} from "../lib/savedPath";
 import {hasQuery, urlName} from "../lib/url";
-import {missingSecret, toSend} from "./outgoing";
+import {missingSecret, stoppedBeforeSending, toSend} from "./outgoing";
 import {effective} from "./inherit";
-import {AuthType, BodyType, KeyIn, RawFormat, type OpenRequest} from "./request";
-import {fromFile, snapshot, toFile} from "./saved";
+import {AuthType, BodyType, RawFormat, type OpenRequest} from "./request";
+import {fromFile, snapshot, toFile, noSignIn, signInValues} from "./saved";
 import {settings} from "../settings/settings";
 
 const NEW_NAME = 'New Request';
@@ -68,13 +68,8 @@ function newRequest(): OpenRequest {
         form: withBlank([]),
         multipart: withBlank([]),
         file: '',
+        ...noSignIn(),
         auth: AuthType.Inherit,
-        token: '',
-        username: '',
-        password: '',
-        keyName: '',
-        keyValue: '',
-        keyIn: KeyIn.Header,
         pre: '',
         tests: '',
         sending: false,
@@ -289,13 +284,7 @@ export function duplicate(id: number) {
             form: original.form.map((row) => ({...row})),
             multipart: original.multipart.map((row) => ({...row})),
             file: original.file,
-            auth: original.auth,
-            token: original.token,
-            username: original.username,
-            password: original.password,
-            keyName: original.keyName,
-            keyValue: original.keyValue,
-            keyIn: original.keyIn,
+            ...signInValues(original),
             pre: original.pre,
             tests: original.tests,
         };
@@ -364,7 +353,7 @@ export async function send() {
         const response = answer.response;
         if (!response.failure) announceAnswer(id);
         // a variable with no value, or a script that failed, stops a request before it goes
-        if (response.failure?.kind !== FailureKind.FailureVariable && !answer.pre?.error) {
+        if (!stoppedBeforeSending(response.failure) && !answer.pre?.error) {
             record(collection, {...sent, status: response.status, duration: response.duration});
         }
         update(id, (r) => {

@@ -23,6 +23,11 @@ export enum AuthType {
     AuthAPIKey = "apikey",
 
     /**
+     * With the client credentials grant.
+     */
+    AuthOAuth2 = "oauth2",
+
+    /**
      * AuthInherit takes the sign-in of the folder or collection around.
      */
     AuthInherit = "inherit",
@@ -137,6 +142,7 @@ export interface Request {
     "bearer": Bearer;
     "basic": engine$0.BasicAuth;
     "apiKey": engine$0.APIKey;
+    "oauth2": engine$0.OAuth2;
 
     /**
      * Pre and Tests are scripts, run before a send and on its response (see
@@ -187,4 +193,5 @@ export interface SignIn {
     "bearer": Bearer;
     "basic": engine$0.BasicAuth;
     "apiKey": engine$0.APIKey;
+    "oauth2": engine$0.OAuth2;
 }

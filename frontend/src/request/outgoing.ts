@@ -1,10 +1,10 @@
 // What a tab's request becomes when it is sent: the ticked rows, the body of its type, and the token.
-import {Encoding, type Request as HttpRequest} from "../../bindings/wayfare/internal/core/engine";
+import {Encoding, FailureKind, type Failure, type Request as HttpRequest} from "../../bindings/wayfare/internal/core/engine";
 import type {Row} from "../lib/rows";
 import {AuthType, BodyType, RawFormat} from "./request";
 import {settings} from "../settings/settings";
 import {CONTENT_TYPE} from "../lib/pretty";
-import {keyPlaces} from "./saved";
+import {clientPlaces, keyPlaces} from "./saved";
 import {effective} from "./inherit";
 import type {OpenRequest} from "./request";
 
@@ -64,11 +64,16 @@ export function missingSecret(request: OpenRequest): string | undefined {
         signed.auth === AuthType.Bearer && !signed.token.trim() ? 'sends a bearer token, and has none'
         : signed.auth === AuthType.Basic && !signed.password ? 'signs in with Basic auth, and has no password'
         : signed.auth === AuthType.ApiKey && !signed.keyValue ? 'sends an API key, and it has no value'
+        : signed.auth === AuthType.OAuth2 && !signed.clientSecret ? 'signs in with OAuth 2.0, and has no client secret'
         : undefined;
     if (!missing) return undefined;
     const fix = request.auth === AuthType.Inherit ? 'set a {{variable}} on its folder or collection' : 'open it and enter one';
     return `${missing}: a typed secret is not saved, so ${fix}`;
 }
+
+/** A variable with no value, or no token to be had, stops a request before it goes. */
+export const stoppedBeforeSending = (failure: Failure | null | undefined) =>
+    failure?.kind === FailureKind.FailureVariable || failure?.kind === FailureKind.FailureToken;
 
 /**
  * What the engine is asked to send: the ticked headers, the body of the chosen
@@ -91,6 +96,9 @@ export function toSend(request: OpenRequest): HttpRequest {
         token: tokenOf(signed),
         basic: signed.auth === AuthType.Basic ? {username: signed.username, password: signed.password} : null,
         apiKey: signed.auth === AuthType.ApiKey ? {name: signed.keyName, value: signed.keyValue, in: keyPlaces[signed.keyIn]} : null,
+        oauth2: signed.auth === AuthType.OAuth2
+            ? {tokenUrl: signed.tokenUrl, clientId: signed.clientId, clientSecret: signed.clientSecret, scope: signed.scope, in: clientPlaces[signed.clientIn]}
+            : null,
         noRedirects: !settings().followRedirects,
         retries: settings().retries,
         reuse: settings().reuseConnections,

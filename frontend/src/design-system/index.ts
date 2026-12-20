@@ -39,6 +39,7 @@ export * from './components/Dropdown';
 export * from './components/DropLine';
 export * from './components/EmptyState';
 export * from './components/ErrorText';
+export * from './components/Hint';
 export * from './components/Floating';
 export * from './components/Highlight';
 export * from './components/HtmlPreview';

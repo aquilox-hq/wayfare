@@ -1,5 +1,5 @@
 import {Show} from "solid-js";
-import {Text} from "../design-system";
+import {Hint} from "../design-system";
 import {readPlace} from "../lib/savedPath";
 import {AuthFields} from "./AuthFields";
 import {setSignIn} from "./editing";
@@ -21,7 +21,7 @@ export function AuthPanel() {
         <>
             <AuthFields value={active()} types={Object.values(AuthType)} owner={`tab ${active().id}`} onChange={setSignIn}/>
             <Show when={active().auth === AuthType.Inherit}>
-                <Text variant="small" tone="muted">{inherited()}</Text>
+                <Hint>{inherited()}</Hint>
             </Show>
         </>
     );

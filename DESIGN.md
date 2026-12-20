@@ -101,7 +101,7 @@ The system is ported to Tailwind v4 and SolidJS, in `frontend/src/design-system/
   - `theme/`: the two themes' colours and `globals.css`
   - `primitives/`: `Text` (and `textLook`), `Separator`, `Divided`
   - `icons/`: `Icon`, `Logo`
-  - `components/`, a folder each, holding `Name.tsx`, `Name.types.ts` (props and variants), `Name.styles.ts` (the maps of classes, when it has some) and `index.ts`: `Bar`, `BarButton`, `BodyPreview`, `Breadcrumb`, `Button`, `CaptionButton`, `Card`, `Checkbox`, `Code`, `CodeEditor`, `ContextMenu`, `Disclosure`, `DropLine`, `Dropdown`, `EmptyState`, `ErrorText`, `Floating`, `Highlight`, `HtmlPreview`, `IconBadge`, `Input` (and `Field`), `Kbd`, `ListRow` (the `listRow` look, and `ListRowButton`), `Loading` (and `LoadingBar`), `MethodDropdown`, `MethodTag`, `Modal` (and `ModalActions`), `Panel`, `Pill`, `ReadOnlyTable`, `RowAction`, `Segmented`, `Splitter`, `Stat`, `StatusBadge`, `StatusDot`, `StatusIcon`, `StatusText`, `Switch`, `Table` (and its parts, and `CellButton`), `Tabs`, `TabStrip` (`stripTab`, `StripButton`), `TextButton`, `ThemeCards`, `Track` (and `TrackFill`, `TrackSegment`), `UrlField`, `VariableInput`, `VariableList` (and `createSuggestions`)
+  - `components/`, a folder each, holding `Name.tsx`, `Name.types.ts` (props and variants), `Name.styles.ts` (the maps of classes, when it has some) and `index.ts`: `Bar`, `BarButton`, `BodyPreview`, `Breadcrumb`, `Button`, `CaptionButton`, `Card`, `Checkbox`, `Code`, `CodeEditor`, `ContextMenu`, `Disclosure`, `DropLine`, `Dropdown`, `EmptyState`, `ErrorText`, `Floating`, `Highlight`, `Hint`, `HtmlPreview`, `IconBadge`, `Input` (and `Field`), `Kbd`, `ListRow` (the `listRow` look, and `ListRowButton`), `Loading` (and `LoadingBar`), `MethodDropdown`, `MethodTag`, `Modal` (and `ModalActions`), `Panel`, `Pill`, `ReadOnlyTable`, `RowAction`, `Segmented`, `Splitter`, `Stat`, `StatusBadge`, `StatusDot`, `StatusIcon`, `StatusText`, `Switch`, `Table` (and its parts, and `CellButton`), `Tabs`, `TabStrip` (`stripTab`, `StripButton`), `TextButton`, `ThemeCards`, `Track` (and `TrackFill`, `TrackSegment`), `UrlField`, `VariableInput`, `VariableList` (and `createSuggestions`)
 - **Features arrange; the design system looks.** A feature's component sets only layout: flex and grid, gaps, padding and margins, sizes, overflow, position, truncation, alignment. Colour, type, borders, radius, backgrounds, shadows and opacity come from a design-system component (`Text`, `Card`, `Bar`…) or a class it exports (`textLook`, `listRow`, `stripTab`). `src/styles.test.ts` reads every feature `.tsx` and fails on a class that sets a look. When a look is missing, add a component or a prop here, with its section below, rather than writing the classes in a feature
 - HTTP methods: the `Method` enum (`lib/method.ts`, also offered by the design system), not strings; their colours are `MethodTag`'s (`methodColor`)
 - Tab panels: give each the id from `panelId(name, tab.id)`
@@ -301,6 +301,7 @@ A single-line text field: params, headers, tool arguments, run settings.
 
 A label above its control, for a form in a dialog: a name, a folder, a variable.
 
+- What is typed or picked is `text-foreground`, brighter than its label; a placeholder is `text-faint`.
 - The label is `small`, `text-muted`, 8px above the control, and wraps it in a `<label>`, so a click on the words focuses the field.
 - One control per Field. Its error goes under the whole form, in `ErrorText`.
 
@@ -311,6 +312,14 @@ What went wrong, as a sentence where the user acted: under a form, a field or a 
 - `small`, in `danger`, broken anywhere so a long path or message never widens its box; selectable, so it can be copied.
 - `role="alert"`, so a screen reader says it as it appears.
 - Spacing comes from `class`. Where there is no form to put it under, use a notice instead (`failed` in `dialogs.ts`).
+
+### Hint
+
+A note that explains what is around it: under a field, or above a form.
+
+- `small`, `text-muted`, with a 14px info mark before it in `info`, beside its first line. The mark sets it apart from a field's label and value.
+- For what is good to know. What went wrong is `ErrorText`.
+- Spacing comes from `class`.
 
 ### EmptyState
 
@@ -381,6 +390,7 @@ Pick one of a short list: environment, HTTP method, auth type, reason code. It r
 - `icon` puts a 14px `Icon` in `text-muted` before the value, for a choice whose value alone does not say what it is, and makes the label its tooltip. The top bar's environment picker shows the sheets of the sidebar's Environments row.
 - `ghost` has no border or fill, only a `selected` ground under the pointer and while open. The sidebar's collection switcher is one, filling the row beside its actions button.
 - Menu: `raised` background, `border-strong` outline, 30px options with a 4px gap between them; the chosen one shows a tick.
+- An option may have a soft 14px icon before its value, `text-muted`, shown in the list and on the button once picked, as the auth types do. The value stays written out.
 - Keyboard is required: Enter, Space or arrows open; arrows, Home, End and letters move; Enter picks; Escape and Tab close.
 - `MethodDropdown` colours the button and each option with its `method-*` token.
 

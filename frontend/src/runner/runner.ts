@@ -1,11 +1,11 @@
 // The runner tabs: a folder's or a collection's saved requests, sent one after
 // another by Go (RunService), each step pushed back as an event.
+import {stoppedBeforeSending} from "../request/outgoing";
 import {CancelError, Events, type CancellablePromise} from "@wailsio/runtime";
 import type {Finished} from "../../bindings/wayfare/internal/services/runs";
 import {createEffect, createRoot, createStore} from "solid-js";
 import {RunService} from "../../bindings/wayfare/internal/services/runs";
 import {RunStep} from "../../bindings/events";
-import {FailureKind} from "../../bindings/wayfare/internal/core/engine";
 import {State, type Finding, type Item, type Outcome, type Summary, type Uses} from "../../bindings/wayfare/internal/core/runner";
 import type {Saved} from "../../bindings/wayfare/internal/store/storage";
 import {currentCollection, library} from "../collections/collections";
@@ -343,7 +343,7 @@ function recordStep(id: number, collection: string, index: number, outcome: Outc
     const sent = sentAs.get(id)?.[index];
     if (!sent) return;
     // a variable with no value, or a script that failed, stops a request before it goes
-    if (outcome.response.failure?.kind === FailureKind.FailureVariable || outcome.pre?.error) return;
+    if (stoppedBeforeSending(outcome.response.failure) || outcome.pre?.error) return;
     record(collection, {at: Date.now(), request: sent.file, status: outcome.response.status, duration: outcome.response.duration});
 }
 

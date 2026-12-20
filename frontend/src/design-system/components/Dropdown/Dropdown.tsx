@@ -16,7 +16,8 @@ export function Dropdown<T extends string>(props: DropdownProps<T>) {
     let trigger!: HTMLButtonElement;
 
     const items = () => Array.from(root.querySelectorAll<HTMLButtonElement>('[role="option"]'));
-    const selectedClass = () => props.options.find((o) => o.value === props.value)?.class;
+    const selected = () => props.options.find((o) => o.value === props.value);
+    const selectedClass = () => selected()?.class;
 
     function open() {
         const box = trigger.getBoundingClientRect();
@@ -95,7 +96,7 @@ export function Dropdown<T extends string>(props: DropdownProps<T>) {
                     }
                 }}
             >
-                <Show when={props.icon}>
+                <Show when={selected()?.icon ?? props.icon}>
                     {(icon) => (
                         <Icon name={icon()} size="sm" class="-mr-0.5 text-muted"/>
                     )}
@@ -119,7 +120,12 @@ export function Dropdown<T extends string>(props: DropdownProps<T>) {
                                         close();
                                     }}
                                 >
-                                    <span class={option.class}>{option.value}</span>
+                                    <span class="flex items-center gap-2">
+                                        <Show when={option.icon}>
+                                            {(icon) => <Icon name={icon()} size="sm" class="text-muted"/>}
+                                        </Show>
+                                        <span class={option.class}>{option.value}</span>
+                                    </span>
                                     <Icon name={IconName.CheckBold} size="xs" class={{invisible: option.value !== props.value}}/>
                                 </button>
                             )}

@@ -1,4 +1,4 @@
-import {KeyPlace} from '../../bindings/wayfare/internal/core/engine';
+import {ClientPlace, KeyPlace} from '../../bindings/wayfare/internal/core/engine';
 import {describe, expect, it} from 'vitest';
 import {AuthType, BodyType, RawFormat, type Library, type Saved} from '../../bindings/wayfare/internal/store/storage';
 import {toTree} from './tree';
@@ -8,7 +8,7 @@ const saved = (folder: string, name: string, method: string, url: string): Saved
     collection: 'Shop',
     folder,
     request: {
-        name, method, url, params: null, headers: null, auth: AuthType.AuthNone, bearer: {token: ''}, basic: {username: '', password: ''}, apiKey: {name: '', value: '', in: KeyPlace.$zero}, pre: '', tests: '',
+        name, method, url, params: null, headers: null, auth: AuthType.AuthNone, bearer: {token: ''}, basic: {username: '', password: ''}, apiKey: {name: '', value: '', in: KeyPlace.$zero}, oauth2: {tokenUrl: '', clientId: '', clientSecret: '', scope: '', in: ClientPlace.$zero}, pre: '', tests: '',
         body: {type: BodyType.BodyNone, format: RawFormat.RawText, text: '', form: null, multipart: null, file: ''},
     },
 });

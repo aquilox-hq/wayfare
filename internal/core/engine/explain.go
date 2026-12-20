@@ -21,6 +21,7 @@ const (
 	FailureConnect     FailureKind = "connect"  // The server could not be reached.
 	FailureClosed      FailureKind = "closed"   // The connection was cut short.
 	FailureVariable    FailureKind = "variable" // A {{name}} has no value.
+	FailureToken       FailureKind = "token"    // No OAuth 2.0 token could be got.
 	FailureOther       FailureKind = "other"
 )
 

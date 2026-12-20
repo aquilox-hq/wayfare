@@ -41,7 +41,8 @@ export function Field(props: FieldProps) {
         // biome-ignore lint/a11y/noLabelWithoutControl: the control is in the children
         <label class={['flex flex-col gap-2 type-small text-muted', props.class]}>
             {props.label}
-            {props.children}
+            {/* what is typed or picked is brighter than the label above it */}
+            <span class="contents text-foreground">{props.children}</span>
         </label>
     );
 }

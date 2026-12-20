@@ -1,7 +1,7 @@
 import {describe, expect, it} from 'vitest';
 import {Method} from '../lib/method';
 import {withBlank} from '../lib/rows';
-import {AuthType, BodyType, KeyIn, RawFormat} from './request';
+import {AuthType, BodyType, ClientIn, KeyIn, RawFormat} from './request';
 import {fromFile, snapshot, toFile} from './saved';
 import type {OpenRequest} from './request';
 
@@ -25,6 +25,11 @@ const request: OpenRequest = {
     keyName: 'X-Api-Key',
     keyValue: 'key-secret',
     keyIn: KeyIn.Query,
+    tokenUrl: 'https://auth.test/token',
+    clientId: 'app',
+    clientSecret: 'client-secret',
+    scope: 'read',
+    clientIn: ClientIn.Body,
     pre: "wa.environment.set('a', 1);",
     tests: "wa.test('ok', () => {});",
     sending: false,
@@ -48,6 +53,11 @@ describe('toFile', () => {
         const saved = toFile({...request, auth: AuthType.Inherit, token: '{{token}}'});
         expect(saved.auth).toBe('inherit');
         expect(saved.bearer.token).toBe('');
+    });
+
+    it('reads back an OAuth 2.0 client', () => {
+        const read = fromFile(toFile({...request, auth: AuthType.OAuth2, clientSecret: '{{secret}}'}));
+        expect(read).toMatchObject({auth: AuthType.OAuth2, tokenUrl: 'https://auth.test/token', clientId: 'app', clientSecret: '{{secret}}', scope: 'read', clientIn: ClientIn.Body});
     });
 
     it('reads back an API key', () => {

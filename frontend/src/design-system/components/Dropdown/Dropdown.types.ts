@@ -1,7 +1,8 @@
 import type {IconName} from "../../icons/Icon";
 import type {sizes} from "./Dropdown.styles";
 
-export type Option<T extends string> = {value: T; class?: string};
+/** An icon, where one is given, is drawn before the value, in the list and on the button once picked. */
+export type Option<T extends string> = {value: T; class?: string; icon?: IconName};
 
 export type DropdownProps<T extends string> = {
     label: string;

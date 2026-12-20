@@ -1,10 +1,10 @@
-import {createSignal} from "solid-js";
-import {Field, IconName, RowAction, Text, VariableInput} from "../design-system";
+import {createSignal, Show} from "solid-js";
+import {Field, Hint, IconName, RowAction, VariableInput} from "../design-system";
 import {variableNames} from "../environments/environments";
 import {keptSecret} from "../lib/variables";
 
 /** A field whose value is hidden until it is asked for: a token, a password or a key. */
-export function SecretField(props: {label: string; owner: string; value: string; onInput: (value: string) => void}) {
+export function SecretField(props: {label: string; placeholder: string; owner: string; value: string; onInput: (value: string) => void}) {
     // whose value is shown, so that another owner's starts hidden
     const [shownFor, setShownFor] = createSignal<string>();
     const shown = () => shownFor() === props.owner;
@@ -17,6 +17,7 @@ export function SecretField(props: {label: string; owner: string; value: string;
                         type={shown() ? 'text' : 'password'}
                         aria-label={props.label}
                         spellcheck="false"
+                        placeholder={props.placeholder}
                         endRoom
                         // nothing is suggested for text that cannot be seen
                         variables={shown() ? [...variableNames()] : []}
@@ -33,9 +34,9 @@ export function SecretField(props: {label: string; owner: string; value: string;
                 </div>
             </Field>
             {/* said only once there is something that would be lost */}
-            <Text variant="small" tone="muted" class={{hidden: !props.value || keptSecret(props.value) !== ''}}>
-                A typed value is not saved. Use a {'{{variable}}'} to keep it.
-            </Text>
+            <Show when={props.value && !keptSecret(props.value)}>
+                <Hint>A typed value is not saved. Use a {'{{variable}}'} to keep it.</Hint>
+            </Show>
         </div>
     );
 }
