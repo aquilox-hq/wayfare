@@ -11,6 +11,33 @@ export interface Change {
 }
 
 /**
+ * Level says which console method wrote a line.
+ */
+export enum Level {
+    /**
+     * The Go zero value for the underlying type of the enum.
+     */
+    $zero = "",
+
+    /**
+     * The console methods a script can call.
+     */
+    LevelLog = "log",
+    LevelInfo = "info",
+    LevelWarn = "warn",
+    LevelError = "error",
+    LevelDebug = "debug",
+};
+
+/**
+ * Log is one line a script wrote to the console.
+ */
+export interface Log {
+    "level": Level;
+    "text": string;
+}
+
+/**
  * Result is what a run found. Error is set when the script itself could not
  * run to its end, because of a syntax error, a throw outside a test, or the
  * time limit.
@@ -18,7 +45,7 @@ export interface Change {
  */
 export interface Result {
     "tests": Test[] | null;
-    "logs": string[] | null;
+    "logs": Log[] | null;
     "error": string;
 
     /**

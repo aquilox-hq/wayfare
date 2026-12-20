@@ -3,6 +3,7 @@ package script
 import (
 	"context"
 	"errors"
+	"slices"
 	"strings"
 	"testing"
 	"time"
@@ -266,9 +267,26 @@ func TestDoneCallbackStyle(t *testing.T) {
 }
 
 func TestConsole(t *testing.T) {
-	r := Run(context.Background(), `console.log('a', 1, {b: 2}, [3]); console.warn('w'); console.error('e');`, after())
-	if len(r.Logs) != 3 || r.Logs[0] != `a 1 {"b":2} [3]` || r.Logs[1] != "w" {
-		t.Errorf("Logs = %q", r.Logs)
+	r := Run(context.Background(), `
+		console.log('a', 1, {b: 2}, [3]);
+		console.info('i'); console.warn('w'); console.error('e'); console.debug('d');
+	`, after())
+	want := []Log{
+		{LevelLog, `a 1 {"b":2} [3]`},
+		{LevelInfo, "i"},
+		{LevelWarn, "w"},
+		{LevelError, "e"},
+		{LevelDebug, "d"},
+	}
+	if !slices.Equal(r.Logs, want) {
+		t.Errorf("Logs = %+v", r.Logs)
+	}
+}
+
+func TestALevelAScriptMadeUpIsLog(t *testing.T) {
+	r := Run(context.Background(), `__log('shout', 'x')`, after())
+	if len(r.Logs) != 1 || r.Logs[0] != (Log{LevelLog, "x"}) {
+		t.Errorf("Logs = %+v", r.Logs)
 	}
 }
 
@@ -498,7 +516,7 @@ func TestBeforeScript(t *testing.T) {
 	if r.Error != "" || r.Scopes.Environment["token"] != "made-up" || r.Scopes.Local["stamp"] != "123" {
 		t.Errorf("%+v", r)
 	}
-	if len(r.Logs) != 2 || r.Logs[0] != "POST https://a.test/users?page=2" || r.Logs[1] != "prerequest" {
+	if len(r.Logs) != 2 || r.Logs[0].Text != "POST https://a.test/users?page=2" || r.Logs[1].Text != "prerequest" {
 		t.Errorf("logs = %q", r.Logs)
 	}
 }

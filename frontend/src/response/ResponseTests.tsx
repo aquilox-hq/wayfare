@@ -1,6 +1,6 @@
 import {createSignal, For, Show} from "solid-js";
-import {Scope, type Change, type Result, type Test} from "../../bindings/wayfare/internal/core/script";
-import {Disclosure, Divided, type ResultVariant, StatusBadge, StatusIcon, Text} from "../design-system";
+import {Level, Scope, type Change, type Log, type Result, type Test} from "../../bindings/wayfare/internal/core/script";
+import {Disclosure, Divided, type ResultVariant, StatusBadge, StatusIcon, Text, type TextTone} from "../design-system";
 import {Menu} from "../shell/menus";
 import {active} from "../request/store";
 
@@ -124,11 +124,30 @@ export function Findings(props: {result: Result; title: string; expectsTests?: b
                 <Show when={logs().length}>
                     <div class="flex flex-col gap-1">
                         <Text as="h4" variant="label" tone="muted">Console</Text>
-                        <Text as="pre" variant="code" tone="muted" class="break-words whitespace-pre-wrap" data-menu={Menu.Text}>{logs().join('\n')}</Text>
+                        <Text as="pre" variant="code" tone="muted" class="break-words whitespace-pre-wrap" data-menu={Menu.Text}>
+                            <For each={logs()}>{(log) => <LogLine log={log}/>}</For>
+                        </Text>
                     </div>
                 </Show>
             </div>
         </section>
+    );
+}
+
+// Warnings and errors are named in words as well as colour; other lines need no label.
+const LEVEL_TONES: Partial<Record<Level, TextTone>> = {
+    [Level.LevelWarn]: 'warning',
+    [Level.LevelError]: 'danger',
+};
+
+/** One console line, on a line of its own. A warning or error starts with its level, named as well as coloured; other lines need no label. */
+function LogLine(props: {log: Log}) {
+    const tone = () => LEVEL_TONES[props.log.level];
+    return (
+        <span class="block">
+            <Show when={tone()}>{(t) => <Text tone={t()}>{props.log.level} </Text>}</Show>
+            {props.log.text}
+        </span>
     );
 }
 
