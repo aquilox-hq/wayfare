@@ -125,6 +125,7 @@
 @utility type-label-sm { font: var(--text-label-sm); letter-spacing: 0.6px; text-transform: uppercase; }
 @utility type-code { font: var(--text-code); }
 @utility type-code-sm { font: var(--text-code-sm); }
+@utility type-code-dense { font: var(--text-code-dense); }
 @utility type-menu { font: var(--text-menu); }
 @utility type-menu-code { font: var(--text-menu-code); }
 

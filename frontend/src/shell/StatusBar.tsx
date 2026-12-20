@@ -6,6 +6,8 @@ import {storedCookies} from "../request/cookies";
 import {justSaved} from "../request/saving";
 import {active, holdsWork} from "../request/store";
 import {CookieDialog} from "../dialogs/CookieDialog";
+import {CONSOLE_BUTTON, consoleOpen, consoleToggleLabel, toggleConsole} from "../console/console";
+import {Key} from "./shortcuts";
 import {Scripted} from "../environments/ScriptedVariables";
 
 function openPreferences(e: MouseEvent) {
@@ -65,6 +67,16 @@ export function StatusBar() {
                         )}
                     </Show>
                 </span>
+                <BarButton
+                    id={CONSOLE_BUTTON}
+                    class="flex items-center gap-1"
+                    aria-pressed={consoleOpen() ? 'true' : 'false'}
+                    title={`${consoleToggleLabel()} (${Key.Console})`}
+                    onClick={toggleConsole}
+                >
+                    <Icon name={IconName.Terminal} size="sm"/>
+                    Console
+                </BarButton>
                 <BarButton class="-mr-2 flex h-5 w-8 items-center justify-center" aria-label="Preferences" aria-haspopup="menu" title="Preferences" onClick={openPreferences}>
                     <Icon name={IconName.Sliders}/>
                 </BarButton>

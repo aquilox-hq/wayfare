@@ -1,5 +1,6 @@
 // What the command palette offers for what has been typed.
 import {collectionNames, currentCollection, foldersOf, library} from "../collections/collections";
+import {consoleToggleLabel, toggleConsole} from "../console/console";
 import type {Method} from "../lib/method";
 import {openEnvironments, openSettings, SettingId, openImport} from "../dialogs/dialogs";
 import {activeEnvironment, environments} from "../environments/environments";
@@ -96,6 +97,7 @@ const actions = (): Command[] => {
         })),
         {id: 'import', group: 'Actions', label: 'Import collection', run: openImport},
         {id: 'environments', group: 'Actions', label: 'Environments', also: 'variables', run: openEnvironments},
+        {id: 'console', group: 'Actions', label: consoleToggleLabel(), hint: Key.Console, also: 'log network', run: toggleConsole},
         {id: 'settings', group: 'Actions', label: 'Settings', hint: Key.Settings, also: 'preferences theme', run: () => openSettings()},
     ];
     return all.filter((c) => c !== false);

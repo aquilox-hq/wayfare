@@ -53,7 +53,8 @@ The window is dense: it favors seeing more of a request and its response over ro
 | Method column | `MethodTag` widths, so methods line up: 40px in a list row (sidebar, history, command palette), 52px in a runner table |
 | Window controls | on Windows and Linux, 46px wide each, the width of Windows' own caption buttons |
 | Runner pages | a main column of at least 340px with a panel beside it; the body at least 360px tall (320px on the live page, under its figures), scrolling below that. On the live and results pages, narrower than 896px (`4xl`), the panel goes under the table, each 400px tall. In `runner/layout.ts`. The live page's progress bar gives each iteration its own row, so a request keeps its column: at most 20 columns, an iteration longer than that split into equal rows, and at most 6 rows, past which iterations sit side by side; segments 10px high in one row, 6px once stacked; 4px more space between iterations where one takes several rows or shares one. A run needing more than 80 columns has one row instead, each segment standing for several requests in a row, in the tone of the worst of them. In `lib/progressGrid.ts` |
-| Status bar | 26px: unsaved or saved on the left; on the right, how many stored cookies go with the request, if any, as a button that opens them in a Modal. While TLS certificates are not verified, a `warning` button on the left says so and opens that setting |
+| Console | under the work area, as wide as it, beside the sidebar, which runs down to the status bar; under a horizontal `Splitter`: 220px, at least 120px, the work area above (its tab bar included) keeping 300px. A 34px header (`h-bar`), ruled off by a `soft` hairline: "Console" in `label`, a `search` filter of 224px that gives up width first (to 96px), All/Requests/Logs/Errors as a grouped `Segmented` (`sm`), the count in `small` `text-faint`, Clear and close as ghost buttons. Rows are one line of `code-dense` each with 1px above and below, 18px (a script's line grows as it wraps): the time in `text-faint`, on a 24-hour clock to the millisecond (14:02:11.204, the same length in every locale, never wrapped; 88px), then for a request a `Disclosure` with its `MethodTag` (`sm`, `dense`) and URL, and its status line (in its status tone), time and size (64px each, `text-muted`), or a failure's title in `danger` with its message under it in `small`; for a script's line its level (40px; `warn` in `warning`, `error` in `danger`, others `text-faint`), the script (48px, `text-faint`) and the text in `text-muted`, wrapped. An opened request shows, for each request that went on the wire, a Request and a Response box (`Card`, `field`, in `code-sm`, 8px across and 4px down inside), indented 124px, under the method |
+| Status bar | 26px: unsaved or saved on the left; on the right, how many stored cookies go with the request, if any, as a button that opens them in a Modal, then Console (a 14px terminal icon and the word), which shows or hides the console. While TLS certificates are not verified, a `warning` button on the left says so and opens that setting |
 
 ## Iconography
 
@@ -90,7 +91,7 @@ The system is ported to Tailwind v4 and SolidJS, in `frontend/src/design-system/
 
 - `tokens/tokens.json` is the source of the values. `tokens/*.css` sets them, one file per concern (`spacing`, `radius`, `sizes`, `layers`, `motion`, `typography`); `theme/dark.css` and `theme/light.css` set the colours of each theme; `theme/globals.css` exposes them all to Tailwind. Change them, and this file's tables, together: `tokens.test.ts` fails until they agree
 - Colours: `bg-ground`, `bg-pane`, `bg-field`, `bg-well`, `bg-surface`, `bg-raised`, `bg-selected`, `text-foreground` (token `text`), `text-muted`, `text-faint`, `border-border`, `border-border-strong`, `text-accent`, `bg-accent-wash`, `text-success`, `text-method-get` and so on. Tailwind's default palette is switched off
-- Type: `type-display`, `type-title`, `type-subtitle`, `type-body`, `type-body-strong`, `type-small`, `type-label`, `type-label-sm`, `type-code`, `type-code-sm`, `type-menu`, `type-menu-code`
+- Type: `type-display`, `type-title`, `type-subtitle`, `type-body`, `type-body-strong`, `type-small`, `type-label`, `type-label-sm`, `type-code`, `type-code-sm`, `type-code-dense`, `type-menu`, `type-menu-code`
 - Spacing: Tailwind's 4px steps match the scale (`p-4` is `--space-4`). Whole steps only, and `0.5` (2px) for a nudge; no `1.5` or `2.5`
 - Size: `h-row` (26px), `h-cell` (30px), `h-bar` (34px), and the 4px steps; an arbitrary size only for a one-off listed under Layout
 - Layers: `z-raised`, `z-overlay`
@@ -190,6 +191,7 @@ A colour is used whole or as one of these tokens, never with an opacity of its o
 | `menu` | `.menu`, `--text-menu` | 11.5px / 16px | 400 | `sans` | The items of a context menu. |
 | `code` | `.code`, `--text-code` | 12.5px / 20px | 400 | `mono` | Request bodies, response JSON, code snippets. |
 | `code-sm` | `.code-sm`, `--text-code-sm` | 11.5px / 18px | 400 | `mono` | Inline mono text: status chips, header values. |
+| `code-dense` | `.code-dense`, `--text-code-dense` | 11.5px / 16px | 400 | `mono` | A log read line by line, such as the console's rows. |
 | `menu-code` | `.menu-code`, `--text-menu-code` | 10.5px / 16px | 400 | `mono` | A context menu's shortcuts. |
 
 #### Families
@@ -440,6 +442,7 @@ A request's HTTP method, shown as colored mono text — in the sidebar, request 
 - Color comes from the matching `method-*` token. The five colors are fixed and never reassigned, so a method is recognizable by color alone across the whole app — but always keep the three-to-six-letter word visible too; never color alone.
 - Do not invent a new color for another method (QUERY, and any added later): reuse `text-muted` with the word itself carrying the meaning.
 - `width` lines methods up in a column: `sm` (40px) in a list row, `md` (52px) in a runner table. Without it the tag is as wide as its word, as in a request tab.
+- `dense` sets it in `code-dense`, on a 16px line, for a row of a dense log such as the console's.
 
 ### Tables
 
@@ -544,7 +547,7 @@ A small rounded label beside a name: "Active" on the environment in use, "sets p
 
 A draggable divider between two regions. Vertical (the default) between two side by side, such as sidebar and work area, or request and response: it sets the width of the region before it. Horizontal (`orientation="horizontal"`) above a panel at the bottom, such as the console: it sets the height of the panel after it, which grows as the divider is dragged up.
 
-- No size of its own: an 8px grab area sits over the existing hairline, with a `col-resize` cursor (`row-resize` when horizontal). A 2px line shows on hover (`border-strong`) and while dragging (`accent`).
+- No size of its own: an 8px grab area sits over the existing hairline, with a `col-resize` cursor (`row-resize` when horizontal). A horizontal one draws that hairline itself (`border`, always shown), as the panel below it has none. A 2px line shows on hover (`border-strong`) and while dragging (`accent`).
 - A `role="separator"` left out of the Tab order, so that Tab goes from field to field. A double-click restores the default; if given the focus (by a screen reader), the arrow keys along its axis move it 16px (Left and Right, or Up and Down, Up making the panel taller), Home and End jump to the limits and Enter restores.
 - Always set limits, so neither side can be squeezed away.
 
@@ -588,7 +591,7 @@ A box with `radius-md` on a ground, edged by a hairline: a run's figures, a code
 
 A strip of a pane ruled off by a hairline: the top bar, the status bar, a toolbar, a header or footer of a card, the sidebar's column.
 
-- `edge` says which side the `border` hairline is on (`top`, `bottom`, `left`, `right`), or `none` for a strip that only takes a ground.
+- `edge` says which side the `border` hairline is on (`top`, `bottom`, `left`, `right`), or `none` for a strip that only takes a ground. `soft` draws it at 50%, for a line inside a panel that should not compete with the panel's edges, such as under the console's header.
 - `surface` gives it its own ground (`surface`, `pane`, `well`, `raised`) where it differs from the pane it sits in.
 - Height, padding and layout go on `class`; `as` makes it a `header`, `footer`, `section`, `nav`, `aside`, `li` or `dl`.
 

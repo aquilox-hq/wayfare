@@ -1,6 +1,7 @@
 import {createSignal, For, Show} from "solid-js";
-import {Level, Scope, type Change, type Log, type Result, type Test} from "../../bindings/wayfare/internal/core/script";
-import {Disclosure, Divided, type ResultVariant, StatusBadge, StatusIcon, Text, type TextTone} from "../design-system";
+import {Scope, type Change, type Log, type Result, type Test} from "../../bindings/wayfare/internal/core/script";
+import {Disclosure, Divided, type ResultVariant, StatusBadge, StatusIcon, Text} from "../design-system";
+import {LEVEL_TONES} from "../lib/console";
 import {Menu} from "../shell/menus";
 import {active} from "../request/store";
 
@@ -133,12 +134,6 @@ export function Findings(props: {result: Result; title: string; expectsTests?: b
         </section>
     );
 }
-
-// Warnings and errors are named in words as well as colour; other lines need no label.
-const LEVEL_TONES: Partial<Record<Level, TextTone>> = {
-    [Level.LevelWarn]: 'warning',
-    [Level.LevelError]: 'danger',
-};
 
 /** One console line, on a line of its own. A warning or error starts with its level, named as well as coloured; other lines need no label. */
 function LogLine(props: {log: Log}) {

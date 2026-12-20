@@ -2,7 +2,7 @@ import {omit} from "solid-js";
 import {Dynamic, type JSX} from "@solidjs/web";
 
 /** A type style from the tokens (DESIGN.md, "Type"). */
-export type TextVariant = 'title' | 'subtitle' | 'body' | 'strong' | 'small' | 'label' | 'label-sm' | 'code' | 'code-sm';
+export type TextVariant = 'title' | 'subtitle' | 'body' | 'strong' | 'small' | 'label' | 'label-sm' | 'code' | 'code-sm' | 'code-dense';
 /** A text colour from the tokens. */
 export type TextTone = 'default' | 'muted' | 'faint' | 'accent' | 'info' | 'success' | 'warning' | 'danger';
 type TextTag = 'span' | 'p' | 'div' | 'h1' | 'h2' | 'h3' | 'h4' | 'ul' | 'ol' | 'li' | 'dt' | 'dd' | 'code' | 'pre' | 'label' | 'small';
@@ -18,6 +18,7 @@ const variants: Record<TextVariant, string> = {
     'label-sm': 'type-label-sm',
     code: 'type-code',
     'code-sm': 'type-code-sm',
+    'code-dense': 'type-code-dense',
 };
 const tones: Record<TextTone, string> = {
     default: 'text-foreground',
