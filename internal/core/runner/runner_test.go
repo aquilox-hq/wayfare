@@ -199,7 +199,12 @@ func TestChecksAPlan(t *testing.T) {
 	if err := good.Check(); err != nil {
 		t.Error(err)
 	}
+	most := Plan{Items: make([]Item, 5), Iterations: MaxSends / 5}
+	if err := most.Check(); err != nil {
+		t.Error(err)
+	}
 	for name, p := range map[string]Plan{
+		"too many sends": {Items: make([]Item, 6), Iterations: MaxSends / 5},
 		"empty":          {Iterations: 1},
 		"no iterations":  {Items: good.Items},
 		"too many":       {Items: good.Items, Iterations: MaxIterations + 1},

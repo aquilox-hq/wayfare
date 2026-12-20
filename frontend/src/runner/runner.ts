@@ -24,6 +24,9 @@ export enum Phase {
     Done = 'done',
 }
 
+/** The most requests a run may send, iterations included; Go's runner.MaxSends, which refuses more. */
+export const MAX_SENDS = 5000;
+
 /** A step not started yet: Go's zero value of State. */
 export const QUEUED = State.$zero;
 
@@ -244,7 +247,8 @@ export async function startRun(id: number, only?: string[]) {
     const runner = runners.open.find((r) => r.id === id);
     if (!runner || runner.phase === Phase.Running) return;
     const {ran, sending, items} = toSend(runner.rows, (row) => (only ? only.includes(row.path) : row.on));
-    if (!ran.length) return;
+    // checked before the rows of the run are made and drawn; the setup page says why it does not start
+    if (!ran.length || ran.length * runner.iterations > MAX_SENDS) return;
     sentAs.set(id, sending);
 
     change(id, (r) => {

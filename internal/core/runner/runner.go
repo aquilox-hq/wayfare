@@ -16,6 +16,10 @@ import (
 const (
 	// MaxIterations is the most times a run may go through its list.
 	MaxIterations = 1000
+	// MaxSends is the most requests a run may send: those of its list, times
+	// its iterations. The run's pages draw a row for each, and slow down as the
+	// rows grow.
+	MaxSends = 5000
 	// MaxDelay is the longest wait between two requests, in milliseconds.
 	MaxDelay = 60 * 60 * 1000
 )
@@ -46,6 +50,8 @@ func (p Plan) Check() error {
 		return errors.New("there are no requests to run")
 	case p.Iterations < 1 || p.Iterations > MaxIterations:
 		return errors.New("iterations must be from 1 to 1000")
+	case len(p.Items)*p.Iterations > MaxSends:
+		return errors.New("a run can send at most 5,000 requests")
 	case p.Delay < 0 || p.Delay > MaxDelay:
 		return errors.New("the delay must be from 0 to 3,600,000 ms")
 	}

@@ -259,8 +259,9 @@ function FailedTests(props: {runner: Runner; failures: Failure[]; size: 'fill' |
 
 /** A run that has ended: how it went, each request, and the one picked looked at closely. */
 export function RunResults(props: {runner: Runner}) {
-    // the one picked, else the first failure, else the first
-    const selected = () => props.runner.selected ?? Math.max(0, props.runner.steps.findIndex((s) => s.state === State.Failed));
+    // the one picked, else the first failure, else the first; a memo, as every row
+    // of the table asks, and finding the first failure reads every step
+    const selected = createMemo(() => props.runner.selected ?? Math.max(0, props.runner.steps.findIndex((s) => s.state === State.Failed)));
     const failures = createMemo(() => failuresOf(props.runner));
     // folded, the table gives its room to the failed tests
     const [tableOpen, setTableOpen] = createSignal(true);
