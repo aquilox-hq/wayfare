@@ -64,12 +64,7 @@ func encodeBody(r Request) (io.Reader, string, error) {
 		if len(r.Fields) == 0 {
 			return nil, "", nil
 		}
-		// The fields are joined by hand, not with url.Values, which would sort them.
-		pairs := make([]string, len(r.Fields))
-		for i, f := range r.Fields {
-			pairs[i] = url.QueryEscape(f.Key) + "=" + url.QueryEscape(f.Value)
-		}
-		return strings.NewReader(strings.Join(pairs, "&")), formType, nil
+		return strings.NewReader(FormBody(r.Fields)), formType, nil
 	case EncodingMultipart:
 		return encodeMultipart(r.Fields)
 	case EncodingFile:
@@ -87,6 +82,16 @@ func encodeBody(r Request) (io.Reader, string, error) {
 		}
 		return strings.NewReader(r.Body), "", nil
 	}
+}
+
+// FormBody is a URL-encoded form of the fields, in their order. They are joined
+// by hand, not with url.Values, which would sort them.
+func FormBody(fields []Field) string {
+	pairs := make([]string, len(fields))
+	for i, f := range fields {
+		pairs[i] = url.QueryEscape(f.Key) + "=" + url.QueryEscape(f.Value)
+	}
+	return strings.Join(pairs, "&")
 }
 
 func encodeMultipart(fields []Field) (io.Reader, string, error) {

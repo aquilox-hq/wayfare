@@ -6,6 +6,7 @@ import (
 	"context"
 	"errors"
 	"strings"
+	"time"
 
 	"wayfare/internal/core/cookies"
 	"wayfare/internal/core/engine"
@@ -22,6 +23,7 @@ type RequestService struct {
 	environments *environments.EnvironmentService // It is read and changed under its own lock.
 	memory       script.Memory                    // It holds what scripts set that has no file.
 	bodies       Bodies                           // It keeps the whole body of each response; nil keeps none.
+	report       func(ConsoleEntry)               // It tells the console about each send; nil tells nothing.
 }
 
 // Bodies keeps the whole bodies of responses, and reads one back for a script.
@@ -32,9 +34,10 @@ type Bodies interface {
 }
 
 // New makes the service. Its sends use the cookie jars, they read and change
-// the environments, and bodies keeps the whole body of each response.
-func New(jars *cookies.Jars, environments *environments.EnvironmentService, bodies Bodies) *RequestService {
-	return &RequestService{cookies: jars, environments: environments, bodies: bodies}
+// the environments, bodies keeps the whole body of each response, and report
+// tells the console about each send (EmitConsole, in the app).
+func New(jars *cookies.Jars, environments *environments.EnvironmentService, bodies Bodies, report func(ConsoleEntry)) *RequestService {
+	return &RequestService{cookies: jars, environments: environments, bodies: bodies, report: report}
 }
 
 // ReleaseBody lets go of the whole body of a response no longer shown. It is
@@ -83,8 +86,24 @@ func (s *RequestService) Send(ctx context.Context, collection, environmentID str
 // says whether what the scripts change is also saved, as a single send does. It
 // is for the run service, not the frontend.
 //
+// Each send that ends, failed or not, is reported to the console, from here, as
+// single sends and runs both come this way. A cancelled one is not.
+//
 //wails:ignore
 func (s *RequestService) Execute(ctx context.Context, collection string, env environment.Environment, request engine.Request, scripts Scripts, scopes *script.Scopes, keep bool) (Sent, error) {
+	at := time.Now()
+	sent, filled, err := s.execute(ctx, collection, env, request, scripts, scopes, keep)
+	// An error is not a send that ended: the screen reports it where the user
+	// acted. A cancelled send returns nothing to report.
+	if s.report != nil && err == nil && !cancelled(ctx) {
+		s.report(consoleEntry(at, filled, sent))
+	}
+	return sent, err
+}
+
+// execute is Execute, and also returns the request as it was sent, with its
+// variables filled, or as it was given if it was not sent.
+func (s *RequestService) execute(ctx context.Context, collection string, env environment.Environment, request engine.Request, scripts Scripts, scopes *script.Scopes, keep bool) (Sent, engine.Request, error) {
 	// Local variables last for one send.
 	scopes.Local = map[string]string{}
 	in := script.Input{Request: script.RequestOf(request), Scopes: *scopes, HasEnvironment: env.ID != ""}
@@ -104,39 +123,39 @@ func (s *RequestService) Execute(ctx context.Context, collection string, env env
 		in.Event = script.Before
 		result := run(scripts.Pre)
 		if cancelled(ctx) {
-			return Sent{}, nil
+			return Sent{}, request, nil
 		}
 		sent.Pre = result
 		if result.Error != "" {
 			sent.Response = engine.Response{Failure: &engine.Failure{
 				Kind: engine.FailureOther, Title: "The Before request script failed", Message: result.Error,
 			}}
-			return sent, nil
+			return sent, request, nil
 		}
 	}
 
 	request = engine.Fill(request, in.Scopes.Merged())
 	jar, err := s.cookies.Of(collection)
 	if err != nil {
-		return Sent{}, err
+		return Sent{}, request, err
 	}
 	request.Jar = jar
 	request.Keep = s.bodies
 	response, err := s.sender.Send(ctx, request)
 	if cancelled(ctx) {
 		s.ReleaseBody(response.BodyID) // nobody will ask for it
-		return Sent{}, nil
+		return Sent{}, request, nil
 	}
 	// The failure is returned as a value, not an error, so that the screen
 	// receives its parts separately and not as one line.
 	var failure *engine.Failure
 	if errors.As(err, &failure) {
 		sent.Response = engine.Response{Failure: failure}
-		return sent, nil
+		return sent, request, nil
 	}
 	sent.Response = response
 	if err != nil {
-		return sent, err
+		return sent, request, err
 	}
 
 	if strings.TrimSpace(scripts.Tests) != "" {
@@ -151,10 +170,10 @@ func (s *RequestService) Execute(ctx context.Context, collection string, env env
 		sent.Tests = run(scripts.Tests)
 		if cancelled(ctx) {
 			s.ReleaseBody(response.BodyID)
-			return Sent{}, nil
+			return Sent{}, request, nil
 		}
 	}
-	return sent, nil
+	return sent, request, nil
 }
 
 // cancelled says that the frontend cancelled the send. The frontend has then

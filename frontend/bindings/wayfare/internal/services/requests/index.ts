@@ -7,6 +7,7 @@ export {
 };
 
 export type {
+    ConsoleEntry,
     ScriptTransfer,
     ScriptVariable,
     ScriptVariables,

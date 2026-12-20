@@ -9,6 +9,49 @@ import * as engine$0 from "../../core/engine/models.js";
 import * as script$0 from "../../core/script/models.js";
 
 /**
+ * ConsoleEntry is one send, as the console shows it. It holds what was really
+ * sent, secrets included, so it is never written to disk.
+ */
+export interface ConsoleEntry {
+    /**
+     * At is when the send started, in milliseconds since 1970.
+     */
+    "at": number;
+
+    /**
+     * Method and URL are the request's with its variables filled, the URL
+     * without any user name or password.
+     */
+    "method": string;
+    "url": string;
+
+    /**
+     * Body describes what the request sent, its variables filled: a body as it
+     * is written, a form as it is encoded, a line for each field of a
+     * multipart form, and the name of a file sent. It holds at most
+     * MaxConsoleBody bytes, and BodySize says how long it is in whole.
+     */
+    "body": string;
+    "bodySize": number;
+
+    /**
+     * Response is what came back, with Hops, or why nothing did, in Failure.
+     * Its Body holds at most MaxConsoleBody bytes of text, and is empty for any
+     * other kind of body; Size is still the whole body's.
+     */
+    "response": engine$0.Response;
+
+    /**
+     * Pre and Tests are the console lines of each script. TestsError says why
+     * the Tests script could not run to its end. A Before script that fails
+     * stops the send, so its error is the response's Failure.
+     */
+    "pre": script$0.Log[] | null;
+    "tests": script$0.Log[] | null;
+    "testsError": string;
+}
+
+/**
  * ScriptTransfer is what an export or an import of scripts did. Path is "" if
  * the user chose no file.
  */
