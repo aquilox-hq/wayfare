@@ -1,5 +1,5 @@
 import {describe, expect, it} from 'vitest';
-import {completion, ghostText, matchingNames, variableParts, typedName} from "./variables";
+import {completion, ghostText, matchingNames, variableParts, typedName, keptSecret} from "./variables";
 
 const complete = (text: string, caret: number, name: string) => {
     const {from, to, insert} = completion(text, caret, name);
@@ -72,5 +72,14 @@ describe('variableParts', () => {
             {text: '?a=1', kind: 'plain'},
         ]);
         expect(variableParts('{{b')).toEqual([{text: '{{b', kind: 'plain'}]);
+    });
+});
+
+describe('keptSecret', () => {
+    it('keeps only what names variables', () => {
+        expect(keptSecret('{{token}}')).toBe('{{token}}');
+        expect(keptSecret('Bearer {{a}} {{b}}')).toBe('Bearer {{a}} {{b}}');
+        expect(keptSecret('abc{{token}}')).toBe('');
+        expect(keptSecret('s3cret')).toBe('');
     });
 });

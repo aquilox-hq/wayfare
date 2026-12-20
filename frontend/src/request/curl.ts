@@ -28,7 +28,7 @@ async function importCurl(text: string) {
     const place = placeOf(active());
     try {
         const command = await RequestService.ParseCurl(text);
-        const {name: _, ...filled} = {...fromFile(command.request), token: command.token};
+        const {name: _, ...filled} = fromFile(command.request);
         fillOrOpen(id, filled, place);
         if (command.notes?.length) {
             openDialog({kind: 'notice', title: 'cURL command pasted', message: 'The request was filled in, with these differences:', notes: command.notes});
@@ -38,7 +38,7 @@ async function importCurl(text: string) {
     }
 }
 
-/** Put a request on the clipboard as a curl command, its token included. */
+/** Put a request on the clipboard as a curl command, what it signs in with included. */
 export async function copyCurl(request: OpenRequest) {
     try {
         await Clipboard.SetText(await RequestService.FormatCurl(settings().environment, toSend(request)));

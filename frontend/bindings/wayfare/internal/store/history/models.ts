@@ -18,9 +18,10 @@ export interface Entry {
     "request": storage$0.Request;
 
     /**
-     * Token is kept only if it names a variable, and so holds no secret.
+     * Token is where the bearer token was kept before the request held it. It is
+     * read from older files and never written.
      */
-    "token": string;
+    "token"?: string;
 
     /**
      * Status is 0 if no response came.

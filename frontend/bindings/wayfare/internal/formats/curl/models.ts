@@ -6,12 +6,11 @@
 import * as storage$0 from "../../store/storage/models.js";
 
 /**
- * Command is what a curl command asks for. The request has no name. A bearer
- * token is kept separately, as it is never written to a file.
+ * Command is what a curl command asks for. The request has no name. It holds
+ * the command's secrets, which saving it leaves out (storage.WithoutSecrets).
  */
 export interface Command {
     "request": storage$0.Request;
-    "token": string;
 
     /**
      * Notes say what could not be imported.

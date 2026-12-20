@@ -225,16 +225,15 @@ export type RunCheck = {
     findings: Finding[];
 };
 
-/** Read the checked rows, in order, for variables used before anything sets them, and bearer tokens missing. */
+/** Read the checked rows, in order, for variables used before anything sets them, and tokens, passwords and keys missing. */
 export async function checkRun(runner: Runner): Promise<RunCheck> {
     const {ran, sending, items} = toSend(runner.rows, (row) => row.on);
     const review = await RunService.Check(runner.collection, runner.environment, items);
-    const noToken = ran.filter((_, i) => sending[i].bearer && !sending[i].token.trim());
     return {
         uses: new Map(ran.map((row, i) => [row.path, review.uses?.[i] ?? {sets: [], reads: []}])),
         findings: [
             ...(review.findings ?? []),
-            ...noToken.map((row) => ({ok: false, text: `${row.name} sends a bearer token, and has none: tokens are not saved, so open it and enter one`})),
+            ...ran.flatMap((row, i) => (sending[i].missing ? [{ok: false, text: `${row.name} ${sending[i].missing}: a typed secret is not saved, so open it and enter one`}] : [])),
         ],
     };
 }
@@ -345,7 +344,7 @@ function recordStep(id: number, collection: string, index: number, outcome: Outc
     if (!sent) return;
     // a variable with no value, or a script that failed, stops a request before it goes
     if (outcome.response.failure?.kind === FailureKind.FailureVariable || outcome.pre?.error) return;
-    record(collection, {at: Date.now(), request: sent.file, token: sent.token, status: outcome.response.status, duration: outcome.response.duration});
+    record(collection, {at: Date.now(), request: sent.file, status: outcome.response.status, duration: outcome.response.duration});
 }
 
 Events.On(RunStep, (event) => {

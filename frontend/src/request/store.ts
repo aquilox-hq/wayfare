@@ -14,8 +14,8 @@ import {errorSentence} from "../lib/errors";
 import {withBlank} from "../lib/rows";
 import {placeText, readPlace, requestPlace, type Place} from "../lib/savedPath";
 import {hasQuery, urlName} from "../lib/url";
-import {toSend, tokenOf} from "./outgoing";
-import {AuthType, BodyType, RawFormat, type OpenRequest} from "./request";
+import {missingSecret, toSend} from "./outgoing";
+import {AuthType, BodyType, KeyIn, RawFormat, type OpenRequest} from "./request";
 import {fromFile, snapshot, toFile} from "./saved";
 import {settings} from "../settings/settings";
 
@@ -69,6 +69,11 @@ function newRequest(): OpenRequest {
         file: '',
         auth: AuthType.None,
         token: '',
+        username: '',
+        password: '',
+        keyName: '',
+        keyValue: '',
+        keyIn: KeyIn.Header,
         pre: '',
         tests: '',
         sending: false,
@@ -153,7 +158,7 @@ export function openSaved(saved: Saved) {
 export const entryKey = (entry: Entry) => `${currentCollection()}/${entry.id}/${entry.at}`;
 
 export function fromEntry(entry: Entry): OpenRequest {
-    const request = {...newRequest(), ...fromFile(entry.request), name: NEW_NAME, token: entry.token};
+    const request = {...newRequest(), ...fromFile(entry.request), name: NEW_NAME};
     return {...request, snapshot: snapshot(request), entry: entryKey(entry)};
 }
 
@@ -285,6 +290,11 @@ export function duplicate(id: number) {
             file: original.file,
             auth: original.auth,
             token: original.token,
+            username: original.username,
+            password: original.password,
+            keyName: original.keyName,
+            keyValue: original.keyValue,
+            keyIn: original.keyIn,
             pre: original.pre,
             tests: original.tests,
         };
@@ -316,7 +326,7 @@ export const tabOrFile = (saved: Saved) => state.open.find((r) => r.path === sav
  */
 export function forRun(saved: Saved) {
     const request = tabOrFile(saved);
-    return {outgoing: toSend(request), file: toFile(request), bearer: request.auth === AuthType.Bearer, token: tokenOf(request), pre: request.pre, tests: request.tests};
+    return {outgoing: toSend(request), file: toFile(request), missing: missingSecret(request), pre: request.pre, tests: request.tests};
 }
 
 /** Whose cookies a tab uses; one not saved yet belongs to the collection showing. */
@@ -336,7 +346,7 @@ export async function send() {
     // the scripts as they are now, whatever is typed while the request is out
     const scripts = {pre: request.pre, tests: request.tests};
     // as it is now, with its variables unfilled
-    const sent = {at: Date.now(), request: toFile(request), token: tokenOf(request)};
+    const sent = {at: Date.now(), request: toFile(request)};
 
     update(id, (r) => {
         r.sending = true;

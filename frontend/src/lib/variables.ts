@@ -44,3 +44,9 @@ export function ghostText(text: string, caret: number, name: string): string {
 export function variableParts(text: string): UrlPart[] {
     return text.split(/(\{\{[^{}]*\}\})/).filter(Boolean).map((part) => ({text: part, kind: /^\{\{[^{}]*\}\}$/.test(part) ? 'variable' : 'plain'}));
 }
+
+// Go has the same rule (storage.OnlyVariables), and applies it to what it writes.
+const ONLY_VARIABLES = /^\s*((bearer|basic|token)\s+)?(\{\{[^{}]*\}\}\s*)+$/i;
+
+/** A secret as it may be saved: itself if it only names variables, and else nothing. */
+export const keptSecret = (value: string) => (ONLY_VARIABLES.test(value) ? value : '');

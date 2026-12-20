@@ -6,6 +6,24 @@
 import * as bodytools$0 from "../bodytools/models.js";
 
 /**
+ * APIKey is a named secret, sent as a header or as a query parameter. With no
+ * name, nothing is sent.
+ */
+export interface APIKey {
+    "name": string;
+    "value": string;
+    "in": KeyPlace;
+}
+
+/**
+ * BasicAuth is a user name and a password, sent as HTTP Basic authentication.
+ */
+export interface BasicAuth {
+    "username": string;
+    "password": string;
+}
+
+/**
  * Cookie is a cookie that a response set.
  */
 export interface Cookie {
@@ -142,6 +160,22 @@ export interface Header {
 }
 
 /**
+ * KeyPlace says where an API key is sent.
+ */
+export enum KeyPlace {
+    /**
+     * The Go zero value for the underlying type of the enum.
+     */
+    $zero = "",
+
+    /**
+     * The places an API key can be sent in.
+     */
+    InHeader = "header",
+    InQuery = "query",
+};
+
+/**
  * Phase is a part of a send that is timed.
  */
 export enum Phase {
@@ -184,6 +218,12 @@ export interface Request {
      * Token, if set, is sent as a bearer token.
      */
     "token": string;
+
+    /**
+     * Basic and APIKey, if set, are the other ways to sign in.
+     */
+    "basic": BasicAuth | null;
+    "apiKey": APIKey | null;
 
     /**
      * NoRedirects returns a redirect as the response instead of following it.

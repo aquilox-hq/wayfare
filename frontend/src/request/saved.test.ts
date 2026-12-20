@@ -1,7 +1,7 @@
 import {describe, expect, it} from 'vitest';
 import {Method} from '../lib/method';
 import {withBlank} from '../lib/rows';
-import {AuthType, BodyType, RawFormat} from './request';
+import {AuthType, BodyType, KeyIn, RawFormat} from './request';
 import {fromFile, snapshot, toFile} from './saved';
 import type {OpenRequest} from './request';
 
@@ -20,6 +20,11 @@ const request: OpenRequest = {
     file: '/tmp/body.bin',
     auth: AuthType.Bearer,
     token: 'tok-secret',
+    username: 'amit',
+    password: 'pass-secret',
+    keyName: 'X-Api-Key',
+    keyValue: 'key-secret',
+    keyIn: KeyIn.Query,
     pre: "wa.environment.set('a', 1);",
     tests: "wa.test('ok', () => {});",
     sending: false,
@@ -27,8 +32,21 @@ const request: OpenRequest = {
 };
 
 describe('toFile', () => {
-    it('never writes the token', () => {
-        expect(JSON.stringify(toFile(request))).not.toContain('tok-secret');
+    it('never writes a typed token, password or key', () => {
+        for (const auth of Object.values(AuthType)) {
+            expect(JSON.stringify(toFile({...request, auth}))).not.toContain('secret');
+        }
+    });
+
+    it('keeps a secret that names variables, for the chosen type alone', () => {
+        const saved = toFile({...request, auth: AuthType.Basic, password: '{{password}}', token: '{{token}}'});
+        expect(saved.basic).toEqual({username: 'amit', password: '{{password}}'});
+        expect(saved.bearer.token).toBe('');
+    });
+
+    it('reads back an API key', () => {
+        const read = fromFile(toFile({...request, auth: AuthType.ApiKey, keyValue: '{{key}}'}));
+        expect(read).toMatchObject({auth: AuthType.ApiKey, keyName: 'X-Api-Key', keyValue: '{{key}}', keyIn: KeyIn.Query});
     });
 
     it('leaves out blank rows, and the params that the URL already holds', () => {
