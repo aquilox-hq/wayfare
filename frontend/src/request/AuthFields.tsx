@@ -1,7 +1,7 @@
 import {Match, Switch} from "solid-js";
 import {Dropdown, Field, Text, VariableInput} from "../design-system";
 import {variableNames} from "../environments/environments";
-import {AuthType, KeyIn, type SignInValues} from "./request";
+import {AuthType, ClientIn, KeyIn, type SignInValues} from "./request";
 import {SecretField} from "./SecretField";
 
 /** A field for what is not a secret: a user name, or a key's name. */
@@ -61,6 +61,22 @@ export function AuthFields(props: {
                         <Text variant="small" tone="muted" class={{hidden: props.value.keyIn !== KeyIn.Query}}>
                             A key in the query shows in the address, and servers often log it.
                         </Text>
+                    </div>
+                </Match>
+                <Match when={props.value.auth === AuthType.OAuth2}>
+                    <Text variant="small" tone="muted">Client credentials. A token is fetched when you send, and kept until it expires.</Text>
+                    <NameField label="Token URL" value={props.value.tokenUrl} onInput={(tokenUrl) => props.onChange({tokenUrl})}/>
+                    <NameField label="Client ID" value={props.value.clientId} onInput={(clientId) => props.onChange({clientId})}/>
+                    <SecretField label="Client secret" owner={props.owner} value={props.value.clientSecret} onInput={(clientSecret) => props.onChange({clientSecret})}/>
+                    <NameField label="Scope (optional)" value={props.value.scope} onInput={(scope) => props.onChange({scope})}/>
+                    <div class="flex flex-col gap-2">
+                        <Text variant="small" tone="muted">Send client credentials in</Text>
+                        <Dropdown
+                            label="Send client credentials in"
+                            value={props.value.clientIn}
+                            options={Object.values(ClientIn).map((value) => ({value}))}
+                            onChange={(clientIn) => props.onChange({clientIn})}
+                        />
                     </div>
                 </Match>
             </Switch>

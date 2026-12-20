@@ -1,12 +1,12 @@
 // Between an open tab and what is written in its file. The files use their own
 // names for the choices, so that a label can change without breaking them.
-import {KeyPlace} from "../../bindings/wayfare/internal/core/engine";
+import {ClientPlace, KeyPlace} from "../../bindings/wayfare/internal/core/engine";
 import * as file from "../../bindings/wayfare/internal/store/storage";
 import type {Method} from "../lib/method";
 import {isBlank, withBlank, type Row} from "../lib/rows";
 import {paramsFromUrl} from "../lib/url";
 import {keptSecret} from "../lib/variables";
-import {AuthType, BodyType, KeyIn, RawFormat} from "./request";
+import {AuthType, BodyType, ClientIn, KeyIn, RawFormat} from "./request";
 import type {OpenRequest, SignInValues} from "./request";
 
 const bodyTypes: Record<BodyType, file.BodyType> = {
@@ -29,6 +29,11 @@ const authTypes: Record<AuthType, file.AuthType> = {
     [AuthType.Bearer]: file.AuthType.AuthBearer,
     [AuthType.Basic]: file.AuthType.AuthBasic,
     [AuthType.ApiKey]: file.AuthType.AuthAPIKey,
+    [AuthType.OAuth2]: file.AuthType.AuthOAuth2,
+};
+export const clientPlaces: Record<ClientIn, ClientPlace> = {
+    [ClientIn.Header]: ClientPlace.ClientInHeader,
+    [ClientIn.Body]: ClientPlace.ClientInBody,
 };
 export const keyPlaces: Record<KeyIn, KeyPlace> = {
     [KeyIn.Header]: KeyPlace.InHeader,
@@ -57,6 +62,7 @@ const fromRows = (rows: file.Row[] | null): Row[] => (rows ?? []).map((r) => ({
 
 /** A sign-in as a file holds it: that of the chosen type alone, and no typed secret. */
 export function toSignIn(request: SignInValues): file.SignIn {
+    const oauth = request.auth === AuthType.OAuth2;
     const bearer = request.auth === AuthType.Bearer;
     const basic = request.auth === AuthType.Basic;
     const key = request.auth === AuthType.ApiKey;
@@ -68,6 +74,13 @@ export function toSignIn(request: SignInValues): file.SignIn {
             name: key ? request.keyName : '',
             value: key ? keptSecret(request.keyValue) : '',
             in: key ? keyPlaces[request.keyIn] : KeyPlace.$zero,
+        },
+        oauth2: {
+            tokenUrl: oauth ? request.tokenUrl : '',
+            clientId: oauth ? request.clientId : '',
+            clientSecret: oauth ? keptSecret(request.clientSecret) : '',
+            scope: oauth ? request.scope : '',
+            in: oauth ? clientPlaces[request.clientIn] : ClientPlace.$zero,
         },
     };
 }
@@ -102,6 +115,11 @@ export const fromSignIn = (saved: file.SignIn): SignInValues => ({
     keyName: saved.apiKey.name,
     keyValue: saved.apiKey.value,
     keyIn: shown(keyPlaces, saved.apiKey.in, KeyIn.Header),
+    tokenUrl: saved.oauth2.tokenUrl,
+    clientId: saved.oauth2.clientId,
+    clientSecret: saved.oauth2.clientSecret,
+    scope: saved.oauth2.scope,
+    clientIn: shown(clientPlaces, saved.oauth2.in, ClientIn.Header),
 });
 
 /** A sign-in that signs in with nothing. */
@@ -113,7 +131,18 @@ export const noSignIn = (): SignInValues => ({
     keyName: '',
     keyValue: '',
     keyIn: KeyIn.Header,
+    tokenUrl: '',
+    clientId: '',
+    clientSecret: '',
+    scope: '',
+    clientIn: ClientIn.Header,
 });
+
+/** The sign-in of a tab or a dialog alone, to copy to another. */
+export const signInValues = (from: SignInValues): SignInValues => {
+    const {auth, token, username, password, keyName, keyValue, keyIn, tokenUrl, clientId, clientSecret, scope, clientIn} = from;
+    return {auth, token, username, password, keyName, keyValue, keyIn, tokenUrl, clientId, clientSecret, scope, clientIn};
+};
 
 /** The fields of a tab that a file fills in. */
 export const fromFile = (saved: file.Request) => ({

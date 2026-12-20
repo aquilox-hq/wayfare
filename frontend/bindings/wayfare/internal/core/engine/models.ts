@@ -24,6 +24,28 @@ export interface BasicAuth {
 }
 
 /**
+ * ClientPlace says how a client's ID and secret are sent to the token address.
+ */
+export enum ClientPlace {
+    /**
+     * The Go zero value for the underlying type of the enum.
+     */
+    $zero = "",
+
+    /**
+     * The ways a client can name itself.
+     *
+     * As HTTP Basic, which every server must take.
+     */
+    ClientInHeader = "header",
+
+    /**
+     * In the form, which some ask for instead.
+     */
+    ClientInBody = "body",
+};
+
+/**
  * Cookie is a cookie that a response set.
  */
 export interface Cookie {
@@ -135,6 +157,11 @@ export enum FailureKind {
      * A {{name}} has no value.
      */
     FailureVariable = "variable",
+
+    /**
+     * No OAuth 2.0 token could be got.
+     */
+    FailureToken = "token",
     FailureOther = "other",
 };
 
@@ -174,6 +201,17 @@ export enum KeyPlace {
     InHeader = "header",
     InQuery = "query",
 };
+
+/**
+ * OAuth2 is what a client needs to get a token of its own.
+ */
+export interface OAuth2 {
+    "tokenUrl": string;
+    "clientId": string;
+    "clientSecret": string;
+    "scope": string;
+    "in": ClientPlace;
+}
 
 /**
  * Phase is a part of a send that is timed.
@@ -224,6 +262,11 @@ export interface Request {
      */
     "basic": BasicAuth | null;
     "apiKey": APIKey | null;
+
+    /**
+     * OAuth2, if set, has a token got for it, which is sent in Token's place.
+     */
+    "oauth2": OAuth2 | null;
 
     /**
      * NoRedirects returns a redirect as the response instead of following it.

@@ -10,6 +10,7 @@ export enum AuthType {
     Bearer = 'Bearer token',
     Basic = 'Basic auth',
     ApiKey = 'API key',
+    OAuth2 = 'OAuth 2.0',
 }
 
 /** Where an API key is sent. */
@@ -34,6 +35,12 @@ export enum RawFormat {
     JavaScript = 'JavaScript',
 }
 
+/** Where an OAuth 2.0 client's ID and secret are sent. */
+export enum ClientIn {
+    Header = 'Basic auth header',
+    Body = 'Request body',
+}
+
 /** How to sign in: the type picked, and what each type sends. */
 export type SignInValues = {
     auth: AuthType;
@@ -45,6 +52,12 @@ export type SignInValues = {
     keyName: string;
     keyValue: string;
     keyIn: KeyIn;
+    /** What gets an OAuth 2.0 token, with the client credentials grant. */
+    tokenUrl: string;
+    clientId: string;
+    clientSecret: string;
+    scope: string;
+    clientIn: ClientIn;
 };
 
 export type OpenRequest = SignInValues & {

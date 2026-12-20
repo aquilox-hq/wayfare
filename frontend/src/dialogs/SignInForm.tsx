@@ -21,8 +21,8 @@ export function SignInForm(props: {question: Question<'signIn'>}) {
     const types = Object.values(AuthType).filter((type) => isFolder || type !== AuthType.Inherit);
     // saving would drop it, and the dialog closes on saving
     const typedSecret = () => {
-        const {auth, token, password, keyValue} = values();
-        const secret = {[AuthType.Inherit]: '', [AuthType.None]: '', [AuthType.Bearer]: token, [AuthType.Basic]: password, [AuthType.ApiKey]: keyValue}[auth];
+        const {auth, token, password, keyValue, clientSecret} = values();
+        const secret = {[AuthType.Inherit]: '', [AuthType.None]: '', [AuthType.Bearer]: token, [AuthType.Basic]: password, [AuthType.ApiKey]: keyValue, [AuthType.OAuth2]: clientSecret}[auth];
         return secret !== '' && keptSecret(secret) === '';
     };
 
