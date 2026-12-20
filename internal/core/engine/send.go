@@ -58,6 +58,8 @@ type Request struct {
 	// Basic and APIKey, if set, are the other ways to sign in.
 	Basic  *BasicAuth `json:"basic"`
 	APIKey *APIKey    `json:"apiKey"`
+	// OAuth2, if set, has a token got for it, which is sent in Token's place.
+	OAuth2 *OAuth2 `json:"oauth2"`
 	// NoRedirects returns a redirect as the response instead of following it.
 	NoRedirects bool `json:"noRedirects"`
 	// Retries is how many more times to send after a failure: no complete
@@ -137,11 +139,31 @@ type Sender struct {
 	// without checking the certificate must never carry a request that asked
 	// for the check.
 	kept map[bool]*http.Transport
+	// tokens are those got for OAuth 2.0, kept in memory only.
+	tokens map[tokenKey]keptToken
 }
 
 // Send sends the request, again if it fails and retries were asked for, and
 // reads the response. The error means that no complete response arrived.
 func (s *Sender) Send(ctx context.Context, r Request) (Response, error) {
+	if r.OAuth2 == nil {
+		return s.sendSigned(ctx, r)
+	}
+	// Getting the token is no part of the request's timing.
+	token, err := s.Token(ctx, r)
+	if err != nil {
+		return Response{}, err
+	}
+	r.Token = token
+	response, err := s.sendSigned(ctx, r)
+	if response.Status == http.StatusUnauthorized {
+		s.forgetToken(r)
+	}
+	return response, err
+}
+
+// sendSigned sends a request that has all it signs in with.
+func (s *Sender) sendSigned(ctx context.Context, r Request) (Response, error) {
 	if r.Reuse {
 		return send(ctx, r, s.keptFor(r.SkipVerify))
 	}
@@ -329,14 +351,8 @@ func build(ctx context.Context, r Request) (*http.Request, error) {
 	if r.APIKey != nil {
 		parts = append(parts, r.APIKey.Name, r.APIKey.Value)
 	}
-	for _, part := range parts {
-		if name := variable.FindString(part); name != "" {
-			return nil, &Failure{
-				Kind:    FailureVariable,
-				Title:   "Variable has no value",
-				Message: name + " is not in the environment in use.",
-			}
-		}
+	if failure := unfilled(parts...); failure != nil {
+		return nil, failure
 	}
 
 	u, err := ParseURL(r.URL)
@@ -384,6 +400,20 @@ func build(ctx context.Context, r Request) (*http.Request, error) {
 		req.Header.Set(key.Name, key.Value)
 	}
 	return req, nil
+}
+
+// unfilled says that one of the parts still names a variable.
+func unfilled(parts ...string) *Failure {
+	for _, part := range parts {
+		if name := variable.FindString(part); name != "" {
+			return &Failure{
+				Kind:    FailureVariable,
+				Title:   "Variable has no value",
+				Message: name + " is not in the environment in use.",
+			}
+		}
+	}
+	return nil
 }
 
 // ParseURL reads an address as it is typed, where the scheme may be left out.

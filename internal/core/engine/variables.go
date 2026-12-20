@@ -20,6 +20,15 @@ func Fill(r Request, values map[string]string) Request {
 		key := APIKey{FillText(r.APIKey.Name, values), FillText(r.APIKey.Value, values), r.APIKey.In}
 		r.APIKey = &key
 	}
+	if r.OAuth2 != nil {
+		r.OAuth2 = &OAuth2{
+			TokenURL:     FillText(r.OAuth2.TokenURL, values),
+			ClientID:     FillText(r.OAuth2.ClientID, values),
+			ClientSecret: FillText(r.OAuth2.ClientSecret, values),
+			Scope:        FillText(r.OAuth2.Scope, values),
+			In:           r.OAuth2.In,
+		}
+	}
 	r.Headers = slices.Clone(r.Headers)
 	for i, h := range r.Headers {
 		r.Headers[i] = Header{FillText(h.Key, values), FillText(h.Value, values)}

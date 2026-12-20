@@ -66,6 +66,9 @@ func requestReads(item Item) []string {
 	if r.APIKey != nil {
 		texts = append(texts, r.APIKey.Name, r.APIKey.Value)
 	}
+	if r.OAuth2 != nil {
+		texts = append(texts, r.OAuth2.TokenURL, r.OAuth2.ClientID, r.OAuth2.ClientSecret, r.OAuth2.Scope)
+	}
 	for _, h := range r.Headers {
 		texts = append(texts, h.Key, h.Value)
 	}
