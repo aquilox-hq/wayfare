@@ -4,7 +4,6 @@ import type {Response as HttpResponse} from "../../bindings/wayfare/internal/cor
 import {Form} from "../../bindings/wayfare/internal/services/bodies";
 import {Bar, Button, type CodeControls, CodeEditor, Icon, IconName, type MenuItem, Segmented, Text, toggleContextMenu} from "../design-system";
 import {findIn, type Hits} from "../lib/find";
-import {breakLongLines} from "../lib/lines";
 import {active} from "../request/store";
 import {Menu, MenuIcon} from "../shell/menus";
 import {Key} from "../shell/shortcuts";
@@ -47,8 +46,6 @@ export function ResponseBody(props: {response: HttpResponse; fresh: boolean; tim
     // Pretty of a type indented here; worked out only for Pretty, as it is the slow part
     const here = createMemo(() => (view() === View.Pretty && form() !== Form.FormPretty ? prettyHere(props.response, read()) : undefined));
     const shown = createMemo(() => shownBody(view(), props.response, read(), filteredText(), here()));
-    // what the editor draws: the text, with a line too long for it broken into rows
-    const drawn = createMemo(() => breakLongLines(shown().text));
     const html = () => rawText(props.response, read());
 
     const [full, setFull] = createSignal(false);
@@ -57,8 +54,8 @@ export function ResponseBody(props: {response: HttpResponse; fresh: boolean; tim
     let editor: CodeControls | undefined;
     let fullEditor: CodeControls | undefined;
     const canFind = () => view() !== View.Preview;
-    const paneFinder = createFinder(() => editor, drawn, canFind);
-    const fullFinder = createFinder(() => fullEditor, drawn, canFind);
+    const paneFinder = createFinder(() => editor, canFind);
+    const fullFinder = createFinder(() => fullEditor, canFind);
     // the body bar's menu: what is done with the body
     const bodyActions = (): MenuItem[] => [
         {
@@ -182,7 +179,7 @@ export function ResponseBody(props: {response: HttpResponse; fresh: boolean; tim
                                     label="Response body"
                                     readOnly
                                     docKey={active().id}
-                                    value={drawn().text}
+                                    value={shown().text}
                                     language={shown().language}
                                     controls={(controls) => { editor = controls; }}
                                 />
@@ -214,7 +211,6 @@ export function ResponseBody(props: {response: HttpResponse; fresh: boolean; tim
                 <FullBody
                     response={props.response}
                     shown={shown()}
-                    drawn={drawn().text}
                     html={html()}
                     view={view()}
                     views={views()}

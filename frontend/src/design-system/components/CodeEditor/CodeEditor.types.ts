@@ -12,9 +12,9 @@ export type CodeControls = {
     format: () => void;
     /** Puts the focus in the text. */
     focus: () => void;
-    /** Marks a search's hits in the text, in UTF-16 units, the current one apart (-1 for none). */
+    /** Marks a search's hits in `value`, in UTF-16 units, the current one apart (-1 for none). */
     mark: (ranges: {from: number; to: number}[], current: number) => void;
-    /** Scrolls text to the middle, in UTF-16 units as JavaScript counts a string. False if the text does not reach it yet. */
+    /** Scrolls a part of `value` to the middle, in UTF-16 units as JavaScript counts a string. False if the text does not reach it yet. */
     reveal: (from: number, to: number) => boolean;
 };
 

@@ -8,10 +8,12 @@ import {
 import {linter} from "@codemirror/lint";
 import {Compartment, EditorState, type StateEffect} from "@codemirror/state";
 import {drawSelection, EditorView, highlightActiveLine, highlightActiveLineGutter, keymap, lineNumbers, placeholder} from "@codemirror/view";
-import {createEffect, onSettled} from "solid-js";
+import {createEffect, createMemo, onSettled} from "solid-js";
 import {markup} from "./markupLanguage";
 import {variables} from "./variables";
 import {found, setFound} from "./found";
+import {asGiven} from "./asGiven";
+import {asItIs, draw, type Drawn, shownAt} from "./lines";
 import type {CodeLanguage, CodeCheck, CodeEditorProps} from "./CodeEditor.types";
 import {look, quiet, bare, colours} from "./CodeEditor.styles";
 
@@ -46,7 +48,8 @@ const forLanguage = (language: CodeLanguage, check?: CodeCheck) => [
 /**
  * A code editor. Each `docKey` keeps its own text, cursor, folds and undo
  * history. Tab indents; Escape then Tab moves on to the next control.
- * With `readOnly` it shows text: long lines wrap and Tab moves on at once.
+ * With `readOnly` it shows text: long lines wrap and Tab moves on at once, and
+ * a line too long to draw is broken into rows (lines.ts).
  * `wrap` does the same for long lines in one that is edited.
  */
 export function CodeEditor(props: CodeEditorProps) {
@@ -58,6 +61,10 @@ export function CodeEditor(props: CodeEditorProps) {
     // the variables' names, kept apart so that they can change without starting the text again
     const named = new Compartment();
     let shownNames: string | undefined;
+    // what the editor holds, kept to move places between it and `value`
+    let drawn: Drawn = asItIs('');
+    // only a read-only text is drawn other than as it is: an edited one is the user's
+    const drawing = createMemo(() => (props.readOnly ? draw(props.value) : asItIs(props.value)));
 
     const create = (doc: string, label: string, hint: string, readOnly: boolean) => EditorState.create({
         doc,
@@ -67,7 +74,7 @@ export function CodeEditor(props: CodeEditorProps) {
             found,
             drawSelection(),
             readOnly
-                ? [EditorState.readOnly.of(true), EditorView.lineWrapping, keymap.of([...defaultKeymap, ...foldKeymap]), bare]
+                ? [EditorState.readOnly.of(true), EditorView.lineWrapping, keymap.of([...defaultKeymap, ...foldKeymap]), bare, asGiven(() => drawn)]
                 : [
                     highlightActiveLine(),
                     highlightActiveLineGutter(),
@@ -94,20 +101,22 @@ export function CodeEditor(props: CodeEditorProps) {
     });
 
     createEffect(
-        () => ({key: props.docKey, value: props.value, language: props.language, check: props.check, label: props.label, hint: props.placeholder ?? '', readOnly: props.readOnly ?? false, names: props.variables}),
+        () => ({key: props.docKey, drawn: drawing(), language: props.language, check: props.check, label: props.label, hint: props.placeholder ?? '', readOnly: props.readOnly ?? false, names: props.variables}),
         (next) => {
-            const fresh = () => create(next.value, next.label, next.hint, next.readOnly);
+            drawn = next.drawn;
+            const value = drawn.text;
+            const fresh = () => create(value, next.label, next.hint, next.readOnly);
             view ??= new EditorView({parent: host, state: fresh()});
             // Text that is only read starts again when it changes: nothing in it is worth keeping.
             // Unless more was added at its end, as when a body is read a page at a time:
             // that is added, so that the place it is read at stays.
             const doc = view.state.doc.toString();
-            const added = next.readOnly && shown?.key === next.key && shown.language === next.language && next.value.length > doc.length && next.value.startsWith(doc);
+            const added = next.readOnly && shown?.key === next.key && shown.language === next.language && value.length > doc.length && value.startsWith(doc);
             if (added) {
-                view.dispatch({changes: {from: doc.length, insert: next.value.slice(doc.length)}});
+                view.dispatch({changes: {from: doc.length, insert: value.slice(doc.length)}});
                 return;
             }
-            const replaced = shown?.key !== next.key || (next.readOnly && doc !== next.value);
+            const replaced = shown?.key !== next.key || (next.readOnly && doc !== value);
             if (replaced && shown) {
                 if (!next.readOnly) states.set(shown.key, view.state);
                 view.setState((!next.readOnly && states.get(next.key)) || fresh());
@@ -125,8 +134,8 @@ export function CodeEditor(props: CodeEditorProps) {
                 shownNames = names;
             }
             // Changed from outside, for example by Format: an edit that can be undone.
-            if (!next.readOnly && view.state.doc.toString() !== next.value) {
-                view.dispatch({changes: {from: 0, to: view.state.doc.length, insert: next.value}});
+            if (!next.readOnly && view.state.doc.toString() !== value) {
+                view.dispatch({changes: {from: 0, to: view.state.doc.length, insert: value}});
             }
         },
     );
@@ -137,10 +146,12 @@ export function CodeEditor(props: CodeEditorProps) {
             expand: () => view && unfoldAll(view),
             format: () => view?.dispatch({changes: indentRange(view.state, 0, view.state.doc.length)}),
             focus: () => view?.focus(),
-            mark: (ranges, current) => view?.dispatch({effects: setFound.of({ranges, current})}),
+            mark: (ranges, current) => view?.dispatch({
+                effects: setFound.of({ranges: ranges.map((r) => ({from: shownAt(drawn, r.from), to: shownAt(drawn, r.to)})), current}),
+            }),
             reveal: (from, to) => {
-                if (!view || to > view.state.doc.length) return false;
-                view.dispatch({effects: EditorView.scrollIntoView(from, {y: 'center'})});
+                if (!view || shownAt(drawn, to) > view.state.doc.length) return false;
+                view.dispatch({effects: EditorView.scrollIntoView(shownAt(drawn, from), {y: 'center'})});
                 return true;
             },
         });

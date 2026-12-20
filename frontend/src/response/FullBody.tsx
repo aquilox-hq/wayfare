@@ -39,8 +39,6 @@ function CopyBody(props: {text: string; partial: boolean}) {
 export function FullBody(props: {
     response: HttpResponse;
     shown: Shown;
-    /** The text as the editor draws it, its longest lines broken (lib/lines). */
-    drawn: string;
     /** An HTML page as read so far, for its Preview. */
     html: string;
     view: View;
@@ -105,7 +103,7 @@ export function FullBody(props: {
                                 label="Response body, full screen"
                                 readOnly
                                 docKey={active().id}
-                                value={props.drawn}
+                                value={props.shown.text}
                                 language={props.shown.language}
                                 controls={(controls) => { editor = controls; props.onEditor(controls); }}
                             />

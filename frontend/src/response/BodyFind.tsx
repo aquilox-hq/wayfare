@@ -2,7 +2,6 @@ import {createEffect, createSignal, onSettled, Show} from "solid-js";
 import {Bar, Button, type CodeControls, ErrorText, Floating, Icon, IconName, Input, Text} from "../design-system";
 import {errorSentence} from "../lib/errors";
 import type {Hits} from "../lib/find";
-import {type Broken, shownAt} from "../lib/lines";
 import {isFindKey} from "../shell/shortcuts";
 
 /** How long typing must pause before a search starts, in ms. */
@@ -216,15 +215,11 @@ export function BodyFilter(props: {
 /** How many frames a hit waits for the editor to be given the text that holds it. */
 const REVEAL_TRIES = 10;
 
-/**
- * Scrolls to text in the editor once it holds it: its text is given to it a
- * frame after it is read. `place` is asked each time, as where the text is
- * drawn may change as the rest of it arrives.
- */
-function revealSoon(editor: CodeControls | undefined, place: () => [number, number]) {
+/** Scrolls to text in the editor once it holds it: its text is given to it a frame after it is read. */
+function revealSoon(editor: CodeControls | undefined, from: number, to: number) {
     let tries = 0;
     const attempt = () => {
-        if (editor?.reveal(...place()) || ++tries > REVEAL_TRIES) return;
+        if (editor?.reveal(from, to) || ++tries > REVEAL_TRIES) return;
         requestAnimationFrame(attempt);
     };
     attempt();
@@ -243,20 +238,17 @@ export type Finder = {
     close: () => void;
     onKey: (e: KeyboardEvent) => void;
     onFound: (hits: Hits, current: number, query: string) => void;
-    /** Scrolls to a place in the text as sent, once the editor holds it. */
+    /** Scrolls to a place in the text, once the editor holds it. */
     reveal: (from: number, to: number) => void;
 };
 
-export function createFinder(editor: () => CodeControls | undefined, drawn: () => Broken, canFind: () => boolean): Finder {
+export function createFinder(editor: () => CodeControls | undefined, canFind: () => boolean): Finder {
     const [finding, setFinding] = createSignal(false);
     const [pressed, setPressed] = createSignal(0);
     const [marked, setMarked] = createSignal<{hits: Hits; current: number; length: number}>({hits: {hits: [], more: false}, current: -1, length: 0});
-    // Hits are places in the text as sent; the editor draws it with its longest
-    // lines broken, so each is moved past the breaks before it. They are marked
-    // again as more of the body is read.
     createEffect(
-        () => ({...marked(), breaks: drawn().breaks, shown: drawn().text.length}),
-        (m) => editor()?.mark(m.hits.hits.map((h) => ({from: shownAt(m.breaks, h.at), to: shownAt(m.breaks, h.at + m.length)})), m.current),
+        () => marked(),
+        (m) => editor()?.mark(m.hits.hits.map((h) => ({from: h.at, to: h.at + m.length})), m.current),
     );
     const open = () => {
         setFinding(true);
@@ -284,6 +276,6 @@ export function createFinder(editor: () => CodeControls | undefined, drawn: () =
             }
         },
         onFound: (hits, current, query) => setMarked({hits, current, length: query.length}),
-        reveal: (from, to) => revealSoon(editor(), () => [shownAt(drawn().breaks, from), shownAt(drawn().breaks, to)]),
+        reveal: (from, to) => revealSoon(editor(), from, to),
     };
 }
