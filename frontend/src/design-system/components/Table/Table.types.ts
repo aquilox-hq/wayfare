@@ -23,7 +23,12 @@ export type TableRowProps = JSX.HTMLAttributes<HTMLTableRowElement> & {
 /** A cell's type and colour, from the tokens; left out, the table's own. */
 export type CellLook = {variant?: TextVariant; tone?: TextTone};
 
-export type TableProps = {variant: TableVariant; children: JSX.Element};
+export type TableProps = {
+    variant: TableVariant;
+    children: JSX.Element;
+    /** All its rows, the heading's too, for a table that draws only some; each then gives its `aria-rowindex`. */
+    rowCount?: number;
+};
 export type TableHeadingProps = JSX.ThHTMLAttributes<HTMLTableCellElement> & {sticky?: boolean};
 export type TableCellProps = JSX.TdHTMLAttributes<HTMLTableCellElement> & CellLook;
 export type TableRowHeadingProps = JSX.ThHTMLAttributes<HTMLTableCellElement> & CellLook;

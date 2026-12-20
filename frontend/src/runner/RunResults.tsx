@@ -5,6 +5,8 @@ import {environments} from "../environments/environments";
 import {clock, formatTime, plural} from "../lib/format";
 import {Key} from "../shell/shortcuts";
 import {countVariant, failedPaths, testCount, whyFailed} from "./results";
+import {RowGap} from "./RowGap";
+import {createRows} from "./rows";
 import {editRun, type Runner, runnerName, type RunStepView, selectStep, startRun} from "./runner";
 import {RunDetail} from "./RunDetail";
 import {MAIN_COLUMN, PAGE_BODY} from "./layout";
@@ -122,6 +124,9 @@ function ResultTable(props: {runner: Runner; selected: number; foldable: boolean
     }));
     const longest = createMemo(() => Math.max(1, ...props.runner.steps.map((s) => timeOf(s) ?? 0)));
     let body!: HTMLTableSectionElement;
+    // where the picked step is among those shown
+    const picked = createMemo(() => shown().indexOf(props.selected));
+    const rows = createRows(() => shown().length, picked);
 
     const choose = (n: number, focus: boolean) => {
         selectStep(props.runner.id, n);
@@ -141,10 +146,10 @@ function ResultTable(props: {runner: Runner; selected: number; foldable: boolean
                 </span>
             }
         >
-            <div class="min-h-0 flex-1 overflow-auto">
-                <Table variant="lined">
+            <div ref={rows.attach} class="min-h-0 flex-1 overflow-auto">
+                <Table variant="lined" rowCount={shown().length + 1}>
                     <thead>
-                        <tr>
+                        <tr aria-rowindex="1">
                             <TableHeading sticky class="w-12">#</TableHeading>
                             <TableHeading sticky>Request</TableHeading>
                             <TableHeading sticky class="w-[22%]">Status</TableHeading>
@@ -153,66 +158,72 @@ function ResultTable(props: {runner: Runner; selected: number; foldable: boolean
                         </tr>
                     </thead>
                     <tbody ref={body}>
-                        <For each={shown()} keyed={false}>
-                            {(n) => {
+                        <For each={rows.drawn()}>
+                            {(place, at) => {
+                                const n = () => shown()[place];
                                 const step = () => props.runner.steps[n()];
                                 const row = () => props.runner.ran[n() % items()];
                                 const tests = () => testCount(step());
                                 const time = () => timeOf(step());
-                                const picked = () => props.selected === n();
+                                const chosen = () => props.selected === n();
                                 const slowest = () => time() !== undefined && time() === longest() && props.runner.steps.length > 1;
                                 return (
-                                    // the whole row picks the step; its button, which a click on the row also reaches, is there for the keys
-                                    <TableRow
-                                        mark={step().state === State.Failed ? 'failed' : undefined}
-                                        pickable
-                                        picked={picked()}
-                                        onClick={() => choose(n(), false)}
-                                    >
-                                        <TableCell variant="code-sm" tone="faint">
-                                            {props.runner.iterations > 1 ? `${Math.floor(n() / items()) + 1}.${(n() % items()) + 1}` : n() + 1}
-                                        </TableCell>
-                                        <TableRowHeading>
-                                            <TextButton
-                                                data-step={n()}
-                                                class="flex w-full items-center gap-2"
-                                                aria-pressed={picked() ? 'true' : 'false'}
-                                                onKeyDown={(e) => {
-                                                    const at = shown().indexOf(n());
-                                                    const next = e.key === 'ArrowDown' ? shown()[at + 1] : e.key === 'ArrowUp' ? shown()[at - 1] : undefined;
-                                                    if (next === undefined) return;
-                                                    e.preventDefault();
-                                                    choose(next, true);
-                                                }}
-                                            >
-                                                <MethodTag method={row().method} width="md"/>
-                                                <Text variant={step().state === State.Failed ? 'strong' : undefined} class="truncate">{row().name}</Text>
-                                            </TextButton>
-                                        </TableRowHeading>
-                                        <TableCell tone={step().outcome?.response.status ? 'default' : 'danger'} class="truncate">
-                                            {step().outcome?.response.status ? step().outcome!.response.line : step().state === State.NotRun ? 'Not run' : whyFailed(step()).title}
-                                        </TableCell>
-                                        <TableCell>
-                                            <Show when={time() !== undefined} fallback={<Text variant="code-sm" tone="faint">—</Text>}>
-                                                <span class="flex items-center gap-2">
-                                                    <Track class="min-w-0 flex-1">
-                                                        <TrackFill tone={slowest() ? 'warning' : 'neutral'} style={{width: `${(time()! / longest()) * 100}%`}}/>
-                                                    </Track>
-                                                    <Text variant="code-sm" tone={slowest() ? 'warning' : 'muted'} class="w-16 flex-none text-right">{formatTime(time()!)}</Text>
-                                                </span>
-                                            </Show>
-                                        </TableCell>
-                                        <TableCell variant="code-sm" class="text-right">
-                                            <Show when={tests().total} fallback={<Text tone="faint">—</Text>}>
-                                                <StatusText variant={countVariant(tests())}>
-                                                    {tests().passed}/{tests().total}
-                                                </StatusText>
-                                            </Show>
-                                        </TableCell>
-                                    </TableRow>
+                                    <>
+                                        <RowGap height={rows.gapBefore(at())}/>
+                                        {/* the whole row picks the step; its button, which a click on the row also reaches, is there for the keys */}
+                                        <TableRow
+                                            aria-rowindex={place + 2}
+                                            mark={step().state === State.Failed ? 'failed' : undefined}
+                                            pickable
+                                            picked={chosen()}
+                                            onClick={() => choose(n(), false)}
+                                        >
+                                            <TableCell variant="code-sm" tone="faint">
+                                                {props.runner.iterations > 1 ? `${Math.floor(n() / items()) + 1}.${(n() % items()) + 1}` : n() + 1}
+                                            </TableCell>
+                                            <TableRowHeading>
+                                                <TextButton
+                                                    data-step={n()}
+                                                    class="flex w-full items-center gap-2"
+                                                    aria-pressed={chosen() ? 'true' : 'false'}
+                                                    onKeyDown={(e) => {
+                                                        const at = shown().indexOf(n());
+                                                        const next = e.key === 'ArrowDown' ? shown()[at + 1] : e.key === 'ArrowUp' ? shown()[at - 1] : undefined;
+                                                        if (next === undefined) return;
+                                                        e.preventDefault();
+                                                        choose(next, true);
+                                                    }}
+                                                >
+                                                    <MethodTag method={row().method} width="md"/>
+                                                    <Text variant={step().state === State.Failed ? 'strong' : undefined} class="truncate">{row().name}</Text>
+                                                </TextButton>
+                                            </TableRowHeading>
+                                            <TableCell tone={step().outcome?.response.status ? 'default' : 'danger'} class="truncate">
+                                                {step().outcome?.response.status ? step().outcome!.response.line : step().state === State.NotRun ? 'Not run' : whyFailed(step()).title}
+                                            </TableCell>
+                                            <TableCell>
+                                                <Show when={time() !== undefined} fallback={<Text variant="code-sm" tone="faint">—</Text>}>
+                                                    <span class="flex items-center gap-2">
+                                                        <Track class="min-w-0 flex-1">
+                                                            <TrackFill tone={slowest() ? 'warning' : 'neutral'} style={{width: `${(time()! / longest()) * 100}%`}}/>
+                                                        </Track>
+                                                        <Text variant="code-sm" tone={slowest() ? 'warning' : 'muted'} class="w-16 flex-none text-right">{formatTime(time()!)}</Text>
+                                                    </span>
+                                                </Show>
+                                            </TableCell>
+                                            <TableCell variant="code-sm" class="text-right">
+                                                <Show when={tests().total} fallback={<Text tone="faint">—</Text>}>
+                                                    <StatusText variant={countVariant(tests())}>
+                                                        {tests().passed}/{tests().total}
+                                                    </StatusText>
+                                                </Show>
+                                            </TableCell>
+                                        </TableRow>
+                                    </>
                                 );
                             }}
                         </For>
+                        <RowGap height={rows.gapAfter()}/>
                     </tbody>
                 </Table>
                 <Show when={!shown().length}>

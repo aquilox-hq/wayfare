@@ -34,7 +34,7 @@ The plan in `docs/architect-skills.md` fixes the interface and the order of the 
 - **Features arrange; the design system looks.** A screen's classes are layout only: flex, gap, padding, size, overflow, position. Words are a `Text` (`variant`, `tone`), a box is a `Card`, a ruled strip a `Bar`, a clickable row `listRow(…)`. When the look you need is missing, add a component or a prop to `design-system/` and to `DESIGN.md`; `src/styles.test.ts` fails on a look written in a feature.
 - **One job per component.** When a file starts to do two things, split it by area (`runner/…`), not by kind.
 - **Events go out, data comes in.** A presentational component takes values and `onX` callbacks. The owner (a screen, or an area module) calls Go and updates state.
-- **Lists:** `<For>` with `keyed={(x) => x.id}` or `keyed={false}` for derived lists, so rows are not rebuilt. Long lists will use TanStack Virtual (planned, Phase 3); ask before adding it.
+- **Lists:** `<For>` with `keyed={(x) => x.id}` or `keyed={false}` for derived lists, so rows are not rebuilt. A long table with rows of one height draws only those in view (`lib/window.ts`, `runner/rows.ts`).
 - **Derived over copied:** compute a value from state (a function or `createMemo`) rather than copying it with an effect.
 - **Setup and cleanup:** `onSettled` returns its cleanup. Every `Events.On`, listener or timer that is set up is also torn down.
 - **Editors:** all code editing goes through the design system's `CodeEditor`. Never import CodeMirror into a screen.

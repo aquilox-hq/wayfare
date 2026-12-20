@@ -433,7 +433,7 @@ A request's HTTP method, shown as colored mono text — in the sidebar, request 
 
 ### Tables
 
-Every table is a `Table` in one of three designs, with `TableHeading`, `TableRow`, `TableCell` and `TableRowHeading` (the cell that names its row, such as a request in a run) inside it. Each part takes its look from the table's `variant`; a column's width goes on its heading's `class`. Headings are `label` in `text-muted`, written in sentence case ("Value"), as `label` sets the capitals.
+Every table is a `Table` in one of three designs, with `TableHeading`, `TableRow`, `TableCell` and `TableRowHeading` (the cell that names its row, such as a request in a run) inside it. Each part takes its look from the table's `variant`; a column's width goes on its heading's `class`. A table that draws only its rows in view gives `rowCount`, and each row its `aria-rowindex`, so a screen reader still counts them all. Headings are `label` in `text-muted`, written in sentence case ("Value"), as `label` sets the capitals.
 
 | variant | for | looks |
 | --- | --- | --- |

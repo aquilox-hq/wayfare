@@ -17,7 +17,7 @@ const (
 	// MaxIterations is the most times a run may go through its list.
 	MaxIterations = 1000
 	// MaxSends is the most requests a run may send: those of its list, times
-	// its iterations. The run's pages draw a row for each, and slow down as the
+	// its iterations. The run's pages hold a row for each, and slow down as the
 	// rows grow.
 	MaxSends = 5000
 	// MaxDelay is the longest wait between two requests, in milliseconds.
