@@ -6,6 +6,8 @@ import {failed, openDialog} from "../dialogs/dialogs";
 import {historyChanged} from "../history/history";
 import {plural} from "../lib/format";
 import {readPlace} from "../lib/savedPath";
+import type {SignInValues} from "../request/request";
+import {toSignIn} from "../request/saved";
 import {changeSettings} from "../settings/settings";
 import {followFile, forgetFiles, retarget} from "../request/saving";
 import {emptyFile, holdsWork, nameOf, openSaved, renameTab, resetTabs, state} from "../request/store";
@@ -33,6 +35,12 @@ export async function remove(path: string) {
 export async function removeFolder(folder: string) {
     await CollectionService.DeleteFolder(folder);
     forgetFiles((p) => p.startsWith(`${folder}/`));
+    await loadCollections();
+}
+
+/** Set how a collection or a folder signs in. */
+export async function setSignIn(path: string, values: SignInValues) {
+    await CollectionService.SetSignIn(path, toSignIn(values));
     await loadCollections();
 }
 

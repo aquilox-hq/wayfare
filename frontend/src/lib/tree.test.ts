@@ -21,7 +21,7 @@ const library: Library = {
     dir: '',
     collections: [{name: 'Shop', folders: ['Orders', 'Empty']}, {name: 'Other', folders: null}],
     requests: [list, create, login, other],
-    problems: null,
+    signIns: {}, problems: null,
 };
 
 describe('toTree', () => {
@@ -47,6 +47,6 @@ describe('toTree', () => {
     });
 
     it('works with an empty library', () => {
-        expect(toTree({dir: '', collections: null, requests: null, problems: null}, 'Shop', '')).toEqual({folders: [], loose: []});
+        expect(toTree({dir: '', collections: null, requests: null, signIns: {}, problems: null}, 'Shop', '')).toEqual({folders: [], loose: []});
     });
 });

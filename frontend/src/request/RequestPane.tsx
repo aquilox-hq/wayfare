@@ -5,6 +5,7 @@ import {holdsBody} from "./outgoing";
 import {Table} from "./editing";
 import {AuthType} from "./request";
 import {AuthPanel} from "./AuthPanel";
+import {effective} from "./inherit";
 import {active} from "./store";
 import {BodyEditor} from "./BodyEditor";
 import {KeyValueTable} from "./KeyValueTable";
@@ -39,7 +40,7 @@ export function RequestPane() {
                         {id: Section.Params, label: 'Params', count: countRows(active().params)},
                         {id: Section.Headers, label: 'Headers', count: countRows(active().headers)},
                         {id: Section.Body, label: 'Body', dot: holdsBody(active()) ? 'Has a body' : undefined},
-                        {id: Section.Auth, label: 'Auth', dot: active().auth === AuthType.None ? undefined : 'Signs in'},
+                        {id: Section.Auth, label: 'Auth', dot: effective(active()).auth === AuthType.None ? undefined : 'Signs in'},
                         {id: Section.Scripts, label: 'Scripts', dot: active().pre.trim() || active().tests.trim() ? 'Has a script' : undefined},
                         {id: Section.Settings, label: 'Settings'},
                     ]}

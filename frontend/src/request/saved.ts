@@ -7,7 +7,7 @@ import {isBlank, withBlank, type Row} from "../lib/rows";
 import {paramsFromUrl} from "../lib/url";
 import {keptSecret} from "../lib/variables";
 import {AuthType, BodyType, KeyIn, RawFormat} from "./request";
-import type {OpenRequest} from "./request";
+import type {OpenRequest, SignInValues} from "./request";
 
 const bodyTypes: Record<BodyType, file.BodyType> = {
     [BodyType.None]: file.BodyType.BodyNone,
@@ -24,6 +24,7 @@ const rawFormats: Record<RawFormat, file.RawFormat> = {
     [RawFormat.JavaScript]: file.RawFormat.RawJavaScript,
 };
 const authTypes: Record<AuthType, file.AuthType> = {
+    [AuthType.Inherit]: file.AuthType.AuthInherit,
     [AuthType.None]: file.AuthType.AuthNone,
     [AuthType.Bearer]: file.AuthType.AuthBearer,
     [AuthType.Basic]: file.AuthType.AuthBasic,
@@ -54,8 +55,8 @@ const fromRows = (rows: file.Row[] | null): Row[] => (rows ?? []).map((r) => ({
     isFile: r.file || undefined,
 }));
 
-/** The sign-in as a file holds it: that of the chosen type alone, and no typed secret. */
-function signIn(request: OpenRequest): Pick<file.Request, 'auth' | 'bearer' | 'basic' | 'apiKey'> {
+/** A sign-in as a file holds it: that of the chosen type alone, and no typed secret. */
+export function toSignIn(request: SignInValues): file.SignIn {
     const bearer = request.auth === AuthType.Bearer;
     const basic = request.auth === AuthType.Basic;
     const key = request.auth === AuthType.ApiKey;
@@ -87,9 +88,31 @@ export const toFile = (request: OpenRequest): file.Request => ({
         multipart: toRows(request.multipart),
         file: request.file,
     },
-    ...signIn(request),
+    ...toSignIn(request),
     pre: request.pre,
     tests: request.tests,
+});
+
+/** The sign-in of a file, as a tab or a dialog holds it. */
+export const fromSignIn = (saved: file.SignIn): SignInValues => ({
+    auth: shown(authTypes, saved.auth, AuthType.None),
+    token: saved.bearer.token,
+    username: saved.basic.username,
+    password: saved.basic.password,
+    keyName: saved.apiKey.name,
+    keyValue: saved.apiKey.value,
+    keyIn: shown(keyPlaces, saved.apiKey.in, KeyIn.Header),
+});
+
+/** A sign-in that signs in with nothing. */
+export const noSignIn = (): SignInValues => ({
+    auth: AuthType.None,
+    token: '',
+    username: '',
+    password: '',
+    keyName: '',
+    keyValue: '',
+    keyIn: KeyIn.Header,
 });
 
 /** The fields of a tab that a file fills in. */
@@ -105,13 +128,7 @@ export const fromFile = (saved: file.Request) => ({
     form: withBlank(fromRows(saved.body.form)),
     multipart: withBlank(fromRows(saved.body.multipart)),
     file: saved.body.file,
-    auth: shown(authTypes, saved.auth, AuthType.None),
-    token: saved.bearer.token,
-    username: saved.basic.username,
-    password: saved.basic.password,
-    keyName: saved.apiKey.name,
-    keyValue: saved.apiKey.value,
-    keyIn: shown(keyPlaces, saved.apiKey.in, KeyIn.Header),
+    ...fromSignIn(saved),
     pre: saved.pre,
     tests: saved.tests,
 });

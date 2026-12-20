@@ -44,6 +44,12 @@ describe('toFile', () => {
         expect(saved.bearer.token).toBe('');
     });
 
+    it('writes a request that inherits without what its fields hold', () => {
+        const saved = toFile({...request, auth: AuthType.Inherit, token: '{{token}}'});
+        expect(saved.auth).toBe('inherit');
+        expect(saved.bearer.token).toBe('');
+    });
+
     it('reads back an API key', () => {
         const read = fromFile(toFile({...request, auth: AuthType.ApiKey, keyValue: '{{key}}'}));
         expect(read).toMatchObject({auth: AuthType.ApiKey, keyName: 'X-Api-Key', keyValue: '{{key}}', keyIn: KeyIn.Query});

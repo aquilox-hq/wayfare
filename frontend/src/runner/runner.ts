@@ -233,7 +233,7 @@ export async function checkRun(runner: Runner): Promise<RunCheck> {
         uses: new Map(ran.map((row, i) => [row.path, review.uses?.[i] ?? {sets: [], reads: []}])),
         findings: [
             ...(review.findings ?? []),
-            ...ran.flatMap((row, i) => (sending[i].missing ? [{ok: false, text: `${row.name} ${sending[i].missing}: a typed secret is not saved, so open it and enter one`}] : [])),
+            ...ran.flatMap((row, i) => (sending[i].missing ? [{ok: false, text: `${row.name} ${sending[i].missing}`}] : [])),
         ],
     };
 }

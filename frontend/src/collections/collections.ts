@@ -5,7 +5,7 @@ import type {Library} from "../../bindings/wayfare/internal/store/storage";
 import {settings} from "../settings/settings";
 import {failedWith} from "../lib/errors";
 
-const [library, show] = createSignal<Library>({dir: '', collections: [], requests: [], problems: []});
+const [library, show] = createSignal<Library>({dir: '', collections: [], requests: [], signIns: {}, problems: []});
 const [libraryError, setError] = createSignal('');
 /** True until the first listing has come back, or failed; later ones keep the last on screen. */
 const [libraryLoading, setLoading] = createSignal(true);

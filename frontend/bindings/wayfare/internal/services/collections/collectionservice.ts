@@ -116,6 +116,14 @@ export function RenameFolder(folder: string, name: string): $CancellablePromise<
 }
 
 /**
+ * SetSignIn sets how a collection, or a folder given as collection/folder, signs
+ * in.
+ */
+export function SetSignIn(path: string, signIn: storage$0.SignIn): $CancellablePromise<void> {
+    return $Call.ByID(3325479778, path, signIn);
+}
+
+/**
  * Update writes over a saved request. Its name is left as it is.
  */
 export function Update(path: string, request: storage$0.Request): $CancellablePromise<storage$0.Saved> {
