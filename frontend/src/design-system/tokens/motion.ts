@@ -25,34 +25,52 @@ export function expand(element: Element) {
 }
 
 /**
- * Shrink a block from its height to nothing, then call `done` to hide it: what
- * hides it, such as a closing <details>, would otherwise take it away at once.
- * Returns what turns it back while it is still shrinking, growing it again from
- * where it is; undefined when nothing moves, as `done` has already run.
+ * Play a move that takes an element away, then call `done` to hide it: what
+ * hides it would otherwise take it away at once. The move is held at its end
+ * until then, or the element would show whole for a frame before `done`. It is
+ * eased out, as an entrance is, so it settles the way an opening does.
+ * Returns what turns it back while it is still going, playing it backwards
+ * from where it is; undefined when nothing moves, as `done` has already run.
  */
-export function collapse(element: Element, done: () => void): (() => void) | undefined {
+function leave(element: Element, frames: Keyframe[], done: () => void): (() => void) | undefined {
     if (still()) {
         done();
         return undefined;
     }
-    // from where it is now, even part way through growing
-    const height = `${element.getBoundingClientRect().height}px`;
     for (const running of element.getAnimations()) running.cancel();
-    const animation = element.animate(
-        [{height, opacity: 1, overflow: 'hidden'}, {height: '0px', opacity: 0, overflow: 'hidden'}],
-        // held at nothing until it is hidden, or it would show whole for a frame before `done`
-        {duration: duration(element), easing: 'ease-in', fill: 'forwards'},
-    );
+    const animation = element.animate(frames, {duration: duration(element), easing: 'ease-out', fill: 'forwards'});
     animation.onfinish = () => {
         done();
         animation.cancel();
     };
     return () => {
-        // grown back, it lets go, so that the block is free to change height again
+        // turned back, it lets go, so that the element is free to change again
         animation.onfinish = () => animation.cancel();
         animation.reverse();
     };
 }
+
+/**
+ * Shrink a block from its height to nothing, then call `done` to hide it, such
+ * as a closing <details>. A click while it shrinks grows it back (see `leave`).
+ */
+export function collapse(element: Element, done: () => void) {
+    // from where it is now, even part way through growing
+    const height = `${element.getBoundingClientRect().height}px`;
+    return leave(element, [{height, opacity: 1, overflow: 'hidden'}, {height: '0px', opacity: 0, overflow: 'hidden'}], done);
+}
+
+/**
+ * Fade in an element just shown, such as the console. Only its opacity
+ * changes, so nothing around it is laid out again while it does.
+ */
+export function fadeIn(element: Element) {
+    if (still()) return;
+    element.animate([{opacity: 0}, {opacity: 1}], {duration: duration(element), easing: 'ease-out'});
+}
+
+/** Fade out an element where it is, then call `done` to hide it; it can be turned back (see `leave`). */
+export const fadeOut = (element: Element, done: () => void) => leave(element, [{opacity: 1}, {opacity: 0}], done);
 
 /**
  * Slide an element that has just moved in the layout from where it was drawn, `dx` px from

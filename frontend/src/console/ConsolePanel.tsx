@@ -34,6 +34,7 @@ export function ConsolePanel() {
     // where it is while something further up is being read.
     let scroller!: HTMLDivElement;
     let following = true;
+    // Kept while closed, it is still laid out, so this holds then too.
     createEffect(
         () => rows().length,
         () => { if (following) scroller.scrollTop = scroller.scrollHeight; },
