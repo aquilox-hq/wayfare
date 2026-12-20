@@ -98,6 +98,10 @@ func toAuth(signIn storage.SignIn) *auth {
 		return &auth{Type: authBasic, Basic: toValues(authUsername, r.Basic.Username, authPassword, r.Basic.Password)}
 	case storage.AuthAPIKey:
 		return &auth{Type: authAPIKey, APIKey: toValues(authKey, r.APIKey.Name, authValue, r.APIKey.Value, authPlace, string(r.APIKey.In))}
+	case storage.AuthOAuth2:
+		c := r.OAuth2
+		return &auth{Type: authOAuth2, OAuth2: toValues(authGrant, grantClient, authTokenURL, c.TokenURL,
+			authClientID, c.ClientID, authClientSecret, c.ClientSecret, authScope, c.Scope, authClientPlace, string(c.In))}
 	}
 	return nil
 }

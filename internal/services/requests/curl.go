@@ -1,6 +1,8 @@
 package requests
 
 import (
+	"context"
+
 	"wayfare/internal/core/engine"
 	"wayfare/internal/formats/curl"
 )
@@ -12,10 +14,17 @@ func (s *RequestService) ParseCurl(command string) (curl.Command, error) {
 
 // FormatCurl writes a request as a curl command, with an environment's
 // variables filled in.
-func (s *RequestService) FormatCurl(environmentID string, request engine.Request) (string, error) {
+func (s *RequestService) FormatCurl(ctx context.Context, environmentID string, request engine.Request) (string, error) {
 	values, err := s.values(environmentID)
 	if err != nil {
 		return "", err
 	}
-	return curl.Format(engine.Fill(request, values))
+	request = engine.Fill(request, values)
+	// curl cannot get a token by itself, so the command carries one.
+	if request.OAuth2 != nil {
+		if request.Token, err = s.sender.Token(ctx, request); err != nil {
+			return "", err
+		}
+	}
+	return curl.Format(request)
 }

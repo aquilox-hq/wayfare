@@ -25,7 +25,11 @@ const (
 	authBearer = "bearer"
 	authBasic  = "basic"
 	authAPIKey = "apikey"
-	authNone   = "noauth"
+	authOAuth2 = "oauth2"
+
+	// The one OAuth 2.0 grant Wayfare has.
+	grantClient = "client_credentials"
+	authNone    = "noauth"
 
 	typeText = "text"
 	typeFile = "file"
@@ -235,6 +239,7 @@ type auth struct {
 	Bearer json.RawMessage `json:"bearer,omitempty"`
 	Basic  json.RawMessage `json:"basic,omitempty"`
 	APIKey json.RawMessage `json:"apikey,omitempty"`
+	OAuth2 json.RawMessage `json:"oauth2,omitempty"`
 }
 
 // The names of the values a sign-in holds.
@@ -245,4 +250,11 @@ const (
 	authKey      = "key"
 	authValue    = "value"
 	authPlace    = "in"
+
+	authGrant        = "grant_type"
+	authTokenURL     = "accessTokenUrl"
+	authClientID     = "clientId"
+	authClientSecret = "clientSecret"
+	authScope        = "scope"
+	authClientPlace  = "client_authentication"
 )

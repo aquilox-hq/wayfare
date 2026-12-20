@@ -19,7 +19,7 @@ const (
 	lostScriptUse = "Some scripts use pm.sendRequest or require(), which Wayfare cannot run."
 	lostVariables = "Collection variables were left out. {{names}} stay in the requests."
 	lostPathVars  = "Values of :path variables were left out."
-	lostAuth      = "Sign-in other than a bearer token, Basic or an API key was left out."
+	lostAuth      = "Sign-in other than a bearer token, Basic, an API key or OAuth 2.0 client credentials was left out."
 	lostSecrets   = "Typed tokens, passwords and keys were not imported. Enter them on the Auth tab."
 	lostFiles     = "Files to upload were not linked. Choose them again."
 	flattened     = "Folders inside folders were put side by side."
@@ -203,11 +203,23 @@ func (r *reader) signIn(in auth) storage.SignIn {
 		if values[authPlace] == string(engine.InQuery) {
 			out.APIKey.In = engine.InQuery
 		}
+	case authOAuth2:
+		values := authValues(in.OAuth2)
+		if values[authGrant] != grantClient {
+			r.note(lostAuth)
+			break
+		}
+		out.Auth = storage.AuthOAuth2
+		out.OAuth2 = engine.OAuth2{TokenURL: values[authTokenURL], ClientID: values[authClientID],
+			ClientSecret: values[authClientSecret], Scope: values[authScope], In: engine.ClientInHeader}
+		if values[authClientPlace] == string(engine.ClientInBody) {
+			out.OAuth2.In = engine.ClientInBody
+		}
 	case authNone, "":
 	default:
 		r.note(lostAuth)
 	}
-	for _, secret := range []string{out.Bearer.Token, out.Basic.Password, out.APIKey.Value} {
+	for _, secret := range []string{out.Bearer.Token, out.Basic.Password, out.APIKey.Value, out.OAuth2.ClientSecret} {
 		if secret != "" && !storage.OnlyVariables(secret) {
 			r.note(lostSecrets)
 		}

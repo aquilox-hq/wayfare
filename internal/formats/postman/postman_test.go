@@ -151,6 +151,8 @@ func TestSignInGoesAndComesBackWithoutItsSecrets(t *testing.T) {
 		{Name: "basic", Method: "GET", URL: "a.test", Body: none, Auth: storage.AuthBasic, Basic: engine.BasicAuth{Username: "amit", Password: "s3cret"}},
 		{Name: "key", Method: "GET", URL: "a.test", Body: none, Auth: storage.AuthAPIKey, APIKey: engine.APIKey{Name: "k", Value: "{{key}}", In: engine.InQuery}},
 		{Name: "token", Method: "GET", URL: "a.test", Body: none, Auth: storage.AuthBearer, Bearer: storage.Bearer{Token: "s3cret"}},
+		{Name: "oauth", Method: "GET", URL: "a.test", Body: none, Auth: storage.AuthOAuth2, OAuth2: engine.OAuth2{
+			TokenURL: "a.test/token", ClientID: "amit", ClientSecret: "s3cret", Scope: "read write", In: engine.ClientInBody}},
 	}}
 	data, err := Encode(tree)
 	if err != nil {
@@ -165,7 +167,7 @@ func TestSignInGoesAndComesBackWithoutItsSecrets(t *testing.T) {
 	}
 	for i, want := range tree.Requests {
 		want = storage.WithoutSecrets(want)
-		if in := got.Requests[i]; in.Auth != want.Auth || in.Basic != want.Basic || in.APIKey != want.APIKey || in.Bearer != want.Bearer {
+		if in := got.Requests[i]; in.Auth != want.Auth || in.Basic != want.Basic || in.APIKey != want.APIKey || in.Bearer != want.Bearer || in.OAuth2 != want.OAuth2 {
 			t.Errorf("%s: got %+v", want.Name, in)
 		}
 	}
