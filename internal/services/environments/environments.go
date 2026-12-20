@@ -1,16 +1,11 @@
 // Package environments is the service that keeps the user's environments, and
-// exports and imports them.
+// keeps them as files.
 package environments
 
 import (
 	"errors"
-	"fmt"
-	"path/filepath"
-	"strings"
 	"sync"
 
-	"wayfare/internal/formats/envtransfer"
-	"wayfare/internal/services/files"
 	"wayfare/internal/store/environment"
 )
 
@@ -51,6 +46,15 @@ func (s *EnvironmentService) Duplicate(id string) (environment.Environment, erro
 	return s.store.Add(e)
 }
 
+// Add saves an environment that came from elsewhere, under a name that is free.
+//
+//wails:ignore
+func (s *EnvironmentService) Add(e environment.Environment) (environment.Environment, error) {
+	s.mu.Lock()
+	defer s.mu.Unlock()
+	return s.store.Add(e)
+}
+
 // Save writes over an environment.
 func (s *EnvironmentService) Save(e environment.Environment) error {
 	s.mu.Lock()
@@ -65,58 +69,22 @@ func (s *EnvironmentService) Delete(id string) error {
 	return s.store.Delete(id)
 }
 
-// EnvironmentTransfer is what an export or an import did. Name is "" if the user
-// chose no file.
-type EnvironmentTransfer struct {
-	ID   string `json:"id"`
-	Name string `json:"name"`
-	Path string `json:"path"`
-}
-
-// maxPasted is the most text that is taken from the box on the import page.
-const maxPasted = 5 << 20
-
-// ExportFile asks the user where to save an environment, and writes it there
-// in a format.
-func (s *EnvironmentService) ExportFile(id string, format envtransfer.Format) (EnvironmentTransfer, error) {
-	e, err := s.get(id)
+// DeleteNamed removes the environment of a name. It is for undoing an import.
+//
+//wails:ignore
+func (s *EnvironmentService) DeleteNamed(name string) error {
+	s.mu.Lock()
+	defer s.mu.Unlock()
+	list, err := s.store.List()
 	if err != nil {
-		return EnvironmentTransfer{}, err
+		return err
 	}
-	path, err := files.PickToSave(e.ID+exportSuffix(format), files.EnvironmentFile(format))
-	if err != nil || path == "" {
-		return EnvironmentTransfer{}, err
+	for _, e := range list.Environments {
+		if e.Name == name {
+			return s.store.Delete(e.ID)
+		}
 	}
-	return exportEnvironment(e, format, path)
-}
-
-// ExportText gives an environment as text in a format, to be shown or copied.
-func (s *EnvironmentService) ExportText(id string, format envtransfer.Format) (string, error) {
-	e, err := s.get(id)
-	if err != nil {
-		return "", err
-	}
-	data, err := envtransfer.Encode(e, format)
-	return string(data), err
-}
-
-// ImportFile asks for a file in a format, and saves what is in it as a new
-// environment.
-func (s *EnvironmentService) ImportFile(format envtransfer.Format) (EnvironmentTransfer, error) {
-	path, err := files.PickToOpen("Import a "+format.Label()+" environment", files.EnvironmentFile(format))
-	if err != nil || path == "" {
-		return EnvironmentTransfer{}, err
-	}
-	return s.importFrom(path, format)
-}
-
-// ImportText saves the text of an environment in a format as a new one. In a
-// format whose files have no name, the environment is given name.
-func (s *EnvironmentService) ImportText(format envtransfer.Format, text, name string) (EnvironmentTransfer, error) {
-	if len(text) > maxPasted {
-		return EnvironmentTransfer{}, errors.New("the text is larger than 5 MB")
-	}
-	return s.add([]byte(text), format, name, "")
+	return nil
 }
 
 // Load reads an environment as it is on disk now. An empty ID, or the ID of an
@@ -150,13 +118,6 @@ func (s *EnvironmentService) Change(id string, edit func(*environment.Environmen
 // errGone is returned for an environment that was deleted.
 var errGone = errors.New("the environment is gone")
 
-// get reads an environment, refusing one that is gone.
-func (s *EnvironmentService) get(id string) (environment.Environment, error) {
-	s.mu.Lock()
-	defer s.mu.Unlock()
-	return s.existing(id)
-}
-
 // existing reads an environment, refusing one that is gone. The caller holds
 // the lock.
 func (s *EnvironmentService) existing(id string) (environment.Environment, error) {
@@ -168,53 +129,4 @@ func (s *EnvironmentService) existing(id string) (environment.Environment, error
 		return environment.Environment{}, errGone
 	}
 	return e, nil
-}
-
-// exportSuffix is the end of the name under which a file of the format is
-// offered.
-func exportSuffix(format envtransfer.Format) string {
-	if format == envtransfer.Postman {
-		return ".postman_environment.json"
-	}
-	return format.Extension()
-}
-
-// exportEnvironment writes an environment in a format to a path.
-func exportEnvironment(e environment.Environment, format envtransfer.Format, path string) (EnvironmentTransfer, error) {
-	data, err := envtransfer.Encode(e, format)
-	if err != nil {
-		return EnvironmentTransfer{}, err
-	}
-	// The file holds keys, so only the user may read it.
-	if err := files.WriteExport(path, data, 0o600); err != nil {
-		return EnvironmentTransfer{}, err
-	}
-	return EnvironmentTransfer{ID: e.ID, Name: e.Name, Path: path}, nil
-}
-
-// importFrom reads the environment in the file at path and saves it.
-func (s *EnvironmentService) importFrom(path string, format envtransfer.Format) (EnvironmentTransfer, error) {
-	data, err := files.ReadImport(path)
-	if err != nil {
-		return EnvironmentTransfer{}, err
-	}
-	// A file that does not name the environment gives it its own name.
-	name := strings.TrimSuffix(filepath.Base(path), filepath.Ext(path))
-	return s.add(data, format, name, path)
-}
-
-// add decodes an environment in a format and saves it as a new one. path is
-// where it came from, or "" for pasted text.
-func (s *EnvironmentService) add(data []byte, format envtransfer.Format, name, path string) (EnvironmentTransfer, error) {
-	decoded, err := envtransfer.Decode(data, format, name)
-	if err != nil {
-		return EnvironmentTransfer{}, fmt.Errorf("read it as a %s environment: %w", format.Label(), err)
-	}
-	s.mu.Lock()
-	defer s.mu.Unlock()
-	added, err := s.store.Add(decoded)
-	if err != nil {
-		return EnvironmentTransfer{}, err
-	}
-	return EnvironmentTransfer{ID: added.ID, Name: added.Name, Path: path}, nil
 }

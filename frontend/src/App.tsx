@@ -8,12 +8,14 @@ import {RequestPane} from "./request/RequestPane";
 import {RequestTabs} from "./shell/RequestTabs";
 import {RunnerView} from "./runner/RunnerView";
 import {ResponsePane} from "./response/ResponsePane";
+import {ExportDialog} from "./collections/ExportDialog";
+import {ImportDialog} from "./collections/ImportDialog";
 import {SettingsDialog} from "./settings/SettingsDialog";
 import {Sidebar} from "./collections/Sidebar";
 import {StatusBar} from "./shell/StatusBar";
 import {TopBar} from "./shell/TopBar";
 import {UrlBar} from "./request/UrlBar";
-import {closeEnvironments, closeSettings, environmentsOpen, openSettings, settingsDialog} from "./dialogs/dialogs";
+import {closeExport, closeImport, exporting, importOpen, closeEnvironments, closeSettings, environmentsOpen, openSettings, settingsDialog} from "./dialogs/dialogs";
 import {shownRunner} from "./runner/runner";
 import {listenForShortcuts} from "./shell/shortcuts";
 
@@ -66,6 +68,8 @@ export function App() {
             <StatusBar/>
             <SettingsDialog open={settingsDialog() !== null} setting={settingsDialog()?.setting} shortcuts={settingsDialog()?.shortcuts} onClose={closeSettings}/>
             <EnvironmentDialog open={environmentsOpen()} onClose={closeEnvironments}/>
+            <ImportDialog open={importOpen()} onClose={closeImport}/>
+            <ExportDialog collection={exporting()} onClose={closeExport}/>
             <RequestDialog/>
             <ContextMenu/>
         </>

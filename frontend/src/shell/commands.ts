@@ -1,14 +1,14 @@
 // What the command palette offers for what has been typed.
 import {collectionNames, currentCollection, foldersOf, library} from "../collections/collections";
 import type {Method} from "../lib/method";
-import {openEnvironments, openSettings, SettingId} from "../dialogs/dialogs";
+import {openEnvironments, openSettings, SettingId, openImport} from "../dialogs/dialogs";
 import {activeEnvironment, environments} from "../environments/environments";
 import {formatLimit} from "../lib/format";
 import {Key} from "./shortcuts";
 import {readPlace} from "../lib/savedPath";
 import {openRunner, runners, runnerTitle} from "../runner/runner";
 import {changeSettings, settings, Theme} from "../settings/settings";
-import {importCollection, switchCollection} from "../collections/collectionFiles";
+import {switchCollection} from "../collections/collectionFiles";
 import {copyCurl} from "../request/curl";
 import {save} from "../request/saving";
 import {active, nameOf, openNew, openSaved, placeOf, show, showRunner, state} from "../request/store";
@@ -94,7 +94,7 @@ const actions = (): Command[] => {
         ...foldersOf(currentCollection()).map((folder): Command => ({
             id: `run:${folder}`, group: 'Actions', label: `Run folder ${folder}`, also: 'test runner', run: () => openRunner(currentCollection(), folder),
         })),
-        {id: 'import', group: 'Actions', label: 'Import collection', run: () => void importCollection()},
+        {id: 'import', group: 'Actions', label: 'Import collection', run: openImport},
         {id: 'environments', group: 'Actions', label: 'Environments', also: 'variables', run: openEnvironments},
         {id: 'settings', group: 'Actions', label: 'Settings', hint: Key.Settings, also: 'preferences theme', run: () => openSettings()},
     ];

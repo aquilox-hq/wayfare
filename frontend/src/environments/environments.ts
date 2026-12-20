@@ -4,7 +4,6 @@ import {EnvironmentService} from "../../bindings/wayfare/internal/services/envir
 import {RequestService, type ScriptVariable, type ScriptVariables} from "../../bindings/wayfare/internal/services/requests";
 import {Scope} from "../../bindings/wayfare/internal/core/script";
 import type {Environment} from "../../bindings/wayfare/internal/store/environment";
-import type {Format} from "../../bindings/wayfare/internal/formats/envtransfer";
 import {changeSettings, settings} from "../settings/settings";
 import {failedWith} from "../lib/errors";
 
@@ -133,33 +132,4 @@ export async function deleteEnvironment(id: string) {
     } catch (error) {
         showError('Could not delete.')(error);
     }
-}
-
-/** What an import or export did; undefined if the user chose no file. Each of these throws if it failed. */
-export type Transferred = {id: string; name: string; path: string};
-
-/** Asks for a file in a format and adds what is in it as a new environment. */
-export async function importEnvironmentFile(format: Format): Promise<Transferred | undefined> {
-    const done = await EnvironmentService.ImportFile(format);
-    if (!done.name) return undefined;
-    await loadEnvironments();
-    return done;
-}
-
-/** Adds the text of an environment in a format. `name` is for a format whose text has none. */
-export async function importEnvironmentText(format: Format, text: string, name: string): Promise<Transferred> {
-    const done = await EnvironmentService.ImportText(format, text, name);
-    await loadEnvironments();
-    return done;
-}
-
-export async function exportEnvironmentFile(id: string, format: Format): Promise<Transferred | undefined> {
-    await saving; // so that the file has what is on screen
-    const done = await EnvironmentService.ExportFile(id, format);
-    return done.name ? done : undefined;
-}
-
-export async function exportEnvironmentText(id: string, format: Format): Promise<string> {
-    await saving;
-    return EnvironmentService.ExportText(id, format);
 }

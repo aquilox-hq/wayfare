@@ -5,7 +5,3 @@ import * as EnvironmentService from "./environmentservice.js";
 export {
     EnvironmentService
 };
-
-export type {
-    EnvironmentTransfer
-} from "./models.js";

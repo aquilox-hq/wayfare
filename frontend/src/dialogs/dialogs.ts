@@ -63,6 +63,19 @@ export const openSettings = (setting?: SettingId) => setSettingsDialog({setting}
 export const openShortcuts = () => setSettingsDialog({shortcuts: true});
 export const closeSettings = () => setSettingsDialog(null);
 
+const [importOpen, setImportOpen] = createSignal(false);
+export {importOpen};
+
+export const openImport = () => setImportOpen(true);
+export const closeImport = () => setImportOpen(false);
+
+// the collection being exported, or '' while the Export dialog is closed
+const [exporting, setExporting] = createSignal('');
+export {exporting};
+
+export const openExport = (collection: string) => setExporting(collection);
+export const closeExport = () => setExporting('');
+
 const [environmentsOpen, setEnvironmentsOpen] = createSignal(false);
 export {environmentsOpen};
 

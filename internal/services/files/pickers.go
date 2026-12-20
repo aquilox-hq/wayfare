@@ -7,6 +7,7 @@ import (
 	"fmt"
 	"io"
 	"os"
+	"strings"
 
 	"github.com/wailsapp/wails/v3/pkg/application"
 
@@ -18,10 +19,19 @@ import (
 type Kind struct {
 	Label     string
 	Extension string // Extension includes its dot, as in ".json".
+	// Also are other extensions that a file to open may end with.
+	Also []string
 }
 
 // PostmanCollection is a collection in Postman's format (v2.1).
 var PostmanCollection = Kind{Label: "Postman collection", Extension: ".json"}
+
+// The kinds of file a collection is imported from or exported to.
+var (
+	WayfareCollection = Kind{Label: "Wayfare collection", Extension: ".json"}
+	OpenAPIFile       = Kind{Label: "OpenAPI file", Extension: ".json", Also: []string{".yaml", ".yml"}}
+	BrunoCollection   = Kind{Label: "Bruno collection", Extension: ".yml", Also: []string{".yaml"}}
+)
 
 // EnvironmentFile is an environment in one of the formats it can be exported
 // in.
@@ -36,7 +46,12 @@ func PickToOpen(title string, kind Kind) (string, error) {
 		SetTitle(title).
 		CanChooseFiles(true)
 	if kind.Extension != "" {
-		dialog.AddFilter(kind.Label, "*"+kind.Extension)
+		// Wails reads several patterns from one, divided by semicolons.
+		patterns := []string{"*" + kind.Extension}
+		for _, extension := range kind.Also {
+			patterns = append(patterns, "*"+extension)
+		}
+		dialog.AddFilter(kind.Label, strings.Join(patterns, ";"))
 	}
 	return dialog.PromptForSingleSelection()
 }
@@ -94,8 +109,16 @@ func ReadImport(path string) ([]byte, error) {
 	if err != nil {
 		return nil, fmt.Errorf("read the file: %w", err)
 	}
-	if len(data) > maxImport {
-		return nil, errors.New("the file is larger than 50 MB")
+	if err := CheckImportSize(len(data)); err != nil {
+		return nil, err
 	}
 	return data, nil
+}
+
+// CheckImportSize refuses what is too large to import.
+func CheckImportSize(size int) error {
+	if size > maxImport {
+		return errors.New("the file is larger than 50 MB")
+	}
+	return nil
 }

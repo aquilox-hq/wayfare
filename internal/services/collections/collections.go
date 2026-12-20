@@ -1,6 +1,6 @@
 // Package collections is the service that keeps the user's saved requests,
-// folders and collections, and exports and imports them as Postman
-// collections.
+// folders and collections, exports them as Postman collections, and imports
+// those and OpenAPI files.
 package collections
 
 import (
@@ -9,6 +9,7 @@ import (
 	"sync"
 
 	"wayfare/internal/core/cookies"
+	"wayfare/internal/services/environments"
 	"wayfare/internal/services/history"
 	"wayfare/internal/services/runs"
 	"wayfare/internal/store/storage"
@@ -20,13 +21,15 @@ type CollectionService struct {
 	cookies *cookies.Jars
 	history *history.HistoryService
 	runs    *runs.RunService
-	mu      sync.Mutex // Calls arrive at the same time, and file names must not collide.
+	// environments takes the one an import makes.
+	environments *environments.EnvironmentService
+	mu           sync.Mutex // Calls arrive at the same time, and file names must not collide.
 }
 
 // New makes the service, keeping saved requests in a folder. History and runs
 // follow a collection that is renamed or deleted, and so do its cookies.
-func New(dir string, jars *cookies.Jars, sent *history.HistoryService, ran *runs.RunService) *CollectionService {
-	return &CollectionService{store: storage.Store{Dir: dir}, cookies: jars, history: sent, runs: ran}
+func New(dir string, jars *cookies.Jars, sent *history.HistoryService, ran *runs.RunService, envs *environments.EnvironmentService) *CollectionService {
+	return &CollectionService{store: storage.Store{Dir: dir}, cookies: jars, history: sent, runs: ran, environments: envs}
 }
 
 // List returns everything that has been saved.

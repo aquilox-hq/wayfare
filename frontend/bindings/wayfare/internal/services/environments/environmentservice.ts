@@ -12,14 +12,7 @@ import { Call as $Call, CancellablePromise as $CancellablePromise } from "@wails
 
 // eslint-disable-next-line @typescript-eslint/ban-ts-comment
 // @ts-ignore: Unused imports
-import * as envtransfer$0 from "../../formats/envtransfer/models.js";
-// eslint-disable-next-line @typescript-eslint/ban-ts-comment
-// @ts-ignore: Unused imports
 import * as environment$0 from "../../store/environment/models.js";
-
-// eslint-disable-next-line @typescript-eslint/ban-ts-comment
-// @ts-ignore: Unused imports
-import * as $models from "./models.js";
 
 /**
  * Create makes an empty environment.
@@ -40,37 +33,6 @@ export function Delete(id: string): $CancellablePromise<void> {
  */
 export function Duplicate(id: string): $CancellablePromise<environment$0.Environment> {
     return $Call.ByID(2028600037, id);
-}
-
-/**
- * ExportFile asks the user where to save an environment, and writes it there
- * in a format.
- */
-export function ExportFile(id: string, format: envtransfer$0.Format): $CancellablePromise<$models.EnvironmentTransfer> {
-    return $Call.ByID(3717929332, id, format);
-}
-
-/**
- * ExportText gives an environment as text in a format, to be shown or copied.
- */
-export function ExportText(id: string, format: envtransfer$0.Format): $CancellablePromise<string> {
-    return $Call.ByID(2926288377, id, format);
-}
-
-/**
- * ImportFile asks for a file in a format, and saves what is in it as a new
- * environment.
- */
-export function ImportFile(format: envtransfer$0.Format): $CancellablePromise<$models.EnvironmentTransfer> {
-    return $Call.ByID(3650728591, format);
-}
-
-/**
- * ImportText saves the text of an environment in a format as a new one. In a
- * format whose files have no name, the environment is given name.
- */
-export function ImportText(format: envtransfer$0.Format, text: string, name: string): $CancellablePromise<$models.EnvironmentTransfer> {
-    return $Call.ByID(2246785770, format, text, name);
 }
 
 /**
