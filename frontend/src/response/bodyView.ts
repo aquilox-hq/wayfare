@@ -67,7 +67,7 @@ export function viewsOf(response: HttpResponse): View[] {
 }
 
 /** The response holds only the start of its body; the rest is read from Go. */
-export const holdsStart = (response: HttpResponse) => response.shown < response.size;
+const holdsStart = (response: HttpResponse) => response.shown < response.size;
 
 /**
  * JSON longer than what the response holds is indented by Go, as a copy: the
