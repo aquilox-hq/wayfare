@@ -8,7 +8,7 @@ import type {SegmentedProps} from "./Segmented.types";
 export function Segmented<T extends string>(props: SegmentedProps<T>) {
     return (
         <div
-            class={['flex gap-px', props.grouped ? 'h-7 rounded-md border border-border-strong p-px' : 'flex-wrap', {'opacity-40': props.disabled}]}
+            class={['flex gap-px', props.grouped ? [props.size === 'sm' ? 'h-6' : 'h-7', 'rounded-md border border-border-strong p-px'] : 'flex-wrap', {'opacity-40': props.disabled}]}
             role="radiogroup" aria-label={props.label}
         >
             <For each={props.options}>

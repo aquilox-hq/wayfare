@@ -9,6 +9,8 @@ export type SegmentedProps<T extends string> = {
     disabled?: boolean;
     /** One bordered control, for two or three short choices in a toolbar. */
     grouped?: boolean;
+    /** A grouped control 24px high, not 28px, for a thin bar. */
+    size?: 'sm';
     /** The chosen one looks like a secondary button; the others are plain. 24px, not 28px. */
     solid?: boolean;
 };

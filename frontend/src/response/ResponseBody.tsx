@@ -41,7 +41,7 @@ export function ResponseBody(props: {response: HttpResponse; fresh: boolean; tim
                         <>
                             <Button
                                 variant="ghost"
-                                size="icon"
+                                size="tool"
                                 class="-ml-1 flex-none"
                                 aria-label={toggleLabel()}
                                 title={toggleLabel()}

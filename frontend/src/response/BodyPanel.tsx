@@ -54,17 +54,17 @@ export function BodyPanel(props: {
 
     return (
         <>
-            <Bar edge="bottom" class={['flex h-9 flex-none items-center justify-between gap-2 px-3', props.entrance]} style={props.delay?.()}>
+            <Bar edge="bottom" class={['flex h-8 flex-none items-center justify-between gap-2 px-3', props.entrance]} style={props.delay?.()}>
                 <div class="flex min-w-0 items-center gap-2">{props.lead}</div>
                 <div class="flex flex-none items-center gap-1">
                     <Show when={props.full && reading() && props.body.shown().language === 'json'}>
-                        <Button variant="ghost" size="sm" onClick={() => editor?.collapse()}>Collapse all</Button>
-                        <Button variant="ghost" size="sm" onClick={() => editor?.expand()}>Expand all</Button>
+                        <Button variant="ghost" size="xs" onClick={() => editor?.collapse()}>Collapse all</Button>
+                        <Button variant="ghost" size="xs" onClick={() => editor?.expand()}>Expand all</Button>
                     </Show>
                     <Show when={reading() && props.body.canFilter()}>
                         <Button
                             variant="ghost"
-                            size="icon"
+                            size="tool"
                             aria-label="Filter using JSONPath"
                             title="Filter using JSONPath"
                             aria-pressed={props.body.filtering() ? 'true' : 'false'}
@@ -73,15 +73,15 @@ export function BodyPanel(props: {
                             <Icon name={IconName.Filter} size="sm"/>
                         </Button>
                     </Show>
-                    <Segmented name={props.full ? 'response-view-full' : 'response-view'} label="Body view" value={props.body.view()} options={props.body.views()} grouped onChange={props.body.setView}/>
+                    <Segmented name={props.full ? 'response-view-full' : 'response-view'} label="Body view" value={props.body.view()} options={props.body.views()} grouped size="sm" onChange={props.body.setView}/>
                     <Show when={!props.full}>
-                        <Button variant="ghost" size="icon" aria-label="Full screen" title="Full screen" aria-haspopup="dialog" onClick={() => props.onFullScreen?.()}>
+                        <Button variant="ghost" size="tool" aria-label="Full screen" title="Full screen" aria-haspopup="dialog" onClick={() => props.onFullScreen?.()}>
                             <Icon name={IconName.Expand} size="sm"/>
                         </Button>
                     </Show>
                     <Button
                         variant="ghost"
-                        size="icon"
+                        size="tool"
                         aria-label="Body actions"
                         title="Body actions"
                         aria-haspopup="menu"
