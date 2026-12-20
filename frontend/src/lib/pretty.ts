@@ -11,16 +11,6 @@ const LINES = /ndjson|jsonl|json-?lines/;
 const FORM = 'application/x-www-form-urlencoded';
 
 /** One JSON value, as opposed to one on every line. */
-/**
- * How a body is drawn as it is, if it is: a picture or a PDF. SVG can hold a
- * script, so it is shown as text. Go serves only these (bodies.Shown).
- */
-export function previewKind(type: string): 'image' | 'pdf' | undefined {
-    if (type === 'application/pdf') return 'pdf';
-    if (type.startsWith('image/') && type !== 'image/svg+xml') return 'image';
-    return undefined;
-}
-
 export const isJsonType = (type: string) => type.includes('json') && !LINES.test(type);
 
 const asJson = (source: string) => {
@@ -84,3 +74,6 @@ export function prettify(body: string, type: string): Pretty | undefined {
     const text = asJson(body);
     return text === undefined ? undefined : {text, language: 'json'};
 }
+
+/** The body as an editor shows it: laid out if it can be, else as it is, uncoloured. */
+export const layOut = (body: string, type: string): Pretty => prettify(body, type) ?? {text: body, language: 'text'};

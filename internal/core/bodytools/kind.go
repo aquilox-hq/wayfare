@@ -10,12 +10,49 @@ import (
 // sniffBytes is how much of a body's start Binary looks at.
 const sniffBytes = 8 << 10
 
-// Binary says whether a body is data rather than text, from its first bytes
-// and its Content-Type. A body that says it is text is binary only if it holds
+// Kind says what a body is, and so how it can be shown.
+type Kind string
+
+// The kinds of a body. A picture and a PDF are drawn as they are.
+const (
+	KindText   Kind = "text"
+	KindBinary Kind = "binary" // data that is neither text nor drawn
+	KindImage  Kind = "image"
+	KindPDF    Kind = "pdf"
+)
+
+// KindOf is the kind of a body, from its first bytes and its Content-Type.
+func KindOf(head []byte, contentType string) Kind {
+	if kind, ok := Drawn(contentType); ok {
+		return kind
+	}
+	if isData(head, contentType) {
+		return KindBinary
+	}
+	return KindText
+}
+
+// Drawn is the kind of a type of body that is drawn as it is, from its type
+// alone: a picture, or a PDF in the webview's own viewer. SVG is a picture that
+// can hold a script, so it is left out, whatever the page that draws it does.
+func Drawn(contentType string) (Kind, bool) {
+	media, _, err := mime.ParseMediaType(contentType)
+	switch {
+	case err != nil:
+		return "", false
+	case media == "application/pdf":
+		return KindPDF, true
+	case strings.HasPrefix(media, "image/") && media != "image/svg+xml":
+		return KindImage, true
+	}
+	return "", false
+}
+
+// isData says whether a body is data rather than text. A body that says it is text is binary only if it holds
 // a NUL byte, which text never does: a text in an older encoding, such as
 // Latin-1, is not valid UTF-8 but is still text. A body that does not say it
 // is text is binary if it holds a NUL or is not valid UTF-8.
-func Binary(head []byte, contentType string) bool {
+func isData(head []byte, contentType string) bool {
 	if len(head) > sniffBytes {
 		// a character cut where the look stops is not a mistake
 		head = WholeRunes(head[:sniffBytes])

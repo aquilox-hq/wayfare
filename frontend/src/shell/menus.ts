@@ -3,7 +3,7 @@
 import {EditorView} from "@codemirror/view";
 import {Clipboard} from "@wailsio/runtime";
 import {currentCollection, library} from "../collections/collections";
-import {IconName, openContextMenu, SEPARATOR, toggleContextMenu, type MenuItem} from "../design-system";
+import {IconName, openContextMenu, SEPARATOR, toggleContextMenu, type MenuItem, selectedText} from "../design-system";
 import {openDialog} from "../dialogs/dialogs";
 import {deleteEntry, entries} from "../history/history";
 import {shortcut} from "../lib/platform";
@@ -13,7 +13,7 @@ import {closeRunner, openRunner, runners} from "../runner/runner";
 import {askMove, exportCollection, importCollection, newInFolder} from "../collections/collectionFiles";
 import {copyCurl, copyEntryCurl, copySavedCurl, pasteCurl} from "../request/curl";
 import {askClose, askCloseOthers, save, saveEntry} from "../request/saving";
-import {active, askRename, duplicate, openEntry, openNew, openSaved, state} from "../request/store";
+import {askRename, duplicate, openEntry, openNew, openSaved, state} from "../request/store";
 
 /** The menus an element can ask for with data-menu. */
 export enum Menu {
@@ -119,15 +119,9 @@ const menus: Record<Menu, (element: HTMLElement, target: string) => MenuItem[]> 
     },
     [Menu.Response]: (element) => {
         // asked of the editor, which also knows what is scrolled out of the page
-        const view = EditorView.findFromDOM(element);
-        const range = view?.state.selection.main;
-        const selected = view && range ? view.state.sliceDoc(range.from, range.to) : '';
-        const response = active().response;
-        const body = response?.body ?? '';
-        return [
-            {label: 'Copy', icon: MenuIcon.copy, shortcut: shortcut('C'), disabled: !selected, run: () => Clipboard.SetText(selected)},
-            {label: response?.truncated ? 'Copy Shown Body' : 'Copy Whole Body', icon: MenuIcon.copy, run: () => Clipboard.SetText(body)},
-        ];
+        const selected = selectedText(element);
+        // the whole body is copied from the menu in its bar, which knows what is shown
+        return [{label: 'Copy', icon: MenuIcon.copy, shortcut: shortcut('C'), disabled: !selected, run: () => Clipboard.SetText(selected)}];
     },
     [Menu.Tab]: (_, target) => {
         const id = Number(target);

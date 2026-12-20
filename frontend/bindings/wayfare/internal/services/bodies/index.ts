@@ -6,8 +6,10 @@ export {
     BodyService
 };
 
+export {
+    Form
+} from "./models.js";
+
 export type {
-    Copy,
-    Found,
     Page
 } from "./models.js";

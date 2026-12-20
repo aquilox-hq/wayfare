@@ -40,14 +40,22 @@ type Store struct {
 
 	mu     sync.Mutex
 	dir    string // made when the first body is kept
-	bodies map[string]Body
+	bodies map[string]*entry
+}
+
+// entry is a kept body, with the copy made of it.
+type entry struct {
+	Body
+	// making is held while the copy is made, so that two readers make one.
+	making sync.Mutex
+	copy   string // the copy's file, empty until it is made; under Store.mu
 }
 
 // New makes a store in the temporary folder temp, and removes the folders that
 // earlier runs left behind, as when the app was stopped without quitting.
 func New(temp string) *Store {
 	removeStale(temp, time.Now())
-	return &Store{temp: temp, bodies: map[string]Body{}}
+	return &Store{temp: temp, bodies: map[string]*entry{}}
 }
 
 func removeStale(temp string, now time.Time) {
@@ -92,7 +100,7 @@ func (s *Store) Keep(r io.Reader, contentType string) (string, error) {
 		return "", err
 	}
 	s.mu.Lock()
-	s.bodies[id] = Body{Path: file.Name(), ContentType: contentType}
+	s.bodies[id] = &entry{Body: Body{Path: file.Name(), ContentType: contentType}}
 	s.mu.Unlock()
 	return id, nil
 }
@@ -124,17 +132,25 @@ func newID() (string, error) {
 
 // Get gives the body with an id.
 func (s *Store) Get(id string) (Body, error) {
-	s.mu.Lock()
-	defer s.mu.Unlock()
-	body, ok := s.bodies[id]
-	if !ok {
-		return Body{}, ErrGone
+	kept, err := s.entry(id)
+	if err != nil {
+		return Body{}, err
 	}
-	return body, nil
+	return kept.Body, nil
 }
 
-// Read gives the whole of a body, if it is no longer than limit bytes.
-func (s *Store) Read(id string, limit int64) ([]byte, error) {
+func (s *Store) entry(id string) (*entry, error) {
+	s.mu.Lock()
+	defer s.mu.Unlock()
+	kept, ok := s.bodies[id]
+	if !ok {
+		return nil, ErrGone
+	}
+	return kept, nil
+}
+
+// Whole gives the whole of a body, if it is no longer than limit bytes.
+func (s *Store) Whole(id string, limit int64) ([]byte, error) {
 	body, err := s.Get(id)
 	if err != nil {
 		return nil, err
@@ -162,7 +178,77 @@ func (s *Store) ReadAt(id string, offset, length int64) ([]byte, int64, error) {
 	if err != nil {
 		return nil, 0, err
 	}
-	file, err := os.Open(body.Path)
+	return readAt(body.Path, offset, length)
+}
+
+// ReadCopyAt is ReadAt for a copy of a body, such as its JSON indented. write
+// makes the copy the first time it is read; it is then kept, and released with
+// its body. A body has one copy, so every call gives the same write.
+func (s *Store) ReadCopyAt(id string, write func(io.Reader, io.Writer) error, offset, length int64) ([]byte, int64, error) {
+	path, err := s.copyOf(id, write)
+	if err != nil {
+		return nil, 0, err
+	}
+	return readAt(path, offset, length)
+}
+
+// copyOf gives the file of a body's copy, making it if there is none.
+func (s *Store) copyOf(id string, write func(io.Reader, io.Writer) error) (string, error) {
+	kept, err := s.entry(id)
+	if err != nil {
+		return "", err
+	}
+	kept.making.Lock()
+	defer kept.making.Unlock()
+	s.mu.Lock()
+	path := kept.copy
+	s.mu.Unlock()
+	if path != "" {
+		return path, nil
+	}
+	path, err = writeCopy(kept.Path, write)
+
+	// The body may have been released while the copy was made, which can take
+	// seconds: then nothing would remove the copy, so it is removed here.
+	s.mu.Lock()
+	defer s.mu.Unlock()
+	if s.bodies[id] != kept {
+		if err == nil {
+			_ = os.Remove(path)
+		}
+		return "", ErrGone
+	}
+	if err != nil {
+		return "", err
+	}
+	kept.copy = path
+	return path, nil
+}
+
+// writeCopy writes a file made from the file at path, beside it.
+func writeCopy(path string, write func(io.Reader, io.Writer) error) (string, error) {
+	in, err := os.Open(path)
+	if err != nil {
+		return "", err
+	}
+	defer in.Close()
+	out, err := os.CreateTemp(filepath.Dir(path), "copy-")
+	if err != nil {
+		return "", err
+	}
+	err = write(in, out)
+	if closeErr := out.Close(); err == nil {
+		err = closeErr
+	}
+	if err != nil {
+		_ = os.Remove(out.Name())
+		return "", err
+	}
+	return out.Name(), nil
+}
+
+func readAt(path string, offset, length int64) ([]byte, int64, error) {
+	file, err := os.Open(path)
 	if err != nil {
 		return nil, 0, err
 	}
@@ -191,15 +277,19 @@ func (s *Store) Open(id string) (*os.File, error) {
 	return os.Open(body.Path)
 }
 
-// Release removes a body. An id that names none is ignored, as the body is
-// already gone.
+// Release removes a body and its copy. An id that names none is ignored, as the
+// body is already gone.
 func (s *Store) Release(id string) {
 	s.mu.Lock()
-	body, ok := s.bodies[id]
+	defer s.mu.Unlock()
+	kept, ok := s.bodies[id]
+	if !ok {
+		return
+	}
 	delete(s.bodies, id)
-	s.mu.Unlock()
-	if ok {
-		_ = os.Remove(body.Path)
+	_ = os.Remove(kept.Path)
+	if kept.copy != "" {
+		_ = os.Remove(kept.copy)
 	}
 }
 
@@ -207,7 +297,7 @@ func (s *Store) Release(id string) {
 func (s *Store) Close() error {
 	s.mu.Lock()
 	defer s.mu.Unlock()
-	s.bodies = map[string]Body{}
+	s.bodies = map[string]*entry{}
 	if s.dir == "" {
 		return nil
 	}

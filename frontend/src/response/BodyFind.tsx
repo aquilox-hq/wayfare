@@ -2,7 +2,6 @@ import {createEffect, createSignal, onSettled, Show} from "solid-js";
 import {Bar, Button, type CodeControls, ErrorText, Floating, Icon, IconName, Input, Text} from "../design-system";
 import {errorSentence} from "../lib/errors";
 import type {Hits} from "../lib/find";
-import {type Broken, shownAt} from "../lib/lines";
 import {isFindKey} from "../shell/shortcuts";
 
 /** How long typing must pause before a search starts, in ms. */
@@ -13,69 +12,72 @@ const NO_HITS: Hits = {hits: [], more: false};
 /**
  * The search over a response's body, in its top right corner: a field, which
  * match it is at of how many, and the next and previous ones. Every hit is
- * marked in the body by `onFound`, and `show` brings one into view, reading
- * the body up to it if need be. `source` names what is searched; when it
- * changes, the search runs again. `focus` puts the focus back in the field
- * each time it changes, as ⌘F does. Escape is the body's to handle, so that it
- * closes the box from the body's text and from the box's buttons too.
+ * marked in the body by `onFound`, and `show` brings one into view. `source`
+ * names what is searched; when it changes, the search starts again. `length`
+ * is how long the text is: it grows as the rest of the body is read, and then
+ * the same search runs again without moving the body. `focus` puts the focus
+ * back in the field each time it changes, as ⌘F does. Escape is the body's to
+ * handle, so that it closes the box from the body's text and from the box's
+ * buttons too.
  */
 export function BodyFind(props: {
     source: string;
+    length: number;
+    /** Says that only part of the body is searched; "" when all of it is. */
+    note: string;
     focus: number;
-    search: (query: string) => Promise<Hits>;
+    search: (query: string) => Hits;
     /** The hits to mark, the current one, and the query; [] when there are none. */
     onFound: (hits: Hits, current: number, query: string) => void;
-    /** Brings the current hit into view; throws, with the reason, if it cannot. */
-    show: (hits: Hits, current: number, query: string) => Promise<void>;
+    /** Brings the current hit into view. */
+    show: (hits: Hits, current: number, query: string) => void;
     onClose: () => void;
 }) {
     const [query, setQuery] = createSignal('');
     const [found, setFound] = createSignal<Hits>(NO_HITS);
     const [current, setCurrent] = createSignal(-1);
     const [searching, setSearching] = createSignal(false);
-    const [error, setError] = createSignal('');
     let field: HTMLInputElement | undefined;
     let timer: number | undefined;
-    // the newest search only: an older one may answer after it
-    let asked = 0;
+    // What the last search was for, and the hit it is at. Kept beside the
+    // signals, which read as they were until the next flush.
+    let done = '';
+    let at = -1;
 
-    const go = async (index: number) => {
+    // The hits are passed in, not read from `found`, which may not be set yet.
+    const mark = (hits: Hits, index: number) => {
+        at = index;
         setCurrent(index);
-        props.onFound(found(), index, query());
-        if (index < 0) return;
-        try {
-            setError('');
-            await props.show(found(), index, query());
-        } catch (e) {
-            setError(errorSentence(e));
-        }
+        props.onFound(hits, index, query());
+    };
+    const go = (hits: Hits, index: number) => {
+        mark(hits, index);
+        if (index >= 0) props.show(hits, index, query());
     };
 
     createEffect(
-        () => [query(), props.source] as const,
-        ([text]) => {
+        () => [query(), props.source, props.length] as const,
+        ([text, source]) => {
             clearTimeout(timer);
-            const ask = ++asked;
-            setError('');
             if (!text) {
+                done = '';
                 setFound(NO_HITS);
                 setSearching(false);
-                void go(-1);
+                mark(NO_HITS, -1);
                 return;
             }
-            setSearching(true);
-            timer = setTimeout(async () => {
-                try {
-                    const hits = await props.search(text);
-                    if (ask !== asked) return;
-                    setFound(hits);
-                    void go(hits.hits.length ? 0 : -1);
-                } catch (e) {
-                    // a search cancelled by a newer one rejects too: only the newest speaks
-                    if (ask === asked) setError(errorSentence(e));
-                } finally {
-                    if (ask === asked) setSearching(false);
-                }
+            const asked = `${source}:${text}`;
+            // only more of the body was read: the count grows, and the place stays
+            const more = asked === done;
+            setSearching(!more);
+            timer = setTimeout(() => {
+                const hits = props.search(text);
+                done = asked;
+                setFound(hits);
+                setSearching(false);
+                if (!hits.hits.length) mark(hits, -1);
+                else if (more && at >= 0) mark(hits, Math.min(at, hits.hits.length - 1));
+                else go(hits, 0);
             }, PAUSE);
         },
     );
@@ -95,7 +97,7 @@ export function BodyFind(props: {
 
     const step = (by: number) => {
         const n = found().hits.length;
-        if (n) void go((current() + by + n) % n);
+        if (n) go(found(), (current() + by + n) % n);
     };
 
     const count = () => {
@@ -137,8 +139,8 @@ export function BodyFind(props: {
                     <Icon name={IconName.Close} size="sm"/>
                 </Button>
             </div>
-            <Show when={error()}>
-                <ErrorText class="pb-1">{error()}</ErrorText>
+            <Show when={props.note}>
+                <Text as="p" variant="small" tone="faint" class="px-1 pb-1" role="status">{props.note}</Text>
             </Show>
         </Floating>
     );
@@ -213,15 +215,11 @@ export function BodyFilter(props: {
 /** How many frames a hit waits for the editor to be given the text that holds it. */
 const REVEAL_TRIES = 10;
 
-/**
- * Scrolls to text in the editor once it holds it: its text is given to it a
- * frame after it is read. `place` is asked each time, as where the text is
- * drawn may change as the rest of it arrives.
- */
-function revealSoon(editor: CodeControls | undefined, place: () => [number, number]) {
+/** Scrolls to text in the editor once it holds it: its text is given to it a frame after it is read. */
+function revealSoon(editor: CodeControls | undefined, from: number, to: number) {
     let tries = 0;
     const attempt = () => {
-        if (editor?.reveal(...place()) || ++tries > REVEAL_TRIES) return;
+        if (editor?.reveal(from, to) || ++tries > REVEAL_TRIES) return;
         requestAnimationFrame(attempt);
     };
     attempt();
@@ -240,20 +238,17 @@ export type Finder = {
     close: () => void;
     onKey: (e: KeyboardEvent) => void;
     onFound: (hits: Hits, current: number, query: string) => void;
-    /** Scrolls to a place in the text as sent, once the editor holds it. */
+    /** Scrolls to a place in the text, once the editor holds it. */
     reveal: (from: number, to: number) => void;
 };
 
-export function createFinder(editor: () => CodeControls | undefined, drawn: () => Broken, canFind: () => boolean): Finder {
+export function createFinder(editor: () => CodeControls | undefined, canFind: () => boolean): Finder {
     const [finding, setFinding] = createSignal(false);
     const [pressed, setPressed] = createSignal(0);
     const [marked, setMarked] = createSignal<{hits: Hits; current: number; length: number}>({hits: {hits: [], more: false}, current: -1, length: 0});
-    // Hits are places in the text as sent; the editor draws it with its longest
-    // lines broken, so each is moved past the breaks before it. They are marked
-    // again as more of the body is read.
     createEffect(
-        () => ({...marked(), breaks: drawn().breaks, shown: drawn().text.length}),
-        (m) => editor()?.mark(m.hits.hits.map((h) => ({from: shownAt(m.breaks, h.at), to: shownAt(m.breaks, h.at + m.length)})), m.current),
+        () => marked(),
+        (m) => editor()?.mark(m.hits.hits.map((h) => ({from: h.at, to: h.at + m.length})), m.current),
     );
     const open = () => {
         setFinding(true);
@@ -281,6 +276,6 @@ export function createFinder(editor: () => CodeControls | undefined, drawn: () =
             }
         },
         onFound: (hits, current, query) => setMarked({hits, current, length: query.length}),
-        reveal: (from, to) => revealSoon(editor(), () => [shownAt(drawn().breaks, from), shownAt(drawn().breaks, to)]),
+        reveal: (from, to) => revealSoon(editor(), from, to),
     };
 }

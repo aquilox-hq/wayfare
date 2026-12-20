@@ -103,7 +103,7 @@ func TestReadsABodyInPagesOfWholeCharacters(t *testing.T) {
 	var read strings.Builder
 	offset := int64(0)
 	for pages := 0; offset < int64(len(text)); pages++ {
-		page, err := s.Page(id, offset)
+		page, err := s.Read(id, FormRaw, offset)
 		if err != nil || page.Size != int64(len(text)) || pages > 3 {
 			t.Fatalf("page %d: %+v, %v", pages, page.Next, err)
 		}
@@ -116,50 +116,45 @@ func TestReadsABodyInPagesOfWholeCharacters(t *testing.T) {
 	if read.String() != text {
 		t.Error("the pages do not add up to the body")
 	}
-	if page, err := s.Page(id, offset); err != nil || page.Text != "" || page.Next != page.Size {
+	if page, err := s.Read(id, FormRaw, offset); err != nil || page.Text != "" || page.Next != page.Size {
 		t.Errorf("past the end: %+v, %v", page, err)
 	}
 }
 
-func TestKeepsAnIndentedCopy(t *testing.T) {
+func TestReadsABodyIndented(t *testing.T) {
 	s := serviceIn(t)
 	id, _ := s.Keep(strings.NewReader(`{"a":[1]}`), "application/json")
-	made, err := s.Pretty(id)
+	page, err := s.Read(id, FormPretty, 0)
 	if err != nil {
 		t.Fatal(err)
 	}
-	page, _ := s.Page(made.ID, 0)
-	if page.Text != "{\n  \"a\": [\n    1\n  ]\n}" || made.Size != int64(len(page.Text)) {
-		t.Errorf("got %q, size %d", page.Text, made.Size)
+	if page.Text != "{\n  \"a\": [\n    1\n  ]\n}" || page.Size != int64(len(page.Text)) {
+		t.Errorf("got %q, size %d", page.Text, page.Size)
 	}
 	bad, _ := s.Keep(strings.NewReader(`{"a":`), "application/json")
-	if _, err := s.Pretty(bad); err == nil || !strings.Contains(err.Error(), "ends before") {
+	if _, err := s.Read(bad, FormPretty, 0); err == nil || !strings.Contains(err.Error(), "ends before") {
 		t.Errorf("not valid: %v", err)
+	}
+}
+
+func TestRefusesAFormItDoesNotHave(t *testing.T) {
+	s := serviceIn(t)
+	id, _ := s.Keep(strings.NewReader("x"), "")
+	if _, err := s.Read(id, "xml", 0); err == nil {
+		t.Error("no error")
 	}
 }
 
 func TestShowsABodyInHex(t *testing.T) {
 	s := serviceIn(t)
 	id, _ := s.Keep(strings.NewReader(strings.Repeat("\x00", HexBytes+20)), "application/octet-stream")
-	first, err := s.Hex(id, 0)
+	first, err := s.Read(id, FormHex, 0)
 	if err != nil || first.Next != HexBytes || first.Size != HexBytes+20 || strings.Count(first.Text, "\n") != HexBytes/16 {
 		t.Fatalf("first page: next %d, size %d, %v", first.Next, first.Size, err)
 	}
-	last, _ := s.Hex(id, first.Next)
+	last, _ := s.Read(id, FormHex, first.Next)
 	if last.Next != HexBytes+20 || !strings.HasPrefix(last.Text, fmt.Sprintf("%08x  ", HexBytes)) {
 		t.Errorf("last page: next %d, %q", last.Next, last.Text[:20])
-	}
-}
-
-func TestSearchesAKeptBody(t *testing.T) {
-	s := serviceIn(t)
-	id, _ := s.Keep(strings.NewReader("one\nTwo two"), "text/plain")
-	found, err := s.Search(context.Background(), id, "two")
-	if err != nil || len(found.Matches) != 2 || found.More || found.Matches[1].Line != 2 {
-		t.Errorf("got %+v, %v", found, err)
-	}
-	if _, err := s.Search(context.Background(), "gone", "x"); err == nil {
-		t.Error("a released body was searched")
 	}
 }
 
@@ -187,5 +182,14 @@ func TestSuggestsAnExtension(t *testing.T) {
 		if got := extension(contentType); got != want {
 			t.Errorf("%q: %q, want %q", contentType, got, want)
 		}
+	}
+}
+
+func TestKeepsTheLastByteOfTheLastPage(t *testing.T) {
+	s := serviceIn(t)
+	id, _ := s.Keep(strings.NewReader("caf\xe9"), "text/plain; charset=latin1")
+	page, err := s.Read(id, FormRaw, 0)
+	if err != nil || page.Text != "caf\xe9" || page.Next != page.Size {
+		t.Errorf("got %+v, %v", page, err)
 	}
 }

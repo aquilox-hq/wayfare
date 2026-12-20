@@ -1,5 +1,5 @@
 import {describe, expect, it} from 'vitest';
-import {formatCss, isJsonType, prettify, previewKind} from './pretty';
+import {formatCss, isJsonType, prettify, layOut} from './pretty';
 
 describe('isJsonType', () => {
     it('is one JSON value, not one on each line', () => {
@@ -43,13 +43,12 @@ describe('prettify', () => {
     });
 });
 
-describe('previewKind', () => {
-    it('draws pictures and PDFs, and nothing that can hold a script', () => {
-        expect(previewKind('image/png')).toBe('image');
-        expect(previewKind('image/jpeg')).toBe('image');
-        expect(previewKind('application/pdf')).toBe('pdf');
-        expect(previewKind('image/svg+xml')).toBeUndefined();
-        expect(previewKind('text/html')).toBeUndefined();
-        expect(previewKind('')).toBeUndefined();
+describe('layOut', () => {
+    it('lays a body out for its type', () => {
+        expect(layOut('{"a":1}', 'application/json')).toEqual({text: '{\n  "a": 1\n}', language: 'json'});
+    });
+
+    it('gives a body with no better layout as it is', () => {
+        expect(layOut('just words', 'text/plain')).toEqual({text: 'just words', language: 'text'});
     });
 });
