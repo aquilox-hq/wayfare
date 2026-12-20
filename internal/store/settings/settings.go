@@ -31,7 +31,9 @@ const (
 type Settings struct {
 	Theme Theme `json:"theme"`
 	// Animations are the app's short fades and movements.
-	Animations      bool `json:"animations"`
+	Animations bool `json:"animations"`
+	// ShowTiming draws the timing chart above a response's body.
+	ShowTiming      bool `json:"showTiming"`
 	FollowRedirects bool `json:"followRedirects"`
 	// Retries is how many times a failed request is sent again.
 	Retries int `json:"retries"`
@@ -53,7 +55,7 @@ type Settings struct {
 
 // defaultSettings are the settings before the user changes any.
 func defaultSettings() Settings {
-	return Settings{Theme: ThemeDark, Animations: true, FollowRedirects: true, Cookies: true, Timeout: 30, VerifyTLS: true}
+	return Settings{Theme: ThemeDark, Animations: true, ShowTiming: true, FollowRedirects: true, Cookies: true, Timeout: 30, VerifyTLS: true}
 }
 
 // Store keeps the settings in a JSON file, at Path. Settings have no version:

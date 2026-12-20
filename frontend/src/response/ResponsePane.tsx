@@ -3,6 +3,7 @@ import {Bar, Icon, IconName, LoadingBar, panelId, StatusBadge, Tabs, Text} from 
 import {formatSize, formatTime, statusVariant} from "../lib/format";
 import {Menu} from "../shell/menus";
 import {active, isUnsent, justAnswered} from "../request/store";
+import {settings} from "../settings/settings";
 import {EmptyResponse} from "./EmptyResponse";
 import {ResponseBody} from "./ResponseBody";
 import {ResponseCookies} from "./ResponseCookies";
@@ -65,7 +66,7 @@ export function ResponsePane() {
                     when={active().response}
                     fallback={
                         <Show when={!active().failure} fallback={<SendFailure failure={active().failure!}/>}>
-                            <Show when={active().sending && timingOpen()}>
+                            <Show when={active().sending && settings().showTiming && timingOpen()}>
                                 {/* the rows to be filled in, held back so that a quick answer does not flash them */}
                                 <TimingChart class="motion-safe:animate-fade-late"/>
                             </Show>

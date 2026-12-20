@@ -11,6 +11,11 @@ export interface Settings {
      * Animations are the app's short fades and movements.
      */
     "animations": boolean;
+
+    /**
+     * ShowTiming draws the timing chart above a response's body.
+     */
+    "showTiming": boolean;
     "followRedirects": boolean;
 
     /**

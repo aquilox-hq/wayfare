@@ -22,6 +22,7 @@ Read the ones a task touches before starting. Where they disagree, this file win
 | `docs/go-skills.md` | how to write the Go side | before Go work |
 | `docs/frontend-skills.md` | how to write the frontend | before frontend work |
 | `DESIGN.md` | the design system: tokens, components, layout sizes | before UI work (the parts the screen touches) |
+| `docs/architecture/` | a short book on how the parts connect, following a request from the Send button to the server and back | when new to the project |
 
 Roadmap: https://claude.ai/artifact/26P2cErfQH5LNCp7ZsVQkr
 
@@ -133,7 +134,7 @@ internal/formats/           other tools' formats, read and written; plain Go, no
   envtransfer/              environments written and read in Wayfare's and Postman's formats
 internal/store/             what is kept on disk; plain Go, no Wails imports
   appfolders/               where the app keeps its files (settings, collections, environments, history, runs) under wayfare/ in the user's config folder
-  settings/                 the settings (theme, animations, redirects, retries, connection reuse, cookies, timeout, TLS verification, collection, environment), a JSON file in the user's config folder, with their defaults and checks
+  settings/                 the settings (theme, animations, timing chart, redirects, retries, connection reuse, cookies, timeout, TLS verification, collection, environment), a JSON file in the user's config folder, with their defaults and checks
   diskfile/                 the app's folders, only the user's to read, files written whole (one per collection for history and runs), and file names made from the user's words
   storage/                  saved requests, one YAML file each
   environment/              environments, one YAML file each
@@ -182,6 +183,7 @@ frontend/
       tabStrip.ts           the order of the tab strip, where request and runner tabs mix
       *.tsx                 the top bar, the tab strip (RequestTabs), the status bar, the command palette and the window controls
 DESIGN.md                   the design system: principles, tokens, component guidelines
+docs/architecture/          how the parts connect, a chapter a file: the big picture, Go, the frontend, a send followed end to end, other journeys, adding something new
 docs/architect-skills.md    how to plan a feature: done first, hard-to-reverse decisions, interface first, small steps, quality gates, review
 docs/frontend-skills.md     how to build frontend features: workflow, components, state, a11y, security, checklist
 docs/go-skills.md           how to build Go features: workflow, errors, concurrency, storage, security, tests, checklist
@@ -365,6 +367,21 @@ For UI changes, also look at the result (see "Looking at the result").
 ### Version
 
 The version is `build/config.yml`'s `version` (`0.2.0-beta.2`), which the About screen shows. Each packaging file holds it too, in its system's form: macOS's plists the numbers alone (`0.2.0`), Windows' fixed version and manifests four numbers (`0.2.0.0`), the rest as written. Change them together by hand, never with `wails3 update build-assets`, which also resets the Linux desktop file, the package's licence and the Windows manifest. `.github/scripts/check-version.sh [tag]` checks they agree; CI runs it, and a release tag must be `v` + the version.
+
+## Documentation
+
+The docs are `AGENTS.md`, `DESIGN.md`, `README.md`, the skills docs in `docs/` and the architecture book in `docs/architecture/`. Code changes and the docs that describe them go in the same change.
+
+- **Update what the change makes false.** A new service, package, store file, setting, shortcut, token or component goes in the doc that lists it (the architecture tree and sections here, `DESIGN.md` for the design system, `README.md` for what a user sees). Remove what no longer holds; a wrong doc is worse than a missing one.
+- **Write facts, not history.** Say how the app is now, not how it changed ("Tokens are never written to them", not "Tokens are no longer written"). The commit message holds the history.
+- **One home for each fact.** Say it in the one doc it belongs to and link to it from the others; do not copy it. Where docs disagree, this file wins.
+- **Write like a good book.** A doc is read from top to bottom, so it tells a story in order: where things stand, what we want, how we get there. Each part opens with a sentence or two that says what it is about, then the detail. Use paragraphs to explain and lists only for things that really are a list.
+- **Use easy language.** Write for a developer who is new to this project and may not read English as a first language. Short sentences, common words, one idea in each sentence. Explain a technical word the first time it appears ("a benchmark, a test that measures speed"). Prefer "use" to "utilise", "so" to "therefore".
+- **Say why, briefly.** A rule with no reason gets broken, so give the reason when it is not obvious. Keep to what a reader needs to act: no filler, and no advice that does not apply to this app.
+- **Name things as they are in the code.** Files, packages, commands and settings are written in `code` style, exactly as spelled, and each one named must exist. Check before you write it.
+- **Layout.** Headings in sentence case; lists for rules and steps, a table for lookups, a code block for commands. Say what a command does, not only the command.
+- **Keep the numbers in step.** The version, the commands under "Validation" and the stack list are repeated in places; change them together (see "Version").
+- **No new doc without a need.** Add to an existing doc before creating one. A plan document ends in `-plan.md` and stays local (see "Git").
 
 ## Git
 
