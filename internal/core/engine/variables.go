@@ -11,6 +11,15 @@ func Fill(r Request, values map[string]string) Request {
 	r.URL = FillText(r.URL, values)
 	r.Token = FillText(r.Token, values)
 	r.Body = FillText(r.Body, values)
+	// Basic and APIKey are copied, so that the request that was given keeps its names.
+	if r.Basic != nil {
+		basic := BasicAuth{FillText(r.Basic.Username, values), FillText(r.Basic.Password, values)}
+		r.Basic = &basic
+	}
+	if r.APIKey != nil {
+		key := APIKey{FillText(r.APIKey.Name, values), FillText(r.APIKey.Value, values), r.APIKey.In}
+		r.APIKey = &key
+	}
 	r.Headers = slices.Clone(r.Headers)
 	for i, h := range r.Headers {
 		r.Headers[i] = Header{FillText(h.Key, values), FillText(h.Value, values)}
