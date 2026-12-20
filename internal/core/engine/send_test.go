@@ -85,7 +85,7 @@ func TestSendsWhatWasAsked(t *testing.T) {
 	if want := server.URL + "/things?name=a%20b&tag=x%20y"; response.URL != want {
 		t.Errorf("answered at %q, want %q", response.URL, want)
 	}
-	if response.Line != "201 Created" || response.Body != "made" || response.Size != 4 || response.Truncated {
+	if response.Line != "201 Created" || response.Body != "made" || response.Size != 4 || response.Shown != response.Size {
 		t.Errorf("response %+v", response)
 	}
 	if !slices.Contains(response.Headers, Header{"X-Two", "a"}) || !slices.Contains(response.Headers, Header{"X-Two", "b"}) {
@@ -253,8 +253,8 @@ func TestKeepsOnlyTheStartOfALargeBody(t *testing.T) {
 		_, _ = w.Write(make([]byte, PreviewBytes+10))
 	})
 	response := mustSend(t, Request{URL: server.URL})
-	if len(response.Body) != PreviewBytes || response.Shown != PreviewBytes || response.Size != PreviewBytes+10 || !response.Truncated {
-		t.Errorf("kept %d of %d, truncated %v", len(response.Body), response.Size, response.Truncated)
+	if len(response.Body) != PreviewBytes || response.Shown != PreviewBytes || response.Size != PreviewBytes+10 {
+		t.Errorf("kept %d of %d, shown %d", len(response.Body), response.Size, response.Shown)
 	}
 }
 
@@ -393,8 +393,8 @@ func TestKeepsTheWholeBody(t *testing.T) {
 	if len(k.kept[response.BodyID]) != PreviewBytes+10 || response.BodyID != "0:image/png" {
 		t.Errorf("kept %d bytes as %q", len(k.kept[response.BodyID]), response.BodyID)
 	}
-	if len(response.Body) != PreviewBytes || response.Size != PreviewBytes+10 || !response.Truncated || response.Stopped {
-		t.Errorf("shown %d of %d, truncated %v, stopped %v", len(response.Body), response.Size, response.Truncated, response.Stopped)
+	if len(response.Body) != PreviewBytes || response.Size != PreviewBytes+10 || response.Stopped {
+		t.Errorf("shown %d of %d, stopped %v", len(response.Body), response.Size, response.Stopped)
 	}
 }
 
@@ -439,5 +439,17 @@ func TestStopsAtTheMostThatIsKept(t *testing.T) {
 	response := mustSend(t, Request{URL: server.URL})
 	if !response.Stopped || response.Size != MaxStored {
 		t.Errorf("stopped %v at %d", response.Stopped, response.Size)
+	}
+}
+
+func TestKeepsTheLastByteOfABodyThatIsNotUTF8(t *testing.T) {
+	// "café" in Latin-1 ends in a byte that would start a longer character in UTF-8
+	server := serve(t, func(w http.ResponseWriter, r *http.Request) {
+		w.Header().Set("Content-Type", "text/plain; charset=latin1")
+		_, _ = w.Write([]byte("caf\xe9"))
+	})
+	response := mustSend(t, Request{URL: server.URL})
+	if response.Body != "caf\xe9" || response.Shown != response.Size {
+		t.Errorf("shown %q, %d of %d", response.Body, response.Shown, response.Size)
 	}
 }

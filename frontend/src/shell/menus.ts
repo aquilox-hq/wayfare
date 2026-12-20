@@ -11,6 +11,7 @@ import {Key} from "./shortcuts";
 import {readPlace, requestPlace} from "../lib/savedPath";
 import {closeRunner, openRunner, runners} from "../runner/runner";
 import {askMove, exportCollection, importCollection, newInFolder} from "../collections/collectionFiles";
+import {holdsStart} from "../response/bodyView";
 import {copyCurl, copyEntryCurl, copySavedCurl, pasteCurl} from "../request/curl";
 import {askClose, askCloseOthers, save, saveEntry} from "../request/saving";
 import {active, askRename, duplicate, openEntry, openNew, openSaved, state} from "../request/store";
@@ -126,7 +127,7 @@ const menus: Record<Menu, (element: HTMLElement, target: string) => MenuItem[]> 
         const body = response?.body ?? '';
         return [
             {label: 'Copy', icon: MenuIcon.copy, shortcut: shortcut('C'), disabled: !selected, run: () => Clipboard.SetText(selected)},
-            {label: response?.truncated ? 'Copy Shown Body' : 'Copy Whole Body', icon: MenuIcon.copy, run: () => Clipboard.SetText(body)},
+            {label: response && holdsStart(response) ? 'Copy Shown Body' : 'Copy Whole Body', icon: MenuIcon.copy, run: () => Clipboard.SetText(body)},
         ];
     },
     [Menu.Tab]: (_, target) => {

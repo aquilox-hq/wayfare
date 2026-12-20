@@ -233,7 +233,7 @@ func run(ctx context.Context, source string, in Input, limit time.Duration) Resu
 	set("__input", string(data))
 	set("__body", func() string {
 		r := in.Response
-		if !r.Truncated && !r.Stopped {
+		if r.Shown == r.Size {
 			return r.Body // the whole of it
 		}
 		if why := unreadable(in); why != "" {

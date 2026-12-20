@@ -66,16 +66,19 @@ export function viewsOf(response: HttpResponse): View[] {
     return mediaType(response).includes('html') ? [View.Pretty, View.Raw, View.Preview] : [View.Pretty, View.Raw];
 }
 
+/** The response holds only the start of its body; the rest is read from Go. */
+export const holdsStart = (response: HttpResponse) => response.shown < response.size;
+
 /**
  * JSON longer than what the response holds is indented by Go, as a copy: the
  * start alone is not valid JSON, and the whole may be too big to indent here.
  * Any other type is indented here (markup of 30 MB takes under half a second).
  */
-export const indentedByGo = (response: HttpResponse) => response.truncated && !!response.bodyId && isJson(response);
+export const indentedByGo = (response: HttpResponse) => holdsStart(response) && !!response.bodyId && isJson(response);
 
 /** The form of the body a view reads from Go, or none: a drawing, or a body not kept. */
 export function formOf(view: View, response: HttpResponse): BodyForm | undefined {
-    if (!response.bodyId || !response.truncated && view !== View.Hex) return undefined;
+    if (!response.bodyId || !holdsStart(response) && view !== View.Hex) return undefined;
     switch (view) {
         case View.Hex:
             return Form.FormHex;

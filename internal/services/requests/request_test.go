@@ -388,8 +388,8 @@ func TestAScriptReadsTheWholeOfALargeBody(t *testing.T) {
 
 	sent, err := s.Send(context.Background(), "c", "", engine.Request{Method: "GET", URL: server.URL},
 		Scripts{Tests: `wa.test('the end of the body', () => wa.expect(wa.response.json().last).to.equal(true));`})
-	if err != nil || !sent.Response.Truncated {
-		t.Fatalf("%v, truncated %v", err, sent.Response.Truncated)
+	if err != nil || sent.Response.Shown >= sent.Response.Size {
+		t.Fatalf("%v, shown %d of %d", err, sent.Response.Shown, sent.Response.Size)
 	}
 	if sent.Tests.Error != "" || len(sent.Tests.Tests) != 1 || !sent.Tests.Tests[0].Passed {
 		t.Errorf("tests %+v", sent.Tests)

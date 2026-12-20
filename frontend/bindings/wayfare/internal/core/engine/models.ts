@@ -248,12 +248,8 @@ export interface Response {
     "size": number;
 
     /**
-     * Body holds only the first PreviewBytes of the body.
-     */
-    "truncated": boolean;
-
-    /**
      * Shown is how many bytes of the body Body holds, where the rest starts.
+     * It is less than Size when Body holds only the start.
      */
     "shown": number;
 

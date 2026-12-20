@@ -9,7 +9,6 @@ const response = (type: string, parts: Partial<HttpResponse> = {}) => ({
     body: '{"a":1}',
     shown: 7,
     size: 7,
-    truncated: false,
     stopped: false,
     binary: false,
     bodyId: 'b1',
@@ -18,7 +17,7 @@ const response = (type: string, parts: Partial<HttpResponse> = {}) => ({
 }) as unknown as HttpResponse;
 
 // a JSON body of 10 bytes of which the response holds the first 4
-const cutJson = () => response('application/json', {body: '[1,2', shown: 4, size: 10, truncated: true});
+const cutJson = () => response('application/json', {body: '[1,2', shown: 4, size: 10});
 
 describe('viewsOf', () => {
     it('offers each type the views it can be read in, the first opening', () => {
@@ -45,14 +44,14 @@ describe('formOf', () => {
     it('reads Go\'s indented copy for Pretty of big JSON, and the body as sent for anything else', () => {
         expect(formOf(View.Pretty, cutJson())).toBe(Form.FormPretty);
         expect(formOf(View.Raw, cutJson())).toBe(Form.FormRaw);
-        const page = response('text/html', {truncated: true, shown: 4, size: 10});
+        const page = response('text/html', {shown: 4, size: 10});
         expect(formOf(View.Pretty, page)).toBe(Form.FormRaw);
         expect(formOf(View.Preview, page)).toBe(Form.FormRaw);
     });
 
     it('reads nothing for a drawing, or a body not kept', () => {
-        expect(formOf(View.Preview, response('image/png', {truncated: true}))).toBeUndefined();
-        expect(formOf(View.Raw, response('application/json', {truncated: true, bodyId: ''}))).toBeUndefined();
+        expect(formOf(View.Preview, response('image/png', {shown: 4, size: 10}))).toBeUndefined();
+        expect(formOf(View.Raw, response('application/json', {shown: 4, size: 10, bodyId: ''}))).toBeUndefined();
     });
 });
 
@@ -87,7 +86,7 @@ describe('shownBody', () => {
     });
 
     it('calls a drawn picture whole', () => {
-        expect(shownBody(View.Preview, response('image/png', {truncated: true, shown: 4, size: 10}), {}).partial).toBe(false);
+        expect(shownBody(View.Preview, response('image/png', {shown: 4, size: 10}), {}).partial).toBe(false);
     });
 });
 

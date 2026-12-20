@@ -19,6 +19,7 @@ func reply() engine.Response {
 		Body:     `{"name":"Ada","tags":["x","y"],"n":{"deep":1}}`,
 		Duration: 120,
 		Size:     48,
+		Shown:    48, // the whole of it
 	}
 }
 
@@ -576,7 +577,7 @@ func truncated(size int64) Input {
 	in := after()
 	in.Response.Body = `{"part`
 	in.Response.Size = size
-	in.Response.Truncated = true
+	in.Response.Shown = int64(len(in.Response.Body))
 	return in
 }
 

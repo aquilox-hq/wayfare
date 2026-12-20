@@ -104,10 +104,14 @@ func (s *BodyService) Read(id string, form Form, offset int64) (Page, error) {
 	}
 }
 
-// textPage is what was read at offset as a page of text. A page ends with a
-// whole character, so its Next may be a few bytes short of a full page.
+// textPage is what was read at offset as a page of text. A page with more after
+// it ends with a whole character, so its Next may be a few bytes short of a full
+// page; the last one keeps every byte.
 func textPage(data []byte, offset, size int64) Page {
-	text := bodytools.WholeRunes(data)
+	text := data
+	if offset+int64(len(data)) < size {
+		text = bodytools.WholeRunes(data)
+	}
 	next := offset + int64(len(text))
 	if len(text) == 0 {
 		next = size // past the end

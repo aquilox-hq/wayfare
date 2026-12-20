@@ -101,9 +101,9 @@ type Response struct {
 	Host string `json:"host"`
 	URL  string `json:"url"`
 	// Size is the length of the whole body in bytes, after decompression.
-	Size      int64 `json:"size"`
-	Truncated bool  `json:"truncated"` // Body holds only the first PreviewBytes of the body.
+	Size int64 `json:"size"`
 	// Shown is how many bytes of the body Body holds, where the rest starts.
+	// It is less than Size when Body holds only the start.
 	Shown int64 `json:"shown"`
 	// BodyID names the whole body, given to the request's Keeper; empty without one.
 	BodyID string `json:"bodyId"`
@@ -227,29 +227,33 @@ func sendOnce(ctx context.Context, r Request, transport http.RoundTripper) (_ Re
 		return Response{}, true, explain(ctx, err, r.Timeout)
 	}
 	timing, duration, reused := trace.finish()
-	shown := bodytools.WholeRunes(read.start.Bytes())
+	// Where the body goes on, the start is cut at a whole character, and the
+	// rest is read from there. A whole body is kept as it is: its last bytes may
+	// not be UTF-8, and nothing comes after them.
+	shown := read.start.Bytes()
+	if read.size > int64(len(shown)) {
+		shown = bodytools.WholeRunes(shown)
+	}
 
 	answered := *res.Request.URL
 	answered.User = nil
 
 	response := Response{
-		Status:  res.StatusCode,
-		Line:    res.Status,
-		Headers: []Header{},
-		Cookies: cookies.set,
-		// cut at a whole character, as a page is
-		Body:      string(shown),
-		Shown:     int64(len(shown)),
-		Host:      answered.Host,
-		URL:       answered.String(),
-		Size:      read.size,
-		Truncated: read.size > PreviewBytes,
-		BodyID:    read.id,
-		Stopped:   read.stopped,
-		Binary:    bodytools.Binary(read.start.Bytes(), res.Header.Get("Content-Type")),
-		Duration:  duration,
-		Timing:    timing,
-		Reused:    reused,
+		Status:   res.StatusCode,
+		Line:     res.Status,
+		Headers:  []Header{},
+		Cookies:  cookies.set,
+		Body:     string(shown),
+		Shown:    int64(len(shown)),
+		Host:     answered.Host,
+		URL:      answered.String(),
+		Size:     read.size,
+		BodyID:   read.id,
+		Stopped:  read.stopped,
+		Binary:   bodytools.Binary(read.start.Bytes(), res.Header.Get("Content-Type")),
+		Duration: duration,
+		Timing:   timing,
+		Reused:   reused,
 	}
 	for _, key := range slices.Sorted(maps.Keys(res.Header)) {
 		for _, value := range res.Header[key] {

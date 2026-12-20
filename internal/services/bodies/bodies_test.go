@@ -184,3 +184,12 @@ func TestSuggestsAnExtension(t *testing.T) {
 		}
 	}
 }
+
+func TestKeepsTheLastByteOfTheLastPage(t *testing.T) {
+	s := serviceIn(t)
+	id, _ := s.Keep(strings.NewReader("caf\xe9"), "text/plain; charset=latin1")
+	page, err := s.Read(id, FormRaw, 0)
+	if err != nil || page.Text != "caf\xe9" || page.Next != page.Size {
+		t.Errorf("got %+v, %v", page, err)
+	}
+}
