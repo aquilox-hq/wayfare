@@ -10,7 +10,7 @@ import {BodyDrawing} from "./BodyDrawing";
 import {BodyFilter, BodyFind, createFinder} from "./BodyFind";
 import {BodyPages, saveWholeBody} from "./BodyPages";
 import type {BodyState} from "./bodyState";
-import {drawnKind, View} from "./bodyView";
+import {isDrawn, View} from "./bodyView";
 
 /**
  * A response's body with its bar, find box and filter: what the pane shows, and
@@ -38,9 +38,9 @@ export function BodyPanel(props: {
         {
             label: 'Find in body', icon: IconName.Search, shortcut: Key.Find,
             // a drawing has nothing to find: an HTML page gives way to its text, a picture or PDF to its hex
-            disabled: !reading() && !!drawnKind(response()) && !props.body.views().includes(View.Hex),
+            disabled: !reading() && isDrawn(response()) && !props.body.views().includes(View.Hex),
             run: () => {
-                if (!reading()) props.body.setView(drawnKind(response()) ? View.Hex : props.body.views()[0]);
+                if (!reading()) props.body.setView(isDrawn(response()) ? View.Hex : props.body.views()[0]);
                 finder.open();
             },
         },

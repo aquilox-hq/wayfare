@@ -1,11 +1,12 @@
 // What a response's body pane shows, worked out from the response, the view
 // picked and what is read of the body. Plain functions, no Solid: the pane and
 // the full-screen view both read them, and they are tested on their own.
+import {Kind} from "../../bindings/wayfare/internal/core/bodytools";
 import type {Response as HttpResponse} from "../../bindings/wayfare/internal/core/engine";
 import {Form} from "../../bindings/wayfare/internal/services/bodies";
 import type {CodeLanguage} from "../design-system";
 import {formatSize} from "../lib/format";
-import {CONTENT_TYPE, isJsonType, type Pretty, prettify, previewKind} from "../lib/pretty";
+import {CONTENT_TYPE, isJsonType, type Pretty, prettify} from "../lib/pretty";
 
 /** The ways a body can be shown: indented, as the server sent it, drawn as a page, or its bytes in hex. */
 export enum View {
@@ -52,7 +53,7 @@ export const mediaType = (response: HttpResponse) =>
 export const isJson = (response: HttpResponse) => isJsonType(mediaType(response));
 
 /** A picture or a PDF, which is drawn rather than read. */
-export const drawnKind = (response: HttpResponse) => previewKind(mediaType(response));
+export const isDrawn = (response: HttpResponse) => response.kind === Kind.KindImage || response.kind === Kind.KindPDF;
 
 /**
  * The views a response offers; the first is the one it opens in. A picture or
@@ -61,8 +62,8 @@ export const drawnKind = (response: HttpResponse) => previewKind(mediaType(respo
  */
 export function viewsOf(response: HttpResponse): View[] {
     const hex = response.bodyId ? [View.Hex] : [];
-    if (drawnKind(response)) return [View.Preview, ...hex];
-    if (response.binary) return [...hex, View.Raw];
+    if (isDrawn(response)) return [View.Preview, ...hex];
+    if (response.kind === Kind.KindBinary) return [...hex, View.Raw];
     return mediaType(response).includes('html') ? [View.Pretty, View.Raw, View.Preview] : [View.Pretty, View.Raw];
 }
 
@@ -85,7 +86,7 @@ export function formOf(view: View, response: HttpResponse): BodyForm | undefined
         case View.Pretty:
             return indentedByGo(response) ? Form.FormPretty : Form.FormRaw;
         case View.Preview:
-            return drawnKind(response) ? undefined : Form.FormRaw;
+            return isDrawn(response) ? undefined : Form.FormRaw;
         default:
             return Form.FormRaw;
     }
@@ -135,7 +136,7 @@ export function shownBody(view: View, response: HttpResponse, read: Read, filter
             return {...raw, language: isJson(response) ? 'json' : 'text'};
         }
         case View.Preview:
-            return {...raw, partial: drawnKind(response) ? false : raw.partial};
+            return {...raw, partial: isDrawn(response) ? false : raw.partial};
         default:
             return raw;
     }

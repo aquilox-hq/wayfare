@@ -109,9 +109,9 @@ type Response struct {
 	BodyID string `json:"bodyId"`
 	// Stopped says the body was longer than MaxStored, and the rest was not read.
 	Stopped bool `json:"stopped"`
-	// Binary says the body is data, not text, from its first bytes and its type:
-	// the screen shows it in hex.
-	Binary bool `json:"binary"`
+	// Kind says what the body is, from its first bytes and its type, and so how
+	// the screen shows it.
+	Kind bodytools.Kind `json:"kind"`
 	// Duration is in milliseconds, from the start until the body was read.
 	Duration float64  `json:"duration"`
 	Timing   []Timing `json:"timing"`
@@ -250,7 +250,7 @@ func sendOnce(ctx context.Context, r Request, transport http.RoundTripper) (_ Re
 		Size:     read.size,
 		BodyID:   read.id,
 		Stopped:  read.stopped,
-		Binary:   bodytools.Binary(read.start.Bytes(), res.Header.Get("Content-Type")),
+		Kind:     bodytools.KindOf(read.start.Bytes(), res.Header.Get("Content-Type")),
 		Duration: duration,
 		Timing:   timing,
 		Reused:   reused,

@@ -218,17 +218,6 @@ func (s *BodyService) ServiceShutdown() error {
 	return s.store.Close()
 }
 
-// Shown says whether a type of body is drawn as it is, from Route: a picture,
-// or a PDF in the webview's own viewer. SVG is a picture that can hold a
-// script, so it is left out, whatever the page that draws it does.
-func Shown(contentType string) bool {
-	media, _, err := mime.ParseMediaType(contentType)
-	if err != nil {
-		return false
-	}
-	return media == "application/pdf" || (strings.HasPrefix(media, "image/") && media != "image/svg+xml")
-}
-
 // policy is the Content-Security-Policy a body is served with: it may load
 // nothing. A picture is also sandboxed. A PDF is not, as WebKit does not draw
 // a PDF in a sandboxed document (checked in a WKWebView, 20 December 2026); it
@@ -250,7 +239,11 @@ func (s *BodyService) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	body, err := s.store.Get(strings.TrimPrefix(r.URL.Path, "/"))
-	if errors.Is(err, bodies.ErrGone) || (err == nil && !Shown(body.ContentType)) {
+	if errors.Is(err, bodies.ErrGone) {
+		http.NotFound(w, r)
+		return
+	}
+	if _, drawn := bodytools.Drawn(body.ContentType); err == nil && !drawn {
 		http.NotFound(w, r)
 		return
 	}

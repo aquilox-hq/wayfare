@@ -1,4 +1,5 @@
 import {describe, expect, it} from 'vitest';
+import {Kind} from '../../bindings/wayfare/internal/core/bodytools';
 import type {Response as HttpResponse} from '../../bindings/wayfare/internal/core/engine';
 import {Form} from '../../bindings/wayfare/internal/services/bodies';
 import {type Read, searchNote, shownBody, formOf, View, viewsOf} from './bodyView';
@@ -10,7 +11,7 @@ const response = (type: string, parts: Partial<HttpResponse> = {}) => ({
     shown: 7,
     size: 7,
     stopped: false,
-    binary: false,
+    kind: Kind.KindText,
     bodyId: 'b1',
     url: 'https://example.com',
     ...parts,
@@ -23,13 +24,13 @@ describe('viewsOf', () => {
     it('offers each type the views it can be read in, the first opening', () => {
         expect(viewsOf(response('application/json'))).toEqual([View.Pretty, View.Raw]);
         expect(viewsOf(response('text/html'))).toEqual([View.Pretty, View.Raw, View.Preview]);
-        expect(viewsOf(response('image/png'))).toEqual([View.Preview, View.Hex]);
-        expect(viewsOf(response('application/octet-stream', {binary: true}))).toEqual([View.Hex, View.Raw]);
+        expect(viewsOf(response('image/png', {kind: Kind.KindImage}))).toEqual([View.Preview, View.Hex]);
+        expect(viewsOf(response('application/octet-stream', {kind: Kind.KindBinary}))).toEqual([View.Hex, View.Raw]);
     });
 
     it('offers no hex of a body that was not kept', () => {
-        expect(viewsOf(response('image/png', {bodyId: ''}))).toEqual([View.Preview]);
-        expect(viewsOf(response('application/zip', {binary: true, bodyId: ''}))).toEqual([View.Raw]);
+        expect(viewsOf(response('image/png', {kind: Kind.KindImage, bodyId: ''}))).toEqual([View.Preview]);
+        expect(viewsOf(response('application/zip', {kind: Kind.KindBinary, bodyId: ''}))).toEqual([View.Raw]);
     });
 });
 
@@ -50,7 +51,7 @@ describe('formOf', () => {
     });
 
     it('reads nothing for a drawing, or a body not kept', () => {
-        expect(formOf(View.Preview, response('image/png', {shown: 4, size: 10}))).toBeUndefined();
+        expect(formOf(View.Preview, response('image/png', {kind: Kind.KindImage, shown: 4, size: 10}))).toBeUndefined();
         expect(formOf(View.Raw, response('application/json', {shown: 4, size: 10, bodyId: ''}))).toBeUndefined();
     });
 });
@@ -79,14 +80,14 @@ describe('shownBody', () => {
     });
 
     it('shows hex as it is read', () => {
-        const bin = response('application/octet-stream', {binary: true, size: 32});
+        const bin = response('application/octet-stream', {kind: Kind.KindBinary, size: 32});
         expect(shownBody(View.Hex, bin, {})).toEqual({text: '', language: 'text', partial: true});
         const read: Read = {hex: {text: '00000000  00', next: 32, size: 32}};
         expect(shownBody(View.Hex, bin, read)).toEqual({text: '00000000  00', language: 'text', partial: false});
     });
 
     it('calls a drawn picture whole', () => {
-        expect(shownBody(View.Preview, response('image/png', {shown: 4, size: 10}), {}).partial).toBe(false);
+        expect(shownBody(View.Preview, response('image/png', {kind: Kind.KindImage, shown: 4, size: 10}), {}).partial).toBe(false);
     });
 });
 
@@ -107,6 +108,6 @@ describe('searchNote', () => {
     });
 
     it('says nothing of hex before any is read', () => {
-        expect(note(View.Hex, response('application/zip', {binary: true}), {})).toBe('');
+        expect(note(View.Hex, response('application/zip', {kind: Kind.KindBinary}), {})).toBe('');
     });
 });

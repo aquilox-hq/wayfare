@@ -13,6 +13,8 @@ import (
 	"strings"
 	"testing"
 	"time"
+
+	"wayfare/internal/core/bodytools"
 )
 
 func serve(t *testing.T, handler http.HandlerFunc) *httptest.Server {
@@ -268,10 +270,10 @@ func TestSaysWhetherABodyIsData(t *testing.T) {
 		w.Header().Set("Content-Type", "application/json")
 		_, _ = w.Write([]byte(`{"a":1}`))
 	})
-	if response := mustSend(t, Request{URL: server.URL + "/data"}); !response.Binary {
+	if response := mustSend(t, Request{URL: server.URL + "/data"}); response.Kind != bodytools.KindBinary {
 		t.Error("data was taken for text")
 	}
-	if response := mustSend(t, Request{URL: server.URL + "/json"}); response.Binary {
+	if response := mustSend(t, Request{URL: server.URL + "/json"}); response.Kind != bodytools.KindText {
 		t.Error("JSON was taken for data")
 	}
 }
