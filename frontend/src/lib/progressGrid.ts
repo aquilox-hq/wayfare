@@ -4,6 +4,11 @@
 
 /** The most columns before an iteration is split over several rows. */
 export const MAX_COLUMNS = 20;
+/**
+ * The most segments the bar draws side by side. A run that would need more has
+ * each segment stand for several requests in a row (groupSize).
+ */
+export const MAX_SEGMENTS = 80;
 /** The most rows the bar grows to; past this, iterations sit side by side. */
 export const MAX_ROWS = 6;
 
@@ -73,4 +78,9 @@ export function progressCell(grid: ProgressGrid, step: number): ProgressCell {
         iterationTop: grid.height > 1 && line === 0 && iteration >= grid.across,
         iterationLeft: grid.across > 1 && place === 0 && iteration % grid.across > 0,
     };
+}
+
+/** How many steps each segment stands for in a bar too long to give each its own; 1 if it is not. */
+export function groupSize(grid: ProgressGrid, steps: number) {
+    return grid.columns > MAX_SEGMENTS ? Math.ceil(steps / MAX_SEGMENTS) : 1;
 }

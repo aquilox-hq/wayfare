@@ -1,5 +1,5 @@
 import {describe, expect, it} from 'vitest';
-import {MAX_COLUMNS, MAX_ROWS, progressCell, progressGrid} from './progressGrid';
+import {groupSize, MAX_COLUMNS, MAX_ROWS, MAX_SEGMENTS, progressCell, progressGrid} from './progressGrid';
 
 const size = (requests: number, iterations: number) => {
     const g = progressGrid(requests, iterations);
@@ -74,5 +74,16 @@ describe('progressCell', () => {
         expect(progressCell(grid, 6)).toMatchObject({row: 1, column: 7, iterationLeft: true});
         expect(progressCell(grid, 7)).toMatchObject({row: 1, column: 8, iterationLeft: false});
         expect(progressCell(grid, 24)).toMatchObject({row: 2, column: 1, iterationLeft: false, iterationTop: false});
+    });
+});
+
+describe('groupSize', () => {
+    it('gives each step its own segment while they fit side by side', () => {
+        expect(groupSize(progressGrid(10, 48), 480)).toBe(1);
+    });
+
+    it('groups steps so that a longer run fits', () => {
+        expect(groupSize(progressGrid(10, 500), 5000)).toBe(63);
+        expect(Math.ceil(5000 / 63)).toBeLessThanOrEqual(MAX_SEGMENTS);
     });
 });

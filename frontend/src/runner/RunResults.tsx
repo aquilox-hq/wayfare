@@ -9,7 +9,7 @@ import {RowGap} from "./RowGap";
 import {createRows} from "./rows";
 import {editRun, type Runner, runnerName, type RunStepView, selectStep, startRun} from "./runner";
 import {RunDetail} from "./RunDetail";
-import {MAIN_COLUMN, PAGE_BODY} from "./layout";
+import {MAIN_COLUMN, PAGE_BODY, SIDE_BY_SIDE, SIDE_COLUMN} from "./layout";
 
 enum Filter {
     All = 'All',
@@ -278,18 +278,18 @@ export function RunResults(props: {runner: Runner}) {
     const [tableOpen, setTableOpen] = createSignal(true);
 
     return (
-        <div class="flex min-h-0 flex-1 flex-col gap-2 overflow-auto px-2 pt-2 pb-2">
+        <div class="@container flex min-h-0 flex-1 flex-col gap-2 overflow-auto px-2 pt-2 pb-2">
             <Banner runner={props.runner}/>
             <Show when={props.runner.steps.length}>
                 <Figures runner={props.runner}/>
-                <div class={PAGE_BODY}>
-                    <div class={[MAIN_COLUMN, 'flex flex-[999_1_480px] flex-col gap-2']}>
+                <div class={[PAGE_BODY, SIDE_BY_SIDE]}>
+                    <div class={[MAIN_COLUMN, SIDE_COLUMN, 'flex flex-[999_1_480px] flex-col gap-2']}>
                         <ResultTable runner={props.runner} selected={selected()} foldable={failures().length > 0} onToggle={setTableOpen}/>
                         <Show when={failures().length}>
                             <FailedTests runner={props.runner} failures={failures()} size={tableOpen() ? 'part' : 'fill'}/>
                         </Show>
                     </div>
-                    <aside class="flex min-h-0 min-w-75 flex-[1_1_360px] flex-col" aria-label="Selected request">
+                    <aside class={[SIDE_COLUMN, 'flex min-h-0 min-w-75 flex-[1_1_360px] flex-col']} aria-label="Selected request">
                         <RunDetail runner={props.runner} at={selected()}/>
                     </aside>
                 </div>
