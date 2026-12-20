@@ -51,6 +51,8 @@ type Library struct {
 	Dir         string       `json:"dir"`
 	Collections []Collection `json:"collections"`
 	Requests    []Saved      `json:"requests"`
+	// SignIns holds what collections and folders set, each under its path.
+	SignIns map[string]SignIn `json:"signIns"`
 	// Problems names the files that could not be read.
 	Problems []string `json:"problems"`
 }
@@ -81,7 +83,7 @@ func (s Store) open() (*os.Root, error) {
 // List returns the saved requests. A file that cannot be read is reported, and
 // does not hide the others.
 func (s Store) List() (Library, error) {
-	all := Library{Dir: s.Dir, Collections: []Collection{}, Requests: []Saved{}, Problems: []string{}}
+	all := Library{Dir: s.Dir, Collections: []Collection{}, Requests: []Saved{}, SignIns: map[string]SignIn{}, Problems: []string{}}
 	root, err := s.open()
 	if err != nil {
 		return all, err
@@ -124,12 +126,22 @@ func (s Store) List() (Library, error) {
 		}
 		names = []string{DefaultCollection}
 	}
+	signIn := func(dir string) {
+		got, set, err := readSignIn(root, dir)
+		if err != nil {
+			all.Problems = append(all.Problems, fmt.Sprintf("%s/%s: %v", dir, signInFile, err))
+		} else if set {
+			all.SignIns[dir] = got
+		}
+	}
 	for _, name := range names {
+		signIn(name)
 		folders, err := read(name)
 		if err != nil {
 			all.Problems = append(all.Problems, fmt.Sprintf("%s: %v", name, err))
 		}
 		for _, folder := range folders {
+			signIn(path.Join(name, folder))
 			if _, err := read(path.Join(name, folder)); err != nil {
 				all.Problems = append(all.Problems, fmt.Sprintf("%s/%s: %v", name, folder, err))
 			}

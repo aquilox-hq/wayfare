@@ -17,6 +17,7 @@ import (
 // Tree is a collection with everything in it.
 type Tree struct {
 	Name     string
+	SignIn   SignIn
 	Requests []Request // Requests are those at the collection's top.
 	Folders  []Folder
 }
@@ -34,6 +35,7 @@ func (t Tree) AllRequests() []Request {
 // Folder is a folder of a Tree.
 type Folder struct {
 	Name     string
+	SignIn   SignIn
 	Requests []Request
 }
 
@@ -50,8 +52,9 @@ func (s Store) Read(name string) (Tree, []string, error) {
 			continue
 		}
 		found = true
+		tree.SignIn = all.SignIns[name]
 		for _, folder := range collection.Folders {
-			tree.Folders = append(tree.Folders, Folder{Name: folder})
+			tree.Folders = append(tree.Folders, Folder{Name: folder, SignIn: all.SignIns[path.Join(name, folder)]})
 		}
 	}
 	if !found {
@@ -117,6 +120,9 @@ func fill(root *os.Root, collection string, tree Tree) error {
 		}
 		return nil
 	}
+	if err := writeSignIn(root, collection, tree.SignIn); err != nil {
+		return err
+	}
 	if err := add(collection, tree.Requests); err != nil {
 		return err
 	}
@@ -125,7 +131,11 @@ func fill(root *os.Root, collection string, tree Tree) error {
 		if err != nil {
 			return err
 		}
-		if err := add(path.Join(collection, name), folder.Requests); err != nil {
+		dir := path.Join(collection, name)
+		if err := writeSignIn(root, dir, folder.SignIn); err != nil {
+			return err
+		}
+		if err := add(dir, folder.Requests); err != nil {
 			return err
 		}
 	}

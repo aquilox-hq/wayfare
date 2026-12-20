@@ -18,25 +18,30 @@ func OnlyVariables(value string) bool {
 	return onlyVariables.MatchString(value)
 }
 
-// WithoutSecrets returns a request as it may be written down. A password, a
-// key's value and a token stay only if they name variables, as these files are
-// put in Git. Of the ways to sign in, only the chosen one is kept.
+// WithoutSecrets returns a request as it may be written down.
 func WithoutSecrets(r Request) Request {
+	r.SetSignIn(r.SignIn().withoutSecrets())
+	return r
+}
+
+// withoutSecrets keeps a password, a key's value and a token only if they name
+// variables, as these files are put in Git. Of the ways to sign in, only the
+// chosen one is kept.
+func (s SignIn) withoutSecrets() SignIn {
 	secret := func(value string) string {
 		if OnlyVariables(value) {
 			return value
 		}
 		return ""
 	}
-	bearer, basic, key := r.Bearer, r.Basic, r.APIKey
-	r.Bearer, r.Basic, r.APIKey = Bearer{}, engine.BasicAuth{}, engine.APIKey{}
-	switch r.Auth {
+	kept := SignIn{Auth: s.Auth}
+	switch s.Auth {
 	case AuthBearer:
-		r.Bearer.Token = secret(bearer.Token)
+		kept.Bearer.Token = secret(s.Bearer.Token)
 	case AuthBasic:
-		r.Basic = engine.BasicAuth{Username: basic.Username, Password: secret(basic.Password)}
+		kept.Basic = engine.BasicAuth{Username: s.Basic.Username, Password: secret(s.Basic.Password)}
 	case AuthAPIKey:
-		r.APIKey = engine.APIKey{Name: key.Name, Value: secret(key.Value), In: key.In}
+		kept.APIKey = engine.APIKey{Name: s.APIKey.Name, Value: secret(s.APIKey.Value), In: s.APIKey.In}
 	}
-	return r
+	return kept
 }

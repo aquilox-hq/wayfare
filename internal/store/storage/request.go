@@ -35,6 +35,8 @@ const (
 	AuthBearer AuthType = "bearer"
 	AuthBasic  AuthType = "basic"
 	AuthAPIKey AuthType = "apikey"
+	// AuthInherit takes the sign-in of the folder or collection around.
+	AuthInherit AuthType = "inherit"
 )
 
 // Bearer is what a bearer sign-in sends.

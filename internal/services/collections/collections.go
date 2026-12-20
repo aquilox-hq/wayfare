@@ -150,3 +150,9 @@ func (s *CollectionService) DeleteFolder(folder string) error {
 	defer s.mu.Unlock()
 	return s.store.DeleteFolder(folder)
 }
+
+// SetSignIn sets how a collection, or a folder given as collection/folder, signs
+// in.
+func (s *CollectionService) SetSignIn(path string, signIn storage.SignIn) error {
+	return s.store.SetSignIn(path, signIn)
+}
