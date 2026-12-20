@@ -18,7 +18,7 @@ var languages = map[storage.RawFormat]string{
 	storage.RawJavaScript: "javascript",
 }
 
-// Encode writes a collection. Tokens are not in a Tree, so none is written.
+// Encode writes a collection. No typed token, password or key is written.
 func Encode(tree storage.Tree) ([]byte, error) {
 	out := collection{Info: info{tree.Name, schema}, Item: []item{}}
 	for _, folder := range tree.Folders {
@@ -54,9 +54,8 @@ func fromRequest(r storage.Request) item {
 	for _, row := range r.Headers {
 		out.Header = append(out.Header, fromRow(row))
 	}
-	if r.Auth == storage.AuthBearer {
-		// The token is the user's own, so only the kind of sign-in is written.
-		out.Auth = &auth{Type: authBearer, Bearer: json.RawMessage(`[{"key":"token","value":"","type":"string"}]`)}
+	if signed := toAuth(r); signed != nil {
+		out.Auth = signed
 	}
 	switch r.Body.Type {
 	case storage.BodyJSON, storage.BodyRaw:
@@ -84,6 +83,36 @@ func fromRequest(r storage.Request) item {
 		out.Body = &body{Mode: modeFile, File: &filePart{text(r.Body.File)}}
 	}
 	return item{Name: r.Name, Request: &out, Event: events(r)}
+}
+
+// toAuth is a request's sign-in, as Postman holds it, or nil without one. A
+// secret is the user's own, so only the {{names}} of one are written.
+func toAuth(r storage.Request) *auth {
+	r = storage.WithoutSecrets(r) // A request from a tab still holds what was typed.
+	switch r.Auth {
+	case storage.AuthBearer:
+		return &auth{Type: authBearer, Bearer: toValues(authToken, r.Bearer.Token)}
+	case storage.AuthBasic:
+		return &auth{Type: authBasic, Basic: toValues(authUsername, r.Basic.Username, authPassword, r.Basic.Password)}
+	case storage.AuthAPIKey:
+		return &auth{Type: authAPIKey, APIKey: toValues(authKey, r.APIKey.Name, authValue, r.APIKey.Value, authPlace, string(r.APIKey.In))}
+	}
+	return nil
+}
+
+// toValues writes names and values, given in turn, as a list of pairs.
+func toValues(namesAndValues ...string) json.RawMessage {
+	type value struct {
+		Key   string `json:"key"`
+		Value string `json:"value"`
+		Type  string `json:"type"`
+	}
+	list := []value{}
+	for i := 0; i+1 < len(namesAndValues); i += 2 {
+		list = append(list, value{namesAndValues[i], namesAndValues[i+1], "string"})
+	}
+	data, _ := json.Marshal(list) // A list of strings cannot fail to marshal.
+	return data
 }
 
 func fromRow(row storage.Row) pair {

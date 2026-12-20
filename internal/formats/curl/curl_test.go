@@ -38,11 +38,12 @@ func TestReadsWhatABrowserCopies(t *testing.T) {
 			{Key: "content-type", Value: "application/json"},
 			{Key: "Cookie", Value: "session=1"},
 		},
-		Body: storage.Body{Type: storage.BodyJSON, Format: storage.RawText, Text: "{\"name\":\"O'Neil\",\"note\":\"a\nb\"}"},
-		Auth: storage.AuthBearer,
+		Body:   storage.Body{Type: storage.BodyJSON, Format: storage.RawText, Text: "{\"name\":\"O'Neil\",\"note\":\"a\nb\"}"},
+		Auth:   storage.AuthBearer,
+		Bearer: storage.Bearer{Token: "abc.def"},
 	}
-	if !reflect.DeepEqual(got.Request, want) || got.Token != "abc.def" {
-		t.Errorf("got %+v, token %q", got.Request, got.Token)
+	if !reflect.DeepEqual(got.Request, want) {
+		t.Errorf("got %+v", got.Request)
 	}
 	if len(got.Notes) != 1 || !strings.Contains(got.Notes[0], "Cookie") {
 		t.Errorf("notes %q", got.Notes)
@@ -125,7 +126,7 @@ func TestWhatIsWrittenReadsBack(t *testing.T) {
 		t.Fatal(err)
 	}
 	got := parse(t, command)
-	if got.Request.Method != "PUT" || got.Request.URL != "https://api.test/a b?q=a%20b" || got.Token != "secret" ||
+	if got.Request.Method != "PUT" || got.Request.URL != "https://api.test/a b?q=a%20b" || got.Request.Bearer.Token != "secret" ||
 		got.Request.Body.Text != `{"name":"O'Neil"}` || got.Request.Headers[1].Key != "X-Empty" || len(got.Notes) != 0 {
 		t.Errorf("%s\n%+v %q", command, got.Request, got.Notes)
 	}
@@ -153,6 +154,35 @@ func TestWritesEachKindOfBody(t *testing.T) {
 		}
 		if lines := strings.Split(got, " \\\n  "); !slices.Equal(lines, test.want) {
 			t.Errorf("got %q, want %q", lines, test.want)
+		}
+	}
+}
+
+func TestReadsAndWritesSignIn(t *testing.T) {
+	got := parse(t, `curl -u 'amit:pa:ss' api.test`)
+	if got.Request.Auth != storage.AuthBasic || got.Request.Basic != (engine.BasicAuth{Username: "amit", Password: "pa:ss"}) || len(got.Request.Headers) != 0 {
+		t.Errorf("got %+v", got.Request)
+	}
+	got = parse(t, `curl -u a:b -H 'Authorization: Digest x' api.test`)
+	if got.Request.Auth != storage.AuthNone || len(got.Request.Headers) != 1 {
+		t.Errorf("a header of its own: got %+v", got.Request)
+	}
+
+	for want, request := range map[string]engine.Request{
+		`--user 'amit:s3cret'`:      {Basic: &engine.BasicAuth{Username: "amit", Password: "s3cret"}},
+		`--header 'X-Key: k1'`:      {APIKey: &engine.APIKey{Name: "X-Key", Value: "k1", In: engine.InHeader}},
+		`'api.test?a=1&key=k1#top'`: {URL: "api.test?a=1#top", APIKey: &engine.APIKey{Name: "key", Value: "k1", In: engine.InQuery}},
+	} {
+		if request.URL == "" {
+			request.URL = "api.test"
+		}
+		request.Method = "GET"
+		command, err := Format(request)
+		if err != nil {
+			t.Fatal(err)
+		}
+		if !strings.Contains(command, want) {
+			t.Errorf("got %s, want %s in it", command, want)
 		}
 	}
 }

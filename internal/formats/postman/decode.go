@@ -9,6 +9,7 @@ import (
 	"slices"
 	"strings"
 
+	"wayfare/internal/core/engine"
 	"wayfare/internal/store/storage"
 )
 
@@ -18,8 +19,8 @@ const (
 	lostScriptUse = "Some scripts use pm.sendRequest or require(), which Wayfare cannot run."
 	lostVariables = "Collection variables were left out. {{names}} stay in the requests."
 	lostPathVars  = "Values of :path variables were left out."
-	lostAuth      = "Sign-in other than a bearer token was left out."
-	lostTokens    = "Tokens were not saved. Enter them on the Auth tab."
+	lostAuth      = "Sign-in other than a bearer token, Basic or an API key was left out."
+	lostSecrets   = "Typed tokens, passwords and keys were not imported. Enter them on the Auth tab."
 	lostFiles     = "Files to upload were not linked. Choose them again."
 	flattened     = "Folders inside folders were put side by side."
 	lostBodies    = "Bodies of a kind Wayfare does not have, such as GraphQL, were left out."
@@ -145,16 +146,7 @@ func (r *reader) request(name string, in request, inherited *auth) storage.Reque
 		sign = in.Auth
 	}
 	if sign != nil {
-		switch sign.Type {
-		case authBearer:
-			out.Auth = storage.AuthBearer
-			if hasToken(sign.Bearer) {
-				r.note(lostTokens)
-			}
-		case authNone, "":
-		default:
-			r.note(lostAuth)
-		}
+		r.auth(*sign, &out)
 	}
 
 	if in.Body != nil {
@@ -193,17 +185,54 @@ func (r *reader) url(a address) string {
 	return url
 }
 
-// hasToken says that a bearer sign-in carries a value. The value is a list of
-// pairs in version 2.1, and an object in version 2.0.
-func hasToken(data json.RawMessage) bool {
+// auth takes a sign-in. The file is not trusted with a secret: a token, a
+// password or a key's value is taken only if it names variables.
+func (r *reader) auth(in auth, out *storage.Request) {
+	switch in.Type {
+	case authBearer:
+		out.Auth = storage.AuthBearer
+		out.Bearer.Token = authValues(in.Bearer)[authToken]
+	case authBasic:
+		values := authValues(in.Basic)
+		out.Auth = storage.AuthBasic
+		out.Basic = engine.BasicAuth{Username: values[authUsername], Password: values[authPassword]}
+	case authAPIKey:
+		values := authValues(in.APIKey)
+		out.Auth = storage.AuthAPIKey
+		out.APIKey = engine.APIKey{Name: values[authKey], Value: values[authValue], In: engine.InHeader}
+		if values[authPlace] == string(engine.InQuery) {
+			out.APIKey.In = engine.InQuery
+		}
+	case authNone, "":
+	default:
+		r.note(lostAuth)
+	}
+	for _, secret := range []string{out.Bearer.Token, out.Basic.Password, out.APIKey.Value} {
+		if secret != "" && !storage.OnlyVariables(secret) {
+			r.note(lostSecrets)
+		}
+	}
+	*out = storage.WithoutSecrets(*out)
+}
+
+// authValues reads the values of a sign-in, which are a list of pairs in
+// version 2.1, and an object in version 2.0.
+func authValues(data json.RawMessage) map[string]string {
+	values := map[string]string{}
 	var list []pair
 	if json.Unmarshal(data, &list) == nil {
-		return slices.ContainsFunc(list, func(p pair) bool { return p.Key == "token" && p.Value != "" })
+		for _, p := range list {
+			values[p.Key] = string(p.Value)
+		}
+		return values
 	}
-	var object struct {
-		Token string `json:"token"`
+	var object map[string]text
+	if json.Unmarshal(data, &object) == nil {
+		for key, value := range object {
+			values[key] = string(value)
+		}
 	}
-	return json.Unmarshal(data, &object) == nil && object.Token != ""
+	return values
 }
 
 func (r *reader) body(in body, out *storage.Body) {

@@ -23,6 +23,8 @@ const (
 	listenAfter  = "test"
 
 	authBearer = "bearer"
+	authBasic  = "basic"
+	authAPIKey = "apikey"
 	authNone   = "noauth"
 
 	typeText = "text"
@@ -231,4 +233,16 @@ type options struct {
 type auth struct {
 	Type   string          `json:"type"`
 	Bearer json.RawMessage `json:"bearer,omitempty"`
+	Basic  json.RawMessage `json:"basic,omitempty"`
+	APIKey json.RawMessage `json:"apikey,omitempty"`
 }
+
+// The names of the values a sign-in holds.
+const (
+	authToken    = "token"
+	authUsername = "username"
+	authPassword = "password"
+	authKey      = "key"
+	authValue    = "value"
+	authPlace    = "in"
+)
