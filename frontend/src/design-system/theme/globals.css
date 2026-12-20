@@ -125,6 +125,8 @@
 @utility type-label-sm { font: var(--text-label-sm); letter-spacing: 0.6px; text-transform: uppercase; }
 @utility type-code { font: var(--text-code); }
 @utility type-code-sm { font: var(--text-code-sm); }
+@utility type-menu { font: var(--text-menu); }
+@utility type-menu-code { font: var(--text-menu-code); }
 
 /*
   No scrollbar, for a strip that scrolls sideways and keeps what matters in view itself, such as

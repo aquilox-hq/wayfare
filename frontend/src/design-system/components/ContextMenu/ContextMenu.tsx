@@ -107,7 +107,7 @@ export function ContextMenu() {
                     ref={(el) => { box = el; }}
                     role="menu"
                     tabindex={-1}
-                    class={['fixed z-overlay flex min-w-50 flex-col rounded-md border border-border-strong bg-raised p-1 outline-none', current().above ? 'motion-safe:animate-slide-up' : 'motion-safe:animate-pop']}
+                    class={['fixed z-overlay flex min-w-45 flex-col rounded-md border border-border-strong bg-raised p-1 outline-none', current().above ? 'motion-safe:animate-slide-up' : 'motion-safe:animate-pop']}
                     onKeyDown={onKey}
                 >
                     <For each={current().items}>
@@ -116,7 +116,7 @@ export function ContextMenu() {
                                 // biome-ignore lint/a11y/useSemanticElements: the separator of a role="menu", as the ARIA menu pattern draws it
                                 <div role="separator" class="mx-2 my-1 h-px bg-border-strong"/>
                             ) : 'heading' in item ? (
-                                <div role="presentation" class="max-w-60 truncate px-2 py-1 type-label-sm text-muted">{item.heading}</div>
+                                <div role="presentation" class="max-w-54 truncate px-2 py-1 type-label-sm text-muted">{item.heading}</div>
                             ) : (
                                 <button
                                     type="button"
@@ -124,7 +124,7 @@ export function ContextMenu() {
                                     tabindex={-1}
                                     disabled={item.disabled}
                                     class={[
-                                        'flex h-7 w-full flex-none items-center justify-between gap-6 rounded-sm px-2 text-left whitespace-nowrap outline-none focus:bg-selected disabled:cursor-default disabled:opacity-40',
+                                        'flex h-6.5 w-full flex-none items-center justify-between gap-5.5 rounded-sm px-2 text-left type-menu whitespace-nowrap outline-none focus:bg-selected disabled:cursor-default disabled:opacity-40',
                                         item.danger ? 'text-danger' : 'text-foreground',
                                     ]}
                                     // one highlight at a time, whether from the mouse or the keys
@@ -136,14 +136,14 @@ export function ContextMenu() {
                                 >
                                     <span class="flex items-center gap-2">
                                         {/* an item with no icon keeps its label in line with those that have one */}
-                                        <Show when={item.icon} fallback={<Show when={withIcons()}><span class="size-4 flex-none"/></Show>}>
+                                        <Show when={item.icon} fallback={<Show when={withIcons()}><span class="size-3.5 flex-none"/></Show>}>
                                             {(name) => (
-                                                <Icon name={name()} class="opacity-70"/>
+                                                <Icon name={name()} size="sm" class="opacity-70"/>
                                             )}
                                         </Show>
                                         {item.label}
                                     </span>
-                                    <Show when={item.shortcut}><span class="type-code-sm text-faint" aria-hidden="true">{item.shortcut}</span></Show>
+                                    <Show when={item.shortcut}><span class="type-menu-code text-faint" aria-hidden="true">{item.shortcut}</span></Show>
                                 </button>
                             )
                         }
