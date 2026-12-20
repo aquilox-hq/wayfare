@@ -7,6 +7,7 @@ Write clean, simple, maintainable code: clarity over abstraction, plain code ove
 People review and maintain this code, so:
 
 - **Simple over short.** A few plain lines are better than one clever line.
+- **Reuse before repeating (DRY).** Before writing something, look for what already does it (a helper in `lib/`, a design-system component, a Go function) and use it. When the same logic is needed a second time, move it to one place that both call, rather than copying it. This is about the same logic, not code that only looks alike: two things that change for different reasons stay apart.
 - **No shortcuts.** Never make a problem go away with a special case, a skipped check or a silenced error. Find the cause, weigh the ways to fix it, and choose the one that fits the design.
 - **Comment the hard parts.** Where logic is not obvious from reading it, add a comment that says why it works this way.
 
