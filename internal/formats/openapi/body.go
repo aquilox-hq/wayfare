@@ -9,6 +9,7 @@ import (
 
 	"go.yaml.in/yaml/v3"
 
+	"wayfare/internal/formats/imported"
 	"wayfare/internal/store/storage"
 )
 
@@ -81,7 +82,7 @@ func (r *reader) formBody(media node) []storage.Row {
 		row := storage.Row{Key: p.key, Description: property.get("description").text()}
 		switch {
 		case property.get("format").text() == "binary" || property.get("contentEncoding").exists():
-			r.note(lostFiles)
+			r.notes.Add(imported.LostFiles)
 		case given.get(p.key).exists():
 			row.Value = given.get(p.key).text()
 		default:
@@ -107,7 +108,7 @@ func (r *reader) textBody(media string, in node, out *storage.Body) {
 	value := r.given(in)
 	switch {
 	case value.kind() != yaml.ScalarNode:
-		r.note(lostBodies)
+		r.notes.Add(lostBodies)
 		return
 	case strings.Contains(media, "xml"):
 		out.Format = storage.RawXML

@@ -125,10 +125,11 @@ internal/core/              the logic, the middle of the app; plain Go, no Wails
 internal/formats/           other tools' formats, read and written; plain Go, no Wails imports
   curl/                     curl commands
   wayfare/                  Wayfare's own collection file, with the environments, written and read
+  imported/                 what the readers share: their notes, the rule that a file gives no typed secret, and folders put side by side
   openapi/                  OpenAPI 3 files, read as a collection and its environment
   bruno/                    Bruno collections as one OpenCollection YAML file, read with their environments
   postman/                  Postman collections (v2.1) and environments
-  envtransfer/              environments written and read in Wayfare's, Postman's and Bruno's formats
+  envtransfer/              environments written and read in Wayfare's and Postman's formats
 internal/store/             what is kept on disk; plain Go, no Wails imports
   appfolders/               where the app keeps its files (settings, collections, environments, history, runs) under wayfare/ in the user's config folder
   settings/                 the settings (theme, animations, redirects, retries, connection reuse, cookies, timeout, TLS verification, collection, environment), a JSON file in the user's config folder, with their defaults and checks

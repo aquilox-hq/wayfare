@@ -10,8 +10,6 @@ import (
 	"strings"
 
 	"github.com/wailsapp/wails/v3/pkg/application"
-
-	"wayfare/internal/formats/envtransfer"
 )
 
 // Kind is what a file picker offers: the name of a kind of file, and the
@@ -31,13 +29,10 @@ var (
 	WayfareCollection = Kind{Label: "Wayfare collection", Extension: ".json"}
 	OpenAPIFile       = Kind{Label: "OpenAPI file", Extension: ".json", Also: []string{".yaml", ".yml"}}
 	BrunoCollection   = Kind{Label: "Bruno collection", Extension: ".yml", Also: []string{".yaml"}}
+	// PostmanEnvironment is an environment as Postman exports it, apart from
+	// its collection.
+	PostmanEnvironment = Kind{Label: "Postman environment", Extension: ".json"}
 )
-
-// EnvironmentFile is an environment in one of the formats it can be exported
-// in.
-func EnvironmentFile(format envtransfer.Format) Kind {
-	return Kind{Label: format.Label() + " environment", Extension: format.Extension()}
-}
 
 // PickToOpen asks the user for a file of a kind to read. It returns "" if none
 // was chosen.

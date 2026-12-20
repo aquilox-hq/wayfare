@@ -12,6 +12,7 @@ import (
 	"go.yaml.in/yaml/v3"
 
 	"wayfare/internal/core/engine"
+	"wayfare/internal/formats/imported"
 	"wayfare/internal/store/environment"
 	"wayfare/internal/store/storage"
 )
@@ -22,12 +23,9 @@ const (
 	lostShared    = "Headers and variables of folders and of the whole collection were left out."
 	lostPathVars  = "Values of :path variables were left out."
 	lostAuth      = "Sign-in other than a bearer token, Basic, an API key or OAuth 2.0 client credentials was left out."
-	lostSecrets   = "Typed tokens, passwords and keys were not imported. Enter them on the Auth tab."
-	lostFiles     = "Files to upload were not linked. Choose them again."
 	lostBodies    = "Bodies of a kind Wayfare does not have, such as SPARQL, were left out."
 	lostRequests  = "Requests other than HTTP, such as GraphQL, gRPC and WebSocket, were left out."
 	lostTypes     = "Variables that are not text were imported as their text."
-	flattened     = "Folders inside folders were put side by side."
 	inheritString = "inherit"
 )
 
@@ -127,13 +125,7 @@ type environmentIn struct {
 
 type reader struct {
 	tree  storage.Tree
-	notes []string
-}
-
-func (r *reader) note(what string) {
-	if !slices.Contains(r.notes, what) {
-		r.notes = append(r.notes, what)
-	}
+	notes imported.Notes
 }
 
 // Decode reads a collection and its environments, and says what of them could
@@ -146,22 +138,22 @@ func Decode(data []byte) (storage.Tree, []environment.Environment, []string, err
 	if in.OpenCollection == "" {
 		return storage.Tree{}, nil, nil, errors.New("not a Bruno collection: export it from Bruno with Share, Single File (YAML)")
 	}
-	r := &reader{tree: storage.Tree{Name: in.Info.Name}, notes: []string{}}
+	r := &reader{tree: storage.Tree{Name: in.Info.Name}}
 	r.tree.SignIn = storage.SignIn{Auth: storage.AuthNone}
 	if in.Request != nil {
 		r.tree.SignIn = r.signIn(in.Request.Auth, storage.AuthNone)
 		r.scope(*in.Request)
 	}
 	r.items(in.Items, nil, storage.SignIn{Auth: storage.AuthInherit})
-	return r.tree, r.environments(in.Config.Environments), r.notes, nil
+	return r.tree, r.environments(in.Config.Environments), r.notes.List(), nil
 }
 
 func (r *reader) scope(s scope) {
 	if len(s.Headers) > 0 || len(s.Variables) > 0 {
-		r.note(lostShared)
+		r.notes.Add(lostShared)
 	}
 	if len(s.Scripts) > 0 {
-		r.note(lostScripts)
+		r.notes.Add(lostScripts)
 	}
 }
 
@@ -169,7 +161,7 @@ func (r *reader) scope(s scope) {
 // around is how that folder signs in. Folders are put side by side, as a
 // collection holds one level of them.
 func (r *reader) items(items []item, names []string, around storage.SignIn) {
-	index := -1 // The index of this folder in the tree, once something is put in it.
+	add := imported.In(&r.tree, names, around)
 	for _, it := range items {
 		if it.Info.Type == "folder" {
 			own := around
@@ -182,32 +174,23 @@ func (r *reader) items(items []item, names []string, around storage.SignIn) {
 				r.scope(*it.Request)
 			}
 			if len(names) > 0 {
-				r.note(flattened)
+				r.notes.Add(imported.Flattened)
 			}
 			deeper := append(slices.Clone(names), it.Info.Name)
 			if len(it.Items) == 0 {
-				r.tree.Folders = append(r.tree.Folders, storage.Folder{Name: strings.Join(deeper, " - "), SignIn: own})
+				imported.Empty(&r.tree, deeper, own)
 			}
 			r.items(it.Items, deeper, own)
 			continue
 		}
 		if it.Info.Type != "http" || it.HTTP == nil {
-			r.note(lostRequests)
+			r.notes.Add(lostRequests)
 			continue
 		}
 		if len(it.Runtime.Scripts) > 0 {
-			r.note(lostScripts)
+			r.notes.Add(lostScripts)
 		}
-		saved := r.request(it.Info.Name, *it.HTTP)
-		if len(names) == 0 {
-			r.tree.Requests = append(r.tree.Requests, saved)
-			continue
-		}
-		if index < 0 {
-			index = len(r.tree.Folders)
-			r.tree.Folders = append(r.tree.Folders, storage.Folder{Name: strings.Join(names, " - "), SignIn: around})
-		}
-		r.tree.Folders[index].Requests = append(r.tree.Folders[index].Requests, saved)
+		add(r.request(it.Info.Name, *it.HTTP))
 	}
 }
 
@@ -224,7 +207,7 @@ func (r *reader) request(name string, in httpPart) storage.Request {
 	out.SetSignIn(r.signIn(in.Auth, storage.AuthNone))
 	for _, p := range in.Params {
 		if p.Type == "path" {
-			r.note(lostPathVars)
+			r.notes.Add(lostPathVars)
 			continue
 		}
 		// The URL holds the query, so a row is kept only for what it cannot say.
@@ -271,14 +254,14 @@ func (r *reader) body(in bodyIn, out *storage.Body) {
 	case "form-urlencoded", "multipart-form":
 		var fields []field
 		if err := in.Data.Decode(&fields); err != nil {
-			r.note(lostBodies)
+			r.notes.Add(lostBodies)
 			return
 		}
 		rows := []storage.Row{}
 		for _, f := range fields {
 			made := storage.Row{Key: f.Name, Description: text(f.Description), Off: f.Disabled}
 			if f.Type == "file" {
-				r.note(lostFiles)
+				r.notes.Add(imported.LostFiles)
 			} else {
 				made.Value = f.Value.Value
 			}
@@ -291,10 +274,10 @@ func (r *reader) body(in bodyIn, out *storage.Body) {
 		}
 	case "file":
 		out.Type = storage.BodyBinary
-		r.note(lostFiles)
+		r.notes.Add(imported.LostFiles)
 	case "":
 	default:
-		r.note(lostBodies)
+		r.notes.Add(lostBodies)
 	}
 }
 
@@ -309,7 +292,7 @@ func (r *reader) signIn(n yaml.Node, unset storage.AuthType) storage.SignIn {
 	}
 	var in authIn
 	if err := n.Decode(&in); err != nil {
-		r.note(lostAuth)
+		r.notes.Add(lostAuth)
 		return storage.SignIn{Auth: unset}
 	}
 	out := storage.Request{Auth: storage.AuthNone}
@@ -326,7 +309,7 @@ func (r *reader) signIn(n yaml.Node, unset storage.AuthType) storage.SignIn {
 		}
 	case "oauth2":
 		if in.Flow != "client_credentials" {
-			r.note(lostAuth)
+			r.notes.Add(lostAuth)
 			return storage.SignIn{Auth: storage.AuthNone}
 		}
 		out.Auth = storage.AuthOAuth2
@@ -337,14 +320,13 @@ func (r *reader) signIn(n yaml.Node, unset storage.AuthType) storage.SignIn {
 		}
 	case "none", "":
 	default:
-		r.note(lostAuth)
+		r.notes.Add(lostAuth)
 	}
-	for _, secret := range []string{out.Bearer.Token, out.Basic.Password, out.APIKey.Value, out.OAuth2.ClientSecret} {
-		if secret != "" && !storage.OnlyVariables(secret) {
-			r.note(lostSecrets)
-		}
+	kept, dropped := imported.SignIn(out.SignIn())
+	if dropped {
+		r.notes.Add(imported.LostSecrets)
 	}
-	return storage.WithoutSecrets(out).SignIn()
+	return kept
 }
 
 // environments reads the environments. A secret comes without its value, and a
@@ -361,7 +343,7 @@ func (r *reader) environments(in []environmentIn) []environment.Environment {
 				}
 				_ = v.Value.Decode(&typed) // A value that cannot be read is left empty.
 				value = typed.Data
-				r.note(lostTypes)
+				r.notes.Add(lostTypes)
 			}
 			made.Variables = append(made.Variables, environment.Variable{Key: v.Name, Value: value, Off: v.Disabled, Secret: v.Secret})
 		}

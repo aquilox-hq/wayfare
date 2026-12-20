@@ -39,7 +39,7 @@ var picked = map[Format]struct {
 }{
 	FormatWayfare:            {"Import a Wayfare collection", files.WayfareCollection},
 	FormatPostman:            {"Import a Postman collection", files.PostmanCollection},
-	FormatPostmanEnvironment: {"Import a Postman environment", files.EnvironmentFile(envtransfer.Postman)},
+	FormatPostmanEnvironment: {"Import a Postman environment", files.PostmanEnvironment},
 	FormatOpenAPI:            {"Import an OpenAPI file", files.OpenAPIFile},
 	FormatBruno:              {"Import a Bruno collection", files.BrunoCollection},
 }

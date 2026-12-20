@@ -7,11 +7,11 @@ package openapi
 import (
 	"errors"
 	"fmt"
-	"slices"
 	"strings"
 
 	"go.yaml.in/yaml/v3"
 
+	"wayfare/internal/formats/imported"
 	"wayfare/internal/store/environment"
 	"wayfare/internal/store/storage"
 )
@@ -37,7 +37,6 @@ const (
 	lostRefs     = "References to other files or addresses were not followed."
 	lostAuth     = "Some ways of signing in are not supported, such as cookies or an OAuth 2.0 flow in the browser."
 	lostBodies   = "Bodies of a kind Wayfare does not build were left empty."
-	lostFiles    = "Files to upload are not set. Choose them on the Body tab."
 	lostCookies  = "Cookie parameters were left out."
 	lostRequests = "Only the first 2,000 requests were imported."
 )
@@ -51,16 +50,10 @@ type Result struct {
 type reader struct {
 	root      node
 	out       Result
-	notes     []string
+	notes     imported.Notes
 	folders   map[string]int // The index in the tree of the folder of each tag.
 	requests  int
 	variables map[string]int // The index of each variable in the environment.
-}
-
-func (r *reader) note(what string) {
-	if !slices.Contains(r.notes, what) {
-		r.notes = append(r.notes, what)
-	}
 }
 
 // Decode reads an OpenAPI 3 file, in JSON or YAML, and says what of it could not
@@ -79,7 +72,7 @@ func Decode(data []byte) (Result, []string, error) {
 		return Result{}, nil, errors.New("not an OpenAPI 3 file")
 	}
 
-	r := &reader{root: root, notes: []string{}, folders: map[string]int{}, variables: map[string]int{}}
+	r := &reader{root: root, folders: map[string]int{}, variables: map[string]int{}}
 	name := strings.TrimSpace(root.get("info").get("title").text())
 	if name == "" {
 		name = "Imported API"
@@ -94,7 +87,7 @@ func Decode(data []byte) (Result, []string, error) {
 	if r.requests == 0 {
 		return Result{}, nil, fmt.Errorf("%q has no requests to import", name)
 	}
-	return r.out, r.notes, nil
+	return r.out, r.notes.List(), nil
 }
 
 // server is the address the requests are sent to, with its variables at their
@@ -102,7 +95,7 @@ func Decode(data []byte) (Result, []string, error) {
 func (r *reader) server() string {
 	servers := r.root.get("servers").items()
 	if len(servers) > 1 {
-		r.note(lostServers)
+		r.notes.Add(lostServers)
 	}
 	address := ""
 	if len(servers) > 0 {
@@ -112,7 +105,7 @@ func (r *reader) server() string {
 		}
 	}
 	if !strings.Contains(address, "://") {
-		r.note(lostHost)
+		r.notes.Add(lostHost)
 	}
 	return strings.TrimRight(address, "/")
 }
@@ -142,7 +135,7 @@ func (r *reader) resolve(n node) node {
 		}
 		path, inside := strings.CutPrefix(ref, "#/")
 		if !inside {
-			r.note(lostRefs)
+			r.notes.Add(lostRefs)
 			return node{}
 		}
 		n = r.root

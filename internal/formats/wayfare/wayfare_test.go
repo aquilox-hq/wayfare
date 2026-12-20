@@ -6,6 +6,7 @@ import (
 	"testing"
 
 	"wayfare/internal/core/engine"
+	"wayfare/internal/formats/imported"
 	"wayfare/internal/store/environment"
 	"wayfare/internal/store/storage"
 )
@@ -54,7 +55,7 @@ func TestAFileGivesNoSecretAndNoPath(t *testing.T) {
 	if r.Bearer.Token != "" || r.Body.File != "" || r.Body.Multipart[0].Value != "" || tree.SignIn.Auth != storage.AuthNone {
 		t.Fatalf("%+v %+v", tree.SignIn, r)
 	}
-	if !slices.Contains(notes, lostSecrets) || !slices.Contains(notes, lostFiles) || !slices.Contains(notes, lostAuth) {
+	if !slices.Contains(notes, imported.LostSecrets) || !slices.Contains(notes, imported.LostFiles) || !slices.Contains(notes, lostAuth) {
 		t.Fatal(notes)
 	}
 }

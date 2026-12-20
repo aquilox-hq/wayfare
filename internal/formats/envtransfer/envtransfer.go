@@ -1,6 +1,6 @@
-// Package envtransfer writes and reads an environment in the formats of other
-// tools: Wayfare's own, Postman's (which Bruno and others also read) and Bruno's
-// .bru file. It knows nothing about the app.
+// Package envtransfer writes and reads an environment in Wayfare's own format,
+// which a Wayfare collection file holds, and Postman's, which Postman keeps in a
+// file of its own. It knows nothing about the app.
 //
 // What is read is untrusted. The value of a secret is never written: the
 // formats that have a place for secrets receive the name alone.
@@ -23,42 +23,7 @@ type Format string
 const (
 	Wayfare Format = "wayfare"
 	Postman Format = "postman"
-	Bruno   Format = "bruno"
 )
-
-// Formats are the formats that can be read and written, in the order in which
-// they are shown.
-var Formats = []Format{Wayfare, Postman, Bruno}
-
-// Label is the name of the format, for the user.
-func (f Format) Label() string {
-	switch f {
-	case Postman:
-		return "Postman"
-	case Bruno:
-		return "Bruno"
-	default:
-		return "Wayfare"
-	}
-}
-
-// Extension is what a file of the format ends in, with its dot.
-func (f Format) Extension() string {
-	if f == Bruno {
-		return ".bru"
-	}
-	return ".json"
-}
-
-// Valid says that f is one of Formats.
-func (f Format) Valid() bool {
-	for _, known := range Formats {
-		if f == known {
-			return true
-		}
-	}
-	return false
-}
 
 // MaxVariables is the most variables that are read from one environment.
 const MaxVariables = 5000
@@ -100,32 +65,26 @@ func Encode(e environment.Environment, f Format) ([]byte, error) {
 		return json.MarshalIndent(file, "", "\t")
 	case Postman:
 		return postman.EncodeEnvironment(e)
-	case Bruno:
-		return []byte(encodeBruno(e)), nil
 	}
 	return nil, fmt.Errorf("unknown format %q", f)
 }
 
-// Decode reads an environment written in a format. Bruno's format, whose files
-// carry no name, takes name, and so does any file whose name is empty. What is
+// Decode reads an environment written in a format. A file whose name is empty
+// takes name. What is
 // returned has no ID, as it is not saved yet.
 func Decode(data []byte, f Format, name string) (environment.Environment, error) {
 	var (
 		e   environment.Environment
 		err error
 	)
-	if f == Wayfare || f == Postman {
-		if err := checkJSON(data); err != nil {
-			return environment.Environment{}, err
-		}
+	if err := checkJSON(data); err != nil {
+		return environment.Environment{}, err
 	}
 	switch f {
 	case Wayfare:
 		e, err = decodeWayfare(data)
 	case Postman:
 		e, err = postman.DecodeEnvironment(data)
-	case Bruno:
-		e, err = decodeBruno(string(data))
 	default:
 		return environment.Environment{}, fmt.Errorf("unknown format %q", f)
 	}

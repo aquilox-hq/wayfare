@@ -6,6 +6,7 @@ import (
 	"testing"
 
 	"wayfare/internal/core/engine"
+	"wayfare/internal/formats/imported"
 	"wayfare/internal/store/environment"
 	"wayfare/internal/store/storage"
 )
@@ -111,7 +112,7 @@ func TestABrunoExportBecomesACollection(t *testing.T) {
 	if len(envs) != 1 || envs[0].Name != "Local" || !slices.Equal(envs[0].Variables, want) {
 		t.Fatalf("%+v", envs)
 	}
-	for _, note := range []string{lostScripts, lostSecrets, lostFiles, lostRequests, flattened, lostTypes} {
+	for _, note := range []string{lostScripts, imported.LostSecrets, imported.LostFiles, lostRequests, imported.Flattened, lostTypes} {
 		if !slices.Contains(notes, note) {
 			t.Errorf("no note: %s", note)
 		}
