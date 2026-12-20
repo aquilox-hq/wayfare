@@ -90,7 +90,7 @@ The system is ported to Tailwind v4 and SolidJS, in `frontend/src/design-system/
 
 - `tokens/tokens.json` is the source of the values. `tokens/*.css` sets them, one file per concern (`spacing`, `radius`, `sizes`, `layers`, `motion`, `typography`); `theme/dark.css` and `theme/light.css` set the colours of each theme; `theme/globals.css` exposes them all to Tailwind. Change them, and this file's tables, together: `tokens.test.ts` fails until they agree
 - Colours: `bg-ground`, `bg-pane`, `bg-field`, `bg-well`, `bg-surface`, `bg-raised`, `bg-selected`, `text-foreground` (token `text`), `text-muted`, `text-faint`, `border-border`, `border-border-strong`, `text-accent`, `bg-accent-wash`, `text-success`, `text-method-get` and so on. Tailwind's default palette is switched off
-- Type: `type-display`, `type-title`, `type-subtitle`, `type-body`, `type-body-strong`, `type-small`, `type-label`, `type-label-sm`, `type-code`, `type-code-sm`
+- Type: `type-display`, `type-title`, `type-subtitle`, `type-body`, `type-body-strong`, `type-small`, `type-label`, `type-label-sm`, `type-code`, `type-code-sm`, `type-menu`, `type-menu-code`
 - Spacing: Tailwind's 4px steps match the scale (`p-4` is `--space-4`). Whole steps only, and `0.5` (2px) for a nudge; no `1.5` or `2.5`
 - Size: `h-row` (26px), `h-cell` (30px), `h-bar` (34px), and the 4px steps; an arbitrary size only for a one-off listed under Layout
 - Layers: `z-raised`, `z-overlay`
@@ -186,9 +186,11 @@ A colour is used whole or as one of these tokens, never with an opacity of its o
 | `body-strong` | `.body-strong`, `--text-body-strong` | 13px / 20px | 600 | `sans` | Emphasised UI text. |
 | `small` | `.small`, `--text-small` | 12px / 18px | 400 | `sans` | Secondary text, table cells. |
 | `label` | `.label`, `--text-label` | 11px / 16px, letter-spacing 0.6px | 600 | `sans` | Uppercase section labels — apply text-transform: uppercase in use. |
-| `label-sm` | `.label-sm`, `--text-label-sm` | 10px / 16px, letter-spacing 0.6px | 400 | `sans` | Quiet uppercase headings inside a menu, such as a context menu group. |
+| `label-sm` | `.label-sm`, `--text-label-sm` | 9px / 14px, letter-spacing 0.6px | 400 | `sans` | Quiet uppercase headings inside a menu, such as a context menu group. |
+| `menu` | `.menu`, `--text-menu` | 11.5px / 16px | 400 | `sans` | The items of a context menu. |
 | `code` | `.code`, `--text-code` | 12.5px / 20px | 400 | `mono` | Request bodies, response JSON, code snippets. |
 | `code-sm` | `.code-sm`, `--text-code-sm` | 11.5px / 18px | 400 | `mono` | Inline mono text: status chips, header values. |
+| `menu-code` | `.menu-code`, `--text-menu-code` | 10.5px / 16px | 400 | `mono` | A context menu's shortcuts. |
 
 #### Families
 
@@ -360,10 +362,10 @@ JavaScript that is only read, such as the examples and snippets in the test-scri
 
 The app's own right-click menu, replacing the webview's.
 
-- Looks like a Dropdown's list: `raised`, `border-strong`, `radius-md`, 4px inside; at least 200px wide.
-- Items are 28px high, `radius-sm`, highlighted with `selected` under the mouse or keys. Shortcuts sit on the right in `code-sm`, `text-faint`, with the platform's modifier.
-- Unavailable items stay in place, at 40% opacity. Group with a thin separator; a group may have a heading in `label-sm` (uppercase, 10px, regular weight), `text-muted`, which lets its items drop the repeated noun.
-- Each item has a soft icon before its label: a 16px `Icon` in the item's colour at 70% opacity, from `MenuIcon` in `menus.ts`. If any item has one, an item without keeps the space, so labels line up.
+- Looks like a Dropdown's list: `raised`, `border-strong`, `radius-md`, 4px inside; at least 180px wide.
+- Items are 26px high, `radius-sm`, in `menu`, highlighted with `selected` under the mouse or keys. Shortcuts sit on the right in `menu-code`, `text-faint`, with the platform's modifier.
+- Unavailable items stay in place, at 40% opacity. Group with a thin separator; a group may have a heading in `label-sm` (uppercase, 9px, regular weight), `text-muted`, which lets its items drop the repeated noun.
+- Each item has a soft icon before its label: a 14px `Icon` in the item's colour at 70% opacity, from `MenuIcon` in `menus.ts`. If any item has one, an item without keeps the space, so labels line up.
 - An action that destroys something is written in `danger`, its icon too, and comes last in its group.
 - A row that has a menu may also offer it from a ⋯ button (20px, `text-faint`), shown under the pointer or the focus, opening the same items under the button. Sidebar folders have one.
 - Over a modal dialog it is drawn inside the dialog, as the page behind is out of reach.
