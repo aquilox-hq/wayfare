@@ -3,14 +3,14 @@ import {State} from "../../bindings/wayfare/internal/core/runner";
 import {Bar, Button, Card, Divided, Icon, IconName, MethodTag, Panel, Stat, StatusDot, StatusIcon, Text, type TextTone, TrackSegment, type TrackTone} from "../design-system";
 import {environments} from "../environments/environments";
 import {formatTime} from "../lib/format";
-import {progressCell, progressGrid} from "../lib/progressGrid";
+import {groupSize, progressCell, progressGrid} from "../lib/progressGrid";
 import {Key} from "../shell/shortcuts";
-import {setBefore, testCount, whyFailed} from "./results";
+import {groupState, setBefore, testCount, whyFailed} from "./results";
 import {pauseRun, QUEUED, resumeRun, type Runner, runnerName, selectStep, sentBody, stopRun} from "./runner";
 import {RunDetail} from "./RunDetail";
 import {RunLog} from "./RunLog";
 import {SentBody} from "./SentBody";
-import {MAIN_COLUMN} from "./layout";
+import {MAIN_COLUMN, SIDE_BY_SIDE, SIDE_COLUMN} from "./layout";
 
 // Above this many requests in a row the bar has no room for a name under each.
 const NAMED_SEGMENTS = 8;
@@ -37,7 +37,8 @@ const nameTone: Record<State, TextTone | undefined> = {
 /**
  * One segment for each step, in its state's colour: a row for each iteration, so the
  * same request is stacked down a column (lib/progressGrid). With one short row per
- * iteration, the requests' names go under the columns.
+ * iteration, the requests' names go under the columns. A run too long for that
+ * has one row, each segment standing for several requests.
  */
 function ProgressBar(props: {runner: Runner}) {
     const count = (state: State) => props.runner.steps.filter((s) => s.state === state).length;
@@ -46,8 +47,15 @@ function ProgressBar(props: {runner: Runner}) {
         const requests = props.runner.ran.length;
         return progressGrid(requests, Math.ceil(props.runner.steps.length / Math.max(1, requests)));
     });
-    const columns = () => ({'grid-template-columns': `repeat(${grid().columns}, minmax(0, 1fr))`});
-    const named = () => grid().height === 1 && grid().across === 1 && grid().requests <= NAMED_SEGMENTS;
+    const size = createMemo(() => groupSize(grid(), props.runner.steps.length));
+    // one segment for each step, or for each group of them
+    const segments = createMemo(() => {
+        const steps = props.runner.steps;
+        if (size() === 1) return steps.map((s) => s.state);
+        return Array.from({length: Math.ceil(steps.length / size())}, (_, i) => groupState(steps.slice(i * size(), (i + 1) * size())));
+    });
+    const columns = () => ({'grid-template-columns': `repeat(${size() === 1 ? grid().columns : segments().length}, minmax(0, 1fr))`});
+    const named = () => size() === 1 && grid().height === 1 && grid().across === 1 && grid().requests <= NAMED_SEGMENTS;
     // the state of a column's request in the iteration going out, or the last one
     const current = (column: number) => {
         const steps = props.runner.steps;
@@ -59,14 +67,14 @@ function ProgressBar(props: {runner: Runner}) {
     return (
         <div class="flex flex-col gap-2" role="img" aria-label={said()}>
             <div class="grid gap-1" style={columns()}>
-                <For each={props.runner.steps} keyed={false}>
-                    {(step, n) => {
-                        const cell = () => progressCell(grid(), n);
+                <For each={segments()} keyed={false}>
+                    {(state, n) => {
+                        const cell = () => (size() === 1 ? progressCell(grid(), n) : {row: 1, column: n + 1, iterationTop: false, iterationLeft: false});
                         return (
                             <TrackSegment
-                                tone={segment[step().state]}
+                                tone={segment[state()]}
                                 // stacked rows are thinner, so several fit in the height of one
-                                thin={grid().rows > 1}
+                                thin={size() === 1 && grid().rows > 1}
                                 // more space between iterations, where one is more than a row or shares one
                                 class={{'mt-1': cell().iterationTop, 'ml-1': cell().iterationLeft}}
                                 style={{'grid-row': `${cell().row}`, 'grid-column': `${cell().column}`}}
@@ -75,6 +83,9 @@ function ProgressBar(props: {runner: Runner}) {
                     }}
                 </For>
             </div>
+            <Show when={size() > 1}>
+                <Text as="p" variant="small" tone="faint">Each segment is up to {size()} requests, and red if any of them failed.</Text>
+            </Show>
             <Show when={named()}>
                 <Text as="div" variant="small" tone="muted" class="grid gap-1" style={columns()} aria-hidden="true">
                     <For each={props.runner.ran} keyed={false}>
@@ -191,7 +202,7 @@ export function RunLive(props: {runner: Runner}) {
     const environment = () => environments().find((e) => e.id === props.runner.environment)?.name ?? 'No environment';
 
     return (
-        <div class="flex min-h-0 flex-1 flex-col gap-2 overflow-auto px-2 pt-2 pb-2">
+        <div class="@container flex min-h-0 flex-1 flex-col gap-2 overflow-auto px-2 pt-2 pb-2">
             <div class="flex flex-wrap items-end gap-3">
                 <div class="min-w-0 flex-1" role="status">
                     <Text as="div" variant="label" tone="accent" class="flex items-center gap-2">
@@ -225,15 +236,15 @@ export function RunLive(props: {runner: Runner}) {
                 </Bar>
             </Card>
 
-            <div class="flex min-h-80 flex-1 gap-2">
-                <Card as="section" class={[MAIN_COLUMN, 'flex flex-[999_1_480px] flex-col overflow-hidden']} aria-labelledby="live-log">
+            <div class={['flex min-h-80 flex-1 gap-2', SIDE_BY_SIDE]}>
+                <Card as="section" class={[MAIN_COLUMN, SIDE_COLUMN, 'flex flex-[999_1_480px] flex-col overflow-hidden']} aria-labelledby="live-log">
                     <Bar edge="bottom" class="flex flex-wrap items-center gap-x-3 px-4 py-3">
                         <Text as="h2" id="live-log" variant="subtitle">Live log</Text>
                         <Text variant="small" tone="faint">Pick a finished request to look at it while the run goes on</Text>
                     </Bar>
                     <RunLog runner={props.runner} onSelect={(n) => selectStep(props.runner.id, n)}/>
                 </Card>
-                <aside class="flex min-h-0 min-w-75 flex-[1_1_320px] flex-col gap-2 overflow-y-auto" aria-label="Details">
+                <aside class={[SIDE_COLUMN, 'flex min-h-0 min-w-75 flex-[1_1_320px] flex-col gap-2 overflow-y-auto']} aria-label="Details">
                     <Show when={props.runner.selected !== undefined && props.runner.steps[props.runner.selected]}>
                         <RunDetail runner={props.runner} at={props.runner.selected!} onClose={() => selectStep(props.runner.id, undefined)}/>
                     </Show>

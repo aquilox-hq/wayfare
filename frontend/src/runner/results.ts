@@ -44,3 +44,12 @@ export function whyFailed(step: RunStepView) {
     }
     return {title: 'Failed', detail: ''};
 }
+
+/**
+ * The state of a segment that stands for several steps: the one most worth
+ * seeing, so that a single failure among them still shows.
+ */
+export function groupState(steps: RunStepView[]) {
+    const has = (state: State) => steps.some((s) => s.state === state);
+    return [State.Failed, State.Sending, State.$zero, State.NotRun].find(has) ?? State.Passed;
+}

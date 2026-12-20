@@ -1,6 +1,6 @@
 import {describe, expect, it} from 'vitest';
 import {State} from '../../bindings/wayfare/internal/core/runner';
-import {countVariant, failedPaths, setBefore, testCount, whyFailed} from './results';
+import {countVariant, failedPaths, groupState, setBefore, testCount, whyFailed} from './results';
 import type {Runner, RunStepView} from './runner';
 
 // Only the fields these functions read; the rest of a runner is the screen's.
@@ -57,5 +57,17 @@ describe('countVariant', () => {
         expect(countVariant({passed: 3, total: 3})).toBe('success');
         expect(countVariant({passed: 2, total: 3})).toBe('danger');
         expect(countVariant({passed: 0, total: 3})).toBe('danger');
+    });
+});
+
+describe('groupState', () => {
+    const of = (...states: State[]) => groupState(states.map((state) => step({state})));
+
+    it('shows a failure over everything else, then what is still to come', () => {
+        expect(of(State.Passed, State.Failed, State.Sending)).toBe(State.Failed);
+        expect(of(State.Passed, State.Sending, State.$zero)).toBe(State.Sending);
+        expect(of(State.Passed, State.$zero)).toBe(State.$zero);
+        expect(of(State.Passed, State.NotRun)).toBe(State.NotRun);
+        expect(of(State.Passed, State.Passed)).toBe(State.Passed);
     });
 });
