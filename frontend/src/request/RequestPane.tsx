@@ -30,7 +30,7 @@ export function RequestPane() {
 
     return (
         <Bar as="section" edge="none" surface="pane" class="flex min-h-0 flex-col" aria-label="Request">
-            <Bar edge="bottom" class="flex min-h-bar flex-none items-center px-3 py-0.5">
+            <Bar edge="bottom" class="flex min-h-bar flex-none items-center px-1.5 py-0.5">
                 <Tabs
                     name={TABS}
                     label="Request sections"

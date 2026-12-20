@@ -2,7 +2,7 @@ import {For} from "solid-js";
 import {Icon, IconName} from "../../icons/Icon";
 import {StatusDot} from "../StatusDot";
 import type {TabsProps} from "./Tabs.types";
-import {statusLooks} from "./Tabs.styles";
+import {chip, plainLook, statusLooks} from "./Tabs.styles";
 
 /** Arrow, Home and End navigation for a role="tablist". Returns the next index. */
 export function tabKey(e: KeyboardEvent, index: number, length: number, vertical = false): number | undefined {
@@ -33,7 +33,7 @@ export function Tabs<T extends string>(props: TabsProps<T>) {
         return [
             'focus-ring rounded-md',
             'text-muted aria-selected:bg-selected aria-selected:text-foreground',
-            props.vertical ? 'flex items-center gap-2 px-3 py-1 text-left' : 'px-2 py-0.5',
+            props.vertical ? 'flex items-center gap-2 px-3 py-1 text-left' : 'px-1.5 py-0.5 type-small',
         ];
     };
     const listClass = () => {
@@ -75,9 +75,7 @@ export function Tabs<T extends string>(props: TabsProps<T>) {
                         ) : null}
                         {tab().label}
                         {tab().count ? (
-                            tab().status
-                                ? <span class={['ml-1 rounded-full px-2', statusLooks[tab().status!.variant]]}>{tab().count}</span>
-                                : ` ${tab().count}`
+                            <span class={[chip, tab().status ? statusLooks[tab().status!.variant] : plainLook]}>{tab().count}</span>
                         ) : null}
                         {tab().dot ? <span class="ml-1 flex"><StatusDot variant="success" label={tab().dot}/></span> : null}
                         {tab().status ? <span class="sr-only"> ({tab().status!.label})</span> : null}
