@@ -65,18 +65,26 @@ export function DeleteFolder(folder: string): $CancellablePromise<void> {
 }
 
 /**
- * Export asks the user where to save a collection, and writes it there for
- * Postman and other tools.
+ * Export asks the user where to save a collection, and writes it there in a
+ * format: Wayfare's, which carries every environment, or Postman's.
  */
-export function Export(collection: string): $CancellablePromise<$models.Transfer> {
-    return $Call.ByID(4161784454, collection);
+export function Export(collection: string, format: $models.Format): $CancellablePromise<$models.Transfer> {
+    return $Call.ByID(4161784454, collection, format);
 }
 
 /**
- * Import asks for a Postman collection and saves it as a new collection.
+ * Import asks for a file of a format and saves what it holds.
  */
-export function Import(): $CancellablePromise<$models.Transfer> {
-    return $Call.ByID(2760921597);
+export function Import(format: $models.Format): $CancellablePromise<$models.Transfer> {
+    return $Call.ByID(2760921597, format);
+}
+
+/**
+ * ImportText saves what was dropped on the window. name is the file's, to say
+ * what was imported.
+ */
+export function ImportText(format: $models.Format, name: string, text: string): $CancellablePromise<$models.Transfer> {
+    return $Call.ByID(3662999878, format, name, text);
 }
 
 /**

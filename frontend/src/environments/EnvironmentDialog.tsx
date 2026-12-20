@@ -1,17 +1,22 @@
 import {createEffect, createMemo, createSignal, For, Show} from "solid-js";
-import {Bar, Button, EmptyState, ErrorText, Field, Icon, IconName, Input, ListRowButton, Modal, panelId, Pill, StatusDot, tabKey, Text} from "../design-system";
+import {Bar, Button, CodeEditor, EmptyState, ErrorText, Field, Icon, IconName, Input, ListRowButton, Modal, panelId, Pill, StatusDot, tabKey, Text} from "../design-system";
 import {Scope} from "../../bindings/wayfare/internal/core/script";
 import {currentCollection} from "../collections/collections";
 import {
     createEnvironment, deleteEnvironment, clearScriptVariables, duplicateEnvironment, environmentError, environments, loadScriptVariables, saveEnvironment, scriptVariables,
 } from "./environments";
 import {environmentsAt} from "../dialogs/dialogs";
+import {formatJson} from "../lib/json";
+import {fromJson, SECRET_MARK, toJson} from "../lib/envJson";
+import type {Environment, Variable} from "../../bindings/wayfare/internal/store/environment";
 import {changeSettings, settings} from "../settings/settings";
-import {EnvironmentTransfer} from "./EnvironmentTransfer";
 import {Scripted, ScriptedVariables} from "./ScriptedVariables";
 import {VariableTable} from "./VariableTable";
 
 const TABS = 'environments';
+
+// underlines where the JSON breaks
+const check = (text: string) => (text.trim() ? formatJson(text).problem : undefined);
 
 /** One row of the list: a dot, the name, and a pill on the one in use. */
 function Row(props: {id: string; label: string; selected: boolean; active?: boolean; onPick: (id: string) => void; onKey: (e: KeyboardEvent) => void}) {
@@ -71,20 +76,29 @@ export function EnvironmentDialog(props: {open: boolean; onClose: () => void}) {
         const made = await duplicateEnvironment(id);
         if (made) setPicked(made);
     };
-    // the page for import and export, which takes the place of the list and its panel
-    const [transferring, setTransferring] = createSignal(false);
-    // opens at the list, as the dialog does
-    createEffect(
-        () => props.open,
-        (open) => { if (!open) setTransferring(false); },
-    );
+    // the variables as JSON while they are edited as text, or null for the table
+    const [json, setJson] = createSignal<string | null>(null);
+    const [jsonError, setJsonError] = createSignal('');
+    // a new document for each edit, so the editor starts from what is saved
+    const [jsonKey, setJsonKey] = createSignal(0);
+    createEffect(() => [props.open, selected()] as const, () => { setJson(null); setJsonError(''); });
+    const editJson = (variables: Variable[]) => {
+        setJsonKey((n) => n + 1);
+        setJsonError('');
+        setJson(toJson(variables));
+    };
+    const saveJson = (environment: Environment) => {
+        const edited = fromJson(json() ?? '', environment.variables ?? []);
+        if ('error' in edited) {
+            setJsonError(edited.error);
+            return;
+        }
+        saveEnvironment({...environment, variables: edited.variables});
+        setJson(null);
+    };
 
     return (
-        <Modal title={transferring() ? 'Import or export environments' : 'Environments'} icon={IconName.Layers} size="lg" open={props.open} onClose={props.onClose}>
-            <Show
-                when={!transferring()}
-                fallback={<EnvironmentTransfer id={selected()} onBack={() => setTransferring(false)} onImported={(added) => setPicked(added.id)}/>}
-            >
+        <Modal title="Environments" icon={IconName.Layers} size="lg" open={props.open} onClose={props.onClose}>
                 <div class="flex h-120">
                     <Bar edge="right" class="flex w-52 flex-none flex-col gap-1 overflow-auto p-2">
                         <div role="tablist" aria-label="Environments" aria-orientation="vertical" class="flex flex-col gap-1">
@@ -99,7 +113,6 @@ export function EnvironmentDialog(props: {open: boolean; onClose: () => void}) {
                             <Row id={Scripted.Collection} label="Collection variables" selected={selected() === Scripted.Collection} onPick={setPicked} onKey={onKey}/>
                             <Row id={Scripted.Globals} label="Global variables" selected={selected() === Scripted.Globals} onPick={setPicked} onKey={onKey}/>
                         </div>
-                        <Button size="sm" class="mt-auto flex-none" onClick={() => setTransferring(true)}><Icon name={IconName.Import} size="sm"/>Import / Export</Button>
                     </Bar>
                     <div class="flex min-w-0 flex-1 flex-col">
                         <div class="min-h-0 flex-1 overflow-auto p-4">
@@ -127,12 +140,34 @@ export function EnvironmentDialog(props: {open: boolean; onClose: () => void}) {
                                                 <Show when={settings().environment !== environment().id}>
                                                     <Button class="flex-none" onClick={() => changeSettings({environment: environment().id})}>Make active</Button>
                                                 </Show>
-                                                <Button class="flex-none" onClick={() => void copy(environment().id)}>Duplicate</Button>
+                                                <Button class="flex-none" disabled={json() !== null} onClick={() => editJson(environment().variables ?? [])}>
+                                                    <Icon name={IconName.Braces} size="sm"/>Edit JSON
+                                                </Button>
                                             </div>
-                                            <VariableTable typed rows={environment().variables ?? []} onChange={(variables) => saveEnvironment({...environment(), variables})}/>
-                                            <Text as="p" variant="small" tone="faint">
-                                                Kept on this computer, outside your collections, as plain text. Secret values are hidden on screen and left out of an export.
-                                            </Text>
+                                            <Show
+                                                when={json() !== null}
+                                                fallback={<VariableTable typed rows={environment().variables ?? []} onChange={(variables) => saveEnvironment({...environment(), variables})}/>}
+                                            >
+                                                <CodeEditor
+                                                    label={`Variables of ${environment().name} as JSON`}
+                                                    docKey={jsonKey()}
+                                                    value={json() ?? ''}
+                                                    language="json"
+                                                    check={check}
+                                                    class="h-64"
+                                                    onChange={(text) => { setJson(text); setJsonError(''); }}
+                                                />
+                                                <Text as="p" variant="small" tone="faint">
+                                                    Names and their values. A Secret value shows as {SECRET_MARK}: leave it as it is to keep it. Whether a variable is off or Secret stays as it was.
+                                                </Text>
+                                                <Show when={jsonError()}><ErrorText>{jsonError()}</ErrorText></Show>
+                                            </Show>
+                                            {/* while JSON is edited, its own note stands in */}
+                                            <Show when={json() === null}>
+                                                <Text as="p" variant="small" tone="faint">
+                                                    Kept on this computer, outside your collections, as plain text. Secret values are hidden on screen and left out of an export.
+                                                </Text>
+                                            </Show>
                                         </div>
                                     )}
                                 </Show>
@@ -161,20 +196,31 @@ export function EnvironmentDialog(props: {open: boolean; onClose: () => void}) {
                         <Show when={!scripted() && shown()}>
                             {(environment) => (
                                 <Bar edge="top" class="flex flex-none items-center justify-end gap-2 px-4 py-2">
+                                    {/* while the variables are edited as JSON, the footer saves them */}
                                     <Show
-                                        when={deleting() === environment().id}
-                                        fallback={<Button variant="danger" size="sm" onClick={() => setDeleting(environment().id)}><Icon name={IconName.Trash} size="sm"/>Delete environment</Button>}
+                                        when={json() === null}
+                                        fallback={
+                                            <>
+                                                <Button size="sm" onClick={() => setJson(null)}>Cancel</Button>
+                                                <Button variant="primary" size="sm" onClick={() => saveJson(environment())}>Save</Button>
+                                            </>
+                                        }
                                     >
-                                        <Text as="p" variant="small" tone="muted">Delete “{environment().name}” and its variables?</Text>
-                                        <Button size="sm" onClick={() => setDeleting('')}>Cancel</Button>
-                                        <Button variant="danger" size="sm" onClick={() => void deleteEnvironment(environment().id)}>Delete</Button>
+                                        <Button size="sm" class="mr-auto" onClick={() => void copy(environment().id)}>Duplicate</Button>
+                                        <Show
+                                            when={deleting() === environment().id}
+                                            fallback={<Button variant="danger" size="sm" onClick={() => setDeleting(environment().id)}><Icon name={IconName.Trash} size="sm"/>Delete environment</Button>}
+                                        >
+                                            <Text as="p" variant="small" tone="muted">Delete “{environment().name}” and its variables?</Text>
+                                            <Button size="sm" onClick={() => setDeleting('')}>Cancel</Button>
+                                            <Button variant="danger" size="sm" onClick={() => void deleteEnvironment(environment().id)}>Delete</Button>
+                                        </Show>
                                     </Show>
                                 </Bar>
                             )}
                         </Show>
                     </div>
                 </div>
-            </Show>
         </Modal>
     );
 }

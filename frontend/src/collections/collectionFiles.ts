@@ -1,8 +1,9 @@
 // Saved requests, folders and collections as files: made, renamed, moved, deleted, imported and exported,
 // with the open tabs kept in step. The listing itself is in collections.ts.
-import {CollectionService} from "../../bindings/wayfare/internal/services/collections";
+import {CollectionService, type Format, type Transfer} from "../../bindings/wayfare/internal/services/collections";
 import {currentCollection, library, loadCollections} from "./collections";
 import {failed, openDialog} from "../dialogs/dialogs";
+import {loadEnvironments} from "../environments/environments";
 import {historyChanged} from "../history/history";
 import {plural} from "../lib/format";
 import {readPlace} from "../lib/savedPath";
@@ -11,6 +12,9 @@ import {toSignIn} from "../request/saved";
 import {changeSettings} from "../settings/settings";
 import {followFile, forgetFiles, retarget} from "../request/saving";
 import {emptyFile, holdsWork, nameOf, openSaved, renameTab, resetTabs, state} from "../request/store";
+
+// Go checks this too; checked here first so that a huge file is never read.
+const MAX_IMPORT = 50 * 1024 * 1024;
 
 /** Show another collection, with one empty tab in place of those open. */
 export function showCollection(collection: string) {
@@ -94,41 +98,58 @@ export async function removeCollection(collection: string) {
     historyChanged(); // one that stays, being the last, has the same name
 }
 
-export async function exportCollection(collection: string) {
-    try {
-        const done = await CollectionService.Export(collection);
-        if (!done.collection) return; // no file was chosen
-        openDialog({
-            kind: 'notice',
-            title: 'Collection exported',
-            message: `${plural(done.requests, 'request')} from “${done.collection}” written to ${done.path}. Tokens are not included.`,
-            notes: done.notes ?? [],
-        });
-    } catch (error) {
-        failed('Export failed')(error);
-    }
+/** Write a collection to a file the user picks. False if none was chosen. Throws if it failed. */
+export async function exportCollection(collection: string, format: Format) {
+    const done = await CollectionService.Export(collection, format);
+    if (!done.path) return false;
+    const carried = done.environments?.length
+        ? ` It holds ${plural(done.environments.length, 'environment')}, with every value but Secret ones.`
+        : '';
+    openDialog({
+        kind: 'notice',
+        title: 'Collection exported',
+        message: `${plural(done.requests, 'request')} from “${done.collection}” written to ${done.path}.${carried} Typed tokens and passwords are not included.`,
+        notes: done.notes ?? [],
+    });
+    return true;
 }
 
-/** Bring in a Postman collection and switch the sidebar to it. */
-export async function importCollection() {
-    try {
-        const done = await CollectionService.Import();
-        if (!done.collection) return;
-        changeSettings({collection: currentCollection()}); // stay here while the list changes
-        await loadCollections();
-        // With unsaved tabs, stay: switching is then asked about when it is picked.
-        const stay = state.open.some(holdsWork);
-        if (!stay) showCollection(done.collection);
-        const staying = stay ? ' Pick it in the sidebar to open it; your unsaved tabs are still here.' : '';
-        openDialog({
-            kind: 'notice',
-            title: 'Collection imported',
-            message: `${plural(done.requests, 'request')} imported into “${done.collection}”.${staying}`,
-            notes: done.notes ?? [],
-        });
-    } catch (error) {
-        failed('Import failed')(error);
+/** Bring in a file picked in the system's dialog. False if none was chosen. Throws if it failed. */
+export async function importFile(format: Format) {
+    return imported(await CollectionService.Import(format));
+}
+
+/** Bring in a file dropped on the window. Throws if it failed. */
+export async function importDropped(format: Format, file: File) {
+    if (file.size > MAX_IMPORT) throw new Error('the file is larger than 50 MB');
+    return imported(await CollectionService.ImportText(format, file.name, await file.text()));
+}
+
+/** Switch the sidebar to what was imported, and say what happened. */
+async function imported(done: Transfer) {
+    if (!done.path) return false;
+    const environments = done.environments ?? [];
+    if (environments.length) await loadEnvironments();
+    // None is put to use: their addresses came from the file, so the user chooses.
+    const named = environments.map((name) => `“${name}”`).join(', ');
+    const check = environments.length ? ` Check ${environments.length === 1 ? 'the environment' : 'the environments'} ${named} before choosing one to send with.` : '';
+    if (!done.collection) {
+        openDialog({kind: 'notice', title: 'Environment imported', message: `Imported ${named}.${check}`, notes: done.notes ?? []});
+        return true;
     }
+    changeSettings({collection: currentCollection()}); // stay here while the list changes
+    await loadCollections();
+    // With unsaved tabs, stay: switching is then asked about when it is picked.
+    const stay = state.open.some(holdsWork);
+    if (!stay) showCollection(done.collection);
+    const staying = stay ? ' Pick it in the sidebar to open it; your unsaved tabs are still here.' : '';
+    openDialog({
+        kind: 'notice',
+        title: 'Collection imported',
+        message: `${plural(done.requests, 'request')} imported into “${done.collection}”.${check}${staying}`,
+        notes: done.notes ?? [],
+    });
+    return true;
 }
 
 /** Save an empty request in a folder, given as collection/folder, and open it. */

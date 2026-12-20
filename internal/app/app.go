@@ -35,7 +35,7 @@ func Run(assets fs.FS) error {
 	bodyService := bodies.New()
 	requestService := requests.New(jars, environmentService, bodyService)
 	runService := runs.New(requestService, folders.Runs)
-	collectionService := collections.New(folders.Collections, jars, historyService, runService)
+	collectionService := collections.New(folders.Collections, jars, historyService, runService, environmentService)
 
 	app := application.New(application.Options{
 		Name:        "Wayfare",

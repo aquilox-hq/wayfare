@@ -4,13 +4,13 @@ import {EditorView} from "@codemirror/view";
 import {Clipboard} from "@wailsio/runtime";
 import {currentCollection, library} from "../collections/collections";
 import {IconName, openContextMenu, SEPARATOR, toggleContextMenu, type MenuItem, selectedText} from "../design-system";
-import {openDialog} from "../dialogs/dialogs";
+import {openDialog, openExport, openImport} from "../dialogs/dialogs";
 import {deleteEntry, entries} from "../history/history";
 import {shortcut} from "../lib/platform";
 import {Key} from "./shortcuts";
 import {readPlace, requestPlace} from "../lib/savedPath";
 import {closeRunner, openRunner, runners} from "../runner/runner";
-import {askMove, exportCollection, importCollection, newInFolder} from "../collections/collectionFiles";
+import {askMove, newInFolder} from "../collections/collectionFiles";
 import {copyCurl, copyEntryCurl, copySavedCurl, pasteCurl} from "../request/curl";
 import {askClose, askCloseOthers, save, saveEntry} from "../request/saving";
 import {askRename, duplicate, openEntry, openNew, openSaved, state} from "../request/store";
@@ -203,13 +203,13 @@ export function openLibraryMenu(button: HTMLElement) {
         {label: 'Rename', icon: MenuIcon.rename, disabled: !name, run: () => openDialog({kind: 'renameCollection', name})},
         {label: 'Run Collection', icon: MenuIcon.run, disabled: !name, run: () => openRunner(name)},
         {label: 'Auth', icon: MenuIcon.auth, disabled: !name, run: () => openDialog({kind: 'signIn', path: name, name})},
-        {label: 'Export', icon: MenuIcon.export, disabled: !name, run: () => exportCollection(name)},
+        {label: 'Export', icon: MenuIcon.export, disabled: !name, run: () => openExport(name)},
         {label: 'Delete', icon: MenuIcon.delete, danger: true, disabled: !name, run: () => openDialog({kind: 'deleteCollection', name})},
         SEPARATOR,
         {heading: 'Add'},
         {label: 'New Folder', icon: MenuIcon.newFolder, disabled: !name, run: () => openDialog({kind: 'newFolder', collection: name})},
         {label: 'New Collection', icon: MenuIcon.newCollection, run: () => openDialog({kind: 'newCollection'})},
-        {label: 'Import', icon: MenuIcon.import, run: importCollection},
+        {label: 'Import', icon: MenuIcon.import, run: openImport},
     ]);
 }
 

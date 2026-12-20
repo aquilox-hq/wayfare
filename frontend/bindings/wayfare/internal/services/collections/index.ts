@@ -6,6 +6,10 @@ export {
     CollectionService
 };
 
+export {
+    Format
+} from "./models.js";
+
 export type {
     Transfer
 } from "./models.js";

@@ -22,6 +22,7 @@ func kept(t *testing.T, runsDir string) *CollectionService {
 		&cookies.Jars{},
 		history.New(filepath.Join(dir, "history")),
 		runs.New(nil, runsDir),
+		nil,
 	)
 	if _, err := s.CreateCollection("First"); err != nil {
 		t.Fatal(err)

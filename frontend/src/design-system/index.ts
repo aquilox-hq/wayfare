@@ -50,6 +50,7 @@ export * from './components/ListRow';
 export * from './components/Loading';
 export * from './components/MethodDropdown';
 export * from './components/MethodTag';
+export * from './components/DropZone';
 export * from './components/Modal';
 export * from './components/Panel';
 export * from './components/Pill';
