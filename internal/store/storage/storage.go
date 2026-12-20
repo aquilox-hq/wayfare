@@ -324,7 +324,7 @@ func load(root *os.Root, at string) (Request, error) {
 }
 
 // write replaces the file in one step, so that a crash cannot leave half a
-// file.
+// file. Every request is written here, and so none with a typed secret.
 func write(root *os.Root, at string, r Request) error {
-	return diskfile.WriteYAML(root, at, "request", file{version, r})
+	return diskfile.WriteYAML(root, at, "request", file{version, WithoutSecrets(r)})
 }

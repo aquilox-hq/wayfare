@@ -28,8 +28,9 @@ type Entry struct {
 	// At is when it was sent, in milliseconds since 1970.
 	At      int64           `json:"at"`
 	Request storage.Request `json:"request"`
-	// Token is kept only if it names a variable, and so holds no secret.
-	Token    string  `json:"token"`
+	// Token is where the bearer token was kept before the request held it. It is
+	// read from older files and never written.
+	Token    string  `json:"token,omitempty"`
 	Status   int     `json:"status"` // Status is 0 if no response came.
 	Duration float64 `json:"duration"`
 	// BodyLeftOut says that the body was too long to keep.
@@ -58,6 +59,11 @@ func (s Store) List(collection string) ([]Entry, error) {
 	}
 	if f.Entries == nil {
 		f.Entries = []Entry{}
+	}
+	for i, e := range f.Entries {
+		if e.Token != "" {
+			f.Entries[i].Request.Bearer.Token, f.Entries[i].Token = e.Token, ""
+		}
 	}
 	return f.Entries, nil
 }
@@ -100,21 +106,14 @@ func (s Store) write(collection string, entries []Entry) error {
 	return s.files().WriteJSON(collection, file{version, entries})
 }
 
-var (
-	// onlyVariables matches one or more variables, which may follow the word
-	// that says what kind of token they are.
-	onlyVariables = regexp.MustCompile(`^\s*((?i:bearer|basic|token)\s+)?(\{\{[^{}]*\}\}\s*)+$`)
-	// password matches the password in https://name:password@host.
-	password = regexp.MustCompile(`^(\s*[A-Za-z][A-Za-z0-9+.-]*://[^/?#@:]*):[^/?#]*@`)
-)
+// password matches the password in https://name:password@host.
+var password = regexp.MustCompile(`^(\s*[A-Za-z][A-Za-z0-9+.-]*://[^/?#@:]*):[^/?#]*@`)
 
 // withoutSecrets takes out what should not be written to disk unasked, as a
 // record is made of every send, whether or not the user meant to keep it. The
 // name of a variable is not a secret.
 func withoutSecrets(e Entry) Entry {
-	if !onlyVariables.MatchString(e.Token) {
-		e.Token = ""
-	}
+	e.Request, e.Token = storage.WithoutSecrets(e.Request), ""
 	e.Request.URL = password.ReplaceAllString(e.Request.URL, "$1@")
 	e.Request.URL = withoutSecretQuery(e.Request.URL)
 	e.Request.Params = withoutSecretRows(e.Request.Params)

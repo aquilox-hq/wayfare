@@ -1,5 +1,7 @@
 package storage
 
+import "wayfare/internal/core/engine"
+
 // BodyType says which of a request's bodies is sent.
 type BodyType string
 
@@ -31,7 +33,14 @@ type AuthType string
 const (
 	AuthNone   AuthType = "none"
 	AuthBearer AuthType = "bearer"
+	AuthBasic  AuthType = "basic"
+	AuthAPIKey AuthType = "apikey"
 )
+
+// Bearer is what a bearer sign-in sends.
+type Bearer struct {
+	Token string `json:"token" yaml:"token,omitempty"`
+}
 
 // Row is a line of a key/value table.
 type Row struct {
@@ -52,8 +61,8 @@ type Body struct {
 	File      string    `json:"file" yaml:"file,omitempty"`
 }
 
-// Request is what a file holds. A token has no field here on purpose: secrets
-// are never written to these files, which people put in Git.
+// Request is what a file holds. A secret typed into it is never written to
+// these files, which people put in Git: see WithoutSecrets.
 type Request struct {
 	Name   string `json:"name" yaml:"name"`
 	Method string `json:"method" yaml:"method"`
@@ -64,6 +73,11 @@ type Request struct {
 	Headers []Row    `json:"headers" yaml:"headers,omitempty"`
 	Body    Body     `json:"body" yaml:"body"`
 	Auth    AuthType `json:"auth" yaml:"auth"`
+	// Bearer, Basic and APIKey hold what the ways to sign in send. A file
+	// without them reads as before, so the version stays the same.
+	Bearer Bearer           `json:"bearer" yaml:"bearer,omitempty"`
+	Basic  engine.BasicAuth `json:"basic" yaml:"basic,omitempty"`
+	APIKey engine.APIKey    `json:"apiKey" yaml:"apikey,omitempty"`
 	// Pre and Tests are scripts, run before a send and on its response (see
 	// internal/core/script). A file without them reads as before, so the
 	// version stays the same.

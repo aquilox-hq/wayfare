@@ -63,7 +63,7 @@ func TestFollowsItsCollection(t *testing.T) {
 func TestWritesNoSecrets(t *testing.T) {
 	store := Store{Dir: t.TempDir()}
 	e := entry("https://amy:hunter2@example.com/a")
-	e.Token = "tok-secret"
+	e.Request.Auth, e.Request.Bearer.Token = storage.AuthBearer, "tok-secret"
 	e.Request.Headers = []storage.Row{
 		{Key: "Authorization", Value: "Bearer abc-secret"},
 		{Key: "cookie", Value: "id=sess-secret"},
@@ -88,12 +88,12 @@ func TestWritesNoSecrets(t *testing.T) {
 	}
 
 	e = entry("x")
-	e.Token = "{{token}}"
+	e.Request.Auth, e.Request.Bearer.Token = storage.AuthBearer, "{{token}}"
 	if err := store.Add("a", e); err != nil {
 		t.Fatal(err)
 	}
-	if got, _ := store.List("a"); got[0].Token != "{{token}}" {
-		t.Errorf("token %q", got[0].Token)
+	if got, _ := store.List("a"); got[0].Request.Bearer.Token != "{{token}}" {
+		t.Errorf("token %q", got[0].Request.Bearer.Token)
 	}
 }
 
@@ -108,5 +108,20 @@ func TestKeepsNoScript(t *testing.T) {
 	got, err := store.List("a")
 	if err != nil || len(got) != 1 || got[0].Request.Tests != "" || got[0].Request.Pre != "" {
 		t.Errorf("got %+v, %v", got, err)
+	}
+}
+
+func TestReadsTheTokenOfAnOlderFile(t *testing.T) {
+	store := Store{Dir: t.TempDir()}
+	old := `{"version":1,"entries":[{"id":1,"token":"{{token}}","request":{"auth":"bearer"}}]}`
+	if err := os.WriteFile(filepath.Join(store.Dir, "a.json"), []byte(old), 0o600); err != nil {
+		t.Fatal(err)
+	}
+	got, err := store.List("a")
+	if err != nil {
+		t.Fatal(err)
+	}
+	if got[0].Request.Bearer.Token != "{{token}}" || got[0].Token != "" {
+		t.Errorf("got %+v", got[0])
 	}
 }
