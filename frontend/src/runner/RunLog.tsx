@@ -2,7 +2,8 @@ import {createEffect, For, Show} from "solid-js";
 import {State} from "../../bindings/wayfare/internal/core/runner";
 import {MethodTag, StatusText, Table, TableCell, TableHeading, TableRow, TableRowHeading, Text, TextButton, type TextTone} from "../design-system";
 import {formatTime} from "../lib/format";
-import {countVariant, testCount} from "./results";
+import {countText} from "../lib/tests";
+import {stepTestsStatus, testCount} from "./results";
 import {RowGap} from "./RowGap";
 import {createRows} from "./rows";
 import {QUEUED, type Runner, type RunStepView} from "./runner";
@@ -100,10 +101,8 @@ export function RunLog(props: {runner: Runner; onSelect?: (step: number) => void
                                             {ended() && step().outcome?.response.status ? formatTime(step().outcome!.response.duration) : '—'}
                                         </TableCell>
                                         <TableCell variant="code-sm" class="text-right">
-                                            <Show when={ended() && tests().total} fallback={<Text tone="faint">—</Text>}>
-                                                <StatusText variant={countVariant(tests())}>
-                                                    {tests().passed}/{tests().total}
-                                                </StatusText>
+                                            <Show when={ended() && tests().total ? stepTestsStatus(step()) : undefined} fallback={<Text tone="faint">—</Text>}>
+                                                {(status) => <StatusText variant={status().variant}>{countText(tests())}</StatusText>}
                                             </Show>
                                         </TableCell>
                                     </TableRow>

@@ -1,7 +1,7 @@
 // Reading a run's results: what failed, why, and where a variable came from. Pure
 // functions of a runner; the runner tabs themselves are in runner.ts.
 import {State} from "../../bindings/wayfare/internal/core/runner";
-import type {ResultVariant} from "../design-system";
+import {countTests, testsStatus} from "../lib/tests";
 import type {Runner, RunStepView} from "./runner";
 
 /** The paths of the requests that failed in the last run, once each, in run order. */
@@ -23,14 +23,11 @@ export function setBefore(runner: Runner, before: number) {
 }
 
 /** The tests of a step that passed, and all those that ran (skipped ones aside). */
-export function testCount(step: RunStepView) {
-    const all = [...(step.outcome?.pre?.tests ?? []), ...(step.outcome?.tests?.tests ?? [])].filter((t) => !t.skipped);
-    return {passed: all.filter((t) => t.passed).length, total: all.length};
-}
+export const testCount = (step: RunStepView) => countTests([...(step.outcome?.pre?.tests ?? []), ...(step.outcome?.tests?.tests ?? [])]);
 
-/** How a step's tests went, as a colour: green if all passed, red if not. */
-export const countVariant = (count: {passed: number; total: number}): ResultVariant =>
-    count.passed === count.total ? 'success' : 'danger';
+/** How a step's tests went, tinted as the response's Tests tab is (`testsStatus`). */
+export const stepTestsStatus = (step: RunStepView) =>
+    testsStatus(testCount(step), !!(step.outcome?.pre?.error || step.outcome?.tests?.error));
 
 /** Why a failed step failed, in one line: its first failing test, or what stopped it. */
 export function whyFailed(step: RunStepView) {

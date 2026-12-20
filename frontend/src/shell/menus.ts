@@ -7,7 +7,7 @@ import {entryOf} from "../console/console";
 import {IconName, openContextMenu, SEPARATOR, toggleContextMenu, type MenuItem, selectedText} from "../design-system";
 import {openDialog, openExport, openImport} from "../dialogs/dialogs";
 import {deleteEntry, entries} from "../history/history";
-import {hopTexts} from "../lib/console";
+import {exchanges, messageText} from "../lib/console";
 import {shortcut} from "../lib/platform";
 import {Key} from "./shortcuts";
 import {readPlace, requestPlace} from "../lib/savedPath";
@@ -186,10 +186,11 @@ const menus: Record<Menu, (element: HTMLElement, target: string) => MenuItem[]> 
     [Menu.Console]: (_, target) => {
         const entry = entryOf(Number(target));
         if (!entry) return [];
-        // what the opened row shows: the first request, and the last answer, the response
-        const texts = hopTexts(entry);
-        const request = texts[0]?.request;
-        const response = texts.at(-1)?.response;
+        // what the opened row shows: the first request, and the last answer, the response, as sent
+        const found = exchanges(entry);
+        const request = found[0] && messageText(found[0].request);
+        const last = found.at(-1)?.response;
+        const response = last && messageText(last);
         return [
             {label: 'Copy URL', icon: MenuIcon.copy, run: () => Clipboard.SetText(entry.url)},
             {label: 'Copy Request', icon: MenuIcon.copy, disabled: request === undefined, run: () => Clipboard.SetText(request ?? '')},

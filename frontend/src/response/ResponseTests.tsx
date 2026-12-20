@@ -1,7 +1,8 @@
 import {createSignal, For, Show} from "solid-js";
 import {Scope, type Change, type Log, type Result, type Test} from "../../bindings/wayfare/internal/core/script";
-import {Disclosure, Divided, type ResultVariant, StatusBadge, StatusIcon, Text} from "../design-system";
+import {Disclosure, Divided, StatusBadge, StatusIcon, Text} from "../design-system";
 import {LEVEL_TONES} from "../lib/console";
+import {countTests, countText, testsStatus, testsVariant} from "../lib/tests";
 import {Menu} from "../shell/menus";
 import {active} from "../request/store";
 
@@ -9,32 +10,13 @@ import {active} from "../request/store";
 const testsOf = (result?: Result | null) => result?.tests ?? [];
 
 /** The tests that were run, from both scripts. */
-const ran = () => [...testsOf(active().preResult), ...testsOf(active().testResult)].filter((t) => !t.skipped);
+const ran = () => countTests([...testsOf(active().preResult), ...testsOf(active().testResult)]);
 
 /** What the tab of a response says it found, such as "3/4"; empty when no tests ran. */
-export function testsTabCount(): string {
-    const tests = ran();
-    return tests.length ? `${tests.filter((t) => t.passed).length}/${tests.length}` : '';
-}
+export const testsTabCount = () => (ran().total ? countText(ran()) : '');
 
-/** All passed is green, some failed amber, all failed red. */
-const testsVariant = (passed: number, failed: number): ResultVariant => (failed ? (passed ? 'warning' : 'danger') : 'success');
-
-const VARIANT_LABELS: Record<ResultVariant, string> = {
-    success: 'All tests passed',
-    warning: 'Some tests failed',
-    danger: 'Tests failed',
-};
-
-/** The tint of the count: red if any test failed or a script could not run, green if all passed. */
-export function testsTabStatus(): {variant: ResultVariant; label: string} | undefined {
-    const tests = ran();
-    if (active().preResult?.error || active().testResult?.error) return {variant: 'danger', label: VARIANT_LABELS.danger};
-    if (!tests.length) return undefined;
-    const passed = tests.filter((t) => t.passed).length;
-    const variant = testsVariant(passed, tests.length - passed);
-    return {variant, label: VARIANT_LABELS[variant]};
-}
+/** The tint of the count (`testsStatus`). */
+export const testsTabStatus = () => testsStatus(ran(), !!(active().preResult?.error || active().testResult?.error));
 
 const PASSED = 'Passed';
 const FAILED = 'Failed';
@@ -48,22 +30,25 @@ const places: Partial<Record<Scope, string>> = {
 
 const changeText = (c: Change) => (c.removed ? `Removed ${c.name} from ${places[c.scope] ?? c.scope}` : `Set ${c.name} in ${places[c.scope] ?? c.scope}`);
 
-/** One test: a check or a cross, its name, and for a failure the reason. */
-function TestRow(props: {test: Test}) {
+/**
+ * One test: a check or a cross, its name, and for a failure the reason. `dense`
+ * fits it to a log read line by line, such as the console's.
+ */
+export function TestRow(props: {test: Test; dense?: boolean}) {
     return (
-        <li class="flex items-start gap-3 py-2">
-            <span class="flex h-5 items-center">
+        <li class={['flex items-start', props.dense ? 'gap-2' : 'gap-3 py-2']}>
+            <span class={['flex items-center', props.dense ? 'h-4' : 'h-5']}>
                 <Show when={!props.test.skipped} fallback={<Text tone="faint" class="w-3.5 text-center" aria-hidden="true">–</Text>}>
                     <StatusIcon variant={props.test.passed ? 'success' : 'danger'} label={props.test.passed ? PASSED : FAILED}/>
                 </Show>
             </span>
             <div class="flex min-w-0 flex-col">
-                <Text variant="body" tone={props.test.skipped ? 'faint' : undefined} select class="break-words" data-menu={Menu.Text}>
+                <Text variant={props.dense ? 'code-dense' : 'body'} tone={props.test.skipped ? 'faint' : undefined} select class="break-words" data-menu={Menu.Text}>
                     {props.test.name}
                     <Show when={props.test.skipped}><span class="sr-only"> ({SKIPPED})</span></Show>
                 </Text>
                 <Show when={props.test.error}>
-                    <Text variant="code" tone="danger" select class="break-words whitespace-pre-wrap" data-menu={Menu.Text}>{props.test.error}</Text>
+                    <Text variant={props.dense ? 'code-dense' : 'code'} tone="danger" select class="break-words whitespace-pre-wrap" data-menu={Menu.Text}>{props.test.error}</Text>
                 </Show>
             </div>
         </li>

@@ -50,6 +50,8 @@ type ConsoleEntry struct {
 	Pre        []script.Log `json:"pre"`
 	Tests      []script.Log `json:"tests"`
 	TestsError string       `json:"testsError"`
+	// Results are the tests both scripts ran, the Before script's first.
+	Results []script.Test `json:"results"`
 }
 
 // EmitConsole sends an entry to the frontend as a ConsoleEvent. internal/app
@@ -71,6 +73,7 @@ func consoleEntry(at time.Time, request engine.Request, sent Sent) ConsoleEntry 
 		Response: sent.Response,
 		Pre:      []script.Log{},
 		Tests:    []script.Log{},
+		Results:  []script.Test{},
 	}
 
 	// The whole body is released when its tab moves on, so the entry must not
@@ -85,9 +88,11 @@ func consoleEntry(at time.Time, request engine.Request, sent Sent) ConsoleEntry 
 
 	if sent.Pre != nil {
 		entry.Pre = sent.Pre.Logs
+		entry.Results = append(entry.Results, sent.Pre.Tests...)
 	}
 	if sent.Tests != nil {
 		entry.Tests, entry.TestsError = sent.Tests.Logs, sent.Tests.Error
+		entry.Results = append(entry.Results, sent.Tests.Tests...)
 	}
 	return entry
 }

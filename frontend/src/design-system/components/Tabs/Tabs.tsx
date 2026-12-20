@@ -1,8 +1,8 @@
 import {For} from "solid-js";
 import {Icon, IconName} from "../../icons/Icon";
+import {CountChip} from "../CountChip";
 import {StatusDot} from "../StatusDot";
 import type {TabsProps} from "./Tabs.types";
-import {chip, plainLook, statusLooks} from "./Tabs.styles";
 
 /** Arrow, Home and End navigation for a role="tablist". Returns the next index. */
 export function tabKey(e: KeyboardEvent, index: number, length: number, vertical = false): number | undefined {
@@ -75,10 +75,11 @@ export function Tabs<T extends string>(props: TabsProps<T>) {
                         ) : null}
                         {tab().label}
                         {tab().count ? (
-                            <span class={[chip, tab().status ? statusLooks[tab().status!.variant] : plainLook]}>{tab().count}</span>
+                            <span class="ml-0.5"><CountChip count={tab().count!} status={tab().status}/></span>
                         ) : null}
                         {tab().dot ? <span class="ml-1 flex"><StatusDot variant="success" label={tab().dot}/></span> : null}
-                        {tab().status ? <span class="sr-only"> ({tab().status!.label})</span> : null}
+                        {/* the chip says it when there is one */}
+                        {tab().status && !tab().count ? <span class="sr-only"> ({tab().status!.label})</span> : null}
                         {tab().tick ? (
                             <span class="ml-auto flex" role="img" aria-label={tab().tick}><Icon name={IconName.CheckBold} size="sm" class="text-accent"/></span>
                         ) : null}

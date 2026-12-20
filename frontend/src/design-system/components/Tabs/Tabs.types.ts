@@ -9,7 +9,7 @@ export type Tab<T extends string> = {
     icon?: IconName;
     /** Draws a tick at the end of the tab, and says what it stands for. */
     tick?: string;
-    /** Tints the count's chip, which is otherwise neutral, green or red, and says what it stands for (read out, and shown as a tooltip). */
+    /** Tints the count's chip, which is otherwise neutral, green, amber or red (`lib/tests.ts`), and says what it stands for (read out, and shown as a tooltip). */
     status?: {variant: ResultVariant; label: string};
     /** Draws a green dot after the label, for a section that holds something, and says what it stands for. */
     dot?: string;

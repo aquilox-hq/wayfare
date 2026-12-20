@@ -147,10 +147,11 @@ func (s *RequestService) execute(ctx context.Context, collection string, env env
 		return Sent{}, request, nil
 	}
 	// The failure is returned as a value, not an error, so that the screen
-	// receives its parts separately and not as one line.
+	// receives its parts separately and not as one line. The requests that
+	// went before it failed stay, for the console.
 	var failure *engine.Failure
 	if errors.As(err, &failure) {
-		sent.Response = engine.Response{Failure: failure}
+		sent.Response = engine.Response{Failure: failure, Hops: response.Hops}
 		return sent, request, nil
 	}
 	sent.Response = response

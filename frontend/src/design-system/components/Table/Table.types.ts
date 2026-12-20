@@ -9,7 +9,7 @@ import type {TextTone, TextVariant} from "../../primitives/Text";
  */
 export type TableVariant = 'closed' | 'striped' | 'lined';
 
-/** What a row of a run's steps is tinted for: one that failed, or one going out. */
+/** What a row of a run's steps, or a send in the console, is tinted for: one that failed, or one going out. */
 export type TableRowMark = 'failed' | 'sending';
 
 export type TableRowProps = JSX.HTMLAttributes<HTMLTableRowElement> & {

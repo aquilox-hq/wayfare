@@ -1,6 +1,6 @@
 import {createEffect, createMemo, createSignal, For, Show} from "solid-js";
 import {Bar, Button, EmptyState, Icon, IconName, Input, Segmented, Text} from "../design-system";
-import {ConsoleFilter, keeps, rowsOf} from "../lib/console";
+import {ConsoleFilter, isError, keeps, rowsOf} from "../lib/console";
 import {plural} from "../lib/format";
 import {Key} from "../shell/shortcuts";
 import {clearConsole, closeConsole, consoleEntries} from "./console";
@@ -15,7 +15,10 @@ export function ConsolePanel() {
     const [filter, setFilter] = createSignal(ConsoleFilter.All);
     // the sends opened to show what went each way, by number
     const [opened, setOpened] = createSignal<ReadonlySet<number>>(new Set());
-    const rows = createMemo(() => consoleEntries().flatMap(rowsOf).filter((row) => keeps(row, filter(), text())));
+    const allRows = createMemo(() => consoleEntries().flatMap(rowsOf));
+    const rows = createMemo(() => allRows().filter((row) => keeps(row, filter(), text())));
+    // what the Errors filter would show, so the number and that list agree
+    const errors = createMemo(() => allRows().filter(isError).length);
 
     const toggle = (id: number) => setOpened((now) => {
         const next = new Set(now);
@@ -31,6 +34,7 @@ export function ConsolePanel() {
     // where it is while something further up is being read.
     let scroller!: HTMLDivElement;
     let following = true;
+    // Kept while closed, it is still laid out, so this holds then too.
     createEffect(
         () => rows().length,
         () => { if (following) scroller.scrollTop = scroller.scrollHeight; },
@@ -63,7 +67,13 @@ export function ConsolePanel() {
                     options={Object.values(ConsoleFilter)}
                     onChange={setFilter}
                 />
-                <Text variant="small" tone="faint" class="ml-auto whitespace-nowrap">{plural(consoleEntries().length, 'request')}</Text>
+                <span class="ml-auto flex items-center gap-1 whitespace-nowrap">
+                    <Text variant="small" tone="faint">{plural(consoleEntries().length, 'request')}</Text>
+                    <Show when={errors()}>
+                        <Text variant="small" tone="faint">·</Text>
+                        <Text variant="small" tone="danger">{plural(errors(), 'error')}</Text>
+                    </Show>
+                </span>
                 <span class="flex items-center gap-1">
                     <Button variant="ghost" size="xs" disabled={!consoleEntries().length} onClick={clear}>Clear</Button>
                     <Button variant="ghost" size="icon" aria-label="Close the console" title={`Close the console (${Key.Console})`} onClick={closeConsole}>

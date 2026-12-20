@@ -35,5 +35,7 @@ export type CodeEditorProps = {
     controls?: (controls: CodeControls) => void;
     /** Shows the focus as its border at full strength, not the accent outline: for the editor under attached `Tabs`. Fixed for the life of the editor. */
     quietFocus?: boolean;
+    /** Sets it in `code-sm`, not `code`, for a box in a dense log such as the console's. */
+    dense?: boolean;
     class?: string;
 };
