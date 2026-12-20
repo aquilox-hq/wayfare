@@ -1,0 +1,39 @@
+/* The Apple Music Dark palette's colours, after Apple's Music app — kept in step with tokens.json by hand; tokens.test.ts checks that they agree */
+[data-theme="apple-music-dark"] {
+  --ground: #1c1c1e;
+  --pane: #1c1c1e;
+  --well: #171719;
+  --field: #171719;
+  --surface: #2c2c2e;
+  --raised: #323234;
+  --selected: #3a3a3c;
+  --selected-hover: #48484a;
+  --border: #38383a;
+  --border-strong: #48484a;
+  --text: #f5f5f7;
+  --text-muted: #98989d;
+  --text-faint: #636366;
+  --scrim: rgb(0 0 0 / 0.55);
+  --accent: #fa2d48;
+  --accent-wash: #3d1f24;
+  --accent-ink: #ffffff;
+  --success: #30d158;
+  --warning: #ff9f0a;
+  --danger: #ff453a;
+  --info: #409cff;
+  --success-wash: color-mix(in srgb, var(--success) 15%, transparent);
+  --warning-wash: color-mix(in srgb, var(--warning) 15%, transparent);
+  --danger-wash: color-mix(in srgb, var(--danger) 15%, transparent);
+  --danger-tint: color-mix(in srgb, var(--danger) 8%, transparent);
+  --row-hover: color-mix(in srgb, var(--selected) 60%, transparent);
+  --method-get: #2ee06f;
+  --method-post: #3d9dff;
+  --method-put: #ffb000;
+  --method-patch: #b47aff;
+  --method-delete: #ff4d4f;
+  --timing-dns: #4fb8ab;
+  --timing-tcp: #e0985a;
+  --timing-tls: #b394e8;
+  --timing-waiting: #6fc383;
+  --timing-download: #6ca9ee;
+}

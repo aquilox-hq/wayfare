@@ -29,21 +29,23 @@ const (
 )
 
 // Palette is the set of colours a dark or a light theme is drawn in: Wayfare's
-// own, or PyCharm's. Its value names the stylesheet that holds them.
+// own, PyCharm's or Apple Music's. Its value names the stylesheet that holds them.
 type Palette string
 
-// The palettes, two for each theme.
+// The palettes, three for each theme.
 const (
-	PaletteDark         Palette = "dark"
-	PalettePyCharmDark  Palette = "pycharm-dark"
-	PaletteLight        Palette = "light"
-	PalettePyCharmLight Palette = "pycharm-light"
+	PaletteDark            Palette = "dark"
+	PalettePyCharmDark     Palette = "pycharm-dark"
+	PaletteAppleMusicDark  Palette = "apple-music-dark"
+	PaletteLight           Palette = "light"
+	PalettePyCharmLight    Palette = "pycharm-light"
+	PaletteAppleMusicLight Palette = "apple-music-light"
 )
 
 // darkPalettes and lightPalettes are the palettes each theme may be drawn in.
 var (
-	darkPalettes  = []Palette{PaletteDark, PalettePyCharmDark}
-	lightPalettes = []Palette{PaletteLight, PalettePyCharmLight}
+	darkPalettes  = []Palette{PaletteDark, PalettePyCharmDark, PaletteAppleMusicDark}
+	lightPalettes = []Palette{PaletteLight, PalettePyCharmLight, PaletteAppleMusicLight}
 )
 
 // Settings is everything the user can change in the Settings dialog.

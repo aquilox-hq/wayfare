@@ -15,7 +15,7 @@ A desktop API client for macOS, Windows and Linux, built with Go and [Wails v3](
 - Look back at what you sent.
 - Paste a cURL command, or copy a request as one.
 - Import and export Postman collections, with their scripts, and environments.
-- Do most things from the keyboard, with a command palette (⌘K or Ctrl K), in a dark or a light theme, each in Wayfare's colours or PyCharm's.
+- Do most things from the keyboard, with a command palette (⌘K or Ctrl K), in a dark or a light theme, each in Wayfare's colours, PyCharm's or Apple Music's.
 
 Load testing and MCP support are planned, not built yet.
 

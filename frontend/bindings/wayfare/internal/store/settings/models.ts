@@ -3,7 +3,7 @@
 
 /**
  * Palette is the set of colours a dark or a light theme is drawn in: Wayfare's
- * own, or PyCharm's. Its value names the stylesheet that holds them.
+ * own, PyCharm's or Apple Music's. Its value names the stylesheet that holds them.
  */
 export enum Palette {
     /**
@@ -12,12 +12,14 @@ export enum Palette {
     $zero = "",
 
     /**
-     * The palettes, two for each theme.
+     * The palettes, three for each theme.
      */
     PaletteDark = "dark",
     PalettePyCharmDark = "pycharm-dark",
+    PaletteAppleMusicDark = "apple-music-dark",
     PaletteLight = "light",
     PalettePyCharmLight = "pycharm-light",
+    PaletteAppleMusicLight = "apple-music-light",
 };
 
 /**

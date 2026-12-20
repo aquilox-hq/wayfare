@@ -41,10 +41,12 @@ const names = Object.keys(themeNames) as ThemeChoice[];
 const darkPalettes: Record<string, Palette> = {
     'Wayfare Dark': Palette.PaletteDark,
     'PyCharm Dark': Palette.PalettePyCharmDark,
+    'Apple Music Dark': Palette.PaletteAppleMusicDark,
 };
 const lightPalettes: Record<string, Palette> = {
     'Wayfare Light': Palette.PaletteLight,
     'PyCharm Light': Palette.PalettePyCharmLight,
+    'Apple Music Light': Palette.PaletteAppleMusicLight,
 };
 
 /** The picker of the palette the Dark or the Light card is drawn in, under it in place of its name. */

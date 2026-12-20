@@ -15,7 +15,7 @@ This system was built from scratch for this project's screen designs, not conver
 
 Colors are organized by role, not by hue, so a screen is built from what each color *means* (`surface`, `accent`, `method-get`) rather than a specific hex. Every theme shares the same token names; only the values differ.
 
-The dark and the light theme can each be drawn in one of two palettes (sets of colours), four in all. Wayfare's own, `dark` and `light`, are warm, with the burnt orange accent. PyCharm's, `pycharm-dark` and `pycharm-light`, take the colours of JetBrains' New UI: cool blue-greys, with a darker editor beside lighter tool windows, and its blue accent. The roles stay the same in each, so a screen built from tokens works in all four.
+The dark and the light theme can each be drawn in one of three palettes (sets of colours), six in all. Wayfare's own, `dark` and `light`, are warm, with the burnt orange accent. PyCharm's, `pycharm-dark` and `pycharm-light`, take the colours of JetBrains' New UI: cool blue-greys, with a darker editor beside lighter tool windows, and its blue accent. Apple Music's, `apple-music-dark` and `apple-music-light`, take the colours of Apple's Music app: neutral system greys and its red accent. The roles stay the same in each, so a screen built from tokens works in all six.
 
 - **Grounds:** `ground` → `surface` → `raised` is the back-to-front stack — page background, then panels, then cards and menus on top of those. The work area has two tones in every theme: `pane`, a tint of the sidebar's `surface`, for the request side (selected tab, URL row, request editor), and `well` for the response: darker than `pane` in the dark themes, white in the light.
 - **Borders:** `border` for ordinary hairlines, `border-strong` for inputs and anything that needs to read clearly against its surface.
@@ -109,7 +109,7 @@ The system is ported to Tailwind v4 and SolidJS, in `frontend/src/design-system/
 - **Features arrange; the design system looks.** A feature's component sets only layout: flex and grid, gaps, padding and margins, sizes, overflow, position, truncation, alignment. Colour, type, borders, radius, backgrounds, shadows and opacity come from a design-system component (`Text`, `Card`, `Bar`…) or a class it exports (`textLook`, `listRow`, `stripTab`). `src/styles.test.ts` reads every feature `.tsx` and fails on a class that sets a look. When a look is missing, add a component or a prop here, with its section below, rather than writing the classes in a feature
 - HTTP methods: the `Method` enum (`lib/method.ts`, also offered by the design system), not strings; their colours are `MethodTag`'s (`methodColor`)
 - Tab panels: give each the id from `panelId(name, tab.id)`
-- Theme: `data-theme` on `<html>` names the palette in use, one of the ids in `tokens.json` (`"dark"`, `"pycharm-light"`…). The Theme setting (System, Dark or Light; dark by default) picks the dark or the light theme, System following the computer, and the `darkPalette` and `lightPalette` settings say which palette each is drawn in (Wayfare's by default)
+- Theme: `data-theme` on `<html>` names the palette in use, one of the ids in `tokens.json` (`"dark"`, `"pycharm-light"`, `"apple-music-dark"`…). The Theme setting (System, Dark or Light; dark by default) picks the dark or the light theme, System following the computer, and the `darkPalette` and `lightPalette` settings say which palette each is drawn in (Wayfare's by default)
 - Text selection is off for UI chrome (labels, tabs, buttons, the sidebar). Inputs, `pre` and `code` stay selectable; add `select-text` to any other text a developer would copy.
 
 ## Tokens
@@ -204,6 +204,34 @@ The two PyCharm palettes give each role the value below, from JetBrains' New UI 
 | `warning` | #e08855 | #b85516 |
 | `danger` | #e37774 | #cc3645 |
 | `info` | #6b9bfa | #315fbd |
+
+### Color · Apple Music palettes
+
+The two Apple Music palettes take the colours of Apple's Music app on the Mac: `#1c1c1e` for the content and `#2c2c2e` for the sidebar in the dark, `#ffffff` and `#f2f2f7` in the light, and Apple Music's red, `#fa2d48`, as the accent in both. Text, borders and fills are Apple's system greys; the status colours are Apple's own, in the light their higher-contrast forms so that they read on white. As with PyCharm, `well`, `field` and `raised` in the dark are Wayfare's own steps between the greys; in the light, `text-faint` is a step darker than Apple's tertiary grey, so it reads on the sidebar, and `ground` is the white of the content, so that a field on it stands apart from the grey bars. Its accent is a red close to `danger`, so here more than anywhere a status keeps its words. The other colours (`success-wash`, `warning-wash`, `danger-wash`, `danger-tint`, `row-hover`, `method-get`, `method-post`, `method-put`, `method-patch`, `method-delete`, `timing-dns`, `timing-tcp`, `timing-tls`, `timing-waiting`, `timing-download`) are as in Dark and Light.
+
+| token | Apple Music dark | Apple Music light |
+| --- | --- | --- |
+| `ground` | #1c1c1e | #ffffff |
+| `pane` | #1c1c1e | #ffffff |
+| `well` | #171719 | #ffffff |
+| `field` | #171719 | #ffffff |
+| `surface` | #2c2c2e | #f2f2f7 |
+| `raised` | #323234 | #ffffff |
+| `selected` | #3a3a3c | #e5e5ea |
+| `selected-hover` | #48484a | #d1d1d6 |
+| `border` | #38383a | #e0e0e5 |
+| `border-strong` | #48484a | #c6c6c8 |
+| `text` | #f5f5f7 | #1d1d1f |
+| `text-muted` | #98989d | #6e6e73 |
+| `text-faint` | #636366 | #77777c |
+| `scrim` | rgb(0 0 0 / 0.55) | rgb(29 29 31 / 0.3) |
+| `accent` | #fa2d48 | #fa2d48 |
+| `accent-wash` | #3d1f24 | #ffeaed |
+| `accent-ink` | #ffffff | #ffffff |
+| `success` | #30d158 | #248a3d |
+| `warning` | #ff9f0a | #c93400 |
+| `danger` | #ff453a | #d70015 |
+| `info` | #409cff | #0040dd |
 
 ### Type
 
@@ -637,7 +665,7 @@ A strip of a pane ruled off by a hairline: the top bar, the status bar, a toolba
 
 The Theme setting: System, Dark and Light, each a 150×95px miniature of Wayfare's window (`radius-md`, a `border` edge) with its name under it, 12px apart. The drawing holds the logo mark, saved requests in their method colours, the URL field and `accent` Send button, then the request beside its response. It is a sketch: a few large shapes, not every part of the window. Each drawing is in its own theme's colours, in the palette chosen for it (`darkPalette`, `lightPalette`), whichever is in use; System is dark on the left half and light on the right.
 
-- `below` puts something under a card in place of its name, outside its label so that clicking it does not pick the card; the name is then only read out. Settings puts a 28px `ghost` `Dropdown` there, under Dark and Light, picking the palette each is drawn in (Wayfare or PyCharm, as Wayfare Dark, PyCharm Dark and so on, and the same for Light). System keeps its name.
+- `below` puts something under a card in place of its name, outside its label so that clicking it does not pick the card; the name is then only read out. Settings puts a 28px `ghost` `Dropdown` there, under Dark and Light, picking the palette each is drawn in (Wayfare, PyCharm or Apple Music, as Wayfare Dark, PyCharm Dark and so on, and the same for Light). System keeps its name.
 
 - The chosen card has a 2px `accent` outline, 2px off it, and its name is `body-strong` in `text`; the others are `text-muted`.
 - Native radio buttons: the arrow keys move and choose. Keyboard focus adds an `accent-wash` ring around the outline.
