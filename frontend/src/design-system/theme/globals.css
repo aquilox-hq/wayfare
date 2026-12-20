@@ -6,6 +6,8 @@
 @import "./pycharm-light.css";
 @import "./apple-music-dark.css";
 @import "./apple-music-light.css";
+@import "./spotify-dark.css";
+@import "./spotify-light.css";
 @import "../tokens/typography.css";
 @import "../tokens/spacing.css";
 @import "../tokens/sizes.css";

@@ -93,7 +93,7 @@ With the quality gates in `docs/architect-skills.md`:
 - [ ] Uses design-system components and token utilities only (no hex, no default Tailwind colours or sizes, class names written out in full).
 - [ ] Loading, error, empty and filled states all handled; no invented data.
 - [ ] Every action works from the keyboard; focus is visible and lands somewhere sensible.
-- [ ] Looks right in dark and light, in every palette of each (Wayfare, PyCharm, Apple Music), and at 960×600.
+- [ ] Looks right in dark and light, in every palette of each (Wayfare, PyCharm, Apple Music, Spotify), and at 960×600.
 - [ ] No Solid dev-mode warnings in the console.
 - [ ] Untrusted content shown as text only.
 - [ ] `DESIGN.md` updated if a token or component was added; `shortcuts.ts` updated if a shortcut was added.

@@ -15,7 +15,7 @@ This system was built from scratch for this project's screen designs, not conver
 
 Colors are organized by role, not by hue, so a screen is built from what each color *means* (`surface`, `accent`, `method-get`) rather than a specific hex. Every theme shares the same token names; only the values differ.
 
-The dark and the light theme can each be drawn in one of three palettes (sets of colours), six in all. Wayfare's own, `dark` and `light`, are warm, with the burnt orange accent. PyCharm's, `pycharm-dark` and `pycharm-light`, take the colours of JetBrains' New UI: cool blue-greys, with a darker editor beside lighter tool windows, and its blue accent. Apple Music's, `apple-music-dark` and `apple-music-light`, take the colours of Apple's Music app: neutral system greys and its red accent. The roles stay the same in each, so a screen built from tokens works in all six.
+The dark and the light theme can each be drawn in one of four palettes (sets of colours), eight in all. Wayfare's own, `dark` and `light`, are warm, with the burnt orange accent. PyCharm's, `pycharm-dark` and `pycharm-light`, take the colours of JetBrains' New UI: cool blue-greys, with a darker editor beside lighter tool windows, and its blue accent. Apple Music's, `apple-music-dark` and `apple-music-light`, take the colours of Apple's Music app: neutral system greys and its red accent. Spotify's, `spotify-dark` and `spotify-light`, are near-black panels on black with its green accent, and a light of Wayfare's own in that manner, as Spotify has none. The roles stay the same in each, so a screen built from tokens works in all eight.
 
 - **Grounds:** `ground` → `surface` → `raised` is the back-to-front stack — page background, then panels, then cards and menus on top of those. The work area has two tones in every theme: `pane`, a tint of the sidebar's `surface`, for the request side (selected tab, URL row, request editor), and `well` for the response: darker than `pane` in the dark themes, white in the light.
 - **Borders:** `border` for ordinary hairlines, `border-strong` for inputs and anything that needs to read clearly against its surface.
@@ -232,6 +232,34 @@ The two Apple Music palettes take the colours of Apple's Music app on the Mac: `
 | `warning` | #ff9f0a | #c93400 |
 | `danger` | #ff453a | #d70015 |
 | `info` | #409cff | #0040dd |
+
+### Color · Spotify palettes
+
+Spotify Dark takes the colours of Spotify's app: black (`#000000`) between the panels, `#121212` for the sidebar and bars, `#181818` for the content, lighter `#1f1f1f` fields as Spotify's search box has, and Spotify's green, `#1ed760`, as the accent, with black on it. Spotify has no light mode, so Spotify Light is Wayfare's own in its manner: white content, `#f3f3f3` bars, `#121212` text, and a deeper green, `#16803c`, with white on it, as Spotify's green on white could not be read (about 1.9:1). In both, `success` is a green close to the accent, so a status keeps its words. The other colours (`success-wash`, `warning-wash`, `danger-wash`, `danger-tint`, `row-hover`, `method-get`, `method-post`, `method-put`, `method-patch`, `method-delete`, `timing-dns`, `timing-tcp`, `timing-tls`, `timing-waiting`, `timing-download`) are as in Dark and Light.
+
+| token | Spotify dark | Spotify light |
+| --- | --- | --- |
+| `ground` | #000000 | #ffffff |
+| `pane` | #181818 | #ffffff |
+| `well` | #121212 | #ffffff |
+| `field` | #1f1f1f | #ffffff |
+| `surface` | #121212 | #f3f3f3 |
+| `raised` | #282828 | #ffffff |
+| `selected` | #2a2a2a | #e8e8e8 |
+| `selected-hover` | #333333 | #dedede |
+| `border` | #292929 | #e5e5e5 |
+| `border-strong` | #3e3e3e | #cfcfcf |
+| `text` | #f5f5f5 | #121212 |
+| `text-muted` | #b3b3b3 | #6a6a6a |
+| `text-faint` | #7c7c7c | #7c7c7c |
+| `scrim` | rgb(0 0 0 / 0.7) | rgb(18 18 18 / 0.3) |
+| `accent` | #1ed760 | #16803c |
+| `accent-wash` | #14301e | #e3f5e9 |
+| `accent-ink` | #000000 | #ffffff |
+| `success` | #1ed760 | #107a35 |
+| `warning` | #ffa42b | #b35900 |
+| `danger` | #f3727f | #c4162a |
+| `info` | #3d91f4 | #1e5fc2 |
 
 ### Type
 
@@ -665,7 +693,7 @@ A strip of a pane ruled off by a hairline: the top bar, the status bar, a toolba
 
 The Theme setting: System, Dark and Light, each a 150×95px miniature of Wayfare's window (`radius-md`, a `border` edge) with its name under it, 12px apart. The drawing holds the logo mark, saved requests in their method colours, the URL field and `accent` Send button, then the request beside its response. It is a sketch: a few large shapes, not every part of the window. Each drawing is in its own theme's colours, in the palette chosen for it (`darkPalette`, `lightPalette`), whichever is in use; System is dark on the left half and light on the right.
 
-- `below` puts something under a card in place of its name, outside its label so that clicking it does not pick the card; the name is then only read out. Settings puts a 28px `ghost` `Dropdown` there, under Dark and Light, picking the palette each is drawn in (Wayfare, PyCharm or Apple Music, as Wayfare Dark, PyCharm Dark and so on, and the same for Light). System keeps its name.
+- `below` puts something under a card in place of its name, outside its label so that clicking it does not pick the card; the name is then only read out. Settings puts a 28px `ghost` `Dropdown` there, under Dark and Light, picking the palette each is drawn in (Wayfare, PyCharm, Apple Music or Spotify, as Wayfare Dark, PyCharm Dark and so on, and the same for Light). System keeps its name.
 
 - The chosen card has a 2px `accent` outline, 2px off it, and its name is `body-strong` in `text`; the others are `text-muted`.
 - Native radio buttons: the arrow keys move and choose. Keyboard focus adds an `accent-wash` ring around the outline.

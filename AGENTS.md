@@ -152,7 +152,7 @@ frontend/
     lib/                    pure helpers: url, rows, json, envJson, markup, pretty, format, tree, platform, errors, savedPath, progressGrid, variables, find, window, console, tests (no Solid imports), each tested in a .test.ts beside it; and method, the HTTP methods (`Method`), which the requests and the design system share
     design-system/          the design system; index.ts is its only entry point
       tokens/               tokens.json (the source), one CSS file per concern (spacing, radius, sizes, layers, motion, typography), and the status colour map
-      theme/                a file of colours for each palette (dark.css, light.css, pycharm-dark.css, pycharm-light.css, apple-music-dark.css, apple-music-light.css), globals.css (Tailwind, its theme of the tokens, the base styles)
+      theme/                a file of colours for each palette (dark.css, light.css, pycharm-dark.css, pycharm-light.css, apple-music-dark.css, apple-music-light.css, spotify-dark.css, spotify-light.css), globals.css (Tailwind, its theme of the tokens, the base styles)
       primitives/           Text, Separator, Divided: the plain pieces the components are made of
       icons/                Icon (every icon) and Logo
       components/           one folder per component: Name.tsx, Name.types.ts (its props and variants), Name.styles.ts (its class maps), index.ts
@@ -336,7 +336,7 @@ For a UI change, look at it before calling it done:
 
 1. Run `wails3 dev` and open the screen you changed.
 2. Try it with the keyboard alone, and check that focus is visible and lands somewhere sensible.
-3. Switch the theme in Settings (⌘/Ctrl ,) → Appearance → Theme, and check it in Dark and in Light, each in every palette (Wayfare, PyCharm and Apple Music, the dropdown under its card).
+3. Switch the theme in Settings (⌘/Ctrl ,) → Appearance → Theme, and check it in Dark and in Light, each in every palette (Wayfare, PyCharm, Apple Music and Spotify, the dropdown under its card).
 4. Shrink the window to its 960×600 minimum and check that nothing overlaps or is cut off.
 5. Check the dev console for Solid warnings.
 
