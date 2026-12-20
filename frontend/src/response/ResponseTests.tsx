@@ -1,7 +1,8 @@
 import {createSignal, For, Show} from "solid-js";
 import {Scope, type Change, type Log, type Result, type Test} from "../../bindings/wayfare/internal/core/script";
-import {Disclosure, Divided, type ResultVariant, StatusBadge, StatusIcon, Text} from "../design-system";
+import {Disclosure, Divided, StatusBadge, StatusIcon, Text} from "../design-system";
 import {LEVEL_TONES} from "../lib/console";
+import {countTests, countText, testsStatus, testsVariant} from "../lib/tests";
 import {Menu} from "../shell/menus";
 import {active} from "../request/store";
 
@@ -9,32 +10,13 @@ import {active} from "../request/store";
 const testsOf = (result?: Result | null) => result?.tests ?? [];
 
 /** The tests that were run, from both scripts. */
-const ran = () => [...testsOf(active().preResult), ...testsOf(active().testResult)].filter((t) => !t.skipped);
+const ran = () => countTests([...testsOf(active().preResult), ...testsOf(active().testResult)]);
 
 /** What the tab of a response says it found, such as "3/4"; empty when no tests ran. */
-export function testsTabCount(): string {
-    const tests = ran();
-    return tests.length ? `${tests.filter((t) => t.passed).length}/${tests.length}` : '';
-}
+export const testsTabCount = () => (ran().total ? countText(ran()) : '');
 
-/** All passed is green, some failed amber, all failed red. */
-const testsVariant = (passed: number, failed: number): ResultVariant => (failed ? (passed ? 'warning' : 'danger') : 'success');
-
-const VARIANT_LABELS: Record<ResultVariant, string> = {
-    success: 'All tests passed',
-    warning: 'Some tests failed',
-    danger: 'Tests failed',
-};
-
-/** The tint of the count: red if any test failed or a script could not run, green if all passed. */
-export function testsTabStatus(): {variant: ResultVariant; label: string} | undefined {
-    const tests = ran();
-    if (active().preResult?.error || active().testResult?.error) return {variant: 'danger', label: VARIANT_LABELS.danger};
-    if (!tests.length) return undefined;
-    const passed = tests.filter((t) => t.passed).length;
-    const variant = testsVariant(passed, tests.length - passed);
-    return {variant, label: VARIANT_LABELS[variant]};
-}
+/** The tint of the count (`testsStatus`). */
+export const testsTabStatus = () => testsStatus(ran(), !!(active().preResult?.error || active().testResult?.error));
 
 const PASSED = 'Passed';
 const FAILED = 'Failed';

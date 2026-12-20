@@ -30,7 +30,7 @@ func TestReportsWhatWasReallySent(t *testing.T) {
 	request := engine.Request{Method: "POST", URL: "{{base}}/things", Body: `{"id": "{{id}}"}`}
 	scripts := Scripts{
 		Pre:   `pm.variables.set('base', '` + server.URL + `'); pm.variables.set('id', 7); console.log('before');`,
-		Tests: `console.warn('after');`,
+		Tests: `console.warn('after'); pm.test('is ok', () => {}); pm.test('is not', () => { throw new Error('no'); });`,
 	}
 
 	if _, err := s.Send(context.Background(), "", "", request, scripts); err != nil {
@@ -52,6 +52,9 @@ func TestReportsWhatWasReallySent(t *testing.T) {
 	}
 	if len(e.Tests) != 1 || e.Tests[0] != (script.Log{Level: script.LevelWarn, Text: "after"}) {
 		t.Errorf("tests: got %+v", e.Tests)
+	}
+	if len(e.Results) != 2 || !e.Results[0].Passed || e.Results[1].Passed {
+		t.Errorf("results: got %+v", e.Results)
 	}
 	if e.At == 0 {
 		t.Error("no time")

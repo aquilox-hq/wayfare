@@ -4,8 +4,9 @@ import {Bar, Button, Card, CodeEditor, Divided, Icon, IconName, MethodTag, panel
 import {library} from "../collections/collections";
 import {formatSize, formatTime, statusVariant} from "../lib/format";
 import {layOut} from "../lib/pretty";
+import {countText} from "../lib/tests";
 import {Menu} from "../shell/menus";
-import {countVariant, testCount, whyFailed} from "./results";
+import {stepTestsStatus, testCount, whyFailed} from "./results";
 import {type Runner, sentRequest} from "./runner";
 import {copySavedCurl} from "../request/curl";
 import {openSaved, send} from "../request/store";
@@ -41,8 +42,7 @@ export function RunDetail(props: {runner: Runner; at: number; onClose?: () => vo
         return {...layOut(r.body, mediaType(r)), key: ++docKeys};
     });
     const tabs = () => [
-        {id: Section.Tests, label: 'Tests', count: tests().total ? `${tests().passed}/${tests().total}` : undefined,
-            status: tests().total ? {variant: countVariant(tests()), label: countVariant(tests()) === 'success' ? 'All tests passed' : 'Tests failed'} : undefined},
+        {id: Section.Tests, label: 'Tests', count: tests().total ? countText(tests()) : undefined, status: stepTestsStatus(step())},
         {id: Section.Body, label: 'Body'},
         {id: Section.Headers, label: 'Headers'},
         {id: Section.Request, label: 'Request'},

@@ -29,6 +29,7 @@ function entry(id: number, change: Partial<Entry> = {}): Entry {
         pre: [],
         tests: [],
         testsError: '',
+        results: [],
         ...change,
     };
 }

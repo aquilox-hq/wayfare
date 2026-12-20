@@ -3,8 +3,9 @@ import {State} from "../../bindings/wayfare/internal/core/runner";
 import {Button, Card, Icon, IconBadge, IconName, MethodTag, Panel, Segmented, Stat, StatusIcon, StatusText, Table, TableCell, TableHeading, TableRow, TableRowHeading, Text, TextButton, Track, TrackFill} from "../design-system";
 import {environments} from "../environments/environments";
 import {clock, formatTime, plural} from "../lib/format";
+import {countText} from "../lib/tests";
 import {Key} from "../shell/shortcuts";
-import {countVariant, failedPaths, testCount, whyFailed} from "./results";
+import {failedPaths, stepTestsStatus, testCount, whyFailed} from "./results";
 import {RowGap} from "./RowGap";
 import {createRows} from "./rows";
 import {editRun, type Runner, runnerName, type RunStepView, selectStep, startRun} from "./runner";
@@ -212,10 +213,8 @@ function ResultTable(props: {runner: Runner; selected: number; foldable: boolean
                                                 </Show>
                                             </TableCell>
                                             <TableCell variant="code-sm" class="text-right">
-                                                <Show when={tests().total} fallback={<Text tone="faint">—</Text>}>
-                                                    <StatusText variant={countVariant(tests())}>
-                                                        {tests().passed}/{tests().total}
-                                                    </StatusText>
+                                                <Show when={tests().total ? stepTestsStatus(step()) : undefined} fallback={<Text tone="faint">—</Text>}>
+                                                    {(status) => <StatusText variant={status().variant}>{countText(tests())}</StatusText>}
                                                 </Show>
                                             </TableCell>
                                         </TableRow>

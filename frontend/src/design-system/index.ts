@@ -32,6 +32,7 @@ export * from './components/CaptionButton';
 export * from './components/Card';
 export * from './components/Checkbox';
 export * from './components/Code';
+export * from './components/CountChip';
 export * from './components/CodeEditor';
 export * from './components/ContextMenu';
 export * from './components/Disclosure';

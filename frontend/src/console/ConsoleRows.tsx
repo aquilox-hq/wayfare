@@ -1,10 +1,11 @@
 import {For, Match, Show, Switch} from "solid-js";
 import {Kind} from "../../bindings/wayfare/internal/core/bodytools";
 import {Level} from "../../bindings/wayfare/internal/core/script";
-import {Card, Disclosure, MethodTag, Text} from "../design-system";
+import {Card, CountChip, Disclosure, MethodTag, Text} from "../design-system";
 import {byteLength, type ConsoleRow, cutNote, type Entry, hopTexts, isCut, LEVEL_TONES, logTime, RowKind} from "../lib/console";
 import {formatSize, formatTime, statusVariant} from "../lib/format";
 import type {Method} from "../lib/method";
+import {countTests, countText, testsStatus} from "../lib/tests";
 import {Menu} from "../shell/menus";
 
 /** The id of the part a request row opens, which its Disclosure names. */
@@ -75,6 +76,7 @@ function RequestRow(props: {entry: Entry; open: boolean; onToggle: () => void}) 
                         <span class="flex min-w-0 flex-1 items-center gap-2">{summary()}</span>
                     </Disclosure>
                 </Show>
+                <TestsChip entry={props.entry}/>
                 <Show
                     when={response().failure}
                     fallback={
@@ -99,6 +101,16 @@ function RequestRow(props: {entry: Entry; open: boolean; onToggle: () => void}) 
                 <EntryDetail entry={props.entry}/>
             </Show>
         </li>
+    );
+}
+
+/** How a send's tests went, such as "3/4", tinted as the response's Tests tab is; nothing if none ran. */
+function TestsChip(props: {entry: Entry}) {
+    const count = () => countTests(props.entry.results);
+    return (
+        <Show when={count().total}>
+            <CountChip count={countText(count())} status={testsStatus(count(), !!props.entry.testsError)}/>
+        </Show>
     );
 }
 

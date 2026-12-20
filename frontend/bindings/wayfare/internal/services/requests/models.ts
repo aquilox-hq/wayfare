@@ -49,6 +49,11 @@ export interface ConsoleEntry {
     "pre": script$0.Log[] | null;
     "tests": script$0.Log[] | null;
     "testsError": string;
+
+    /**
+     * Results are the tests both scripts ran, the Before script's first.
+     */
+    "results": script$0.Test[] | null;
 }
 
 /**

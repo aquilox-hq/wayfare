@@ -1,6 +1,6 @@
 import {describe, expect, it} from 'vitest';
 import {State} from '../../bindings/wayfare/internal/core/runner';
-import {countVariant, failedPaths, groupState, setBefore, testCount, whyFailed} from './results';
+import {failedPaths, groupState, setBefore, stepTestsStatus, testCount, whyFailed} from './results';
 import type {Runner, RunStepView} from './runner';
 
 // Only the fields these functions read; the rest of a runner is the screen's.
@@ -52,11 +52,14 @@ describe('whyFailed', () => {
     });
 });
 
-describe('countVariant', () => {
-    it('is green when every test passed, and red when any did not', () => {
-        expect(countVariant({passed: 3, total: 3})).toBe('success');
-        expect(countVariant({passed: 2, total: 3})).toBe('danger');
-        expect(countVariant({passed: 0, total: 3})).toBe('danger');
+describe('stepTestsStatus', () => {
+    it('tints a step as the Tests tab does: green, amber when some failed, red when none passed or a script broke', () => {
+        const ran = (tests: ReturnType<typeof test>[], error = '') => step({outcome: {tests: {tests, error}}});
+        expect(stepTestsStatus(ran([test('a', true), test('b', true)]))?.variant).toBe('success');
+        expect(stepTestsStatus(ran([test('a', true), test('b', false)]))?.variant).toBe('warning');
+        expect(stepTestsStatus(ran([test('a', false)]))?.variant).toBe('danger');
+        expect(stepTestsStatus(ran([test('a', true)], 'x is not defined'))?.variant).toBe('danger');
+        expect(stepTestsStatus(ran([]))).toBeUndefined();
     });
 });
 
