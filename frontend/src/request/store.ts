@@ -15,6 +15,7 @@ import {withBlank} from "../lib/rows";
 import {placeText, readPlace, requestPlace, type Place} from "../lib/savedPath";
 import {hasQuery, urlName} from "../lib/url";
 import {missingSecret, toSend} from "./outgoing";
+import {effective} from "./inherit";
 import {AuthType, BodyType, KeyIn, RawFormat, type OpenRequest} from "./request";
 import {fromFile, snapshot, toFile} from "./saved";
 import {settings} from "../settings/settings";
@@ -67,7 +68,7 @@ function newRequest(): OpenRequest {
         form: withBlank([]),
         multipart: withBlank([]),
         file: '',
-        auth: AuthType.None,
+        auth: AuthType.Inherit,
         token: '',
         username: '',
         password: '',
@@ -326,7 +327,7 @@ export const tabOrFile = (saved: Saved) => state.open.find((r) => r.path === sav
  */
 export function forRun(saved: Saved) {
     const request = tabOrFile(saved);
-    return {outgoing: toSend(request), file: toFile(request), missing: missingSecret(request), pre: request.pre, tests: request.tests};
+    return {outgoing: toSend(request), file: toFile(effective(request)), missing: missingSecret(request), pre: request.pre, tests: request.tests};
 }
 
 /** Whose cookies a tab uses; one not saved yet belongs to the collection showing. */
@@ -346,7 +347,7 @@ export async function send() {
     // the scripts as they are now, whatever is typed while the request is out
     const scripts = {pre: request.pre, tests: request.tests};
     // as it is now, with its variables unfilled
-    const sent = {at: Date.now(), request: toFile(request)};
+    const sent = {at: Date.now(), request: toFile(effective(request))};
 
     update(id, (r) => {
         r.sending = true;

@@ -4,7 +4,7 @@ import {RequestService} from "../../bindings/wayfare/internal/services/requests"
 import type {Method} from "../lib/method";
 import {blankRow, fileName, withBlank, type Row} from "../lib/rows";
 import {paramsFromUrl, urlWithParams} from "../lib/url";
-import type {AuthType, BodyType, KeyIn, OpenRequest, RawFormat} from "./request";
+import type {BodyType, OpenRequest, RawFormat, SignInValues} from "./request";
 import {toFile} from "./saved";
 import {active, edit, nameOf, update} from "./store";
 
@@ -23,13 +23,7 @@ export const setBody = (body: string) => edit((r) => { r.body = body; });
 export const setBodyType = (type: BodyType) => edit((r) => { r.bodyType = type; });
 export const setRawFormat = (format: RawFormat) => edit((r) => { r.rawFormat = format; });
 export const setFile = (path: string) => edit((r) => { r.file = path; });
-export const setAuth = (auth: AuthType) => edit((r) => { r.auth = auth; });
-export const setToken = (token: string) => edit((r) => { r.token = token; });
-export const setUsername = (username: string) => edit((r) => { r.username = username; });
-export const setPassword = (password: string) => edit((r) => { r.password = password; });
-export const setKeyName = (name: string) => edit((r) => { r.keyName = name; });
-export const setKeyValue = (value: string) => edit((r) => { r.keyValue = value; });
-export const setKeyIn = (place: KeyIn) => edit((r) => { r.keyIn = place; });
+export const setSignIn = (change: Partial<SignInValues>) => edit((r) => { Object.assign(r, change); });
 /**
  * Take the scripts of a Postman collection, asking for the file. Returns what to
  * tell the user, or "" if no file was chosen. The scripts replace the tab's.

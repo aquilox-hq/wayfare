@@ -2,13 +2,12 @@ import {createSignal} from "solid-js";
 import {Field, IconName, RowAction, Text, VariableInput} from "../design-system";
 import {variableNames} from "../environments/environments";
 import {keptSecret} from "../lib/variables";
-import {active} from "./store";
 
 /** A field whose value is hidden until it is asked for: a token, a password or a key. */
-export function SecretField(props: {label: string; value: string; onInput: (value: string) => void}) {
-    // the tab whose value is shown, so that another tab's starts hidden
-    const [shownFor, setShownFor] = createSignal<number>();
-    const shown = () => shownFor() === active().id;
+export function SecretField(props: {label: string; owner: string; value: string; onInput: (value: string) => void}) {
+    // whose value is shown, so that another owner's starts hidden
+    const [shownFor, setShownFor] = createSignal<string>();
+    const shown = () => shownFor() === props.owner;
 
     return (
         <div class="flex flex-col gap-1">
@@ -29,7 +28,7 @@ export function SecretField(props: {label: string; value: string; onInput: (valu
                         label={`${shown() ? 'Hide' : 'Show'} ${props.label.toLowerCase()}`}
                         reveal="always"
                         class="absolute inset-y-0 right-2 my-auto"
-                        onClick={() => setShownFor(shown() ? undefined : active().id)}
+                        onClick={() => setShownFor(shown() ? undefined : props.owner)}
                     />
                 </div>
             </Field>

@@ -5,6 +5,7 @@ import {AuthType, BodyType, RawFormat} from "./request";
 import {settings} from "../settings/settings";
 import {CONTENT_TYPE} from "../lib/pretty";
 import {keyPlaces} from "./saved";
+import {effective} from "./inherit";
 import type {OpenRequest} from "./request";
 
 const rawType: Record<RawFormat, string> = {
@@ -54,14 +55,19 @@ function bodyToSend(request: OpenRequest): Pick<HttpRequest, 'encoding' | 'body'
 export const tokenOf = (request: OpenRequest) => (request.auth === AuthType.Bearer ? request.token : '');
 
 /**
- * What a request is missing to sign in, if anything, as after it is reopened:
- * a typed secret is not saved.
+ * What a request is missing to sign in, if anything, and what to do about it, as
+ * after it is reopened: a typed secret is not saved.
  */
 export function missingSecret(request: OpenRequest): string | undefined {
-    if (request.auth === AuthType.Bearer && !request.token.trim()) return 'sends a bearer token, and has none';
-    if (request.auth === AuthType.Basic && !request.password) return 'signs in with Basic auth, and has no password';
-    if (request.auth === AuthType.ApiKey && !request.keyValue) return 'sends an API key, and it has no value';
-    return undefined;
+    const signed = effective(request);
+    const missing =
+        signed.auth === AuthType.Bearer && !signed.token.trim() ? 'sends a bearer token, and has none'
+        : signed.auth === AuthType.Basic && !signed.password ? 'signs in with Basic auth, and has no password'
+        : signed.auth === AuthType.ApiKey && !signed.keyValue ? 'sends an API key, and it has no value'
+        : undefined;
+    if (!missing) return undefined;
+    const fix = request.auth === AuthType.Inherit ? 'set a {{variable}} on its folder or collection' : 'open it and enter one';
+    return `${missing}: a typed secret is not saved, so ${fix}`;
 }
 
 /**
@@ -70,6 +76,7 @@ export function missingSecret(request: OpenRequest): string | undefined {
  * one here; the engine does it for forms and files.
  */
 export function toSend(request: OpenRequest): HttpRequest {
+    const signed = effective(request);
     const headers = ticked(request.headers).map((r) => ({key: r.key, value: r.value}));
     const body = bodyToSend(request);
     const type = bodyContentType(request);
@@ -81,9 +88,9 @@ export function toSend(request: OpenRequest): HttpRequest {
         url: request.url,
         headers,
         ...body,
-        token: tokenOf(request),
-        basic: request.auth === AuthType.Basic ? {username: request.username, password: request.password} : null,
-        apiKey: request.auth === AuthType.ApiKey ? {name: request.keyName, value: request.keyValue, in: keyPlaces[request.keyIn]} : null,
+        token: tokenOf(signed),
+        basic: signed.auth === AuthType.Basic ? {username: signed.username, password: signed.password} : null,
+        apiKey: signed.auth === AuthType.ApiKey ? {name: signed.keyName, value: signed.keyValue, in: keyPlaces[signed.keyIn]} : null,
         noRedirects: !settings().followRedirects,
         retries: settings().retries,
         reuse: settings().reuseConnections,

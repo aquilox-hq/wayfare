@@ -55,30 +55,33 @@ func Decode(data []byte) (storage.Tree, []string, error) {
 	if len(in.Event) > 0 {
 		r.note(lostScripts)
 	}
-	r.items(in.Item, nil, in.Auth)
+	if in.Auth != nil {
+		r.tree.SignIn = r.signIn(*in.Auth)
+	}
+	r.items(in.Item, nil, storage.SignIn{})
 	return r.tree, r.notes, nil
 }
 
 // items adds what is in one folder, which is named by the folders that lead to
-// it. A request with no sign-in of its own takes the sign-in of the folder
-// around it.
-func (r *reader) items(items []item, names []string, inherited *auth) {
+// it. around is how those folders sign in, which a folder inside them takes, as
+// they are put side by side.
+func (r *reader) items(items []item, names []string, around storage.SignIn) {
 	index := -1 // The index of this folder in the tree, once something is put in it.
 	for _, it := range items {
 		if it.Item != nil {
 			if len(it.Event) > 0 {
 				r.note(lostScripts)
 			}
-			own := inherited
+			own := around
 			if it.Auth != nil {
-				own = it.Auth
+				own = r.signIn(*it.Auth)
 			}
 			if len(names) > 0 {
 				r.note(flattened)
 			}
 			deeper := append(slices.Clone(names), it.Name)
 			if len(*it.Item) == 0 {
-				r.tree.Folders = append(r.tree.Folders, storage.Folder{Name: strings.Join(deeper, " - ")})
+				r.tree.Folders = append(r.tree.Folders, storage.Folder{Name: strings.Join(deeper, " - "), SignIn: own})
 			}
 			r.items(*it.Item, deeper, own)
 			continue
@@ -86,7 +89,7 @@ func (r *reader) items(items []item, names []string, inherited *auth) {
 		if it.Request == nil {
 			continue
 		}
-		saved := r.request(it.Name, *it.Request, inherited)
+		saved := r.request(it.Name, *it.Request)
 		r.scripts(&saved, it.Event)
 		if len(names) == 0 {
 			r.tree.Requests = append(r.tree.Requests, saved)
@@ -94,7 +97,7 @@ func (r *reader) items(items []item, names []string, inherited *auth) {
 		}
 		if index < 0 {
 			index = len(r.tree.Folders)
-			r.tree.Folders = append(r.tree.Folders, storage.Folder{Name: strings.Join(names, " - ")})
+			r.tree.Folders = append(r.tree.Folders, storage.Folder{Name: strings.Join(names, " - "), SignIn: around})
 		}
 		r.tree.Folders[index].Requests = append(r.tree.Folders[index].Requests, saved)
 	}
@@ -121,13 +124,13 @@ func (r *reader) scripts(into *storage.Request, events []event) {
 	}
 }
 
-func (r *reader) request(name string, in request, inherited *auth) storage.Request {
+func (r *reader) request(name string, in request) storage.Request {
 	out := storage.Request{
 		Name:   name,
 		Method: strings.ToUpper(strings.TrimSpace(in.Method)),
 		URL:    r.url(in.URL),
 		Body:   storage.Body{Type: storage.BodyNone, Format: storage.RawText},
-		Auth:   storage.AuthNone,
+		Auth:   storage.AuthInherit,
 	}
 	if out.Method == "" {
 		out.Method = "GET"
@@ -141,12 +144,8 @@ func (r *reader) request(name string, in request, inherited *auth) storage.Reque
 		out.Headers = append(out.Headers, toRow(p))
 	}
 
-	sign := inherited
 	if in.Auth != nil {
-		sign = in.Auth
-	}
-	if sign != nil {
-		r.auth(*sign, &out)
+		out.SetSignIn(r.signIn(*in.Auth))
 	}
 
 	if in.Body != nil {
@@ -185,9 +184,10 @@ func (r *reader) url(a address) string {
 	return url
 }
 
-// auth takes a sign-in. The file is not trusted with a secret: a token, a
+// signIn takes a sign-in. The file is not trusted with a secret: a token, a
 // password or a key's value is taken only if it names variables.
-func (r *reader) auth(in auth, out *storage.Request) {
+func (r *reader) signIn(in auth) storage.SignIn {
+	out := storage.Request{Auth: storage.AuthNone}
 	switch in.Type {
 	case authBearer:
 		out.Auth = storage.AuthBearer
@@ -212,7 +212,7 @@ func (r *reader) auth(in auth, out *storage.Request) {
 			r.note(lostSecrets)
 		}
 	}
-	*out = storage.WithoutSecrets(*out)
+	return storage.WithoutSecrets(out).SignIn()
 }
 
 // authValues reads the values of a sign-in, which are a list of pairs in

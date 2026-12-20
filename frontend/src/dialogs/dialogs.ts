@@ -17,6 +17,8 @@ export type RequestQuestion =
     /** Nothing to decide: what an export or an import did. */
     | {kind: 'notice'; title: string; message: string; notes: string[]}
     | {kind: 'newFolder'; collection: string}
+    /** How a collection or a folder signs in, by its path. */
+    | {kind: 'signIn'; path: string; name: string}
     /** A folder, by its path (collection/folder) and its name. */
     | {kind: 'renameFolder'; path: string; name: string}
     | {kind: 'deleteFolder'; path: string; name: string}

@@ -1,64 +1,28 @@
-import {Match, Switch} from "solid-js";
-import {Dropdown, Field, Text, VariableInput} from "../design-system";
-import {variableNames} from "../environments/environments";
-import {setAuth, setKeyIn, setKeyName, setKeyValue, setPassword, setToken, setUsername} from "./editing";
-import {AuthType, KeyIn} from "./request";
-import {SecretField} from "./SecretField";
+import {Show} from "solid-js";
+import {Text} from "../design-system";
+import {readPlace} from "../lib/savedPath";
+import {AuthFields} from "./AuthFields";
+import {setSignIn} from "./editing";
+import {directoryOf, parentSignIn} from "./inherit";
+import {AuthType} from "./request";
 import {active} from "./store";
 
-/** A field for what is not a secret: a user name, or a key's name. */
-function NameField(props: {label: string; value: string; onInput: (value: string) => void}) {
-    return (
-        <Field label={props.label}>
-            <VariableInput
-                aria-label={props.label}
-                spellcheck="false"
-                variables={[...variableNames()]}
-                value={props.value}
-                onInput={(e) => props.onInput(e.currentTarget.value)}
-            />
-        </Field>
-    );
+/** What the active request takes from around it, and from where. */
+function inherited() {
+    const parent = parentSignIn(directoryOf(active()));
+    if (!parent) return 'No auth is set on its folder or collection. Right-click one and choose Auth.';
+    const {collection, folder} = readPlace(parent.dir);
+    return `${parent.values.auth}, from the ${folder ? `folder ${folder}` : `collection ${collection}`}.`;
 }
 
 /** How the active request signs in. */
 export function AuthPanel() {
     return (
         <>
-            <div class="flex flex-col gap-2">
-                <Text variant="small" tone="muted">Type</Text>
-                <Dropdown
-                    label="Auth type"
-                    value={active().auth}
-                    options={Object.values(AuthType).map((value) => ({value}))}
-                    onChange={setAuth}
-                />
-            </div>
-            <Switch>
-                <Match when={active().auth === AuthType.Bearer}>
-                    <SecretField label="Token" value={active().token} onInput={setToken}/>
-                </Match>
-                <Match when={active().auth === AuthType.Basic}>
-                    <NameField label="Username" value={active().username} onInput={setUsername}/>
-                    <SecretField label="Password" value={active().password} onInput={setPassword}/>
-                </Match>
-                <Match when={active().auth === AuthType.ApiKey}>
-                    <NameField label="Key name" value={active().keyName} onInput={setKeyName}/>
-                    <SecretField label="Value" value={active().keyValue} onInput={setKeyValue}/>
-                    <div class="flex flex-col gap-2">
-                        <Text variant="small" tone="muted">Send in</Text>
-                        <Dropdown
-                            label="Send the key in"
-                            value={active().keyIn}
-                            options={Object.values(KeyIn).map((value) => ({value}))}
-                            onChange={setKeyIn}
-                        />
-                        <Text variant="small" tone="muted" class={{hidden: active().keyIn !== KeyIn.Query}}>
-                            A key in the query shows in the address, and servers often log it.
-                        </Text>
-                    </div>
-                </Match>
-            </Switch>
+            <AuthFields value={active()} types={Object.values(AuthType)} owner={`tab ${active().id}`} onChange={setSignIn}/>
+            <Show when={active().auth === AuthType.Inherit}>
+                <Text variant="small" tone="muted">{inherited()}</Text>
+            </Show>
         </>
     );
 }

@@ -14,5 +14,6 @@ export type {
     Library,
     Request,
     Row,
-    Saved
+    Saved,
+    SignIn
 } from "./models.js";

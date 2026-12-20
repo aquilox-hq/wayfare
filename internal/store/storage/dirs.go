@@ -146,7 +146,8 @@ func removeRequests(root *os.Root, dir string, levels int) (bool, error) {
 			others = others || !gone
 			continue
 		}
-		request := entry.Type().IsRegular() && strings.HasSuffix(file, extension) && !hidden
+		// The sign-in of a folder goes with its requests.
+		request := entry.Type().IsRegular() && strings.HasSuffix(file, extension) && (!hidden || file == signInFile)
 		// .DS_Store belongs to macOS, and would otherwise keep every folder.
 		if !request && file != ".DS_Store" {
 			others = true

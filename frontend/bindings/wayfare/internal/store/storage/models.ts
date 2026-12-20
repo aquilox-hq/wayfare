@@ -21,6 +21,11 @@ export enum AuthType {
     AuthBearer = "bearer",
     AuthBasic = "basic",
     AuthAPIKey = "apikey",
+
+    /**
+     * AuthInherit takes the sign-in of the folder or collection around.
+     */
+    AuthInherit = "inherit",
 };
 
 /**
@@ -77,6 +82,11 @@ export interface Library {
     "dir": string;
     "collections": Collection[] | null;
     "requests": Saved[] | null;
+
+    /**
+     * SignIns holds what collections and folders set, each under its path.
+     */
+    "signIns": { [_ in string]?: SignIn } | null;
 
     /**
      * Problems names the files that could not be read.
@@ -167,4 +177,14 @@ export interface Saved {
      */
     "folder": string;
     "request": Request;
+}
+
+/**
+ * SignIn is a way to sign in and what it sends. The zero value sets nothing.
+ */
+export interface SignIn {
+    "auth": AuthType;
+    "bearer": Bearer;
+    "basic": engine$0.BasicAuth;
+    "apiKey": engine$0.APIKey;
 }

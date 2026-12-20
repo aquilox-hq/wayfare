@@ -5,6 +5,7 @@ import type {Method} from "../lib/method";
 import type {Row} from "../lib/rows";
 
 export enum AuthType {
+    Inherit = 'Inherit from parent',
     None = 'No auth',
     Bearer = 'Bearer token',
     Basic = 'Basic auth',
@@ -33,7 +34,20 @@ export enum RawFormat {
     JavaScript = 'JavaScript',
 }
 
-export type OpenRequest = {
+/** How to sign in: the type picked, and what each type sends. */
+export type SignInValues = {
+    auth: AuthType;
+    token: string;
+    /** What Basic auth sends. */
+    username: string;
+    password: string;
+    /** What an API key sends, and where. */
+    keyName: string;
+    keyValue: string;
+    keyIn: KeyIn;
+};
+
+export type OpenRequest = SignInValues & {
     id: number;
     name: string;
     /** Where it is saved; none until it first is. */
@@ -54,15 +68,6 @@ export type OpenRequest = {
     multipart: Row[];
     /** The path of a binary body, or empty. */
     file: string;
-    auth: AuthType;
-    token: string;
-    /** What Basic auth sends. */
-    username: string;
-    password: string;
-    /** What an API key sends, and where. */
-    keyName: string;
-    keyValue: string;
-    keyIn: KeyIn;
     /** The scripts, before the request is sent and on its response; see internal/script. */
     pre: string;
     tests: string;

@@ -10,6 +10,7 @@ import {ConfirmDelete, deleteCollectionMessage, deleteFolderMessage} from "./Con
 import {MoveForm} from "./MoveForm";
 import {NameForm} from "./NameForm";
 import {Notice} from "./Notice";
+import {SignInForm} from "./SignInForm";
 import {TextForm} from "./TextForm";
 
 const titles: Record<Exclude<RequestQuestion['kind'], 'notice'>, string> = {
@@ -22,6 +23,7 @@ const titles: Record<Exclude<RequestQuestion['kind'], 'notice'>, string> = {
     renameCollection: 'Rename collection',
     deleteCollection: 'Delete collection',
     newFolder: 'New folder',
+    signIn: 'Auth',
     renameFolder: 'Rename folder',
     deleteFolder: 'Delete folder',
     clearHistory: 'Clear history',
@@ -41,6 +43,7 @@ export function RequestDialog() {
     const deleting = asked('delete');
     const newCollection = asked('newCollection');
     const newFolder = asked('newFolder');
+    const signingIn = asked('signIn');
     const renamingFolder = asked('renameFolder');
     const deletingFolder = asked('deleteFolder');
     const renamingCollection = asked('renameCollection');
@@ -74,6 +77,7 @@ export function RequestDialog() {
                         }}/>
                     )}
                 </Match>
+                <Match when={signingIn()}>{(question) => <SignInForm question={question()}/>}</Match>
                 <Match when={renamingFolder()}>
                     {(question) => (
                         <TextForm label="Folder name" initial={question().name} action="Rename" run={async (name) => {

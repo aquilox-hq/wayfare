@@ -78,7 +78,7 @@ func TestUntrusted(t *testing.T) {
 		t.Fatalf("folders: %+v", tree.Folders)
 	}
 	upload, whole := tree.Folders[0].Requests[0], tree.Folders[0].Requests[1]
-	if upload.Method != "POST" || upload.Auth != storage.AuthBearer || whole.URL != "a.test?n=1" || tree.Requests[0].URL != "http://a.test" {
+	if upload.Method != "POST" || upload.Auth != storage.AuthInherit || tree.SignIn != (storage.SignIn{Auth: storage.AuthBearer}) || whole.URL != "a.test?n=1" || tree.Requests[0].URL != "http://a.test" {
 		t.Errorf("%+v %+v %+v", upload, whole, tree.Requests)
 	}
 }
@@ -180,5 +180,31 @@ func TestTakesNoTypedSecretFromAFile(t *testing.T) {
 	}
 	if got := tree.Requests[0].APIKey; got != (engine.APIKey{Name: "X-Key", In: engine.InHeader}) || !slices.Contains(notes, lostSecrets) {
 		t.Errorf("got %+v, notes %q", got, notes)
+	}
+}
+
+func TestSignInOfFoldersGoesAndComesBack(t *testing.T) {
+	none := storage.Body{Type: storage.BodyNone, Format: storage.RawText}
+	tree := storage.Tree{
+		Name:   "c",
+		SignIn: storage.SignIn{Auth: storage.AuthBearer, Bearer: storage.Bearer{Token: "{{token}}"}},
+		Folders: []storage.Folder{
+			{Name: "open", SignIn: storage.SignIn{Auth: storage.AuthNone}},
+			{Name: "plain", Requests: []storage.Request{
+				{Name: "r", Method: "GET", URL: "a.test", Body: none, Auth: storage.AuthInherit},
+			}},
+		},
+	}
+	data, err := Encode(tree)
+	if err != nil {
+		t.Fatal(err)
+	}
+	got, _, err := Decode(data)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if got.SignIn != tree.SignIn || got.Folders[0].SignIn != tree.Folders[0].SignIn ||
+		got.Folders[1].SignIn != tree.Folders[1].SignIn || got.Folders[1].Requests[0].Auth != storage.AuthInherit {
+		t.Errorf("got %+v\n%s", got, data)
 	}
 }
