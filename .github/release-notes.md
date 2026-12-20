@@ -1,25 +1,23 @@
-The first beta of Wayfare, a desktop API client for macOS, Windows and Linux.
+The second beta of Wayfare, a desktop API client for macOS, Windows and Linux.
 
-## What a beta means
+Your files from beta.1 and the alphas open as they are. It still has rough edges; please report them (see the end).
 
-- **Features are frozen** until the beta is done: what changes now is fixes.
-- **Your files are kept.** Collections, environments, history and runs from the alphas open as they are, and later versions will open what this one writes.
-- It still has rough edges. Please report them (see the end).
+## New since beta.1
 
-## New since the last alpha
-
-- **Reorder tabs** by dragging them, or with Alt (⌥) and ← or →. Long tab names fade out, and the tab bar scrolls with the wheel.
-- **Scripts** switch between Before request and After response with tabs on their editor.
-- **Binary bodies** show the chosen file's name and path in a box that fills the panel.
-- **Runner:** the progress bar stacks a run's iterations, so each request keeps its column.
-- **macOS:** a new glossy icon, with a dark version for dark mode (macOS 26 and later).
-- **macOS:** built for Apple silicon (M1 or later) only, which halves the download. Intel Macs are no longer supported; the alphas still run on them.
-- **Version:** the app, its installers and the Linux packages now say 0.2.0-beta.1.
+- **Big responses:** large bodies open without loading all at once, up to 32 MB on screen, and Save body writes the whole of one to a file.
+- **Find and filter:** search a response body (⌘F or Ctrl F), and filter JSON with a JSONPath.
+- **Pictures, PDFs and binary data:** pictures and PDFs are drawn in Preview, and other binary bodies open in hex.
+- **HTML Preview:** when a page has pictures on other servers, Show images loads them for that page.
+- **Variables:** suggestions as you type `{{`, and variables coloured in every field. The token can be shown and hidden.
+- **Scripts** can read a whole response body, up to 10 MB.
+- **Long runs:** the run's pages stay quick, and fit small windows. **A run now sends at most 5,000 requests**, iterations included.
+- **Settings:** the theme is picked from preview cards.
+- **Look:** a smaller right-click menu and a thinner bar over the response body.
 
 ## What's in it
 
 - **Requests:** all the usual methods and `QUERY`, with JSON, text, form-data, URL-encoded and binary bodies.
-- **Responses:** status, size, a timing breakdown, headers, cookies, and the body formatted.
+- **Responses:** status, size, a timing breakdown, headers, cookies, and the body formatted, searched or saved.
 - **Collections:** saved requests and folders, one YAML file each, with Postman import and export.
 - **Environments:** `{{variables}}` filled in as you send, with import and export in three formats.
 - **Scripts and tests:** run before a send and on its response, with the results on the Tests tab.
@@ -43,8 +41,10 @@ These builds are **not signed**, so your system will warn you the first time. Th
 
 ## Before you use it
 
+- While a response is on screen, its whole body is kept in a temporary file that only you can open. It is removed when the response is closed or the app quits.
 - History leaves out typed tokens, passwords in URLs and values with secret names, but keeps the rest of a URL, and JSON and text bodies, as you typed them.
 - **Environment values are stored as plain text**, API keys included. A secret variable is left out of an export, but every other value is in it.
+- PDF Preview has not been checked on Windows or Linux. If it shows nothing, use Save body, and tell us.
 - A script an imported collection brings can change an environment, such as a base URL. Read it first; the Tests tab lists what it changed.
 - Scripts that use `wa.*` do not run in Postman.
 - An AppImage run on its own is not added to your applications, so Linux shows its ID (`com.wayfare.app`) and a generic icon. Use the `.deb` or `.rpm` to avoid that.

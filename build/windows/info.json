@@ -5,8 +5,8 @@
 	},
 	"info": {
 		"0409": {
-			"FileVersion": "0.2.0-beta.1",
-			"ProductVersion": "0.2.0-beta.1",
+			"FileVersion": "0.2.0-beta.2",
+			"ProductVersion": "0.2.0-beta.2",
 			"CompanyName": "Wayfare",
 			"FileDescription": "Desktop API client",
 			"LegalCopyright": "© 2026, Wayfare",

@@ -352,7 +352,7 @@ For UI changes, also look at the result (see "Looking at the result").
 
 ### Version
 
-The version is `build/config.yml`'s `version` (`0.2.0-beta.1`), which the About screen shows. Each packaging file holds it too, in its system's form: macOS's plists the numbers alone (`0.2.0`), Windows' fixed version and manifests four numbers (`0.2.0.0`), the rest as written. Change them together by hand, never with `wails3 update build-assets`, which also resets the Linux desktop file, the package's licence and the Windows manifest. `.github/scripts/check-version.sh [tag]` checks they agree; CI runs it, and a release tag must be `v` + the version.
+The version is `build/config.yml`'s `version` (`0.2.0-beta.2`), which the About screen shows. Each packaging file holds it too, in its system's form: macOS's plists the numbers alone (`0.2.0`), Windows' fixed version and manifests four numbers (`0.2.0.0`), the rest as written. Change them together by hand, never with `wails3 update build-assets`, which also resets the Linux desktop file, the package's licence and the Windows manifest. `.github/scripts/check-version.sh [tag]` checks they agree; CI runs it, and a release tag must be `v` + the version.
 
 ## Git
 
