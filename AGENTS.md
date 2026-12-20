@@ -125,6 +125,7 @@ internal/core/              the logic, the middle of the app; plain Go, no Wails
 internal/formats/           other tools' formats, read and written; plain Go, no Wails imports
   curl/                     curl commands
   wayfare/                  Wayfare's own collection file, with the environments, written and read
+  imported/                 what the readers share: their notes, the rule that a file gives no typed secret, and folders put side by side
   openapi/                  OpenAPI 3 files, read as a collection and its environment
   bruno/                    Bruno collections as one OpenCollection YAML file, read with their environments
   postman/                  Postman collections (v2.1) and environments

@@ -10,6 +10,7 @@ import (
 	"slices"
 
 	"wayfare/internal/formats/envtransfer"
+	"wayfare/internal/formats/imported"
 	"wayfare/internal/store/environment"
 	"wayfare/internal/store/storage"
 )
@@ -23,9 +24,7 @@ const (
 
 // These notes say what an import may have to leave out.
 const (
-	lostSecrets = "Typed tokens, passwords and keys were not imported. Enter them on the Auth tab."
-	lostFiles   = "Files to upload were not linked. Choose them again."
-	lostAuth    = "Sign-in of a kind this Wayfare does not know was left out."
+	lostAuth = "Sign-in of a kind this Wayfare does not know was left out."
 )
 
 type file struct {
@@ -71,19 +70,13 @@ func requests(in []storage.Request) []storage.Request {
 	return out
 }
 
+// withoutSecrets is a sign-in as it may be written down.
 func withoutSecrets(s storage.SignIn) storage.SignIn {
-	var r storage.Request
-	r.SetSignIn(s)
-	return storage.WithoutSecrets(r).SignIn()
+	kept, _ := imported.SignIn(s)
+	return kept
 }
 
-type reader struct{ notes []string }
-
-func (r *reader) note(what string) {
-	if !slices.Contains(r.notes, what) {
-		r.notes = append(r.notes, what)
-	}
-}
+type reader struct{ notes imported.Notes }
 
 // Decode reads a collection and its environments, and says what of them could
 // not be kept.
@@ -98,7 +91,7 @@ func Decode(data []byte) (storage.Tree, []environment.Environment, []string, err
 	if in.Version > version {
 		return storage.Tree{}, nil, nil, fmt.Errorf("it was written by a newer Wayfare (version %d)", in.Version)
 	}
-	r := &reader{notes: []string{}}
+	r := &reader{}
 	tree := storage.Tree{Name: in.Name, SignIn: r.signIn(in.SignIn, false), Requests: r.requests(in.Requests)}
 	for _, f := range in.Folders {
 		tree.Folders = append(tree.Folders, storage.Folder{Name: f.Name, SignIn: r.signIn(f.SignIn, true), Requests: r.requests(f.Requests)})
@@ -111,7 +104,7 @@ func Decode(data []byte) (storage.Tree, []environment.Environment, []string, err
 		}
 		environments = append(environments, e)
 	}
-	return tree, environments, r.notes, nil
+	return tree, environments, r.notes.List(), nil
 }
 
 // known are the ways to sign in that a file may name.
@@ -123,16 +116,16 @@ var known = []storage.AuthType{storage.AuthNone, storage.AuthBearer, storage.Aut
 func (r *reader) signIn(in storage.SignIn, mayInherit bool) storage.SignIn {
 	if !slices.Contains(known, in.Auth) || (in.Auth == storage.AuthInherit && !mayInherit) {
 		if in.Auth != "" {
-			r.note(lostAuth)
+			r.notes.Add(lostAuth)
 		}
 		in = storage.SignIn{Auth: storage.AuthNone}
 		if mayInherit {
 			in.Auth = storage.AuthInherit
 		}
 	}
-	kept := withoutSecrets(in)
-	if kept != in {
-		r.note(lostSecrets)
+	kept, dropped := imported.SignIn(in)
+	if dropped {
+		r.notes.Add(imported.LostSecrets)
 	}
 	return kept
 }
@@ -144,12 +137,12 @@ func (r *reader) requests(in []storage.Request) []storage.Request {
 		// A file is never sent because a file said so.
 		if request.Body.File != "" {
 			request.Body.File = ""
-			r.note(lostFiles)
+			r.notes.Add(imported.LostFiles)
 		}
 		for i := range request.Body.Multipart {
 			if row := &request.Body.Multipart[i]; row.File {
 				row.Value = ""
-				r.note(lostFiles)
+				r.notes.Add(imported.LostFiles)
 			}
 		}
 		out = append(out, request)

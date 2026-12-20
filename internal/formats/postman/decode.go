@@ -10,6 +10,7 @@ import (
 	"strings"
 
 	"wayfare/internal/core/engine"
+	"wayfare/internal/formats/imported"
 	"wayfare/internal/store/storage"
 )
 
@@ -20,21 +21,12 @@ const (
 	lostVariables = "Collection variables were left out. {{names}} stay in the requests."
 	lostPathVars  = "Values of :path variables were left out."
 	lostAuth      = "Sign-in other than a bearer token, Basic, an API key or OAuth 2.0 client credentials was left out."
-	lostSecrets   = "Typed tokens, passwords and keys were not imported. Enter them on the Auth tab."
-	lostFiles     = "Files to upload were not linked. Choose them again."
-	flattened     = "Folders inside folders were put side by side."
 	lostBodies    = "Bodies of a kind Wayfare does not have, such as GraphQL, were left out."
 )
 
 type reader struct {
 	tree  storage.Tree
-	notes []string
-}
-
-func (r *reader) note(what string) {
-	if !slices.Contains(r.notes, what) {
-		r.notes = append(r.notes, what)
-	}
+	notes imported.Notes
 }
 
 // Decode reads a collection and says what of it could not be kept. The file is
@@ -48,40 +40,40 @@ func Decode(data []byte) (storage.Tree, []string, error) {
 	if !strings.Contains(in.Info.Schema, "/v2.") {
 		return storage.Tree{}, nil, errors.New("not a Postman collection of version 2.0 or 2.1")
 	}
-	r := &reader{tree: storage.Tree{Name: in.Info.Name}, notes: []string{}}
+	r := &reader{tree: storage.Tree{Name: in.Info.Name}}
 	if len(in.Variable) > 0 {
-		r.note(lostVariables)
+		r.notes.Add(lostVariables)
 	}
 	if len(in.Event) > 0 {
-		r.note(lostScripts)
+		r.notes.Add(lostScripts)
 	}
 	if in.Auth != nil {
 		r.tree.SignIn = r.signIn(*in.Auth)
 	}
 	r.items(in.Item, nil, storage.SignIn{})
-	return r.tree, r.notes, nil
+	return r.tree, r.notes.List(), nil
 }
 
 // items adds what is in one folder, which is named by the folders that lead to
 // it. around is how those folders sign in, which a folder inside them takes, as
 // they are put side by side.
 func (r *reader) items(items []item, names []string, around storage.SignIn) {
-	index := -1 // The index of this folder in the tree, once something is put in it.
+	add := imported.In(&r.tree, names, around)
 	for _, it := range items {
 		if it.Item != nil {
 			if len(it.Event) > 0 {
-				r.note(lostScripts)
+				r.notes.Add(lostScripts)
 			}
 			own := around
 			if it.Auth != nil {
 				own = r.signIn(*it.Auth)
 			}
 			if len(names) > 0 {
-				r.note(flattened)
+				r.notes.Add(imported.Flattened)
 			}
 			deeper := append(slices.Clone(names), it.Name)
 			if len(*it.Item) == 0 {
-				r.tree.Folders = append(r.tree.Folders, storage.Folder{Name: strings.Join(deeper, " - "), SignIn: own})
+				imported.Empty(&r.tree, deeper, own)
 			}
 			r.items(*it.Item, deeper, own)
 			continue
@@ -91,15 +83,7 @@ func (r *reader) items(items []item, names []string, around storage.SignIn) {
 		}
 		saved := r.request(it.Name, *it.Request)
 		r.scripts(&saved, it.Event)
-		if len(names) == 0 {
-			r.tree.Requests = append(r.tree.Requests, saved)
-			continue
-		}
-		if index < 0 {
-			index = len(r.tree.Folders)
-			r.tree.Folders = append(r.tree.Folders, storage.Folder{Name: strings.Join(names, " - "), SignIn: around})
-		}
-		r.tree.Folders[index].Requests = append(r.tree.Folders[index].Requests, saved)
+		add(saved)
 	}
 }
 
@@ -113,7 +97,7 @@ func (r *reader) scripts(into *storage.Request, events []event) {
 			continue
 		}
 		if strings.Contains(source, "pm.sendRequest") || strings.Contains(source, "require(") {
-			r.note(lostScriptUse)
+			r.notes.Add(lostScriptUse)
 		}
 		switch e.Listen {
 		case listenBefore:
@@ -157,7 +141,7 @@ func (r *reader) request(name string, in request) storage.Request {
 // url prefers the URL as it is written, and otherwise puts it together.
 func (r *reader) url(a address) string {
 	if len(a.Variable) > 0 {
-		r.note(lostPathVars)
+		r.notes.Add(lostPathVars)
 	}
 	if a.Raw != "" || len(a.Host) == 0 {
 		return a.Raw
@@ -206,7 +190,7 @@ func (r *reader) signIn(in auth) storage.SignIn {
 	case authOAuth2:
 		values := authValues(in.OAuth2)
 		if values[authGrant] != grantClient {
-			r.note(lostAuth)
+			r.notes.Add(lostAuth)
 			break
 		}
 		out.Auth = storage.AuthOAuth2
@@ -217,14 +201,13 @@ func (r *reader) signIn(in auth) storage.SignIn {
 		}
 	case authNone, "":
 	default:
-		r.note(lostAuth)
+		r.notes.Add(lostAuth)
 	}
-	for _, secret := range []string{out.Bearer.Token, out.Basic.Password, out.APIKey.Value, out.OAuth2.ClientSecret} {
-		if secret != "" && !storage.OnlyVariables(secret) {
-			r.note(lostSecrets)
-		}
+	kept, dropped := imported.SignIn(out.SignIn())
+	if dropped {
+		r.notes.Add(imported.LostSecrets)
 	}
-	return storage.WithoutSecrets(out).SignIn()
+	return kept
 }
 
 // authValues reads the values of a sign-in, which are a list of pairs in
@@ -277,16 +260,16 @@ func (r *reader) body(in body, out *storage.Body) {
 			row := toRow(p)
 			if p.Type == typeFile {
 				row.File, row.Value = false, ""
-				r.note(lostFiles)
+				r.notes.Add(imported.LostFiles)
 			}
 			out.Multipart = append(out.Multipart, row)
 		}
 	case modeFile:
 		out.Type = storage.BodyBinary
-		r.note(lostFiles)
+		r.notes.Add(imported.LostFiles)
 	case "":
 	default:
-		r.note(lostBodies)
+		r.notes.Add(lostBodies)
 	}
 }
 

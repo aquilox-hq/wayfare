@@ -23,13 +23,13 @@ func (r *reader) signIn(security node, server string) storage.SignIn {
 		}
 		// A choice can need two schemes at once, which a request cannot send.
 		if len(needed) > 1 {
-			r.note(lostAuth)
+			r.notes.Add(lostAuth)
 		}
 		scheme := r.resolve(r.root.get("components").get("securitySchemes").get(needed[0].key))
 		if out, ok := r.scheme(scheme, needed[0].value, server); ok {
 			return out
 		}
-		r.note(lostAuth)
+		r.notes.Add(lostAuth)
 	}
 	return storage.SignIn{Auth: storage.AuthNone}
 }

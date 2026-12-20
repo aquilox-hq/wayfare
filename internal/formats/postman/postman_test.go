@@ -5,8 +5,9 @@ import (
 	"slices"
 	"strings"
 	"testing"
-	"wayfare/internal/core/engine"
 
+	"wayfare/internal/core/engine"
+	"wayfare/internal/formats/imported"
 	"wayfare/internal/store/storage"
 )
 
@@ -69,7 +70,7 @@ func TestUntrusted(t *testing.T) {
 			t.Errorf("%s was kept: %s", secret, written)
 		}
 	}
-	for _, note := range []string{lostVariables, lostScripts, lostSecrets, lostFiles, lostAuth, flattened} {
+	for _, note := range []string{lostVariables, lostScripts, imported.LostSecrets, imported.LostFiles, lostAuth, imported.Flattened} {
 		if !slices.Contains(notes, note) {
 			t.Errorf("no note %q in %v", note, notes)
 		}
@@ -180,7 +181,7 @@ func TestTakesNoTypedSecretFromAFile(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	if got := tree.Requests[0].APIKey; got != (engine.APIKey{Name: "X-Key", In: engine.InHeader}) || !slices.Contains(notes, lostSecrets) {
+	if got := tree.Requests[0].APIKey; got != (engine.APIKey{Name: "X-Key", In: engine.InHeader}) || !slices.Contains(notes, imported.LostSecrets) {
 		t.Errorf("got %+v, notes %q", got, notes)
 	}
 }

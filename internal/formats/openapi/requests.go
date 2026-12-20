@@ -24,7 +24,7 @@ func (r *reader) paths(server string) {
 				continue
 			}
 			if r.requests == maxRequests {
-				r.note(lostRequests)
+				r.notes.Add(lostRequests)
 				return
 			}
 			r.requests++
@@ -95,7 +95,7 @@ func (r *reader) request(path, method string, item, operation node, server strin
 				out.Headers = append(out.Headers, row)
 			}
 		case "cookie":
-			r.note(lostCookies)
+			r.notes.Add(lostCookies)
 		}
 	}
 	if len(query) > 0 {
