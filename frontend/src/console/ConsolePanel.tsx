@@ -39,7 +39,11 @@ export function ConsolePanel() {
     return (
         <section aria-label="Console" class="flex h-full min-h-0 flex-col">
             <Bar as="header" edge="bottom" soft surface="surface" class="flex h-bar flex-none items-center gap-3 px-3">
-                <Text as="h2" variant="label" tone="muted">Console</Text>
+                {/* the icon of the status bar's Console button, which opens the panel */}
+                <span class="flex flex-none items-center gap-2">
+                    <Icon name={IconName.Terminal} size="sm" tone="muted"/>
+                    <Text as="h2" variant="label" tone="muted">Console</Text>
+                </span>
                 {/* the field fills this, which gives up width first, as the work area beside a wide sidebar can be 600px */}
                 <span class="w-56 min-w-24 shrink">
                     <Input

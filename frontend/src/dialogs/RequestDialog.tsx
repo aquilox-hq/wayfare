@@ -3,6 +3,7 @@ import {clearHistory} from "../history/history";
 import {clearRuns} from "../runner/keptRuns";
 import {createCollection, createFolder, remove, removeCollection, removeFolder, renameCollection, renameFolder, switchCollection} from "../collections/collectionFiles";
 import {Modal} from "../design-system";
+import {MenuIcon} from "../shell/menus";
 import {closeDialog, dialog, type Question, type RequestQuestion} from "./dialogs";
 import {focusFolderRow} from "../collections/Sidebar";
 import {CloseQuestion} from "./CloseQuestion";
@@ -53,9 +54,17 @@ export function RequestDialog() {
     const notice = asked('notice');
     const closing = asked('close');
     const title = () => { const q = dialog(); return q?.kind === 'notice' ? q.title : titles[q?.kind ?? 'save']; };
+    // A dialog that makes something, or is a form of its own, carries the icon of the menu item that
+    // opens it; a short question about what is there (rename, move, delete) has none.
+    const icon = () => {
+        if (signingIn()) return MenuIcon.auth;
+        if (newCollection()) return MenuIcon.newCollection;
+        if (newFolder()) return MenuIcon.newFolder;
+        return undefined;
+    };
 
     return (
-        <Modal title={title()} open={dialog() !== null} onClose={closeDialog}>
+        <Modal title={title()} icon={icon()} open={dialog() !== null} onClose={closeDialog}>
             <Switch>
                 <Match when={naming()}>{(question) => <NameForm question={question()}/>}</Match>
                 <Match when={moving()}>{(question) => <MoveForm question={question()}/>}</Match>

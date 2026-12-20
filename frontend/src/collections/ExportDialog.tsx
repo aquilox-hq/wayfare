@@ -1,6 +1,7 @@
 import {createEffect, createSignal, Show} from "solid-js";
 import {Button, Dropdown, ErrorText, Modal, ModalActions, Text} from "../design-system";
 import {failedWith} from "../lib/errors";
+import {MenuIcon} from "../shell/menus";
 import {exportCollection} from "./collectionFiles";
 import {choiceOf, EXPORTS} from "./formats";
 
@@ -26,7 +27,7 @@ export function ExportDialog(props: {collection: string; onClose: () => void}) {
     };
 
     return (
-        <Modal open={props.collection !== ''} title={`Export “${props.collection}”`} onClose={props.onClose}>
+        <Modal open={props.collection !== ''} title={`Export “${props.collection}”`} icon={MenuIcon.export} onClose={props.onClose}>
             <div class="flex flex-col gap-3">
                 <div class="flex items-center gap-2">
                     <Text variant="small" tone="muted">Format</Text>
