@@ -1,8 +1,7 @@
 import {createMemo, Show} from "solid-js";
 import {Card, CodeEditor} from "../design-system";
-import {prettify} from "../lib/pretty";
+import {CONTENT_TYPE, layOut} from "../lib/pretty";
 import {sentRequest} from "./runner";
-import {CONTENT_TYPE} from "../lib/pretty";
 
 let docKeys = 0;
 
@@ -16,8 +15,7 @@ export function SentBody(props: {id: number; index: number}) {
         const text = request?.body ?? '';
         if (!text.trim()) return undefined;
         const type = request?.headers?.find((h) => h.key.toLowerCase() === CONTENT_TYPE.toLowerCase())?.value ?? '';
-        const pretty = prettify(text, type);
-        return {text: pretty?.text ?? text, language: pretty?.language ?? 'text', key: ++docKeys};
+        return {...layOut(text, type), key: ++docKeys};
     });
     return (
         <Show when={body()}>

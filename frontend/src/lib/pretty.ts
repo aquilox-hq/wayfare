@@ -74,3 +74,6 @@ export function prettify(body: string, type: string): Pretty | undefined {
     const text = asJson(body);
     return text === undefined ? undefined : {text, language: 'json'};
 }
+
+/** The body as an editor shows it: laid out if it can be, else as it is, uncoloured. */
+export const layOut = (body: string, type: string): Pretty => prettify(body, type) ?? {text: body, language: 'text'};

@@ -3,7 +3,7 @@ import {State} from "../../bindings/wayfare/internal/core/runner";
 import {Bar, Button, Card, CodeEditor, Divided, Icon, IconName, MethodTag, panelId, ReadOnlyTable, StatusBadge, Tabs, Text} from "../design-system";
 import {library} from "../collections/collections";
 import {formatSize, formatTime, statusVariant} from "../lib/format";
-import {prettify} from "../lib/pretty";
+import {layOut} from "../lib/pretty";
 import {Menu} from "../shell/menus";
 import {countVariant, testCount, whyFailed} from "./results";
 import {type Runner, sentRequest} from "./runner";
@@ -38,8 +38,7 @@ export function RunDetail(props: {runner: Runner; at: number; onClose?: () => vo
     const body = createMemo(() => {
         const r = response();
         if (!r?.body) return undefined;
-        const pretty = prettify(r.body, mediaType(r));
-        return {text: pretty?.text ?? r.body, language: pretty?.language ?? 'text', key: ++docKeys};
+        return {...layOut(r.body, mediaType(r)), key: ++docKeys};
     });
     const tabs = () => [
         {id: Section.Tests, label: 'Tests', count: tests().total ? `${tests().passed}/${tests().total}` : undefined,

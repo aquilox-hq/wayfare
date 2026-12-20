@@ -1,5 +1,5 @@
 import {describe, expect, it} from 'vitest';
-import {formatCss, isJsonType, prettify} from './pretty';
+import {formatCss, isJsonType, prettify, layOut} from './pretty';
 
 describe('isJsonType', () => {
     it('is one JSON value, not one on each line', () => {
@@ -40,5 +40,15 @@ describe('prettify', () => {
     it('gives nothing when there is no better way to show it', () => {
         expect(prettify('hello', 'text/plain')).toBeUndefined();
         expect(prettify('{"a": 1', 'application/json')).toBeUndefined();
+    });
+});
+
+describe('layOut', () => {
+    it('lays a body out for its type', () => {
+        expect(layOut('{"a":1}', 'application/json')).toEqual({text: '{\n  "a": 1\n}', language: 'json'});
+    });
+
+    it('gives a body with no better layout as it is', () => {
+        expect(layOut('just words', 'text/plain')).toEqual({text: 'just words', language: 'text'});
     });
 });
