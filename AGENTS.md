@@ -162,7 +162,7 @@ frontend/
       request.ts            an open request, and the choices it is made of
       cookies.ts            the stored cookies that go with the active request
       curl.ts               a pasted curl command opened as a request; a request copied as one
-    response/               the response pane (its state is the request's); bodies.ts, what is read of each kept body (as sent, its indented copy, its hex), and letting go of those no tab shows; bodyView.ts, what the body pane shows (tested)
+    response/               the response pane (its state is the request's); bodies.ts, what is read of each kept body (as sent, its indented copy, its hex), and letting go of those no tab shows; bodyView.ts, what the body pane shows (tested); bodyState.ts, the view, filter and text of one body, which BodyPanel draws in the pane and over the whole window
     collections/            collections.ts (the listing of saved requests); collectionFiles.ts (saved requests, folders and collections made, renamed, moved, deleted, imported and exported, with the tabs kept in step); the sidebar
     history/                history.ts (what has been sent from the collection showing), and its list in the sidebar
     environments/           environments.ts (the environments, and the one in use), and the Environments dialog
