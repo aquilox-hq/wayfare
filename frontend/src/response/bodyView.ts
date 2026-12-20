@@ -3,6 +3,7 @@
 // the full-screen view both read them, and they are tested on their own.
 import type {Response as HttpResponse} from "../../bindings/wayfare/internal/core/engine";
 import type {CodeLanguage} from "../design-system";
+import {formatSize} from "../lib/format";
 import {CONTENT_TYPE, isJsonType, type Pretty, prettify, previewKind} from "../lib/pretty";
 
 /** The ways a body can be shown: indented, as the server sent it, drawn as a page, or its bytes in hex. */
@@ -108,8 +109,6 @@ export type Shown = {
     language: CodeLanguage;
     /** Part of the body is not shown: not read yet, or past the limit. */
     partial: boolean;
-    /** The form read from Go that the text is, if it is one Go can search: then a search runs there, on all of it. */
-    searchedIn?: Source;
 };
 
 /**
@@ -119,12 +118,10 @@ export type Shown = {
  */
 export function shownBody(view: View, response: HttpResponse, read: Read, filtered?: string, here?: Pretty): Shown {
     if (filtered !== undefined) return {text: filtered, language: 'json', partial: false};
-    const source = sourceOf(view, response);
     const raw: Shown = {
         text: rawText(response, read),
         language: 'text',
         partial: (read.raw?.next ?? response.shown) < response.size,
-        searchedIn: source === Source.Raw ? Source.Raw : undefined,
     };
     switch (view) {
         case View.Hex: {
@@ -132,20 +129,32 @@ export function shownBody(view: View, response: HttpResponse, read: Read, filter
             return {text: hex?.text ?? '', language: 'text', partial: (hex?.next ?? 0) < response.size};
         }
         case View.Pretty: {
-            if (source === Source.Pretty) {
+            if (sourceOf(view, response) === Source.Pretty) {
                 const copy = read.pretty;
                 // until Go's copy is ready, the body as it was sent, coloured as JSON
-                if (!copy) return {...raw, language: 'json', searchedIn: Source.Raw};
-                return {text: copy.text, language: 'json', partial: copy.next < copy.size, searchedIn: Source.Pretty};
+                if (!copy) return {...raw, language: 'json'};
+                return {text: copy.text, language: 'json', partial: copy.next < copy.size};
             }
-            // indented here: searched here too, as its places are not the file's
             if (here) return {text: here.text, language: here.language, partial: raw.partial};
             // a JSON type is coloured even when a mistake keeps it from being indented
             return {...raw, language: isJson(response) ? 'json' : 'text'};
         }
         case View.Preview:
-            return {...raw, partial: drawnKind(response) ? false : raw.partial, searchedIn: undefined};
+            return {...raw, partial: drawnKind(response) ? false : raw.partial};
         default:
             return raw;
     }
+}
+
+/**
+ * What the find box says when it searches only part of the body, so that "No
+ * results" is not taken for all of it; "" when it searches the whole.
+ */
+export function searchNote(view: View, response: HttpResponse, read: Read, shown: Shown): string {
+    if (!shown.partial) return '';
+    const source = sourceOf(view, response);
+    if (source && read.loading === source) return 'Searching what is read so far.';
+    const readTo = source ? read[source]?.next ?? (source === Source.Hex ? 0 : response.shown) : response.shown;
+    if (!readTo) return '';
+    return `Searches the first ${formatSize(readTo)}, which is what is shown. Save the body to search the rest.`;
 }

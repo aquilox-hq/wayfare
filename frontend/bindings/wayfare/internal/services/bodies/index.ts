@@ -8,6 +8,5 @@ export {
 
 export type {
     Copy,
-    Found,
     Page
 } from "./models.js";

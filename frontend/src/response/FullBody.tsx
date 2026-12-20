@@ -51,8 +51,9 @@ export function FullBody(props: {
     /** The find box's: what is searched, the search, and going to a hit. */
     finder: Finder;
     source: string;
-    search: (query: string) => Promise<Hits>;
-    show: (hits: Hits, current: number, query: string) => Promise<void>;
+    note: string;
+    search: (query: string) => Hits;
+    show: (hits: Hits, current: number, query: string) => void;
     /** For JSON: the filter bar, shared with the pane, and its result. */
     canFilter: boolean;
     filtering: boolean;
@@ -112,6 +113,8 @@ export function FullBody(props: {
                         <Show when={props.finder.finding() && reading()}>
                             <BodyFind
                                 source={props.source}
+                                length={props.shown.text.length}
+                                note={props.note}
                                 focus={props.finder.pressed()}
                                 search={props.search}
                                 onFound={props.finder.onFound}

@@ -61,11 +61,3 @@ export function Release(id: string): $CancellablePromise<void> {
 export function Save(id: string, name: string): $CancellablePromise<string> {
     return $Call.ByID(3705157826, id, name);
 }
-
-/**
- * Search finds a text in a kept body, ignoring the case of A to Z, and gives
- * the first MaxMatches places. A new search cancels the one before through ctx.
- */
-export function Search(id: string, query: string): $CancellablePromise<$models.Found> {
-    return $Call.ByID(2945077143, id, query);
-}

@@ -3,22 +3,18 @@ import {createEffect, createMemo, createSignal, Show} from "solid-js";
 import type {Response as HttpResponse} from "../../bindings/wayfare/internal/core/engine";
 import {Bar, Button, type CodeControls, CodeEditor, Icon, IconName, type MenuItem, Segmented, Text, toggleContextMenu} from "../design-system";
 import {findIn, type Hits} from "../lib/find";
-import {formatSize} from "../lib/format";
 import {breakLongLines} from "../lib/lines";
 import {active} from "../request/store";
 import {Menu, MenuIcon} from "../shell/menus";
 import {Key} from "../shell/shortcuts";
-import {filterBody, readAll, readOf, searchBody} from "./bodies";
+import {filterBody, readAll, readOf} from "./bodies";
 import {BodyDrawing} from "./BodyDrawing";
 import {BodyFilter, BodyFind, createFinder, type Finder} from "./BodyFind";
 import {BodyPages, saveWholeBody} from "./BodyPages";
-import {drawnKind, isJson, LIMIT, mediaType, prettyHere, rawText, Source, shownBody, sourceOf, View, viewsOf} from "./bodyView";
+import {drawnKind, isJson, mediaType, prettyHere, rawText, searchNote, Source, shownBody, sourceOf, View, viewsOf} from "./bodyView";
 import {EmptyResponse} from "./EmptyResponse";
 import {FullBody} from "./FullBody";
 import {TimingChart, TIMING_DONE, TIMING_ID} from "./TimingChart";
-
-/** The length of a text in UTF-8 bytes, as Go counts a body. */
-const byteLength = (text: string) => new TextEncoder().encode(text).length;
 
 export function ResponseBody(props: {response: HttpResponse; fresh: boolean; timingOpen: boolean; onToggleTiming: () => void}) {
     const [picked, setView] = createSignal(View.Pretty);
@@ -44,8 +40,9 @@ export function ResponseBody(props: {response: HttpResponse; fresh: boolean; tim
 
     // A JSONPath filter's result, shown in place of the body until it is cleared;
     // it belongs to the response it was made from.
-    const [filtered, setFiltered] = createSignal<{bodyId: string; text: string}>();
-    const filteredText = () => (filtered()?.bodyId === props.response.bodyId ? filtered()?.text : undefined);
+    const [filtered, setFiltered] = createSignal<{bodyId: string; path: string; text: string}>();
+    const applied = () => (filtered()?.bodyId === props.response.bodyId ? filtered() : undefined);
+    const filteredText = () => applied()?.text;
     // Pretty of a type indented here; worked out only for Pretty, as it is the slow part
     const here = createMemo(() => (view() === View.Pretty && source() !== Source.Pretty ? prettyHere(props.response, read()) : undefined));
     const shown = createMemo(() => shownBody(view(), props.response, read(), filteredText(), here()));
@@ -75,31 +72,20 @@ export function ResponseBody(props: {response: HttpResponse; fresh: boolean; tim
         {label: shown().partial ? 'Copy shown body' : 'Copy body', icon: MenuIcon.copy, run: () => void Clipboard.SetText(shown().text)},
         ...(props.response.bodyId ? [{label: 'Save body…', icon: IconName.Save, run: () => void saveWholeBody(props.response)}] : []),
     ];
-    // What Go keeps (the body, or its indented copy) is searched there, all of
-    // it, past what is read; anything else shown is in memory and searched
-    // here: a small body, hex, a filter's result, or a body indented here.
-    const search = async (query: string): Promise<Hits> => {
-        const s = shown();
-        if (!s.searchedIn) return findIn(s.text, query);
-        const found = await searchBody(props.response, s.searchedIn, query);
-        const length = byteLength(query);
-        return {hits: (found.matches ?? []).map((m) => ({at: m.at, line: m.line, text: m.text, end: m.offset + length})), more: found.more};
-    };
-    // going to a hit in one editor: once the body is read up to it, scroll there
-    const show = (finder: Finder) => async (hits: Hits, current: number, query: string) => {
+    // Find looks through what the editor is given: the body as far as it is read.
+    const search = (query: string): Hits => findIn(shown().text, query);
+    const note = () => searchNote(view(), props.response, read(), shown());
+    const show = (finder: Finder) => (hits: Hits, current: number, query: string) => {
         const hit = hits.hits[current];
-        if (!hit) return;
-        const s = shown().searchedIn;
-        if (hit.end !== undefined && s) {
-            if (hit.end > LIMIT[s]) throw new Error(`this match is past the ${formatSize(LIMIT[s])} the editor shows; save the body to read it`);
-            await readAll(props.response, s);
-            if (read().errors?.[s]) throw new Error('could not read the body up to this match');
-        }
-        finder.reveal(hit.at, hit.at + query.length);
+        if (hit) finder.reveal(hit.at, hit.at + query.length);
     };
     const canFilter = () => isJson(props.response) && !!props.response.bodyId;
-    /** What a search looks through: when it changes, an open search runs again. */
-    const findSource = () => `${props.response.bodyId}:${view()}:${shown().searchedIn}:${filteredText() !== undefined}`;
+    /**
+     * What a search looks through: when it changes, an open search starts again.
+     * It changes when another text takes the place of this one (another view,
+     * Go's indented copy arriving, another filter), not when more is read.
+     */
+    const findSource = () => `${props.response.bodyId}:${view()}:${source() === Source.Pretty && !!read().pretty}:${applied()?.path}`;
     /** Opens or closes the filter bar; closed, the body comes back. */
     const openFilter = (open: boolean) => {
         setFiltering(open);
@@ -112,7 +98,7 @@ export function ResponseBody(props: {response: HttpResponse; fresh: boolean; tim
             return;
         }
         const result = await filterBody(props.response, path);
-        setFiltered({bodyId: id, text: result});
+        setFiltered({bodyId: id, path, text: result});
     };
     // The button is in the body's bar, so with no body the chart stays.
     const timingHidden = () => !props.timingOpen && props.response.body !== '';
@@ -207,6 +193,8 @@ export function ResponseBody(props: {response: HttpResponse; fresh: boolean; tim
                     <Show when={paneFinder.finding() && view() !== View.Preview}>
                         <BodyFind
                             source={findSource()}
+                            length={shown().text.length}
+                            note={note()}
                             focus={paneFinder.pressed()}
                             search={search}
                             onFound={paneFinder.onFound}
@@ -234,6 +222,7 @@ export function ResponseBody(props: {response: HttpResponse; fresh: boolean; tim
                     onClose={() => setFull(false)}
                     finder={fullFinder}
                     source={findSource()}
+                    note={note()}
                     search={search}
                     show={show(fullFinder)}
                     canFilter={canFilter()}

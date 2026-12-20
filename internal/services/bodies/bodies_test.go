@@ -151,18 +151,6 @@ func TestShowsABodyInHex(t *testing.T) {
 	}
 }
 
-func TestSearchesAKeptBody(t *testing.T) {
-	s := serviceIn(t)
-	id, _ := s.Keep(strings.NewReader("one\nTwo two"), "text/plain")
-	found, err := s.Search(context.Background(), id, "two")
-	if err != nil || len(found.Matches) != 2 || found.More || found.Matches[1].Line != 2 {
-		t.Errorf("got %+v, %v", found, err)
-	}
-	if _, err := s.Search(context.Background(), "gone", "x"); err == nil {
-		t.Error("a released body was searched")
-	}
-}
-
 func TestFiltersAKeptBody(t *testing.T) {
 	s := serviceIn(t)
 	id, _ := s.Keep(strings.NewReader(`{"items":[{"id":1},{"id":2}]}`), "application/json")

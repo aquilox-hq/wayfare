@@ -129,33 +129,9 @@ func (s *BodyService) Hex(id string, offset int64) (Page, error) {
 	return Page{Text: bodytools.Hex(data, offset), Next: offset + int64(len(data)), Size: size}, nil
 }
 
-// MaxMatches is how many places Search gives at most.
-const MaxMatches = 1000
-
 // MaxFiltered is how long a filter's result may be, indented: what the
 // editor is given at most, as with Load all (MAX_SHOWN).
 const MaxFiltered = 32 << 20
-
-// Found is what Search found: its places, and whether there are more.
-type Found struct {
-	Matches []bodytools.Match `json:"matches"`
-	More    bool              `json:"more"`
-}
-
-// Search finds a text in a kept body, ignoring the case of A to Z, and gives
-// the first MaxMatches places. A new search cancels the one before through ctx.
-func (s *BodyService) Search(ctx context.Context, id, query string) (Found, error) {
-	file, err := s.store.Open(id)
-	if err != nil {
-		return Found{}, err
-	}
-	defer file.Close()
-	matches, more, err := bodytools.Search(ctx, file, query, MaxMatches)
-	if err != nil {
-		return Found{}, err
-	}
-	return Found{Matches: matches, More: more}, nil
-}
 
 // Filter gives the values a JSONPath picks in a kept JSON body, as one JSON
 // array, indented.

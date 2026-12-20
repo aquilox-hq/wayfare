@@ -4,7 +4,7 @@
 // to what the screen holds (LIMIT). A body is read in one of three forms, its
 // sources: as it was sent, as Go's indented copy of a JSON body, or as hex.
 import {createEffect, createRoot, createStore} from "solid-js";
-import {BodyService, type Found, type Page} from "../../bindings/wayfare/internal/services/bodies";
+import {BodyService, type Page} from "../../bindings/wayfare/internal/services/bodies";
 import type {Response as HttpResponse} from "../../bindings/wayfare/internal/core/engine";
 import {failedWith} from "../lib/errors";
 import {state} from "../request/store";
@@ -98,19 +98,6 @@ export function readAll(response: HttpResponse, source: Source): Promise<void> {
     })();
     reading.set(key, work);
     return work;
-}
-
-/** The id Go keeps a form of the body under: the body's own, or its indented copy's. */
-const idOf = (response: HttpResponse, source: Source) => (source === Source.Pretty ? readOf(response).prettyId : response.bodyId);
-
-/** Finds a text in the whole body, as it was sent or as Go's indented copy. A new search cancels the one before. */
-let searching: ReturnType<typeof BodyService.Search> | undefined;
-export function searchBody(response: HttpResponse, source: Source, query: string): Promise<Found> {
-    searching?.cancel();
-    const id = idOf(response, source);
-    if (!id || !query) return Promise.resolve({matches: [], more: false});
-    searching = BodyService.Search(id, query);
-    return searching;
 }
 
 /** The values a JSONPath picks in a JSON body, indented, from Go. A new filter cancels the one before. */

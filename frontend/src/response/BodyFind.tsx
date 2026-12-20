@@ -13,69 +13,72 @@ const NO_HITS: Hits = {hits: [], more: false};
 /**
  * The search over a response's body, in its top right corner: a field, which
  * match it is at of how many, and the next and previous ones. Every hit is
- * marked in the body by `onFound`, and `show` brings one into view, reading
- * the body up to it if need be. `source` names what is searched; when it
- * changes, the search runs again. `focus` puts the focus back in the field
- * each time it changes, as ⌘F does. Escape is the body's to handle, so that it
- * closes the box from the body's text and from the box's buttons too.
+ * marked in the body by `onFound`, and `show` brings one into view. `source`
+ * names what is searched; when it changes, the search starts again. `length`
+ * is how long the text is: it grows as the rest of the body is read, and then
+ * the same search runs again without moving the body. `focus` puts the focus
+ * back in the field each time it changes, as ⌘F does. Escape is the body's to
+ * handle, so that it closes the box from the body's text and from the box's
+ * buttons too.
  */
 export function BodyFind(props: {
     source: string;
+    length: number;
+    /** Says that only part of the body is searched; "" when all of it is. */
+    note: string;
     focus: number;
-    search: (query: string) => Promise<Hits>;
+    search: (query: string) => Hits;
     /** The hits to mark, the current one, and the query; [] when there are none. */
     onFound: (hits: Hits, current: number, query: string) => void;
-    /** Brings the current hit into view; throws, with the reason, if it cannot. */
-    show: (hits: Hits, current: number, query: string) => Promise<void>;
+    /** Brings the current hit into view. */
+    show: (hits: Hits, current: number, query: string) => void;
     onClose: () => void;
 }) {
     const [query, setQuery] = createSignal('');
     const [found, setFound] = createSignal<Hits>(NO_HITS);
     const [current, setCurrent] = createSignal(-1);
     const [searching, setSearching] = createSignal(false);
-    const [error, setError] = createSignal('');
     let field: HTMLInputElement | undefined;
     let timer: number | undefined;
-    // the newest search only: an older one may answer after it
-    let asked = 0;
+    // What the last search was for, and the hit it is at. Kept beside the
+    // signals, which read as they were until the next flush.
+    let done = '';
+    let at = -1;
 
-    const go = async (index: number) => {
+    // The hits are passed in, not read from `found`, which may not be set yet.
+    const mark = (hits: Hits, index: number) => {
+        at = index;
         setCurrent(index);
-        props.onFound(found(), index, query());
-        if (index < 0) return;
-        try {
-            setError('');
-            await props.show(found(), index, query());
-        } catch (e) {
-            setError(errorSentence(e));
-        }
+        props.onFound(hits, index, query());
+    };
+    const go = (hits: Hits, index: number) => {
+        mark(hits, index);
+        if (index >= 0) props.show(hits, index, query());
     };
 
     createEffect(
-        () => [query(), props.source] as const,
-        ([text]) => {
+        () => [query(), props.source, props.length] as const,
+        ([text, source]) => {
             clearTimeout(timer);
-            const ask = ++asked;
-            setError('');
             if (!text) {
+                done = '';
                 setFound(NO_HITS);
                 setSearching(false);
-                void go(-1);
+                mark(NO_HITS, -1);
                 return;
             }
-            setSearching(true);
-            timer = setTimeout(async () => {
-                try {
-                    const hits = await props.search(text);
-                    if (ask !== asked) return;
-                    setFound(hits);
-                    void go(hits.hits.length ? 0 : -1);
-                } catch (e) {
-                    // a search cancelled by a newer one rejects too: only the newest speaks
-                    if (ask === asked) setError(errorSentence(e));
-                } finally {
-                    if (ask === asked) setSearching(false);
-                }
+            const asked = `${source}:${text}`;
+            // only more of the body was read: the count grows, and the place stays
+            const more = asked === done;
+            setSearching(!more);
+            timer = setTimeout(() => {
+                const hits = props.search(text);
+                done = asked;
+                setFound(hits);
+                setSearching(false);
+                if (!hits.hits.length) mark(hits, -1);
+                else if (more && at >= 0) mark(hits, Math.min(at, hits.hits.length - 1));
+                else go(hits, 0);
             }, PAUSE);
         },
     );
@@ -95,7 +98,7 @@ export function BodyFind(props: {
 
     const step = (by: number) => {
         const n = found().hits.length;
-        if (n) void go((current() + by + n) % n);
+        if (n) go(found(), (current() + by + n) % n);
     };
 
     const count = () => {
@@ -137,8 +140,8 @@ export function BodyFind(props: {
                     <Icon name={IconName.Close} size="sm"/>
                 </Button>
             </div>
-            <Show when={error()}>
-                <ErrorText class="pb-1">{error()}</ErrorText>
+            <Show when={props.note}>
+                <Text as="p" variant="small" tone="faint" class="px-1 pb-1" role="status">{props.note}</Text>
             </Show>
         </Floating>
     );

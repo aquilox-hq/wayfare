@@ -93,16 +93,6 @@ func BenchmarkQuery50MB(b *testing.B) {
 	}
 }
 
-func BenchmarkSearch50MB(b *testing.B) {
-	body := strings.Repeat("some line of text with words\n", 50<<20/30) + "needle"
-	b.SetBytes(int64(len(body)))
-	for b.Loop() {
-		if _, _, err := Search(context.Background(), strings.NewReader(body), "NEEDLE", 1000); err != nil {
-			b.Fatal(err)
-		}
-	}
-}
-
 // compact is JSON without the white space outside strings, as Query copies it.
 func compact(text string) string {
 	var out strings.Builder
