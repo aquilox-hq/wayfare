@@ -542,10 +542,10 @@ A small rounded label beside a name: "Active" on the environment in use, "sets p
 
 ### Splitter
 
-A draggable divider between two side-by-side regions: sidebar and work area, request and response.
+A draggable divider between two regions. Vertical (the default) between two side by side, such as sidebar and work area, or request and response: it sets the width of the region before it. Horizontal (`orientation="horizontal"`) above a panel at the bottom, such as the console: it sets the height of the panel after it, which grows as the divider is dragged up.
 
-- No width of its own: an 8px grab area sits over the existing hairline, with a `col-resize` cursor. A 2px line shows on hover (`border-strong`) and while dragging (`accent`).
-- A `role="separator"` left out of the Tab order, so that Tab goes from field to field. A double-click restores the default; if given the focus (by a screen reader), arrow keys move it 16px, Home and End jump to the limits and Enter restores.
+- No size of its own: an 8px grab area sits over the existing hairline, with a `col-resize` cursor (`row-resize` when horizontal). A 2px line shows on hover (`border-strong`) and while dragging (`accent`).
+- A `role="separator"` left out of the Tab order, so that Tab goes from field to field. A double-click restores the default; if given the focus (by a screen reader), the arrow keys along its axis move it 16px (Left and Right, or Up and Down, Up making the panel taller), Home and End jump to the limits and Enter restores.
 - Always set limits, so neither side can be squeezed away.
 
 ### Drop zone
