@@ -3,9 +3,8 @@ import {Encoding, type Request as HttpRequest} from "../../bindings/wayfare/inte
 import type {Row} from "../lib/rows";
 import {AuthType, BodyType, RawFormat} from "./request";
 import {settings} from "../settings/settings";
+import {CONTENT_TYPE} from "../lib/pretty";
 import type {OpenRequest} from "./request";
-
-export const CONTENT_TYPE = 'Content-Type';
 
 const rawType: Record<RawFormat, string> = {
     [RawFormat.Text]: 'text/plain',

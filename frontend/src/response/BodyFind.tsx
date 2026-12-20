@@ -1,7 +1,9 @@
 import {createEffect, createSignal, onSettled, Show} from "solid-js";
-import {Bar, Button, ErrorText, Floating, Icon, IconName, Input, Text} from "../design-system";
+import {Bar, Button, type CodeControls, ErrorText, Floating, Icon, IconName, Input, Text} from "../design-system";
 import {errorSentence} from "../lib/errors";
 import type {Hits} from "../lib/find";
+import {type Broken, shownAt} from "../lib/lines";
+import {isFindKey} from "../shell/shortcuts";
 
 /** How long typing must pause before a search starts, in ms. */
 const PAUSE = 200;
@@ -206,4 +208,79 @@ export function BodyFilter(props: {
             </Show>
         </Bar>
     );
+}
+
+/** How many frames a hit waits for the editor to be given the text that holds it. */
+const REVEAL_TRIES = 10;
+
+/**
+ * Scrolls to text in the editor once it holds it: its text is given to it a
+ * frame after it is read. `place` is asked each time, as where the text is
+ * drawn may change as the rest of it arrives.
+ */
+function revealSoon(editor: CodeControls | undefined, place: () => [number, number]) {
+    let tries = 0;
+    const attempt = () => {
+        if (editor?.reveal(...place()) || ++tries > REVEAL_TRIES) return;
+        requestAnimationFrame(attempt);
+    };
+    attempt();
+}
+
+/**
+ * The find box of one editor: the pane's, or the full-screen view's, each with
+ * its own box and its own hits marked. ⌘F opens it from the body, Escape
+ * closes it, and the focus goes back to the text.
+ */
+export type Finder = {
+    finding: () => boolean;
+    /** Each ⌘F is a new number, which puts the focus back in the box. */
+    pressed: () => number;
+    open: () => void;
+    close: () => void;
+    onKey: (e: KeyboardEvent) => void;
+    onFound: (hits: Hits, current: number, query: string) => void;
+    /** Scrolls to a place in the text as sent, once the editor holds it. */
+    reveal: (from: number, to: number) => void;
+};
+
+export function createFinder(editor: () => CodeControls | undefined, drawn: () => Broken, canFind: () => boolean): Finder {
+    const [finding, setFinding] = createSignal(false);
+    const [pressed, setPressed] = createSignal(0);
+    const [marked, setMarked] = createSignal<{hits: Hits; current: number; length: number}>({hits: {hits: [], more: false}, current: -1, length: 0});
+    // Hits are places in the text as sent; the editor draws it with its longest
+    // lines broken, so each is moved past the breaks before it. They are marked
+    // again as more of the body is read.
+    createEffect(
+        () => ({...marked(), breaks: drawn().breaks, shown: drawn().text.length}),
+        (m) => editor()?.mark(m.hits.hits.map((h) => ({from: shownAt(m.breaks, h.at), to: shownAt(m.breaks, h.at + m.length)})), m.current),
+    );
+    const open = () => {
+        setFinding(true);
+        setPressed((n) => n + 1);
+    };
+    const close = () => {
+        setFinding(false);
+        // the box had the focus, or the text did: either way it goes back to the text
+        editor()?.focus();
+    };
+    return {
+        finding,
+        pressed,
+        open,
+        close,
+        onKey: (e) => {
+            if (e.key === 'Escape' && finding()) {
+                // the box closes, not the full-screen dialog around it
+                e.preventDefault();
+                e.stopPropagation();
+                close();
+            } else if (isFindKey(e) && canFind()) {
+                e.preventDefault();
+                open();
+            }
+        },
+        onFound: (hits, current, query) => setMarked({hits, current, length: query.length}),
+        reveal: (from, to) => revealSoon(editor(), () => [shownAt(drawn().breaks, from), shownAt(drawn().breaks, to)]),
+    };
 }
