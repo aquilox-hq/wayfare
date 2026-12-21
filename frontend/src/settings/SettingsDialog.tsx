@@ -3,7 +3,7 @@ import type {JSX} from "@solidjs/web";
 import {Bar, Divided, Dropdown, ErrorText, Highlight, IconName, Modal, panelId, Switch, Tabs, Text, ThemeCards, type ThemeChoice} from "../design-system";
 import {SettingId} from "../dialogs/dialogs";
 import {formatLimit} from "../lib/format";
-import {changeSettings, settings, settingsError, Theme} from "./settings";
+import {changeSettings, Palette, settings, settingsError, Theme} from "./settings";
 import {AboutSettings} from "./AboutSettings";
 import {ShortcutSettings} from "./ShortcutSettings";
 
@@ -37,6 +37,35 @@ const TABS = 'settings';
 
 const themeNames: Record<ThemeChoice, Theme> = {System: Theme.ThemeSystem, Dark: Theme.ThemeDark, Light: Theme.ThemeLight};
 const names = Object.keys(themeNames) as ThemeChoice[];
+// The palettes each of the dark and light themes can be drawn in, by the name the picker shows.
+const darkPalettes: Record<string, Palette> = {
+    'Wayfare Dark': Palette.PaletteDark,
+    'PyCharm Dark': Palette.PalettePyCharmDark,
+    'Apple Music Dark': Palette.PaletteAppleMusicDark,
+    'Spotify Dark': Palette.PaletteSpotifyDark,
+};
+const lightPalettes: Record<string, Palette> = {
+    'Wayfare Light': Palette.PaletteLight,
+    'PyCharm Light': Palette.PalettePyCharmLight,
+    'Apple Music Light': Palette.PaletteAppleMusicLight,
+    'Spotify Light': Palette.PaletteSpotifyLight,
+};
+
+/** The picker of the palette the Dark or the Light card is drawn in, under it in place of its name. */
+function PalettePicker(props: {dark: boolean}) {
+    const palettes = () => (props.dark ? darkPalettes : lightPalettes);
+    const current = () => (props.dark ? settings().darkPalette : settings().lightPalette);
+    return (
+        <Dropdown
+            label={props.dark ? 'Dark theme colours' : 'Light theme colours'}
+            ghost
+            size="sm"
+            value={Object.keys(palettes()).find((name) => palettes()[name] === current()) ?? Object.keys(palettes())[0]}
+            options={Object.keys(palettes()).map((value) => ({value}))}
+            onChange={(name) => changeSettings(props.dark ? {darkPalette: darkPalettes[name]} : {lightPalette: lightPalettes[name]})}
+        />
+    );
+}
 const RETRY_CHOICES = ['0', '1', '2', '3', '5'];
 const TIMEOUT_CHOICES = [10, 30, 60, 300, 0]; // seconds; 0 is no limit
 
@@ -89,6 +118,10 @@ export function SettingsDialog(props: {open: boolean; setting?: SettingId; short
                                     label="Theme"
                                     value={names.find((name) => themeNames[name] === settings().theme) ?? 'Dark'}
                                     onChange={(name) => changeSettings({theme: themeNames[name]})}
+                                    darkPalette={settings().darkPalette}
+                                    lightPalette={settings().lightPalette}
+                                    // System has no picker: it follows the other two
+                                    below={(choice) => (choice === 'System' ? undefined : <PalettePicker dark={choice === 'Dark'}/>)}
                                 />
                             </div>
                         </Setting>

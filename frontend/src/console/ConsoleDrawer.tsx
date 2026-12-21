@@ -59,10 +59,12 @@ export function ConsoleDrawer() {
                     onReset={() => resizeConsole(CONSOLE_HEIGHT)}
                 />
             </Show>
-            {/* its top edge is its own, under the splitter, so the line fades with the panel */}
+            {/* its top edge is its own, under the splitter, so the line fades with the panel;
+                its own ground, as the window's (ground) can match its header's (surface) */}
             <Bar
                 ref={panel}
                 edge="top"
+                surface="pane"
                 class={['flex min-h-0 flex-none flex-col', shown() ? '' : 'invisible absolute inset-x-0 bottom-0']}
                 // The upper limit keeps the work area usable when the window shrinks.
                 style={{height: `clamp(${CONSOLE_MIN}px, ${consoleHeight()}px, 100vh - ${BARS + WORK_MIN}px)`}}

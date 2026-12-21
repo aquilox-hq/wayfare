@@ -1,22 +1,22 @@
-// tokens.json is the source of the design tokens; the CSS (tokens/*.css, the
-// theme's dark.css and light.css, and globals.css, which hands them to Tailwind)
+// tokens.json is the source of the design tokens; the CSS (tokens/*.css, a file
+// in theme/ for each theme's colours, and globals.css, which hands them to Tailwind)
 // and DESIGN.md each repeat them by hand. These tests keep them in step.
 // The files are read as text by Vite's ?raw imports.
 import {describe, expect, it} from 'vitest';
 import design from '../../../../DESIGN.md?raw';
-import darkCss from '../theme/dark.css?raw';
 import theme from '../theme/globals.css?raw';
-import lightCss from '../theme/light.css?raw';
 import tokensJson from './tokens.json?raw';
 
 // the tokens that are the same in both themes, one file for each concern
 const sharedCss = Object.values(import.meta.glob<string>('./*.css', {query: '?raw', import: 'default', eager: true})).join('\n');
+// the colours of each theme, by file name
+const themeCss = import.meta.glob<string>('../theme/*.css', {query: '?raw', import: 'default', eager: true});
 
 type Named = {name: string; value: string};
-type Colour = {name: string; value: {dark: string; light: string}};
+type Colour = {name: string; value: Record<string, string>};
 type Style = {name: string; fontSize: string; lineHeight: string; fontWeight: string};
 type Tokens = {
-    color: {tokens: Colour[]};
+    color: {themes: {id: string}[]; tokens: Colour[]};
     type: {families: Record<string, string>; groups: {family: string; styles: Style[]}[]};
     spacing: {tokens: Named[]};
     radius: {tokens: Named[]};
@@ -41,19 +41,31 @@ function rule(text: string, selector: string): string {
     return text.slice(start, text.indexOf('}', start));
 }
 
-const dark = properties(rule(darkCss, ':root, [data-theme="dark"]'));
-const light = properties(rule(lightCss, '[data-theme="light"]'));
+// Each theme's colours, from theme/<id>.css. Dark is also the default, on :root.
+const themes = tokens.color.themes.map(({id}) => {
+    const css = themeCss[`../theme/${id}.css`];
+    if (css === undefined) throw new Error(`no theme/${id}.css`);
+    const selector = id === 'dark' ? ':root, [data-theme="dark"]' : `[data-theme="${id}"]`;
+    return {id, colours: properties(rule(css, selector))};
+});
 const shared = properties(sharedCss);
 
 const plain = [...tokens.spacing.tokens, ...tokens.radius.tokens, ...tokens.size.tokens, ...tokens.layer.tokens, ...tokens.motion.tokens];
 const styles = tokens.type.groups.flatMap((g) => g.styles.map((s) => ({...s, family: g.family})));
 
 describe('the token and theme CSS', () => {
-    it('sets each colour to its value in both themes', () => {
-        for (const colour of tokens.color.tokens) {
-            expect(dark.get(colour.name), colour.name).toBe(colour.value.dark);
-            expect(light.get(colour.name), colour.name).toBe(colour.value.light);
+    it('sets each colour to its value in every theme', () => {
+        for (const {id, colours} of themes) {
+            for (const colour of tokens.color.tokens) expect(colours.get(colour.name), `${id} ${colour.name}`).toBe(colour.value[id]);
         }
+    });
+
+    it('has a file for each theme and no other', () => {
+        expect(Object.keys(themeCss).sort()).toEqual([...tokens.color.themes.map(({id}) => `../theme/${id}.css`), '../theme/globals.css'].sort());
+    });
+
+    it('imports each theme into globals.css', () => {
+        for (const {id} of tokens.color.themes) expect(theme.includes(`@import "./${id}.css";`), id).toBe(true);
     });
 
     it('sets each spacing, radius, size, layer and motion token to its value', () => {
@@ -74,7 +86,7 @@ describe('the token and theme CSS', () => {
             ...styles.map((s) => `text-${s.name}`),
             ...Object.keys(tokens.type.families).map((f) => `font-${f}`),
         ]);
-        for (const name of [...dark.keys(), ...light.keys(), ...shared.keys()]) expect(known.has(name), name).toBe(true);
+        for (const name of [...themes.flatMap((t) => [...t.colours.keys()]), ...shared.keys()]) expect(known.has(name), name).toBe(true);
     });
 });
 

@@ -1,0 +1,39 @@
+/* The PyCharm dark theme's colours, after JetBrains' New UI — kept in step with tokens.json by hand; tokens.test.ts checks that they agree */
+[data-theme="pycharm-dark"] {
+  --ground: #1e1f22;
+  --pane: #1e1f22;
+  --well: #191a1c;
+  --field: #191a1c;
+  --surface: #2b2d30;
+  --raised: #303235;
+  --selected: #43454a;
+  --selected-hover: #4e5157;
+  --border: #393b40;
+  --border-strong: #4e5157;
+  --text: #dfe1e5;
+  --text-muted: #9da0a8;
+  --text-faint: #6f737a;
+  --scrim: rgb(0 0 0 / 0.55);
+  --accent: #3574f0;
+  --accent-wash: #25324d;
+  --accent-ink: #ffffff;
+  --success: #5fad65;
+  --warning: #e08855;
+  --danger: #e37774;
+  --info: #6b9bfa;
+  --success-wash: color-mix(in srgb, var(--success) 15%, transparent);
+  --warning-wash: color-mix(in srgb, var(--warning) 15%, transparent);
+  --danger-wash: color-mix(in srgb, var(--danger) 15%, transparent);
+  --danger-tint: color-mix(in srgb, var(--danger) 8%, transparent);
+  --row-hover: color-mix(in srgb, var(--selected) 60%, transparent);
+  --method-get: #2ee06f;
+  --method-post: #3d9dff;
+  --method-put: #ffb000;
+  --method-patch: #b47aff;
+  --method-delete: #ff4d4f;
+  --timing-dns: #4fb8ab;
+  --timing-tcp: #e0985a;
+  --timing-tls: #b394e8;
+  --timing-waiting: #6fc383;
+  --timing-download: #6ca9ee;
+}

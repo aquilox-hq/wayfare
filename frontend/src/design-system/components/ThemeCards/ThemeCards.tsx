@@ -15,7 +15,7 @@ const requests = [
  * A miniature of Wayfare's window in one theme. data-theme gives everything inside
  * that theme's colours, whichever theme the app is in.
  */
-function Preview(props: {theme: 'dark' | 'light'; class?: string}) {
+function Preview(props: {theme: string; class?: string}) {
     return (
         <span class={['absolute inset-0 flex flex-col bg-pane text-foreground', props.class]} data-theme={props.theme}>
             {/* top bar */}
@@ -61,35 +61,42 @@ function Preview(props: {theme: 'dark' | 'light'; class?: string}) {
 
 /**
  * Picks the theme from a preview of each. Native radio buttons, so the arrow keys
- * move between them.
+ * move between them. What `below` gives takes the place of the card's name, outside
+ * its label, so clicking it does not pick the card; the name is still read out.
  */
 export function ThemeCards(props: ThemeCardsProps) {
     return (
         <div class="flex gap-3" role="radiogroup" aria-label={props.label}>
             <For each={choices}>
-                {(choice) => (
-                    <label class="group flex cursor-pointer flex-col items-center gap-2.5">
-                        <input
-                            type="radio"
-                            class="peer sr-only"
-                            name={props.name}
-                            value={choice}
-                            checked={props.value === choice}
-                            onChange={() => props.onChange(choice)}
-                        />
-                        {/* the chosen card is outlined; a wash around that shows keyboard focus */}
-                        <span class="h-23.75 w-37.5 rounded-md outline-offset-2 peer-checked:outline-2 peer-checked:outline-accent peer-focus-visible:ring-7 peer-focus-visible:ring-accent-wash" aria-hidden="true">
-                            <span class="relative block size-full overflow-hidden rounded-md border border-border">
-                                <Preview theme={choice === 'Light' ? 'light' : 'dark'}/>
-                                {/* System: the light theme over the right half of the dark one */}
-                                <Show when={choice === 'System'}>
-                                    <Preview theme="light" class="[clip-path:inset(0_0_0_50%)]"/>
-                                </Show>
-                            </span>
-                        </span>
-                        <span class="type-body text-muted group-hover:text-foreground peer-checked:type-body-strong peer-checked:text-foreground">{choice}</span>
-                    </label>
-                )}
+                {(choice) => {
+                    const below = props.below?.(choice);
+                    return (
+                        <div class="flex flex-col items-center gap-2.5">
+                            <label class="group flex cursor-pointer flex-col items-center gap-2.5">
+                                <input
+                                    type="radio"
+                                    class="peer sr-only"
+                                    name={props.name}
+                                    value={choice}
+                                    checked={props.value === choice}
+                                    onChange={() => props.onChange(choice)}
+                                />
+                                {/* the chosen card is outlined; a wash around that shows keyboard focus */}
+                                <span class="h-23.75 w-37.5 rounded-md outline-offset-2 peer-checked:outline-2 peer-checked:outline-accent peer-focus-visible:ring-7 peer-focus-visible:ring-accent-wash" aria-hidden="true">
+                                    <span class="relative block size-full overflow-hidden rounded-md border border-border">
+                                        <Preview theme={choice === 'Light' ? props.lightPalette : props.darkPalette}/>
+                                        {/* System: the light theme over the right half of the dark one */}
+                                        <Show when={choice === 'System'}>
+                                            <Preview theme={props.lightPalette} class="[clip-path:inset(0_0_0_50%)]"/>
+                                        </Show>
+                                    </span>
+                                </span>
+                                <span class={['type-body text-muted group-hover:text-foreground peer-checked:type-body-strong peer-checked:text-foreground', {'sr-only': below !== undefined}]}>{choice}</span>
+                            </label>
+                            {below}
+                        </div>
+                    );
+                }}
             </For>
         </div>
     );

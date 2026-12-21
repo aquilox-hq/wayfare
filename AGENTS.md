@@ -134,7 +134,7 @@ internal/formats/           other tools' formats, read and written; plain Go, no
   envtransfer/              environments written and read in Wayfare's and Postman's formats
 internal/store/             what is kept on disk; plain Go, no Wails imports
   appfolders/               where the app keeps its files (settings, collections, environments, history, runs) under wayfare/ in the user's config folder
-  settings/                 the settings (theme, animations, timing chart, redirects, retries, connection reuse, cookies, timeout, TLS verification, collection, environment), a JSON file in the user's config folder, with their defaults and checks
+  settings/                 the settings (theme and the palette of each, animations, timing chart, redirects, retries, connection reuse, cookies, timeout, TLS verification, collection, environment), a JSON file in the user's config folder, with their defaults and checks
   diskfile/                 the app's folders, only the user's to read, files written whole (one per collection for history and runs), and file names made from the user's words
   storage/                  saved requests, one YAML file each
   environment/              environments, one YAML file each
@@ -152,7 +152,7 @@ frontend/
     lib/                    pure helpers: url, rows, json, envJson, markup, pretty, format, tree, platform, errors, savedPath, progressGrid, variables, find, window, console, tests (no Solid imports), each tested in a .test.ts beside it; and method, the HTTP methods (`Method`), which the requests and the design system share
     design-system/          the design system; index.ts is its only entry point
       tokens/               tokens.json (the source), one CSS file per concern (spacing, radius, sizes, layers, motion, typography), and the status colour map
-      theme/                dark.css and light.css (the colours of each theme), globals.css (Tailwind, its theme of the tokens, the base styles)
+      theme/                a file of colours for each palette (dark.css, light.css, pycharm-dark.css, pycharm-light.css, apple-music-dark.css, apple-music-light.css, spotify-dark.css, spotify-light.css), globals.css (Tailwind, its theme of the tokens, the base styles)
       primitives/           Text, Separator, Divided: the plain pieces the components are made of
       icons/                Icon (every icon) and Logo
       components/           one folder per component: Name.tsx, Name.types.ts (its props and variants), Name.styles.ts (its class maps), index.ts
@@ -288,7 +288,7 @@ The full tokens and component guidelines are in `DESIGN.md`.
 - Status is never colour alone: always a label ("200 OK", not a green dot).
 - Method colours are fixed (GET, POST, PUT, PATCH, DELETE); other methods use `text-muted`.
 - Monospace (`--font-mono`) for anything a developer copies: URLs, headers, JSON, IDs, file paths.
-- Dark first; every screen must also work with `data-theme="light"` on `<html>`.
+- Dark first; every screen must also work in the light theme, and in every palette of each (`data-theme` on `<html>`, an id in `tokens.json`).
 - Focus: `focus-field` (muted) on text fields, `focus-ring` (full accent ring) on everything else. Never remove an outline without replacing it.
 - Icons: soft and rounded, from `design-system/icons/Icon` (Lucide shapes, 1.5px line, `currentColor`); add a new one there. No inline icon SVG elsewhere (the logo apart).
 
@@ -336,7 +336,7 @@ For a UI change, look at it before calling it done:
 
 1. Run `wails3 dev` and open the screen you changed.
 2. Try it with the keyboard alone, and check that focus is visible and lands somewhere sensible.
-3. Switch the theme in Settings (⌘/Ctrl ,) → Appearance → Theme, and check it in Dark and in Light.
+3. Switch the theme in Settings (⌘/Ctrl ,) → Appearance → Theme, and check it in Dark and in Light, each in every palette (Wayfare, PyCharm, Apple Music and Spotify, the dropdown under its card).
 4. Shrink the window to its 960×600 minimum and check that nothing overlaps or is cut off.
 5. Check the dev console for Solid warnings.
 

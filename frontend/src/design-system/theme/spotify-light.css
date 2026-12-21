@@ -1,0 +1,39 @@
+/* The Spotify Light palette's colours, Wayfare's own in Spotify's manner (Spotify has no light mode) — kept in step with tokens.json by hand; tokens.test.ts checks that they agree */
+[data-theme="spotify-light"] {
+  --ground: #ffffff;
+  --pane: #ffffff;
+  --well: #ffffff;
+  --field: #ffffff;
+  --surface: #f3f3f3;
+  --raised: #ffffff;
+  --selected: #e8e8e8;
+  --selected-hover: #dedede;
+  --border: #e5e5e5;
+  --border-strong: #cfcfcf;
+  --text: #121212;
+  --text-muted: #6a6a6a;
+  --text-faint: #7c7c7c;
+  --scrim: rgb(18 18 18 / 0.3);
+  --accent: #16803c;
+  --accent-wash: #e3f5e9;
+  --accent-ink: #ffffff;
+  --success: #107a35;
+  --warning: #b35900;
+  --danger: #c4162a;
+  --info: #1e5fc2;
+  --success-wash: color-mix(in srgb, var(--success) 15%, transparent);
+  --warning-wash: color-mix(in srgb, var(--warning) 15%, transparent);
+  --danger-wash: color-mix(in srgb, var(--danger) 15%, transparent);
+  --danger-tint: color-mix(in srgb, var(--danger) 8%, transparent);
+  --row-hover: color-mix(in srgb, var(--selected) 60%, transparent);
+  --method-get: #047a2e;
+  --method-post: #0560d6;
+  --method-put: #955500;
+  --method-patch: #7a1fe0;
+  --method-delete: #c90a0a;
+  --timing-dns: #12796d;
+  --timing-tcp: #b4641c;
+  --timing-tls: #7650b8;
+  --timing-waiting: #2e8a4e;
+  --timing-download: #2f6fb3;
+}

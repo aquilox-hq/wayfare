@@ -20,7 +20,7 @@ func TestSettingsDefaultsBeforeFirstSave(t *testing.T) {
 
 func TestSettingsSurviveARestart(t *testing.T) {
 	path := filepath.Join(t.TempDir(), "wayfare", "settings.json")
-	want := Settings{Theme: ThemeLight, FollowRedirects: false, Retries: 3}
+	want := Settings{Theme: ThemeLight, DarkPalette: PaletteSpotifyDark, LightPalette: PaletteAppleMusicLight, FollowRedirects: false, Retries: 3}
 
 	if err := (Store{Path: path}).Save(want); err != nil {
 		t.Fatal(err)
@@ -31,6 +31,22 @@ func TestSettingsSurviveARestart(t *testing.T) {
 	}
 	if got != want {
 		t.Fatalf("got %+v, want %+v", got, want)
+	}
+}
+
+func TestSettingsRejectAPaletteOfTheOtherLightness(t *testing.T) {
+	store := Store{Path: filepath.Join(t.TempDir(), "settings.json")}
+
+	for _, wrong := range []Settings{
+		{Theme: ThemeDark, DarkPalette: PaletteLight, LightPalette: PaletteLight},
+		{Theme: ThemeDark, DarkPalette: PaletteDark, LightPalette: PalettePyCharmDark},
+		{Theme: ThemeDark, DarkPalette: "neon", LightPalette: PaletteLight},
+		{Theme: ThemeDark, DarkPalette: PaletteAppleMusicLight, LightPalette: PaletteLight},
+		{Theme: ThemeDark, DarkPalette: PaletteDark, LightPalette: PaletteSpotifyDark},
+	} {
+		if err := store.Save(wrong); err == nil {
+			t.Errorf("saving %+v succeeded", wrong)
+		}
 	}
 }
 
@@ -64,7 +80,7 @@ func TestSettingsKeepTheDefaultsAnOldFileLacks(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	if !got.VerifyTLS || got.Timeout != 30 {
+	if !got.VerifyTLS || got.Timeout != 30 || got.DarkPalette != PaletteDark || got.LightPalette != PaletteLight {
 		t.Fatalf("got %+v", got)
 	}
 }

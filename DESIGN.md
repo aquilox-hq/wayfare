@@ -13,9 +13,11 @@ This system was built from scratch for this project's screen designs, not conver
 
 ## Color
 
-Colors are organized by role, not by hue, so a screen is built from what each color *means* (`surface`, `accent`, `method-get`) rather than a specific hex. Both themes share the same token names; only the values differ.
+Colors are organized by role, not by hue, so a screen is built from what each color *means* (`surface`, `accent`, `method-get`) rather than a specific hex. Every theme shares the same token names; only the values differ.
 
-- **Grounds:** `ground` → `surface` → `raised` is the back-to-front stack — page background, then panels, then cards and menus on top of those. The work area has two tones in both themes: `pane`, a tint of the sidebar's `surface`, for the request side (selected tab, URL row, request editor), and `well` for the response: darker than `pane` in the dark theme, white in the light.
+The dark and the light theme can each be drawn in one of four palettes (sets of colours), eight in all. Wayfare's own, `dark` and `light`, are warm, with the burnt orange accent. PyCharm's, `pycharm-dark` and `pycharm-light`, take the colours of JetBrains' New UI: cool blue-greys, with a darker editor beside lighter tool windows, and its blue accent. Apple Music's, `apple-music-dark` and `apple-music-light`, take the colours of Apple's Music app: neutral system greys and its red accent. Spotify's, `spotify-dark` and `spotify-light`, are near-black panels on black with its green accent, and a light of Wayfare's own in that manner, as Spotify has none. The roles stay the same in each, so a screen built from tokens works in all eight.
+
+- **Grounds:** `ground` → `surface` → `raised` is the back-to-front stack — page background, then panels, then cards and menus on top of those. The work area has two tones in every theme: `pane`, a tint of the sidebar's `surface`, for the request side (selected tab, URL row, request editor), and `well` for the response: darker than `pane` in the dark themes, white in the light.
 - **Borders:** `border` for ordinary hairlines, `border-strong` for inputs and anything that needs to read clearly against its surface.
 - **Text:** `text` (primary), `text-muted` (secondary — labels, metadata), `text-faint` (tertiary — timestamps, disabled copy).
 - **Accent:** `accent` is the one brand color: primary buttons, checked boxes, `{{variables}}`, focus rings and the divider being dragged. `accent-ink` is the text color to use *on* a solid accent background. `accent-wash` is a tinted background for things like variable chips.
@@ -53,7 +55,7 @@ The window is dense: it favors seeing more of a request and its response over ro
 | Method column | `MethodTag` widths, so methods line up: 40px in a list row (sidebar, history, command palette), 52px in a runner table |
 | Window controls | on Windows and Linux, 46px wide each, the width of Windows' own caption buttons |
 | Runner pages | a main column of at least 340px with a panel beside it; the body at least 360px tall (320px on the live page, under its figures), scrolling below that. On the live and results pages, narrower than 896px (`4xl`), the panel goes under the table, each 400px tall. In `runner/layout.ts`. The live page's progress bar gives each iteration its own row, so a request keeps its column: at most 20 columns, an iteration longer than that split into equal rows, and at most 6 rows, past which iterations sit side by side; segments 10px high in one row, 6px once stacked; 4px more space between iterations where one takes several rows or shares one. A run needing more than 80 columns has one row instead, each segment standing for several requests in a row, in the tone of the worst of them. In `lib/progressGrid.ts` |
-| Console | under the work area, as wide as it, beside the sidebar, which runs down to the status bar; under a horizontal `Splitter`, ruled off by a `border` hairline of its own (`Bar`'s `top` edge), which fades with it: 220px, at least 120px, the work area above (its tab bar included) keeping 300px. A 34px header (`h-bar`), ruled off by a `soft` hairline: the 14px terminal icon of the status bar's Console button, 8px before "Console" in `label`, both `text-muted`; a `search` filter of 224px that gives up width first (to 96px), All/Requests/Logs/Errors as a grouped `Segmented` (`sm`), the count of requests in `small` `text-faint`, then, if any, a faint "·" and "3 errors" in `danger` (the rows the Errors filter shows), Clear and close as ghost buttons. Rows are one line of `code-dense` each with 1px above and below, 18px (a script's line grows as it wraps): the time in `text-faint`, on a 24-hour clock to the millisecond (14:02:11.204, the same length in every locale, never wrapped; 88px), then for a request a `Disclosure` with its `MethodTag` (`sm`, `dense`) and URL, then, if tests ran, their count as a `CountChip` ("3/4", tinted as the response's Tests tab is), and its status line (in its status tone), time and size (64px each, `text-muted`), or a failure's title in `danger`, the whole send (its row and what it opens to) on `danger-tint` (`rowMark('failed')`, as a run's failed step); for a script's line its level (40px; `warn` in `warning`, `error` in `danger`, others `text-faint`), the script (48px, `text-faint`) and the text in `text-muted`, wrapped. Every request opens, and shows, for each request that went on the wire, a Request and a Response box (`Card`, `field`, 8px across and 4px down inside), indented 124px, under the method, each titled by a `Disclosure` that folds it on its own: the Request starts open, the Response folded, as it can be long. A box holds the message in `code-sm`: its first line, then a line for each header, its name in `info` (as a JSON key), `: ` in `text-faint` and its value in `text-muted`; then, under a `Separator`, the body laid out for its Content-Type (`layOut`) in a read-only `dense` `CodeEditor`, which colours it; Copy Request and Copy Response give the message as it was sent. There is no Response for a request that got no answer, and a send that never went shows a Request of its method, URL and body. Then, if tests ran, "Tests" in `label` `text-muted` over a dense `TestRow` for each (the Tests tab's check or cross and name, in `code-dense`, a failure's reason under it in `danger`). A failed send ends with why: its title in `label` and its message in `small`, both `danger`, and the technical detail in `code-sm` `text-muted` |
+| Console | under the work area, as wide as it, beside the sidebar, which runs down to the status bar, on `pane`; under a horizontal `Splitter`, ruled off by a `border` hairline of its own (`Bar`'s `top` edge), which fades with it: 220px, at least 120px, the work area above (its tab bar included) keeping 300px. A 34px header (`h-bar`), ruled off by a `soft` hairline: the 14px terminal icon of the status bar's Console button, 8px before "Console" in `label`, both `text-muted`; a `search` filter of 224px that gives up width first (to 96px), All/Requests/Logs/Errors as a grouped `Segmented` (`sm`), the count of requests in `small` `text-faint`, then, if any, a faint "·" and "3 errors" in `danger` (the rows the Errors filter shows), Clear and close as ghost buttons. Rows are one line of `code-dense` each with 1px above and below, 18px (a script's line grows as it wraps): the time in `text-faint`, on a 24-hour clock to the millisecond (14:02:11.204, the same length in every locale, never wrapped; 88px), then for a request a `Disclosure` with its `MethodTag` (`sm`, `dense`) and URL, then, if tests ran, their count as a `CountChip` ("3/4", tinted as the response's Tests tab is), and its status line (in its status tone), time and size (64px each, `text-muted`), or a failure's title in `danger`, the whole send (its row and what it opens to) on `danger-tint` (`rowMark('failed')`, as a run's failed step); for a script's line its level (40px; `warn` in `warning`, `error` in `danger`, others `text-faint`), the script (48px, `text-faint`) and the text in `text-muted`, wrapped. Every request opens, and shows, for each request that went on the wire, a Request and a Response box (`Card`, `field`, 8px across and 4px down inside), indented 124px, under the method, each titled by a `Disclosure` that folds it on its own: the Request starts open, the Response folded, as it can be long. A box holds the message in `code-sm`: its first line, then a line for each header, its name in `info` (as a JSON key), `: ` in `text-faint` and its value in `text-muted`; then, under a `Separator`, the body laid out for its Content-Type (`layOut`) in a read-only `dense` `CodeEditor`, which colours it; Copy Request and Copy Response give the message as it was sent. There is no Response for a request that got no answer, and a send that never went shows a Request of its method, URL and body. Then, if tests ran, "Tests" in `label` `text-muted` over a dense `TestRow` for each (the Tests tab's check or cross and name, in `code-dense`, a failure's reason under it in `danger`). A failed send ends with why: its title in `label` and its message in `small`, both `danger`, and the technical detail in `code-sm` `text-muted` |
 | Status bar | 26px: unsaved or saved on the left; on the right, how many stored cookies go with the request, if any, as a button that opens them in a Modal, then Console (a 14px terminal icon and the word), which shows or hides the console. While TLS certificates are not verified, a `warning` button on the left says so and opens that setting |
 
 ## Iconography
@@ -80,7 +82,7 @@ Short, and only where it shows what has changed. Everything takes `--motion` (12
 
 The logo is a mark (an arc over a dot: a reduced ping) and the wordmark WAYFARE in Oswald 600, letter-spaced.
 
-- **In the app:** use `Logo`. The arc and wordmark take `text`, the dot takes `accent`, so it works in both themes. The wordmark is a path, so Oswald is not bundled.
+- **In the app:** use `Logo`. The arc and wordmark take `text`, the dot takes `accent`, so it works in every theme. The wordmark is a path, so Oswald is not bundled.
 - **Empty response:** `Logo faded` — the mark alone, large, all in `text` at 15% — sits above the message before a request has been sent, and when a response has no body.
 - **Failed send:** no logo. A `danger` warning sign in a tinted circle, a `body-strong` title, what happened in `text-muted`, the technical reason in a `well`-like box in `code-sm`, then buttons: Try again, and the setting that bears on it.
 - **App icon:** the mark in its own colours (arc `#2B1709`, dot `#CC7744`) on a `#EEE9E3` tile. The sources are `build/appicon.png` (Windows, Linux, older macOS) and `build/appicon.icon` (current macOS); after changing them run `wails3 task common:generate:icons`.
@@ -90,7 +92,7 @@ The logo is a mark (an arc over a dot: a reduced ping) and the wordmark WAYFARE 
 
 The system is ported to Tailwind v4 and SolidJS, in `frontend/src/design-system/`.
 
-- `tokens/tokens.json` is the source of the values. `tokens/*.css` sets them, one file per concern (`spacing`, `radius`, `sizes`, `layers`, `motion`, `typography`); `theme/dark.css` and `theme/light.css` set the colours of each theme; `theme/globals.css` exposes them all to Tailwind. Change them, and this file's tables, together: `tokens.test.ts` fails until they agree
+- `tokens/tokens.json` is the source of the values. `tokens/*.css` sets them, one file per concern (`spacing`, `radius`, `sizes`, `layers`, `motion`, `typography`); a file in `theme/` for each palette, named by its id in `tokens.json` (`dark.css`, `pycharm-light.css`…), sets its colours; `theme/globals.css` exposes them all to Tailwind. Change them, and this file's tables, together: `tokens.test.ts` fails until they agree
 - Colours: `bg-ground`, `bg-pane`, `bg-field`, `bg-well`, `bg-surface`, `bg-raised`, `bg-selected`, `text-foreground` (token `text`), `text-muted`, `text-faint`, `border-border`, `border-border-strong`, `text-accent`, `bg-accent-wash`, `text-success`, `text-method-get` and so on. Tailwind's default palette is switched off
 - Type: `type-display`, `type-title`, `type-subtitle`, `type-body`, `type-body-strong`, `type-small`, `type-label`, `type-label-sm`, `type-code`, `type-code-sm`, `type-code-dense`, `type-menu`, `type-menu-code`
 - Spacing: Tailwind's 4px steps match the scale (`p-4` is `--space-4`). Whole steps only, and `0.5` (2px) for a nudge; no `1.5` or `2.5`
@@ -107,7 +109,7 @@ The system is ported to Tailwind v4 and SolidJS, in `frontend/src/design-system/
 - **Features arrange; the design system looks.** A feature's component sets only layout: flex and grid, gaps, padding and margins, sizes, overflow, position, truncation, alignment. Colour, type, borders, radius, backgrounds, shadows and opacity come from a design-system component (`Text`, `Card`, `Bar`…) or a class it exports (`textLook`, `listRow`, `stripTab`). `src/styles.test.ts` reads every feature `.tsx` and fails on a class that sets a look. When a look is missing, add a component or a prop here, with its section below, rather than writing the classes in a feature
 - HTTP methods: the `Method` enum (`lib/method.ts`, also offered by the design system), not strings; their colours are `MethodTag`'s (`methodColor`)
 - Tab panels: give each the id from `panelId(name, tab.id)`
-- Theme: `data-theme="dark"` or `"light"` on `<html>`, set from the Theme setting (System, Dark or Light; dark by default)
+- Theme: `data-theme` on `<html>` names the palette in use, one of the ids in `tokens.json` (`"dark"`, `"pycharm-light"`, `"apple-music-dark"`…). The Theme setting (System, Dark or Light; dark by default) picks the dark or the light theme, System following the computer, and the `darkPalette` and `lightPalette` settings say which palette each is drawn in (Wayfare's by default)
 - Text selection is off for UI chrome (labels, tabs, buttons, the sidebar). Inputs, `pre` and `code` stay selectable; add `select-text` to any other text a developer would copy.
 
 ## Tokens
@@ -174,6 +176,90 @@ A colour is used whole or as one of these tokens, never with an opacity of its o
 | `--timing-tls` | #b394e8 | #7650b8 | TLS handshake bar. |
 | `--timing-waiting` | #6fc383 | #2e8a4e | Waiting for the first byte. |
 | `--timing-download` | #6ca9ee | #2f6fb3 | Downloading the body. |
+
+### Color · PyCharm palettes
+
+The two PyCharm palettes give each role the value below, from JetBrains' New UI palette: `#1e1f22` for the editor and `#2b2d30` for tool windows in the dark, `#ffffff` and `#f7f8fa` in the light, and `#3574f0` as the accent in both. Two dark values are Wayfare's own steps between the palette's greys, as the roles need more tones than it has: `well` and `field`, a shade under the editor, and `raised`, a shade over the tool windows. The other colours, `success-wash`, `warning-wash`, `danger-wash`, `danger-tint`, `row-hover`, `method-get`, `method-post`, `method-put`, `method-patch`, `method-delete`, `timing-dns`, `timing-tcp`, `timing-tls`, `timing-waiting`, `timing-download`, are as in Dark and Light, so a method or a timing phase keeps its colour, and each wash and tint is made from the theme's own status colour as in the tables above.
+
+| token | PyCharm dark | PyCharm light |
+| --- | --- | --- |
+| `ground` | #1e1f22 | #f7f8fa |
+| `pane` | #1e1f22 | #ffffff |
+| `well` | #191a1c | #ffffff |
+| `field` | #191a1c | #ffffff |
+| `surface` | #2b2d30 | #f7f8fa |
+| `raised` | #303235 | #ffffff |
+| `selected` | #43454a | #dfe1e5 |
+| `selected-hover` | #4e5157 | #c9ccd6 |
+| `border` | #393b40 | #ebecf0 |
+| `border-strong` | #4e5157 | #c9ccd6 |
+| `text` | #dfe1e5 | #27282e |
+| `text-muted` | #9da0a8 | #6c707e |
+| `text-faint` | #6f737a | #818594 |
+| `scrim` | rgb(0 0 0 / 0.55) | rgb(39 40 46 / 0.3) |
+| `accent` | #3574f0 | #3574f0 |
+| `accent-wash` | #25324d | #edf3ff |
+| `accent-ink` | #ffffff | #ffffff |
+| `success` | #5fad65 | #1f7536 |
+| `warning` | #e08855 | #b85516 |
+| `danger` | #e37774 | #cc3645 |
+| `info` | #6b9bfa | #315fbd |
+
+### Color · Apple Music palettes
+
+The two Apple Music palettes take the colours of Apple's Music app on the Mac: `#1c1c1e` for the content and `#2c2c2e` for the sidebar in the dark, `#ffffff` and `#f2f2f7` in the light, and Apple Music's red, `#fa2d48`, as the accent in both. Text, borders and fills are Apple's system greys; the status colours are Apple's own, in the light their higher-contrast forms so that they read on white. As with PyCharm, `well`, `field` and `raised` in the dark are Wayfare's own steps between the greys; in the light, `text-faint` is a step darker than Apple's tertiary grey, so it reads on the sidebar, and `ground` is the white of the content, so that a field on it stands apart from the grey bars. Its accent is a red close to `danger`, so here more than anywhere a status keeps its words. The other colours (`success-wash`, `warning-wash`, `danger-wash`, `danger-tint`, `row-hover`, `method-get`, `method-post`, `method-put`, `method-patch`, `method-delete`, `timing-dns`, `timing-tcp`, `timing-tls`, `timing-waiting`, `timing-download`) are as in Dark and Light.
+
+| token | Apple Music dark | Apple Music light |
+| --- | --- | --- |
+| `ground` | #1c1c1e | #ffffff |
+| `pane` | #1c1c1e | #ffffff |
+| `well` | #171719 | #ffffff |
+| `field` | #171719 | #ffffff |
+| `surface` | #2c2c2e | #f2f2f7 |
+| `raised` | #323234 | #ffffff |
+| `selected` | #3a3a3c | #e5e5ea |
+| `selected-hover` | #48484a | #d1d1d6 |
+| `border` | #38383a | #e0e0e5 |
+| `border-strong` | #48484a | #c6c6c8 |
+| `text` | #f5f5f7 | #1d1d1f |
+| `text-muted` | #98989d | #6e6e73 |
+| `text-faint` | #636366 | #77777c |
+| `scrim` | rgb(0 0 0 / 0.55) | rgb(29 29 31 / 0.3) |
+| `accent` | #fa2d48 | #fa2d48 |
+| `accent-wash` | #3d1f24 | #ffeaed |
+| `accent-ink` | #ffffff | #ffffff |
+| `success` | #30d158 | #248a3d |
+| `warning` | #ff9f0a | #c93400 |
+| `danger` | #ff453a | #d70015 |
+| `info` | #409cff | #0040dd |
+
+### Color · Spotify palettes
+
+Spotify Dark takes the colours of Spotify's app: black (`#000000`) between the panels, `#121212` for the sidebar and bars, `#181818` for the content, lighter `#1f1f1f` fields as Spotify's search box has, and Spotify's green, `#1ed760`, as the accent, with black on it. Spotify has no light mode, so Spotify Light is Wayfare's own in its manner: white content, `#f3f3f3` bars, `#121212` text, and a deeper green, `#16803c`, with white on it, as Spotify's green on white could not be read (about 1.9:1). In both, `success` is a green close to the accent, so a status keeps its words. The other colours (`success-wash`, `warning-wash`, `danger-wash`, `danger-tint`, `row-hover`, `method-get`, `method-post`, `method-put`, `method-patch`, `method-delete`, `timing-dns`, `timing-tcp`, `timing-tls`, `timing-waiting`, `timing-download`) are as in Dark and Light.
+
+| token | Spotify dark | Spotify light |
+| --- | --- | --- |
+| `ground` | #000000 | #ffffff |
+| `pane` | #181818 | #ffffff |
+| `well` | #121212 | #ffffff |
+| `field` | #1f1f1f | #ffffff |
+| `surface` | #121212 | #f3f3f3 |
+| `raised` | #282828 | #ffffff |
+| `selected` | #2a2a2a | #e8e8e8 |
+| `selected-hover` | #333333 | #dedede |
+| `border` | #292929 | #e5e5e5 |
+| `border-strong` | #3e3e3e | #cfcfcf |
+| `text` | #f5f5f5 | #121212 |
+| `text-muted` | #b3b3b3 | #6a6a6a |
+| `text-faint` | #7c7c7c | #7c7c7c |
+| `scrim` | rgb(0 0 0 / 0.7) | rgb(18 18 18 / 0.3) |
+| `accent` | #1ed760 | #16803c |
+| `accent-wash` | #14301e | #e3f5e9 |
+| `accent-ink` | #000000 | #ffffff |
+| `success` | #1ed760 | #107a35 |
+| `warning` | #ffa42b | #b35900 |
+| `danger` | #f3727f | #c4162a |
+| `info` | #3d91f4 | #1e5fc2 |
 
 ### Type
 
@@ -605,7 +691,9 @@ A strip of a pane ruled off by a hairline: the top bar, the status bar, a toolba
 
 ### ThemeCards
 
-The Theme setting: System, Dark and Light, each a 150×95px miniature of Wayfare's window (`radius-md`, a `border` edge) with its name under it, 12px apart. The drawing holds the logo mark, saved requests in their method colours, the URL field and `accent` Send button, then the request beside its response. It is a sketch: a few large shapes, not every part of the window. Each drawing is in its own theme's colours, whichever is in use; System is dark on the left half and light on the right.
+The Theme setting: System, Dark and Light, each a 150×95px miniature of Wayfare's window (`radius-md`, a `border` edge) with its name under it, 12px apart. The drawing holds the logo mark, saved requests in their method colours, the URL field and `accent` Send button, then the request beside its response. It is a sketch: a few large shapes, not every part of the window. Each drawing is in its own theme's colours, in the palette chosen for it (`darkPalette`, `lightPalette`), whichever is in use; System is dark on the left half and light on the right.
+
+- `below` puts something under a card in place of its name, outside its label so that clicking it does not pick the card; the name is then only read out. Settings puts a 28px `ghost` `Dropdown` there, under Dark and Light, picking the palette each is drawn in (Wayfare, PyCharm, Apple Music or Spotify, as Wayfare Dark, PyCharm Dark and so on, and the same for Light). System keeps its name.
 
 - The chosen card has a 2px `accent` outline, 2px off it, and its name is `body-strong` in `text`; the others are `text-muted`.
 - Native radio buttons: the arrow keys move and choose. Keyboard focus adds an `accent-wash` ring around the outline.
