@@ -52,7 +52,7 @@ wails3 package  # installable app for the current OS
 go test ./...   # Go tests (after a first build, which makes the frontend they embed)
 ```
 
-The version is written in `build/config.yml` and, in each system's form, in the packaging files under `build/`; `.github/scripts/check-version.sh` checks they agree. Pushing a tag of that version, such as `v0.2.0-beta.1`, builds all three systems and drafts a release.
+To change the version, run `.github/scripts/version.sh set <version>`: it writes `build/config.yml` and, in each system's form, the packaging files under `build/`. Pushing a tag of that version, such as `v1.0.0`, builds all three systems and drafts a release; a version with a suffix, such as `v1.1.0-beta.1`, drafts a pre-release.
 
 ## Layout
 

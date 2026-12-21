@@ -366,7 +366,7 @@ For UI changes, also look at the result (see "Looking at the result").
 
 ### Version
 
-The version is `build/config.yml`'s `version` (`0.2.0-beta.2`), which the About screen shows. Each packaging file holds it too, in its system's form: macOS's plists the numbers alone (`0.2.0`), Windows' fixed version and manifests four numbers (`0.2.0.0`), the rest as written. Change them together by hand, never with `wails3 update build-assets`, which also resets the Linux desktop file, the package's licence and the Windows manifest. `.github/scripts/check-version.sh [tag]` checks they agree; CI runs it, and a release tag must be `v` + the version.
+The version is decided in one place, `build/config.yml`'s `version`, which the About screen shows. The installers' tools read their own files under `build/`, so each holds a copy in its system's form: macOS's plists the numbers alone (`1.2.0`), Windows' fixed version and manifests four numbers (`1.2.0.0`), the rest as written (`1.2.0-beta.1`). Never edit a copy by hand: `.github/scripts/version.sh set <version>` writes `build/config.yml` and every copy, and its list is the one place a new copy is added. Never use `wails3 update build-assets` for this, as it also resets the Linux desktop file, the package's licence and the Windows manifest. `.github/scripts/version.sh check [tag]` checks the copies agree; CI runs it, and a release tag must be `v` + the version.
 
 ## Documentation
 
@@ -380,7 +380,7 @@ The docs are `AGENTS.md`, `DESIGN.md`, `README.md`, the skills docs in `docs/` a
 - **Say why, briefly.** A rule with no reason gets broken, so give the reason when it is not obvious. Keep to what a reader needs to act: no filler, and no advice that does not apply to this app.
 - **Name things as they are in the code.** Files, packages, commands and settings are written in `code` style, exactly as spelled, and each one named must exist. Check before you write it.
 - **Layout.** Headings in sentence case; lists for rules and steps, a table for lookups, a code block for commands. Say what a command does, not only the command.
-- **Keep the numbers in step.** The version, the commands under "Validation" and the stack list are repeated in places; change them together (see "Version").
+- **Keep the numbers in step.** The commands under "Validation" and the stack list are repeated in places; change them together. The version is set with one command (see "Version").
 - **No new doc without a need.** Add to an existing doc before creating one. A plan document ends in `-plan.md` and stays local (see "Git").
 
 ## Git
