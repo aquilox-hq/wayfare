@@ -14,7 +14,7 @@
     !define INFO_PRODUCTNAME "Wayfare"
 !endif
 !ifndef INFO_PRODUCTVERSION
-    !define INFO_PRODUCTVERSION "0.2.0-beta.2"
+    !define INFO_PRODUCTVERSION "1.0.0-beta.1"
 !endif
 !ifndef INFO_COPYRIGHT
     !define INFO_COPYRIGHT "© 2026, Wayfare"

@@ -7,14 +7,15 @@ A desktop API client for macOS, Windows and Linux, built with Go and [Wails v3](
 ## What it does
 
 - Send HTTP requests, including `QUERY`, with JSON, text, form, file and binary bodies.
+- Sign in with a bearer token, Basic auth, an API key or OAuth 2.0 client credentials, set on a request or taken from its folder or collection.
 - See status, size, a timing breakdown, headers, cookies and the body.
 - Save requests in collections and folders, one YAML file each.
 - Fill `{{variables}}` from environments, with secret values hidden on screen and left out of exports.
 - Write scripts that run before a request and test its response (`wa.*`, with `pm.*` so Postman's work too).
 - Run a folder or a whole collection in order as a **Normal test**: variables carry from one request to the next, with a live log, a results page, and Test history that keeps the last 50 runs and exports a run as JSON or JUnit.
-- Look back at what you sent.
+- Look back at what you sent, and see each send as it went on the wire in the console.
 - Paste a cURL command, or copy a request as one.
-- Import and export Postman collections, with their scripts, and environments.
+- Import Postman, OpenAPI 3, Bruno and Wayfare collections, and export to Postman or Wayfare, with environments.
 - Do most things from the keyboard, with a command palette (⌘K or Ctrl K), in a dark or a light theme, each in Wayfare's colours, PyCharm's, Apple Music's or Spotify's.
 
 Load testing and MCP support are planned, not built yet.
@@ -61,7 +62,7 @@ To change the version, run `.github/scripts/version.sh set <version>`: it writes
 - `internal/services/`: the services the interface calls, a package for each
 - `internal/core/`: the logic, plain Go with no Wails, for sending requests, running scripts and runs
 - `internal/store/`: what is kept on disk: saved requests, environments, history and runs
-- `internal/formats/`: cURL, Postman and Bruno, read and written
+- `internal/formats/`: other tools' formats: cURL, Postman, OpenAPI, Bruno and Wayfare's own
 - `frontend/src/`: SolidJS interface styled with Tailwind
 - `frontend/src/design-system/`: tokens, Tailwind theme and components, documented in `DESIGN.md`
 - `build/`: per-OS packaging
