@@ -1,31 +1,29 @@
-The second beta of Wayfare, a desktop API client for macOS, Windows and Linux.
+The first beta of Wayfare 1.0, a desktop API client for macOS, Windows and Linux.
 
-Your files from beta.1 and the alphas open as they are. It still has rough edges; please report them (see the end).
+Your files from the earlier betas and alphas open as they are. It still has rough edges; please report them (see the end).
 
-## New since beta.1
+## New since 0.2.0-beta.2
 
-- **Big responses:** large bodies open without loading all at once, up to 32 MB on screen, and Save body writes the whole of one to a file.
-- **Find and filter:** search a response body (⌘F or Ctrl F), and filter JSON with a JSONPath.
-- **Pictures, PDFs and binary data:** pictures and PDFs are drawn in Preview, and other binary bodies open in hex.
-- **HTML Preview:** when a page has pictures on other servers, Show images loads them for that page.
-- **Variables:** suggestions as you type `{{`, and variables coloured in every field. The token can be shown and hidden.
-- **Scripts** can read a whole response body, up to 10 MB.
-- **Long runs:** the run's pages stay quick, and fit small windows. **A run now sends at most 5,000 requests**, iterations included.
-- **Settings:** the theme is picked from preview cards.
-- **Look:** a smaller right-click menu and a thinner bar over the response body.
+- **Sign-in:** Basic auth, an API key (in a header or the query) and OAuth 2.0 client credentials, beside the bearer token. A request can take its sign-in from its folder or collection, which new requests do.
+- **Import and export:** import OpenAPI 3 files, Bruno collections and Wayfare's own files, as well as Postman's. Export a collection, with its environments, as Wayfare JSON or a Postman collection. The format is picked in the dialog, never guessed.
+- **Console:** every send as it really went on the wire, redirects included, with the scripts' logs and the tests they ran. Open it from the status bar or with ⌘⌥C or Ctrl Alt C. It is kept in memory only, and gone when the app closes.
+- **Palettes:** the dark and the light theme each pick a palette: Wayfare, PyCharm, Apple Music or Spotify.
+- **Settings:** the timing chart can be turned off.
+- **Look:** compact tabs with count pills, and a narrower name column in the key/value tables.
 
 ## What's in it
 
-- **Requests:** all the usual methods and `QUERY`, with JSON, text, form-data, URL-encoded and binary bodies.
-- **Responses:** status, size, a timing breakdown, headers, cookies, and the body formatted, searched or saved.
-- **Collections:** saved requests and folders, one YAML file each, with Postman import and export.
+- **Requests:** all the usual methods and `QUERY`, with JSON, text, form-data, URL-encoded and binary bodies, signed in with a bearer token, Basic auth, an API key or OAuth 2.0.
+- **Responses:** status, size, a timing breakdown, headers, cookies, and the body formatted, searched, filtered or saved; pictures and PDFs drawn, and other binary data in hex.
+- **Collections:** saved requests and folders, one YAML file each. Import from Postman, OpenAPI, Bruno or Wayfare, and export to Postman or Wayfare.
 - **Environments:** `{{variables}}` filled in as you send, with import and export in three formats.
 - **Scripts and tests:** run before a send and on its response, with the results on the Tests tab.
 - **Runner:** run a folder or a whole collection in order, with a live log, the last 50 runs kept, and JSON or JUnit reports.
+- **Console:** each send's request and response as sent, with the scripts' logs.
 - **History:** what you sent, for each collection, ready to open again.
 - **cURL:** paste a command into the URL bar, or copy any request as one.
 - **Keyboard:** a command palette (⌘K or Ctrl K) that runs commands and finds requests and tabs, and ⌘/Ctrl T, W, S and Enter.
-- **Settings:** theme, redirects, retries, timeout, TLS verification and cookies.
+- **Settings:** theme and palette, timing chart, redirects, retries, timeout, TLS verification and cookies.
 
 ## Downloads
 
@@ -44,6 +42,8 @@ These builds are **not signed**, so your system will warn you the first time. Th
 - While a response is on screen, its whole body is kept in a temporary file that only you can open. It is removed when the response is closed or the app quits.
 - History leaves out typed tokens, passwords in URLs and values with secret names, but keeps the rest of a URL, and JSON and text bodies, as you typed them.
 - **Environment values are stored as plain text**, API keys included. A secret variable is left out of an export, but every other value is in it.
+- A typed token, password or key is never saved in a request's file; use a `{{variable}}` to keep one. An OAuth 2.0 token is kept in memory only.
+- The console shows what was sent, tokens and cookies included. It is never written to disk.
 - PDF Preview has not been checked on Windows or Linux. If it shows nothing, use Save body, and tell us.
 - A script an imported collection brings can change an environment, such as a base URL. Read it first; the Tests tab lists what it changed.
 - Scripts that use `wa.*` do not run in Postman.

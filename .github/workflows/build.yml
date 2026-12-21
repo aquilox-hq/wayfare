@@ -1,5 +1,6 @@
-# Checks and builds on all three systems. A tag such as v0.1.0-alpha.1 also
-# packages the app and drafts a release, which is published by hand.
+# Checks and builds on all three systems. A tag such as v1.0.0 also packages
+# the app and drafts a release, which is published by hand. A tag with a
+# suffix, such as v1.1.0-beta.1, drafts a pre-release.
 name: Build
 
 on:
@@ -38,7 +39,7 @@ jobs:
       # that version, so a release says what it is everywhere
       - name: Check the version
         if: runner.os == 'Linux'
-        run: .github/scripts/check-version.sh ${{ github.ref_type == 'tag' && github.ref_name || '' }}
+        run: .github/scripts/version.sh check ${{ github.ref_type == 'tag' && github.ref_name || '' }}
       - uses: actions/setup-go@v7
         with:
           go-version: '1.26.x'
@@ -150,9 +151,14 @@ jobs:
           merge-multiple: true
       - env:
           GH_TOKEN: ${{ github.token }}
-        run: >
-          gh release create "$GITHUB_REF_NAME" dist/*
-          --repo "$GITHUB_REPOSITORY"
-          --draft --prerelease
-          --title "Wayfare $GITHUB_REF_NAME"
-          --notes-file .github/release-notes.md
+        # a version with a suffix (v1.1.0-beta.1) is a pre-release; v1.0.0 is not
+        run: |
+          prerelease=()
+          if [[ $GITHUB_REF_NAME == *-* ]]; then
+            prerelease=(--prerelease)
+          fi
+          gh release create "$GITHUB_REF_NAME" dist/* \
+            --repo "$GITHUB_REPOSITORY" \
+            --draft "${prerelease[@]}" \
+            --title "Wayfare $GITHUB_REF_NAME" \
+            --notes-file .github/release-notes.md
