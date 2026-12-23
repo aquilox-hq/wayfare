@@ -10,13 +10,13 @@ import {control} from "./Input.styles";
  * padding goes on `class`, to leave room for what sits at its end.
  */
 export function Input(props: InputProps) {
-    const rest = omit(props, 'class', 'cell', 'plain', 'search');
+    const rest = omit(props, 'class', 'cell', 'plain', 'search', 'iconRoom');
     if (props.search) {
         return (
             <input
                 autocomplete="off"
                 {...rest}
-                class={['focus-field block h-row w-full rounded-md border border-border bg-ground pl-3 type-small text-muted placeholder:text-muted', props.class]}
+                class={['focus-field block h-row w-full rounded-md border border-border bg-ground type-small text-muted placeholder:text-muted', props.iconRoom ? 'pl-8' : 'pl-3', props.class]}
             />
         );
     }

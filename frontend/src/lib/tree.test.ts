@@ -42,6 +42,13 @@ describe('toTree', () => {
         });
     });
 
+    it('keeps what holds every word typed, in any order', () => {
+        expect(toTree(library, 'Shop', 'orders get')).toEqual({
+            folders: [{name: 'Orders', path: 'Shop/Orders', requests: [list]}],
+            loose: [],
+        });
+    });
+
     it('keeps everything in a folder whose name matches', () => {
         expect(toTree(library, 'Shop', 'orders').folders).toEqual([{name: 'Orders', path: 'Shop/Orders', requests: [list, create]}]);
     });

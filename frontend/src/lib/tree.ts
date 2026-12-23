@@ -1,9 +1,13 @@
 import type {Library, Saved} from "../../bindings/wayfare/internal/store/storage";
+import {wordsOf} from "./search";
 
 export type Folder = {name: string; path: string; requests: Saved[]};
 
-const matches = (saved: Saved, query: string) =>
-    `${saved.request.method} ${saved.request.name} ${saved.request.url}`.toLowerCase().includes(query);
+// every word typed, as the search field finds requests too
+function matches(saved: Saved, query: string) {
+    const text = `${saved.request.method} ${saved.request.name} ${saved.request.url}`.toLowerCase();
+    return wordsOf(query).every((word) => text.includes(word));
+}
 
 /**
  * A collection's folders, then the requests in none. A query keeps what matches

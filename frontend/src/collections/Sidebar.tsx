@@ -94,8 +94,12 @@ const views = [
 export function Sidebar(props: {query: string}) {
     const [view, setView] = createSignal(View.Collections);
     const query = () => props.query.trim().toLowerCase();
-    const tree = createMemo(() => toTree(library(), currentCollection(), query()));
-    const empty = () => !tree().folders.length && !tree().loose.length;
+    const isEmpty = (tree: ReturnType<typeof toTree>) => !tree.folders.length && !tree.loose.length;
+    const tree = createMemo(() => {
+        const found = toTree(library(), currentCollection(), query());
+        // the search finds commands too, so what matches nothing here is left to it
+        return query() && isEmpty(found) ? toTree(library(), currentCollection(), '') : found;
+    });
 
     return (
         <Bar as="aside" id={SIDEBAR_ID} edge="right" surface="surface" class="flex min-h-0 min-w-0 flex-col overflow-hidden">
@@ -178,8 +182,8 @@ export function Sidebar(props: {query: string}) {
                     <Show when={libraryLoading()}>
                         <Loading class="px-2">Loading saved requests…</Loading>
                     </Show>
-                    <Show when={empty() && !libraryLoading()}>
-                        <EmptyState class="px-2">{query() ? 'No matching requests' : `No saved requests yet. Press ${Key.Save} to save one.`}</EmptyState>
+                    <Show when={isEmpty(tree()) && !libraryLoading()}>
+                        <EmptyState class="px-2">No saved requests yet. Press {Key.Save} to save one.</EmptyState>
                     </Show>
                     <Show when={libraryError()}>
                         <ErrorText class="px-2 pt-2">{libraryError()}</ErrorText>

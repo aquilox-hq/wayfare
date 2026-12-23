@@ -1,10 +1,13 @@
 // What the command palette offers for what has been typed.
 import {collectionNames, currentCollection, foldersOf, library} from "../collections/collections";
 import {consoleToggleLabel, toggleConsole} from "../console/console";
+import {IconName} from "../design-system";
 import type {Method} from "../lib/method";
 import {openEnvironments, openSettings, SettingId, openImport} from "../dialogs/dialogs";
 import {activeEnvironment, environments} from "../environments/environments";
 import {formatLimit} from "../lib/format";
+import {search, searchGroups} from "../lib/search";
+import {MenuIcon} from "./menus";
 import {Key} from "./shortcuts";
 import {readPlace} from "../lib/savedPath";
 import {openRunner, runners, runnerTitle} from "../runner/runner";
@@ -19,6 +22,10 @@ export type CommandGroup = 'Requests' | 'Tabs' | 'Switch' | 'Actions' | 'Setting
 // "/requests users" looks only among the requests
 const PREFIX = '/';
 
+// Saved requests and open tabs can be many, and would bury the commands
+const MOST_REQUESTS = 5;
+const MOST_TABS = 5;
+
 export type Command = {
     /** Tells one from another; two requests can share a name. */
     id: string;
@@ -26,7 +33,9 @@ export type Command = {
     label: string;
     /** Shown at the end: a folder or a shortcut. */
     hint?: string;
+    /** What starts the row: a request's method, or else an icon. */
     method?: Method;
+    icon?: IconName;
     /** Searched as well as the label. */
     also?: string;
 } & (
@@ -47,7 +56,7 @@ const requests = (): Command[] => (library().requests ?? [])
         run: () => openSaved(saved),
     }));
 
-/** The open tabs, in the order the strip shows them: requests, then runners. */
+/** The open tabs: requests, then runners. */
 const tabs = (): Command[] => [
     ...state.open.map((request): Command => ({
         id: `tab:${request.id}`,
@@ -61,10 +70,14 @@ const tabs = (): Command[] => [
     ...runners.open.map((runner): Command => ({
         id: `runner:${runner.id}`,
         group: 'Tabs',
+        icon: MenuIcon.run,
         label: runnerTitle(runner),
         run: () => showRunner(runner.id),
     })),
 ];
+
+/** The id of the tab on screen, as `tabs` gives it. */
+const shownTab = () => (state.runner === undefined ? `tab:${state.activeId}` : `runner:${state.runner}`);
 
 const switches = (): Command[] => {
     const used = activeEnvironment();
@@ -72,33 +85,35 @@ const switches = (): Command[] => {
         ...collectionNames().filter((name) => name !== currentCollection()).map((name): Command => ({
             id: `collection:${name}`,
             group: 'Switch',
+            icon: IconName.Library,
             label: `Switch to collection ${name}`,
             run: () => switchCollection(name),
         })),
         ...environments().filter((e) => e.id !== used?.id).map((e): Command => ({
             id: `environment:${e.id}`,
             group: 'Switch',
+            icon: IconName.Layers,
             label: `Use environment ${e.name}`,
             run: () => changeSettings({environment: e.id}),
         })),
-        ...(used ? [{id: 'environment:', group: 'Switch' as const, label: 'Use no environment', run: () => changeSettings({environment: ''})}] : []),
+        ...(used ? [{id: 'environment:', group: 'Switch' as const, icon: IconName.Ban, label: 'Use no environment', run: () => changeSettings({environment: ''})}] : []),
     ];
 };
 
 const actions = (): Command[] => {
     const all: (Command | false)[] = [
-        {id: 'new', group: 'Actions', label: 'New tab', hint: Key.NewTab, run: openNew},
-        {id: 'save', group: 'Actions', label: 'Save request', hint: Key.Save, run: () => void save()},
+        {id: 'new', group: 'Actions', icon: MenuIcon.newTab, label: 'New tab', hint: Key.NewTab, run: openNew},
+        {id: 'save', group: 'Actions', icon: MenuIcon.save, label: 'Save request', hint: Key.Save, run: () => void save()},
         // only what would work
-        !!active().url.trim() && {id: 'curl', group: 'Actions', label: 'Copy as cURL', run: () => void copyCurl(active())},
-        !!currentCollection() && {id: 'run', group: 'Actions', label: 'Run collection', also: 'test runner', run: () => openRunner(currentCollection())},
+        !!active().url.trim() && {id: 'curl', group: 'Actions', icon: MenuIcon.curl, label: 'Copy as cURL', run: () => void copyCurl(active())},
+        !!currentCollection() && {id: 'run', group: 'Actions', icon: MenuIcon.run, label: 'Run collection', also: 'test runner', run: () => openRunner(currentCollection())},
         ...foldersOf(currentCollection()).map((folder): Command => ({
-            id: `run:${folder}`, group: 'Actions', label: `Run folder ${folder}`, also: 'test runner', run: () => openRunner(currentCollection(), folder),
+            id: `run:${folder}`, group: 'Actions', icon: MenuIcon.run, label: `Run folder ${folder}`, also: 'test runner', run: () => openRunner(currentCollection(), folder),
         })),
-        {id: 'import', group: 'Actions', label: 'Import collection', run: openImport},
-        {id: 'environments', group: 'Actions', label: 'Environments', also: 'variables', run: openEnvironments},
-        {id: 'console', group: 'Actions', label: consoleToggleLabel(), hint: Key.Console, also: 'log network', run: toggleConsole},
-        {id: 'settings', group: 'Actions', label: 'Settings', hint: Key.Settings, also: 'preferences theme', run: () => openSettings()},
+        {id: 'import', group: 'Actions', icon: MenuIcon.import, label: 'Import collection', run: openImport},
+        {id: 'environments', group: 'Actions', icon: IconName.Layers, label: 'Environments', also: 'variables', run: openEnvironments},
+        {id: 'console', group: 'Actions', icon: IconName.Terminal, label: consoleToggleLabel(), hint: Key.Console, also: 'log network', run: toggleConsole},
+        {id: 'settings', group: 'Actions', icon: IconName.Settings, label: 'Settings', hint: Key.Settings, also: 'preferences theme', run: () => openSettings()},
     ];
     return all.filter((c) => c !== false);
 };
@@ -107,29 +122,32 @@ const actions = (): Command[] => {
 const preferences = (): Command[] => {
     const now = settings();
     const state = (on: boolean) => (on ? 'On' : 'Off');
-    const toggle = (id: 'followRedirects' | 'verifyTls' | 'cookies', what: string, also: string): Command => ({
+    const toggle = (id: 'followRedirects' | 'verifyTls' | 'cookies', icon: IconName, what: string, also: string): Command => ({
         id: `setting:${id}`,
         group: 'Settings',
+        icon,
         label: `Turn ${now[id] ? 'off' : 'on'} ${what}`,
         hint: `Now ${state(now[id]).toLowerCase()}`,
         also,
         run: () => changeSettings({[id]: !now[id]}),
     });
-    const themes = [[Theme.ThemeDark, 'dark'], [Theme.ThemeLight, 'light'], [Theme.ThemeSystem, 'system']] as const;
+    const themes = [[Theme.ThemeDark, 'dark', IconName.Moon], [Theme.ThemeLight, 'light', IconName.Sun], [Theme.ThemeSystem, 'system', IconName.Sliders]] as const;
     return [
-        ...themes.filter(([theme]) => theme !== now.theme).map(([theme, name]): Command => ({
+        ...themes.filter(([theme]) => theme !== now.theme).map(([theme, name, icon]): Command => ({
             id: `theme:${name}`,
             group: 'Settings',
+            icon,
             label: `Use ${name} theme`,
             also: 'appearance',
             run: () => changeSettings({theme}),
         })),
-        toggle('followRedirects', 'redirect following', 'follow redirects'),
-        toggle('verifyTls', 'TLS verification', 'certificates ssl'),
-        toggle('cookies', 'cookies', ''),
+        toggle('followRedirects', IconName.Move, 'redirect following', 'follow redirects'),
+        toggle('verifyTls', IconName.ShieldCheck, 'TLS verification', 'certificates ssl'),
+        toggle('cookies', IconName.Globe, 'cookies', ''),
         {
             id: 'setting:timeout',
             group: 'Settings',
+            icon: IconName.History,
             label: 'Change timeout',
             hint: formatLimit(now.timeout),
             run: () => openSettings(SettingId.Timeout),
@@ -139,6 +157,17 @@ const preferences = (): Command[] => {
 
 const groups = {Requests: requests, Tabs: tabs, Switch: switches, Actions: actions, Settings: preferences};
 type Searched = keyof typeof groups;
+
+const groupIcons: Record<Searched, IconName> = {
+    Requests: IconName.Library,
+    Tabs: IconName.PanelTop,
+    Switch: IconName.Layers,
+    Actions: IconName.Terminal,
+    Settings: IconName.Settings,
+};
+
+/** What looks only in one group, and is what its name completes to. */
+const inGroup = (name: Searched, text = '') => `${PREFIX}${name.toLowerCase()} ${text}`;
 
 /** A query that names a group, or is on its way to naming one, taken apart. */
 function parse(query: string) {
@@ -157,11 +186,21 @@ function parse(query: string) {
 /** What of a query the sidebar should be filtered by. */
 export const searchText = (query: string) => parse(query)?.text ?? query;
 
+/** The first few of the requests found, then a row that lists them all, if there are more. */
+function firstRequests(found: Command[], query: string): Command[] {
+    if (found.length <= MOST_REQUESTS) return found;
+    return [
+        ...found.slice(0, MOST_REQUESTS),
+        {id: 'requests:all', group: 'Requests', icon: IconName.Search, label: `Show all ${found.length} requests`, complete: inGroup('Requests', query.trim())},
+    ];
+}
+
 /**
- * Those holding every word typed. Saved requests and open tabs can be many, and
- * would bury the commands, so they are listed only after "/requests " or "/tabs ".
- * After "/group " only that group's are listed; while the group is being typed,
- * the groups are offered.
+ * With nothing typed, the other open tabs and then the commands. Switching comes
+ * after the actions, so that Enter pressed at once never changes the environment.
+ * What is typed looks in the saved requests and the commands, the closest match
+ * first. After "/group " only that group is looked in, and all that match are
+ * listed; while the group is being typed, the groups are offered.
  */
 export function findCommands(query: string): Command[] {
     const parsed = parse(query);
@@ -170,18 +209,15 @@ export function findCommands(query: string): Command[] {
             id: `group:${name}`,
             group: 'Groups',
             label: `${PREFIX}${name.toLowerCase()}`,
-            complete: `${PREFIX}${name.toLowerCase()} `,
+            icon: groupIcons[name],
+            complete: inGroup(name),
         }));
     }
-    const words = (parsed?.text ?? query).toLowerCase().split(/\s+/).filter(Boolean);
-    const matching = (commands: Command[]) => commands.filter((c) => {
-        const text = `${c.label} ${c.also ?? ''}`.toLowerCase();
-        return words.every((word) => text.includes(word));
-    });
-    if (parsed?.chosen) return matching(groups[parsed.chosen]());
-    return [
-        ...matching(switches()),
-        ...matching(actions()),
-        ...matching(preferences()),
-    ];
+    if (parsed?.chosen) return search(groups[parsed.chosen](), parsed.text);
+    if (!query.trim()) {
+        const others = tabs().filter((tab) => tab.id !== shownTab());
+        return [...others.slice(0, MOST_TABS), ...actions(), ...switches(), ...preferences()];
+    }
+    return searchGroups([requests(), switches(), actions(), preferences()], query)
+        .flatMap((found) => (found[0].group === 'Requests' ? firstRequests(found, query) : found));
 }

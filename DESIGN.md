@@ -392,7 +392,7 @@ A single-line text field: params, headers, tool arguments, run settings.
 - Values that are data (URLs, keys, numbers) render in `font-mono`; the label stays in `font-sans`.
 - A control that belongs to a field, such as the method beside the URL, shares its box: one border, a divider between them, and the box shows the field focus (`focus-field-group`).
 - `cell` is a field inside a closed table's cell (Params, variables): 26px, no edge or ground of its own, as the table draws them. `plain` holds words rather than code, such as a description, in `body` and `text-muted`.
-- `search` is the top bar's search field: 26px, sunk on `ground` with a `border` edge, in `small` and `text-muted`; its right padding leaves room for the shortcut at its end.
+- `search` is the top bar's search field: 26px, sunk on `ground` with a `border` edge, in `small` and `text-muted`; its right padding leaves room for the shortcut at its end, and `iconRoom` leaves room at its start for a 14px icon, such as the top bar's magnifier.
 
 ### Field
 
@@ -521,7 +521,7 @@ Boxed `Tabs` at the top, 34px like the request tabs beside them, pick between th
 
 ### Command palette
 
-The top bar's search field, 26px high with a `border` edge and `type-small` text in `text-muted`, its shortcut in a `border` edge too, opens a list under itself, on ⌘/Ctrl K, a click or typing: 420px wide, `raised` with a `border-strong` edge, its right edge on the field's. Commands are 30px rows under `type-label` group names, a method tag first on a request and a folder or shortcut last. The highlighted one is `selected`. The focus stays in the field, and what is typed also filters the sidebar. Groups are Requests, Tabs (the open ones), Switch, Actions and Settings; `/` offers their names, and `/settings tls` looks only there. Requests and Tabs are listed only that way (`/req`, `/tabs`), never by a plain search.
+The top bar's search field, 26px high with a `border` edge and `type-small` text in `text-muted`, its shortcut in a `border` edge too, opens a list under itself, on ⌘/Ctrl K, a click or typing: 420px wide, `raised` with a `border-strong` edge, 2px under the field, its right edge on the field's. Commands are 30px rows under `type-label` group names, a method tag first on a request, a 14px icon in `text-muted` at 70% on any other row, and a folder or shortcut last. Along the foot, under a hairline from edge to edge, are the keys: ↑↓ Move, ↵ Open, Esc Close, / Commands; the list scrolls, the foot stays. The highlighted one is `selected`. The focus stays in the field until Escape, which closes the search: the list goes, the field is emptied and the sidebar shows everything again. What is typed also filters the sidebar, unless nothing there matches it. With nothing typed, the list has up to five other open tabs, then the commands, so that Enter pressed at once never changes the environment. Typing looks in the saved requests and the commands: every word must match, a name that starts with what was typed comes first, and the group with the closest match leads (`lib/search.ts`). At most five requests are listed, then a row that shows them all. Groups are Requests, Tabs (the open ones), Switch, Actions and Settings; `/` offers their names, and `/settings tls` looks only there. Open tabs are searched only that way (`/tabs`).
 
 ### Modal
 
