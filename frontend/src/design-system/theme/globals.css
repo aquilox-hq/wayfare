@@ -38,7 +38,9 @@
   --color-ground: var(--ground);
   --color-pane: var(--pane);
   --color-well: var(--well);
+  --color-well-soft: var(--well-soft);
   --color-field: var(--field);
+  --color-field-soft: var(--field-soft);
   --color-surface: var(--surface);
   --color-raised: var(--raised);
   --color-selected: var(--selected);

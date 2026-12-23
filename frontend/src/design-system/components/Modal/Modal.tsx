@@ -46,7 +46,7 @@ export function Modal(props: ModalProps) {
             // The dialog has no padding, so only a press on the backdrop targets it.
             onPointerDown={(e) => { if (e.target === dialog) dialog.close(); }}
         >
-            <div class="flex h-9 flex-none items-center justify-between border-b border-border pl-4">
+            <div class={['flex h-9 flex-none items-center justify-between border-b border-border pl-4', {'bg-surface': props.sidebar}]}>
                 <h2 ref={heading} tabindex={-1} class="flex items-center gap-2 type-body-strong outline-none">
                     {props.icon ? (
                         <Icon name={props.icon!} class="text-muted"/>

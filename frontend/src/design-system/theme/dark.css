@@ -3,7 +3,9 @@
   --ground: #131211; /* Page background, the furthest-back surface. */
   --pane: #151412; /* The request side: selected tab, URL row and request editor. A tint of the sidebar's colour. */
   --well: #131210; /* The response pane: darker than the request side in the dark theme, whiter in the light. */
+  --well-soft: #131210; /* The work area of a dialog with a sidebar: a well, but never far from the sidebar's colour, so the two meet softly. */
   --field: #131210; /* Text fields, the URL field, the code editor and dropdown buttons. */
+  --field-soft: #131210; /* What `field` becomes on a ground lighter than the request side (the top bar, a dialog's work area), so that it looks as deep there and no deeper. */
   --surface: #181715; /* Sidebars, toolbars, panels sitting on ground. */
   --raised: #1c1a18; /* Cards, menus, popovers — one step above surface. */
   --selected: #262523; /* Selected list row, active tab background, secondary button. Dark: a grey only slightly warm. Light: a shade of the sidebar. */

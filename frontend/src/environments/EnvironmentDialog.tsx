@@ -98,9 +98,9 @@ export function EnvironmentDialog(props: {open: boolean; onClose: () => void}) {
     };
 
     return (
-        <Modal title="Environments" icon={IconName.Layers} size="lg" open={props.open} onClose={props.onClose}>
+        <Modal title="Environments" icon={IconName.Layers} size="lg" sidebar open={props.open} onClose={props.onClose}>
                 <div class="flex h-120">
-                    <Bar edge="right" class="flex w-52 flex-none flex-col gap-1 overflow-auto p-2">
+                    <Bar edge="right" surface="surface" class="flex w-52 flex-none flex-col gap-1 overflow-auto p-2">
                         <div role="tablist" aria-label="Environments" aria-orientation="vertical" class="flex flex-col gap-1">
                             <For each={environments()} keyed={(e) => e.id}>
                                 {(e) => <Row id={e().id} label={e().name} selected={selected() === e().id} active={e().id === settings().environment} onPick={setPicked} onKey={onKey}/>}
@@ -114,7 +114,7 @@ export function EnvironmentDialog(props: {open: boolean; onClose: () => void}) {
                             <Row id={Scripted.Globals} label="Global variables" selected={selected() === Scripted.Globals} onPick={setPicked} onKey={onKey}/>
                         </div>
                     </Bar>
-                    <div class="flex min-w-0 flex-1 flex-col">
+                    <Bar edge="none" surface="well-soft" class="flex min-w-0 flex-1 flex-col">
                         <div class="min-h-0 flex-1 overflow-auto p-4">
                             <Show when={environmentError()}>
                                 <ErrorText class="pb-3">{environmentError()}</ErrorText>
@@ -219,7 +219,7 @@ export function EnvironmentDialog(props: {open: boolean; onClose: () => void}) {
                                 </Bar>
                             )}
                         </Show>
-                    </div>
+                    </Bar>
                 </div>
         </Modal>
     );
