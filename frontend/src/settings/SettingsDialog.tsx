@@ -90,9 +90,9 @@ export function SettingsDialog(props: {open: boolean; setting?: SettingId; short
     const [section, setSection] = createSignal<Section>((last) => (props.shortcuts ? Section.Shortcuts : props.setting ? sectionOf[props.setting] : last ?? Section.Appearance));
 
     return (
-        <Modal title="Settings" icon={IconName.Settings} size="lg" open={props.open} onClose={props.onClose}>
+        <Modal title="Settings" icon={IconName.Settings} size="lg" sidebar open={props.open} onClose={props.onClose}>
             <div class="flex h-120">
-                <Bar edge="right" class="w-40 flex-none p-2">
+                <Bar edge="right" surface="surface" class="w-40 flex-none p-2">
                     <Tabs
                         name={TABS}
                         label="Settings sections"
@@ -103,7 +103,7 @@ export function SettingsDialog(props: {open: boolean; setting?: SettingId; short
                         tabs={Object.values(Section).map((id) => ({id, label: id, icon: sectionIcons[id], end: id === Section.Shortcuts}))}
                     />
                 </Bar>
-                <div class="min-w-0 flex-1 overflow-auto p-4">
+                <Bar edge="none" surface="well-soft" class="min-w-0 flex-1 overflow-auto p-4">
                     <Show when={settingsError()}>
                         <ErrorText class="pb-3">{settingsError()}</ErrorText>
                     </Show>
@@ -229,7 +229,7 @@ export function SettingsDialog(props: {open: boolean; setting?: SettingId; short
                     <div id={panelId(TABS, Section.About)} role="tabpanel" aria-label={Section.About} hidden={section() !== Section.About}>
                         <AboutSettings/>
                     </div>
-                </div>
+                </Bar>
             </div>
         </Modal>
     );

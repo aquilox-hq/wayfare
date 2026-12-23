@@ -1,8 +1,15 @@
 import {For} from "solid-js";
 import {ShortcutGroup, SHORTCUTS} from "../shell/shortcuts";
-import {Bar, Kbd, Text} from "../design-system";
+import {Bar, Icon, IconName, Kbd, Text} from "../design-system";
 
-const groups = Object.values(ShortcutGroup).map((title) => ({title, items: SHORTCUTS.filter((s) => s.group === title)}));
+const groupIcons: Record<ShortcutGroup, IconName> = {
+    [ShortcutGroup.General]: IconName.Sliders,
+    [ShortcutGroup.Tabs]: IconName.PanelTop,
+    [ShortcutGroup.Runner]: IconName.Play,
+    [ShortcutGroup.Sidebar]: IconName.PanelLeft,
+};
+
+const groups = Object.values(ShortcutGroup).map((title) => ({title, icon: groupIcons[title], items: SHORTCUTS.filter((s) => s.group === title)}));
 
 export function ShortcutSettings() {
     return (
@@ -10,7 +17,9 @@ export function ShortcutSettings() {
             <For each={groups}>
                 {(group) => (
                     <section>
-                        <Text as="h3" variant="label" tone="muted" class="pb-1">{group.title}</Text>
+                        <Text as="h3" variant="label" tone="muted" class="flex items-center gap-2 pb-1">
+                            <Icon name={group.icon} size="sm" quiet/>{group.title}
+                        </Text>
                         <dl>
                             <For each={group.items}>
                                 {(item) => (

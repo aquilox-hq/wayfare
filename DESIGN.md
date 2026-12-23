@@ -93,7 +93,7 @@ The logo is a mark (an arc over a dot: a reduced ping) and the wordmark WAYFARE 
 The system is ported to Tailwind v4 and SolidJS, in `frontend/src/design-system/`.
 
 - `tokens/tokens.json` is the source of the values. `tokens/*.css` sets them, one file per concern (`spacing`, `radius`, `sizes`, `layers`, `motion`, `typography`); a file in `theme/` for each palette, named by its id in `tokens.json` (`dark.css`, `pycharm-light.css`…), sets its colours; `theme/globals.css` exposes them all to Tailwind. Change them, and this file's tables, together: `tokens.test.ts` fails until they agree
-- Colours: `bg-ground`, `bg-pane`, `bg-field`, `bg-well`, `bg-surface`, `bg-raised`, `bg-selected`, `text-foreground` (token `text`), `text-muted`, `text-faint`, `border-border`, `border-border-strong`, `text-accent`, `bg-accent-wash`, `text-success`, `text-method-get` and so on. Tailwind's default palette is switched off
+- Colours: `bg-ground`, `bg-pane`, `bg-field`, `bg-field-soft`, `bg-well`, `bg-well-soft`, `bg-surface`, `bg-raised`, `bg-selected`, `text-foreground` (token `text`), `text-muted`, `text-faint`, `border-border`, `border-border-strong`, `text-accent`, `bg-accent-wash`, `text-success`, `text-method-get` and so on. Tailwind's default palette is switched off
 - Type: `type-display`, `type-title`, `type-subtitle`, `type-body`, `type-body-strong`, `type-small`, `type-label`, `type-label-sm`, `type-code`, `type-code-sm`, `type-code-dense`, `type-menu`, `type-menu-code`
 - Spacing: Tailwind's 4px steps match the scale (`p-4` is `--space-4`). Whole steps only, and `0.5` (2px) for a nudge; no `1.5` or `2.5`
 - Size: `h-row` (26px), `h-cell` (30px), `h-bar` (34px), and the 4px steps; an arbitrary size only for a one-off listed under Layout
@@ -121,7 +121,9 @@ The system is ported to Tailwind v4 and SolidJS, in `frontend/src/design-system/
 | `--ground` | #131211 | #faf8f5 | Page background, the furthest-back surface. |
 | `--pane` | #151412 | #fbf9f6 | The request side: selected tab, URL row and request editor; also dialogs. A tint of the sidebar's colour. |
 | `--well` | #131210 | #ffffff | The response pane: darker than the request side in the dark theme, whiter in the light. |
+| `--well-soft` | #131210 | #ffffff | The work area of a dialog with a sidebar: a well, but never far from the sidebar's colour, so the two meet softly. |
 | `--field` | #131210 | #ffffff | Text fields, the URL field, the code editor and dropdown buttons. |
+| `--field-soft` | #131210 | #ffffff | What `field` becomes on a ground lighter than the request side (the top bar, a dialog's work area), so that it looks as deep there and no deeper. |
 | `--surface` | #181715 | #f3f0eb | Sidebars, toolbars, panels sitting on ground. |
 
 ### Color · Text
@@ -179,14 +181,16 @@ A colour is used whole or as one of these tokens, never with an opacity of its o
 
 ### Color · PyCharm palettes
 
-The two PyCharm palettes give each role the value below, from JetBrains' New UI palette: `#1e1f22` for the editor and `#2b2d30` for tool windows in the dark, `#ffffff` and `#f7f8fa` in the light, and `#3574f0` as the accent in both. Two dark values are Wayfare's own steps between the palette's greys, as the roles need more tones than it has: `well` and `field`, a shade under the editor, and `raised`, a shade over the tool windows. The other colours, `success-wash`, `warning-wash`, `danger-wash`, `danger-tint`, `row-hover`, `method-get`, `method-post`, `method-put`, `method-patch`, `method-delete`, `timing-dns`, `timing-tcp`, `timing-tls`, `timing-waiting`, `timing-download`, are as in Dark and Light, so a method or a timing phase keeps its colour, and each wash and tint is made from the theme's own status colour as in the tables above.
+The two PyCharm palettes give each role the value below, from JetBrains' New UI palette: `#1e1f22` for the editor and `#2b2d30` for tool windows in the dark, `#ffffff` and `#f7f8fa` in the light, and `#3574f0` as the accent in both. Three dark tones are Wayfare's own steps between the palette's greys, as the roles need more tones than it has: `well` and `field`, a shade under the editor, `well-soft`, between the editor and the tool windows, and `raised`, a shade over the tool windows. The other colours, `success-wash`, `warning-wash`, `danger-wash`, `danger-tint`, `row-hover`, `method-get`, `method-post`, `method-put`, `method-patch`, `method-delete`, `timing-dns`, `timing-tcp`, `timing-tls`, `timing-waiting`, `timing-download`, are as in Dark and Light, so a method or a timing phase keeps its colour, and each wash and tint is made from the theme's own status colour as in the tables above.
 
 | token | PyCharm dark | PyCharm light |
 | --- | --- | --- |
 | `ground` | #1e1f22 | #f7f8fa |
 | `pane` | #1e1f22 | #ffffff |
 | `well` | #191a1c | #ffffff |
+| `well-soft` | #242629 | #ffffff |
 | `field` | #191a1c | #ffffff |
+| `field-soft` | #1e1f22 | #ffffff |
 | `surface` | #2b2d30 | #f7f8fa |
 | `raised` | #303235 | #ffffff |
 | `selected` | #43454a | #dfe1e5 |
@@ -207,14 +211,16 @@ The two PyCharm palettes give each role the value below, from JetBrains' New UI 
 
 ### Color · Apple Music palettes
 
-The two Apple Music palettes take the colours of Apple's Music app on the Mac: `#1c1c1e` for the content and `#2c2c2e` for the sidebar in the dark, `#ffffff` and `#f2f2f7` in the light, and Apple Music's red, `#fa2d48`, as the accent in both. Text, borders and fills are Apple's system greys; the status colours are Apple's own, in the light their higher-contrast forms so that they read on white. As with PyCharm, `well`, `field` and `raised` in the dark are Wayfare's own steps between the greys; in the light, `text-faint` is a step darker than Apple's tertiary grey, so it reads on the sidebar, and `ground` is the white of the content, so that a field on it stands apart from the grey bars. Its accent is a red close to `danger`, so here more than anywhere a status keeps its words. The other colours (`success-wash`, `warning-wash`, `danger-wash`, `danger-tint`, `row-hover`, `method-get`, `method-post`, `method-put`, `method-patch`, `method-delete`, `timing-dns`, `timing-tcp`, `timing-tls`, `timing-waiting`, `timing-download`) are as in Dark and Light.
+The two Apple Music palettes take the colours of Apple's Music app on the Mac: `#1c1c1e` for the content and `#2c2c2e` for the sidebar in the dark, `#ffffff` and `#f2f2f7` in the light, and Apple Music's red, `#fa2d48`, as the accent in both. Text, borders and fills are Apple's system greys; the status colours are Apple's own, in the light their higher-contrast forms so that they read on white. As with PyCharm, `well`, `well-soft`, `field` and `raised` in the dark are Wayfare's own steps between the greys; in the light, `text-faint` is a step darker than Apple's tertiary grey, so it reads on the sidebar, and `ground` is the white of the content, so that a field on it stands apart from the grey bars. Its accent is a red close to `danger`, so here more than anywhere a status keeps its words. The other colours (`success-wash`, `warning-wash`, `danger-wash`, `danger-tint`, `row-hover`, `method-get`, `method-post`, `method-put`, `method-patch`, `method-delete`, `timing-dns`, `timing-tcp`, `timing-tls`, `timing-waiting`, `timing-download`) are as in Dark and Light.
 
 | token | Apple Music dark | Apple Music light |
 | --- | --- | --- |
 | `ground` | #1c1c1e | #ffffff |
 | `pane` | #1c1c1e | #ffffff |
 | `well` | #171719 | #ffffff |
+| `well-soft` | #242426 | #ffffff |
 | `field` | #171719 | #ffffff |
+| `field-soft` | #1c1c1e | #ffffff |
 | `surface` | #2c2c2e | #f2f2f7 |
 | `raised` | #323234 | #ffffff |
 | `selected` | #3a3a3c | #e5e5ea |
@@ -242,7 +248,9 @@ Spotify Dark takes the colours of Spotify's app: black (`#000000`) between the p
 | `ground` | #000000 | #ffffff |
 | `pane` | #181818 | #ffffff |
 | `well` | #121212 | #ffffff |
+| `well-soft` | #121212 | #ffffff |
 | `field` | #1f1f1f | #ffffff |
+| `field-soft` | #1f1f1f | #ffffff |
 | `surface` | #121212 | #f3f3f3 |
 | `raised` | #282828 | #ffffff |
 | `selected` | #2a2a2a | #e8e8e8 |
@@ -274,12 +282,12 @@ Spotify Dark takes the colours of Spotify's app: black (`#000000`) between the p
 | `body-strong` | `.body-strong`, `--text-body-strong` | 13px / 20px | 600 | `sans` | Emphasised UI text. |
 | `small` | `.small`, `--text-small` | 12px / 18px | 400 | `sans` | Secondary text, table cells. |
 | `label` | `.label`, `--text-label` | 11px / 16px, letter-spacing 0.6px | 600 | `sans` | Uppercase section labels — apply text-transform: uppercase in use. |
-| `label-sm` | `.label-sm`, `--text-label-sm` | 9px / 14px, letter-spacing 0.6px | 400 | `sans` | Quiet uppercase headings inside a menu, such as a context menu group. |
-| `menu` | `.menu`, `--text-menu` | 11.5px / 16px | 400 | `sans` | The items of a context menu. |
+| `label-sm` | `.label-sm`, `--text-label-sm` | 10px / 16px, letter-spacing 0.6px | 400 | `sans` | Quiet uppercase headings inside a menu, such as a context menu group. |
+| `menu` | `.menu`, `--text-menu` | 12.5px / 18px | 400 | `sans` | The items of a context menu. |
 | `code` | `.code`, `--text-code` | 12.5px / 20px | 400 | `mono` | Request bodies, response JSON, code snippets. |
 | `code-sm` | `.code-sm`, `--text-code-sm` | 11.5px / 18px | 400 | `mono` | Inline mono text: status chips, header values. |
 | `code-dense` | `.code-dense`, `--text-code-dense` | 11.5px / 16px | 400 | `mono` | A log read line by line, such as the console's rows. |
-| `menu-code` | `.menu-code`, `--text-menu-code` | 10.5px / 16px | 400 | `mono` | A context menu's shortcuts. |
+| `menu-code` | `.menu-code`, `--text-menu-code` | 11.5px / 18px | 400 | `mono` | A context menu's shortcuts. |
 
 #### Families
 
@@ -467,9 +475,9 @@ A count in a small pill: the request's Params and Headers, the response's Header
 
 The app's own right-click menu, replacing the webview's.
 
-- Looks like a Dropdown's list: `raised`, `border-strong`, `radius-md`, 4px inside; at least 180px wide.
-- Items are 26px high, `radius-sm`, in `menu`, highlighted with `selected` under the mouse or keys. Shortcuts sit on the right in `menu-code`, `text-faint`, with the platform's modifier.
-- Unavailable items stay in place, at 40% opacity. Group with a thin separator; a group may have a heading in `label-sm` (uppercase, 9px, regular weight), `text-muted`, which lets its items drop the repeated noun.
+- Looks like a Dropdown's list: `raised`, `border-strong`, `radius-md`, 4px inside; at least 200px wide.
+- Items are 29px high, `radius-sm`, in `menu`, highlighted with `selected` under the mouse or keys. Shortcuts sit on the right in `menu-code`, `text-faint`, with the platform's modifier.
+- Unavailable items stay in place, at 40% opacity. Group with a thin separator; a group may have a heading in `label-sm` (uppercase, 10px, regular weight), `text-muted`, which lets its items drop the repeated noun.
 - Each item has a soft icon before its label: a 14px `Icon` in the item's colour at 70% opacity, from `MenuIcon` in `menus.ts`. If any item has one, an item without keeps the space, so labels line up.
 - An action that destroys something is written in `danger`, its icon too, and comes last in its group.
 - A row that has a menu may also offer it from a ⋯ button (20px, `text-faint`), shown under the pointer or the focus, opening the same items under the button. Sidebar folders have one.
@@ -482,11 +490,13 @@ The app's own right-click menu, replacing the webview's.
 
 Pick one of a short list: environment, HTTP method, auth type, reason code. It replaces the native `<select>`, so the menu matches the app.
 
-- Same radius as Input, with a `border` edge, in four heights (24, 26, 28, 36px); 24px (`2xs`) sits beside 24px buttons, as the raw body's format does above its editor; 26px, in `type-small`, is for the top bar. `soft` shows the value in `text-muted`, as the top bar's picker does.
-- `icon` puts a 14px `Icon` in `text-muted` before the value, for a choice whose value alone does not say what it is, and makes the label its tooltip. The top bar's environment picker shows the sheets of the sidebar's Environments row.
+- Same radius as Input, with a `border` edge, in four heights (24, 26, 28, 36px); 24px (`2xs`) sits beside 24px buttons, as the raw body's format does above its editor; 26px, in `type-small`, is for the top bar.
+- `icon` puts a 14px `Icon` in `text-muted` before the value, for a choice whose value alone does not say what it is, and makes the label its tooltip. The top bar's environment picker shows the sheets of the sidebar's Environments row, or `Ban`, a circle with a slash, while no environment is in use.
 - `ghost` has no border or fill, only a `selected` ground under the pointer and while open. The sidebar's collection switcher is one, filling the row beside its actions button.
 - Menu: `raised` background, `border-strong` outline, 30px options with a 4px gap between them; the chosen one shows a tick.
 - An option may have a soft 14px icon before its value, `text-muted`, shown in the list and on the button once picked, as the auth types do. The value stays written out.
+- An option can be the choice of nothing (`none`), as the top bar's "No environment" is: it is in `text-muted`, in the list and on the button, so an environment in use stands out in `text`, and it comes last, a `border` line over it setting it apart from the real ones.
+- `action` adds a button at the foot of the menu, under a `border` line, with a 14px icon in `text-muted`: the top bar's environment picker has Manage, with Settings' cog, which opens the Environments dialog. The arrows reach it after the last option.
 - Keyboard is required: Enter, Space or arrows open; arrows, Home, End and letters move; Enter picks; Escape and Tab close.
 - `MethodDropdown` colours the button and each option with its `method-*` token.
 
@@ -511,14 +521,15 @@ Boxed `Tabs` at the top, 34px like the request tabs beside them, pick between th
 
 ### Command palette
 
-The top bar's search field, 26px high with a `border` edge and `type-small` text in `text-muted` like the environment picker beside it, its shortcut in a `border` edge too, opens a list under itself, on ⌘/Ctrl K, a click or typing: 420px wide, `raised` with a `border-strong` edge, its right edge on the field's. Commands are 30px rows under `type-label` group names, a method tag first on a request and a folder or shortcut last. The highlighted one is `selected`. The focus stays in the field, and what is typed also filters the sidebar. Groups are Requests, Tabs (the open ones), Switch, Actions and Settings; `/` offers their names, and `/settings tls` looks only there. Requests and Tabs are listed only that way (`/req`, `/tabs`), never by a plain search.
+The top bar's search field, 26px high with a `border` edge and `type-small` text in `text-muted`, its shortcut in a `border` edge too, opens a list under itself, on ⌘/Ctrl K, a click or typing: 420px wide, `raised` with a `border-strong` edge, its right edge on the field's. Commands are 30px rows under `type-label` group names, a method tag first on a request and a folder or shortcut last. The highlighted one is `selected`. The focus stays in the field, and what is typed also filters the sidebar. Groups are Requests, Tabs (the open ones), Switch, Actions and Settings; `/` offers their names, and `/settings tls` looks only there. Requests and Tabs are listed only that way (`/req`, `/tabs`), never by a plain search.
 
 ### Modal
 
 A short task over the app that doesn't need the screen behind it, such as Settings.
 
 - Centred, 460px wide, `pane` background (a tint of the sidebar's colour), `radius-lg`, over a `scrim`.
-- The `lg` size is 760px wide with its content edge to edge, for a dialog with a sidebar, such as Settings: 160px of vertical tabs (Appearance and Requests at the top, Shortcuts and About at the foot), then a scrolling panel, 480px high so that it does not jump between tabs. Each tab has its section's 14px icon before its label.
+- The `lg` size is 760px wide with its content edge to edge, for a dialog with a sidebar, such as Settings: 160px of vertical tabs (Appearance and Requests at the top, Shortcuts and About at the foot), then a scrolling panel, 480px high so that it does not jump between tabs. Each tab has its section's 14px icon before its label, and so has each group's heading in Shortcuts.
+- In a dialog with a sidebar (`sidebar`: Settings, Environments), the header and the sidebar are on `surface` and the work area on `well-soft`, so it reads apart from its frame. Where a palette's `surface` is much lighter than its `well`, as in PyCharm's and Apple Music's dark, `well-soft` lies between the two; elsewhere it is the same as `well`.
 - The `xl` size is 1040px wide (less in a narrow window), content edge to edge, for a table whose names need the room, such as Test history.
 - The `full` size fills the window but for a 32px margin, for reading something large, such as a response body. Its content runs edge to edge.
 - A 36px header with the title in `body-strong` and a close button that fills its right corner, 40px wide; Escape and a click on the scrim also close it.
@@ -686,7 +697,7 @@ A box with `radius-md` on a ground, edged by a hairline: a run's figures, a code
 A strip of a pane ruled off by a hairline: the top bar, the status bar, a toolbar, a header or footer of a card, the sidebar's column.
 
 - `edge` says which side the `border` hairline is on (`top`, `bottom`, `left`, `right`), or `none` for a strip that only takes a ground. `soft` draws it at 50%, for a line inside a panel that should not compete with the panel's edges, such as under a section's header: the request's and the response's section tabs, the bar above a response body and the console's header, which all sit on `surface`.
-- `surface` gives it its own ground (`surface`, `pane`, `well`, `raised`) where it differs from the pane it sits in.
+- `surface` gives it its own ground (`surface`, `pane`, `well`, `well-soft`, `raised`) where it differs from the pane it sits in. On `surface` and `well-soft` it also turns `field` into `field-soft`, so an input or a dropdown there needs no prop of its own.
 - Height, padding and layout go on `class`; `as` makes it a `header`, `footer`, `section`, `nav`, `aside`, `li` or `dl`.
 
 ### ThemeCards

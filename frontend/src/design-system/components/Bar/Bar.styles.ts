@@ -17,9 +17,12 @@ export const softEdges: Record<BarEdge, string> = {
     right: 'border-r border-border/50',
     none: '',
 };
+// `surface` and `well-soft` are lighter than the request side, so the fields on them
+// are too: the same `field` would look deeper there than it does beside the URL.
 export const surfaces: Record<BarSurface, string> = {
-    surface: 'bg-surface',
+    surface: 'bg-surface [--field:var(--field-soft)]',
     pane: 'bg-pane',
     well: 'bg-well',
+    'well-soft': 'bg-well-soft [--field:var(--field-soft)]',
     raised: 'bg-raised',
 };

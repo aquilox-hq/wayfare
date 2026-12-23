@@ -1,5 +1,6 @@
 import {Window} from "@wailsio/runtime";
 import {Bar, Button, Dropdown, Icon, IconName, Logo} from "../design-system";
+import {openEnvironments} from "../dialogs/dialogs";
 import {activeEnvironment, environments} from "../environments/environments";
 import {isMac} from "../lib/platform";
 import {Key} from "./shortcuts";
@@ -31,12 +32,12 @@ export function TopBar(props: {query: string; onQuery: (query: string) => void; 
             <Dropdown
                 label="Environment"
                 size="xs"
-                soft
                 icon={IconName.Layers}
-                class="w-36 flex-none [--wails-draggable:no-drag]"
+                class="w-40 flex-none [--wails-draggable:no-drag]"
                 value={activeEnvironment()?.name ?? NO_ENVIRONMENT}
-                options={[NO_ENVIRONMENT, ...environments().map((e) => e.name)].map((value) => ({value}))}
+                options={[...environments().map((e) => ({value: e.name})), {value: NO_ENVIRONMENT, none: true, icon: IconName.Ban}]}
                 onChange={(name) => changeSettings({environment: environments().find((e) => e.name === name)?.id ?? ''})}
+                action={{label: 'Manage', icon: IconName.Settings, run: openEnvironments}}
             />
             <Button variant="ghost" size="icon" class="[--wails-draggable:no-drag]" aria-label="Settings" title={`Settings (${Key.Settings})`} onClick={() => props.onSettings()}>
                 <Icon name={IconName.Settings}/>
