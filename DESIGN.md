@@ -528,7 +528,7 @@ The top bar's search field, 26px high with a `border` edge and `type-small` text
 A short task over the app that doesn't need the screen behind it, such as Settings.
 
 - Centred, 460px wide, `pane` background (a tint of the sidebar's colour), `radius-lg`, over a `scrim`.
-- The `lg` size is 760px wide with its content edge to edge, for a dialog with a sidebar, such as Settings: 160px of vertical tabs (Appearance and Requests at the top, Shortcuts and About at the foot), then a scrolling panel, 480px high so that it does not jump between tabs. Each tab has its section's 14px icon before its label.
+- The `lg` size is 760px wide with its content edge to edge, for a dialog with a sidebar, such as Settings: 160px of vertical tabs (Appearance and Requests at the top, Shortcuts and About at the foot), then a scrolling panel, 480px high so that it does not jump between tabs. Each tab has its section's 14px icon before its label, and so has each group's heading in Shortcuts.
 - In a dialog with a sidebar (`sidebar`: Settings, Environments), the header and the sidebar are on `surface` and the work area on `well-soft`, so it reads apart from its frame. Where a palette's `surface` is much lighter than its `well`, as in PyCharm's and Apple Music's dark, `well-soft` lies between the two; elsewhere it is the same as `well`.
 - The `xl` size is 1040px wide (less in a narrow window), content edge to edge, for a table whose names need the room, such as Test history.
 - The `full` size fills the window but for a 32px margin, for reading something large, such as a response body. Its content runs edge to edge.
