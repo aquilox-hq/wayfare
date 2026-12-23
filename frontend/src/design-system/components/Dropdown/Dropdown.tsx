@@ -1,9 +1,12 @@
 import {createEffect, createSignal, flush, For, Show} from "solid-js";
 import {Icon, IconName} from "../../icons/Icon";
-import type {DropdownProps} from "./Dropdown.types";
-import {sizes} from "./Dropdown.styles";
+import {Separator} from "../../primitives/Separator";
+import type {DropdownProps, Option} from "./Dropdown.types";
+import {row, sizes} from "./Dropdown.styles";
 
 const ITEM = 34; // option height plus the gap after it, in px, used to decide whether the menu fits below
+const RULE = 5; // the line over a choice of nothing, with the gap after it
+const ACTION = 39; // the action's height, with its line and the gaps around it
 
 /**
  * Pick one of a short list. Enter, Space or the arrows open it; arrows, Home,
@@ -15,13 +18,16 @@ export function Dropdown<T extends string>(props: DropdownProps<T>) {
     let root!: HTMLDivElement;
     let trigger!: HTMLButtonElement;
 
-    const items = () => Array.from(root.querySelectorAll<HTMLButtonElement>('[role="option"]'));
+    // what the keys move through: the options, then the action
+    const items = () => Array.from(root.querySelectorAll<HTMLButtonElement>('[role="option"], [data-action]'));
     const selected = () => props.options.find((o) => o.value === props.value);
-    const selectedClass = () => selected()?.class;
+    const optionClass = (option?: Option<T>) => [option?.class, {'text-muted': option?.none}];
+    // a choice of nothing is ruled off only from choices that come before it
+    const ruled = (option: Option<T>) => option.none && props.options.length > 1;
 
     function open() {
         const box = trigger.getBoundingClientRect();
-        const height = props.options.length * ITEM + 6; // padding and border, less one gap
+        const height = props.options.length * ITEM + 6 + (props.options.some(ruled) ? RULE : 0) + (props.action ? ACTION : 0); // 6 is padding and border, less one gap
         const below = box.bottom + 4 + height <= window.innerHeight;
         setMenu({
             left: `${box.left}px`,
@@ -101,35 +107,64 @@ export function Dropdown<T extends string>(props: DropdownProps<T>) {
                         <Icon name={icon()} size="sm" class="-mr-0.5 text-muted"/>
                     )}
                 </Show>
-                <span class={['min-w-0 flex-1 truncate', {'text-muted': props.soft}, selectedClass()]}>{props.value}</span>
+                <span class={['min-w-0 flex-1 truncate', optionClass(selected())]}>{props.value}</span>
                 <Icon name={IconName.CaretDown} size="xs" class="text-muted"/>
             </button>
             <Show when={menu()}>
                 {(position) => (
-                    <div role="listbox" aria-label={props.label} class="fixed z-overlay flex flex-col gap-1 rounded-md border border-border-strong bg-raised p-1 motion-safe:animate-pop" style={position()} onKeyDown={onMenuKey}>
-                        <For each={props.options}>
-                            {(option) => (
-                                <button
-                                    type="button"
-                                    role="option"
-                                    tabindex={-1}
-                                    class="flex h-cell w-full items-center justify-between gap-4 rounded-sm px-2 text-left whitespace-nowrap text-foreground outline-none hover:bg-selected focus:bg-selected"
-                                    aria-selected={option.value === props.value ? 'true' : 'false'}
-                                    onClick={() => {
-                                        props.onChange(option.value);
-                                        close();
-                                    }}
-                                >
-                                    <span class="flex items-center gap-2">
-                                        <Show when={option.icon}>
-                                            {(icon) => <Icon name={icon()} size="sm" class="text-muted"/>}
+                    <div class="fixed z-overlay flex flex-col gap-1 rounded-md border border-border-strong bg-raised p-1 motion-safe:animate-pop" style={position()}>
+                        <div role="listbox" aria-label={props.label} class="flex flex-col gap-1" onKeyDown={onMenuKey}>
+                            <For each={props.options}>
+                                {(option) => (
+                                    <>
+                                        <Show when={ruled(option)}>
+                                            <Separator/>
                                         </Show>
-                                        <span class={option.class}>{option.value}</span>
-                                    </span>
-                                    <Icon name={IconName.CheckBold} size="xs" class={{invisible: option.value !== props.value}}/>
-                                </button>
+                                        <button
+                                            type="button"
+                                            role="option"
+                                            tabindex={-1}
+                                            class={[row, 'justify-between gap-4']}
+                                            aria-selected={option.value === props.value ? 'true' : 'false'}
+                                            onClick={() => {
+                                                props.onChange(option.value);
+                                                close();
+                                            }}
+                                        >
+                                            <span class="flex items-center gap-2">
+                                                <Show when={option.icon}>
+                                                    {(icon) => <Icon name={icon()} size="sm" class="text-muted"/>}
+                                                </Show>
+                                                <span class={optionClass(option)}>{option.value}</span>
+                                            </span>
+                                            <Icon name={IconName.CheckBold} size="xs" class={{invisible: option.value !== props.value}}/>
+                                        </button>
+                                    </>
+                                )}
+                            </For>
+                        </div>
+                        {/* after the listbox, not in it, as a listbox may hold only options */}
+                        <Show when={props.action}>
+                            {(action) => (
+                                <div class="border-t border-border pt-1">
+                                    <button
+                                        type="button"
+                                        data-action
+                                        tabindex={-1}
+                                        class={[row, 'gap-2']}
+                                        onClick={() => {
+                                            // closed first, so that focus is on the trigger, where a dialog returns it
+                                            close();
+                                            action().run();
+                                        }}
+                                        onKeyDown={onMenuKey}
+                                    >
+                                        <Icon name={action().icon} size="sm" class="text-muted"/>
+                                        {action().label}
+                                    </button>
+                                </div>
                             )}
-                        </For>
+                        </Show>
                     </div>
                 )}
             </Show>

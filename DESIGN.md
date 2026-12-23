@@ -490,11 +490,13 @@ The app's own right-click menu, replacing the webview's.
 
 Pick one of a short list: environment, HTTP method, auth type, reason code. It replaces the native `<select>`, so the menu matches the app.
 
-- Same radius as Input, with a `border` edge, in four heights (24, 26, 28, 36px); 24px (`2xs`) sits beside 24px buttons, as the raw body's format does above its editor; 26px, in `type-small`, is for the top bar. `soft` shows the value in `text-muted`, as the top bar's picker does.
-- `icon` puts a 14px `Icon` in `text-muted` before the value, for a choice whose value alone does not say what it is, and makes the label its tooltip. The top bar's environment picker shows the sheets of the sidebar's Environments row.
+- Same radius as Input, with a `border` edge, in four heights (24, 26, 28, 36px); 24px (`2xs`) sits beside 24px buttons, as the raw body's format does above its editor; 26px, in `type-small`, is for the top bar.
+- `icon` puts a 14px `Icon` in `text-muted` before the value, for a choice whose value alone does not say what it is, and makes the label its tooltip. The top bar's environment picker shows the sheets of the sidebar's Environments row, or `Ban`, a circle with a slash, while no environment is in use.
 - `ghost` has no border or fill, only a `selected` ground under the pointer and while open. The sidebar's collection switcher is one, filling the row beside its actions button.
 - Menu: `raised` background, `border-strong` outline, 30px options with a 4px gap between them; the chosen one shows a tick.
 - An option may have a soft 14px icon before its value, `text-muted`, shown in the list and on the button once picked, as the auth types do. The value stays written out.
+- An option can be the choice of nothing (`none`), as the top bar's "No environment" is: it is in `text-muted`, in the list and on the button, so an environment in use stands out in `text`, and it comes last, a `border` line over it setting it apart from the real ones.
+- `action` adds a button at the foot of the menu, under a `border` line, with a 14px icon in `text-muted`: the top bar's environment picker has Manage, with Settings' cog, which opens the Environments dialog. The arrows reach it after the last option.
 - Keyboard is required: Enter, Space or arrows open; arrows, Home, End and letters move; Enter picks; Escape and Tab close.
 - `MethodDropdown` colours the button and each option with its `method-*` token.
 
@@ -519,7 +521,7 @@ Boxed `Tabs` at the top, 34px like the request tabs beside them, pick between th
 
 ### Command palette
 
-The top bar's search field, 26px high with a `border` edge and `type-small` text in `text-muted` like the environment picker beside it, its shortcut in a `border` edge too, opens a list under itself, on ⌘/Ctrl K, a click or typing: 420px wide, `raised` with a `border-strong` edge, its right edge on the field's. Commands are 30px rows under `type-label` group names, a method tag first on a request and a folder or shortcut last. The highlighted one is `selected`. The focus stays in the field, and what is typed also filters the sidebar. Groups are Requests, Tabs (the open ones), Switch, Actions and Settings; `/` offers their names, and `/settings tls` looks only there. Requests and Tabs are listed only that way (`/req`, `/tabs`), never by a plain search.
+The top bar's search field, 26px high with a `border` edge and `type-small` text in `text-muted`, its shortcut in a `border` edge too, opens a list under itself, on ⌘/Ctrl K, a click or typing: 420px wide, `raised` with a `border-strong` edge, its right edge on the field's. Commands are 30px rows under `type-label` group names, a method tag first on a request and a folder or shortcut last. The highlighted one is `selected`. The focus stays in the field, and what is typed also filters the sidebar. Groups are Requests, Tabs (the open ones), Switch, Actions and Settings; `/` offers their names, and `/settings tls` looks only there. Requests and Tabs are listed only that way (`/req`, `/tabs`), never by a plain search.
 
 ### Modal
 
