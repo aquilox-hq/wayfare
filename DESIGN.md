@@ -282,12 +282,12 @@ Spotify Dark takes the colours of Spotify's app: black (`#000000`) between the p
 | `body-strong` | `.body-strong`, `--text-body-strong` | 13px / 20px | 600 | `sans` | Emphasised UI text. |
 | `small` | `.small`, `--text-small` | 12px / 18px | 400 | `sans` | Secondary text, table cells. |
 | `label` | `.label`, `--text-label` | 11px / 16px, letter-spacing 0.6px | 600 | `sans` | Uppercase section labels — apply text-transform: uppercase in use. |
-| `label-sm` | `.label-sm`, `--text-label-sm` | 9px / 14px, letter-spacing 0.6px | 400 | `sans` | Quiet uppercase headings inside a menu, such as a context menu group. |
-| `menu` | `.menu`, `--text-menu` | 11.5px / 16px | 400 | `sans` | The items of a context menu. |
+| `label-sm` | `.label-sm`, `--text-label-sm` | 10px / 16px, letter-spacing 0.6px | 400 | `sans` | Quiet uppercase headings inside a menu, such as a context menu group. |
+| `menu` | `.menu`, `--text-menu` | 12.5px / 18px | 400 | `sans` | The items of a context menu. |
 | `code` | `.code`, `--text-code` | 12.5px / 20px | 400 | `mono` | Request bodies, response JSON, code snippets. |
 | `code-sm` | `.code-sm`, `--text-code-sm` | 11.5px / 18px | 400 | `mono` | Inline mono text: status chips, header values. |
 | `code-dense` | `.code-dense`, `--text-code-dense` | 11.5px / 16px | 400 | `mono` | A log read line by line, such as the console's rows. |
-| `menu-code` | `.menu-code`, `--text-menu-code` | 10.5px / 16px | 400 | `mono` | A context menu's shortcuts. |
+| `menu-code` | `.menu-code`, `--text-menu-code` | 11.5px / 18px | 400 | `mono` | A context menu's shortcuts. |
 
 #### Families
 
@@ -475,9 +475,9 @@ A count in a small pill: the request's Params and Headers, the response's Header
 
 The app's own right-click menu, replacing the webview's.
 
-- Looks like a Dropdown's list: `raised`, `border-strong`, `radius-md`, 4px inside; at least 180px wide.
-- Items are 26px high, `radius-sm`, in `menu`, highlighted with `selected` under the mouse or keys. Shortcuts sit on the right in `menu-code`, `text-faint`, with the platform's modifier.
-- Unavailable items stay in place, at 40% opacity. Group with a thin separator; a group may have a heading in `label-sm` (uppercase, 9px, regular weight), `text-muted`, which lets its items drop the repeated noun.
+- Looks like a Dropdown's list: `raised`, `border-strong`, `radius-md`, 4px inside; at least 200px wide.
+- Items are 29px high, `radius-sm`, in `menu`, highlighted with `selected` under the mouse or keys. Shortcuts sit on the right in `menu-code`, `text-faint`, with the platform's modifier.
+- Unavailable items stay in place, at 40% opacity. Group with a thin separator; a group may have a heading in `label-sm` (uppercase, 10px, regular weight), `text-muted`, which lets its items drop the repeated noun.
 - Each item has a soft icon before its label: a 14px `Icon` in the item's colour at 70% opacity, from `MenuIcon` in `menus.ts`. If any item has one, an item without keeps the space, so labels line up.
 - An action that destroys something is written in `danger`, its icon too, and comes last in its group.
 - A row that has a menu may also offer it from a ⋯ button (20px, `text-faint`), shown under the pointer or the focus, opening the same items under the button. Sidebar folders have one.
