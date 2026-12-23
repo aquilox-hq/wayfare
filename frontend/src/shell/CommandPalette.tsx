@@ -73,7 +73,8 @@ export function CommandPalette(props: {query: string; onQuery: (query: string) =
     });
 
     return (
-        <div class="relative ml-auto flex-[0_1_266px] [--wails-draggable:no-drag]">
+        // Opening, it grows first and its list comes after; closing, the list goes at once and it shrinks back
+        <div class={['relative motion-safe:transition-[width] motion-safe:duration-grow motion-safe:ease-in-out [--wails-draggable:no-drag]', open() ? 'w-105' : 'w-90']}>
             <Input
                 ref={input}
                 type="search"
@@ -118,10 +119,13 @@ export function CommandPalette(props: {query: string; onQuery: (query: string) =
             />
             <Icon name={IconName.Search} size="sm" tone="muted" quiet class="pointer-events-none absolute inset-y-0 left-2.5 my-auto"/>
             {/* held at both ends, so that it is centred whatever its type's line height */}
-            <Kbd class="pointer-events-none absolute inset-y-1 right-1 flex items-center">{Key.Search}</Kbd>
+            <Kbd class="pointer-events-none absolute inset-y-1 right-1 flex items-center">{open() ? 'Esc' : Key.Search}</Kbd>
             <Show when={open()}>
                 <Floating
-                    class="absolute top-7 right-0 flex max-h-[min(420px,70vh)] w-105 flex-col"
+                    late
+                    // its own width, the field's once grown, and centred by a margin of half of it, so
+                    // that it neither moves nor is resized as the field grows
+                    class="absolute top-7 left-1/2 -ml-52.5 flex max-h-[min(420px,70vh)] w-105 flex-col"
                     // a press here must not take the focus, which would close the list
                     onPointerDown={(e) => e.preventDefault()}
                 >

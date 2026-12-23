@@ -100,8 +100,10 @@
 
   /* Motion: short, and only where it shows what has changed. Use with motion-safe:. */
   --default-transition-duration: var(--motion);
+  --transition-duration-grow: calc(var(--motion) * 2); /* a box changing size, which jumps if it is as quick as a fade */
   --animate-fade: fade var(--motion) ease-out;
   --animate-pop: pop var(--motion) ease-out; /* menus, from just above */
+  --animate-pop-late: pop var(--motion) ease-out var(--transition-duration-grow) backwards; /* the same, once what it hangs from has grown */
   --animate-slide-up: slide-up var(--motion) ease-out; /* menus that open upward, from just below */
   --animate-dialog: dialog var(--motion) ease-out;
   /* held back a beat, so that what is over in an instant does not flash */
