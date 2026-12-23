@@ -49,8 +49,9 @@ function HistoryRow(props: {entry: Entry}) {
 export function HistoryList(props: {query: string}) {
     const query = () => props.query.trim().toLowerCase();
     const days = createMemo(() => {
-        const found = entries().filter((e) => !query()
-            || [e.request.url, e.request.method, String(e.status || FAILED)].some((text) => text.toLowerCase().includes(query())));
+        const matching = entries().filter((e) => [e.request.url, e.request.method, String(e.status || FAILED)].some((text) => text.toLowerCase().includes(query())));
+        // the search finds commands too, so what matches nothing here is left to it
+        const found = matching.length ? matching : entries();
         const groups: {day: string; entries: Entry[]}[] = [];
         for (const entry of found) {
             const day = dayOf(entry.at);
@@ -75,7 +76,7 @@ export function HistoryList(props: {query: string}) {
                 <Loading class="px-2">Loading history…</Loading>
             </Show>
             <Show when={!days().length && !historyError() && !historyLoading()}>
-                <EmptyState class="px-2">{query() ? 'No matching requests' : 'Nothing sent yet. Requests you send are listed here.'}</EmptyState>
+                <EmptyState class="px-2">Nothing sent yet. Requests you send are listed here.</EmptyState>
             </Show>
             <Show when={historyError()}>
                 <ErrorText class="px-2 pt-2">{historyError()}</ErrorText>

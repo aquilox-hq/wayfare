@@ -1,15 +1,19 @@
 import {createMemo, createSignal, flush, For, onSettled, Show} from "solid-js";
 import {findCommands, type Command, type CommandGroup} from "./commands";
-import {EmptyState, Floating, Input, Kbd, listRow, MethodTag, shownModal, Text} from "../design-system";
+import {Bar, EmptyState, Floating, Icon, IconName, Input, Kbd, listRow, MethodTag, shownModal, Text} from "../design-system";
 import {Key} from "./shortcuts";
 
 const LIST = 'command-list';
+
+// the keys the list answers to, along its foot
+const keys = [['↑↓', 'Move'], ['↵', 'Open'], ['Esc', 'Close'], ['/', 'Commands']];
 const optionId = (index: number) => `${LIST}-${index}`;
 
 /**
- * The top bar's search field. What is typed filters the sidebar, as it also
- * narrows the list of commands under the field. The focus stays in the field:
- * the arrows move through the list, Enter runs, and Escape closes. Starting with
+ * The top bar's search field. What is typed finds requests and commands in the
+ * list under the field, and filters the sidebar to what matches there. The focus
+ * stays in the field: the arrows move through the list, Enter runs, and Escape
+ * closes the search. Starting with
  * "/" picks a group to look in; Tab or Enter completes its name.
  */
 export function CommandPalette(props: {query: string; onQuery: (query: string) => void}) {
@@ -69,12 +73,14 @@ export function CommandPalette(props: {query: string; onQuery: (query: string) =
     });
 
     return (
-        <div class="relative ml-auto flex-[0_1_246px] [--wails-draggable:no-drag]">
+        // Opening, it grows first and its list comes after; closing, the list goes at once and it shrinks back
+        <div class={['relative motion-safe:transition-[width] motion-safe:duration-grow motion-safe:ease-in-out [--wails-draggable:no-drag]', open() ? 'w-105' : 'w-90']}>
             <Input
                 ref={input}
                 type="search"
                 role="combobox"
                 search
+                iconRoom
                 class="pr-14"
                 placeholder="Search or run a command"
                 aria-label="Search or run a command"
@@ -104,56 +110,61 @@ export function CommandPalette(props: {query: string; onQuery: (query: string) =
                     } else if (e.key === 'Tab' && !e.shiftKey && open() && found()[current()]?.complete !== undefined) {
                         e.preventDefault();
                         run(found()[current()]);
-                    } else if (e.key === 'Escape' && open()) {
-                        // a second press empties the field, as a search field does
+                    } else if (e.key === 'Escape') {
                         e.preventDefault();
-                        setOpen(false);
+                        props.onQuery(''); // or the sidebar would stay filtered
+                        input.blur(); // which closes the list
                     }
                 }}
             />
+            <Icon name={IconName.Search} size="sm" tone="muted" quiet class="pointer-events-none absolute inset-y-0 left-2.5 my-auto"/>
             {/* held at both ends, so that it is centred whatever its type's line height */}
-            <Kbd class="pointer-events-none absolute inset-y-1 right-1 flex items-center">{Key.Search}</Kbd>
+            <Kbd class="pointer-events-none absolute inset-y-1 right-1 flex items-center">{open() ? 'Esc' : Key.Search}</Kbd>
             <Show when={open()}>
                 <Floating
-                    id={LIST}
-                    role="listbox"
-                    aria-label="Commands"
-                    class="absolute top-8 right-0 max-h-[min(420px,70vh)] w-105 overflow-auto"
+                    late
+                    // its own width, the field's once grown, and centred by a margin of half of it, so
+                    // that it neither moves nor is resized as the field grows
+                    class="absolute top-7 left-1/2 -ml-52.5 flex max-h-[min(420px,70vh)] w-105 flex-col"
                     // a press here must not take the focus, which would close the list
                     onPointerDown={(e) => e.preventDefault()}
                 >
-                    <Show when={!found().length}>
-                        <EmptyState class="px-2 py-1">Nothing matches</EmptyState>
-                    </Show>
-                    <For each={groups()} keyed={(group) => group.name}>
-                        {(group) => (
-                            // biome-ignore lint/a11y/useSemanticElements: a group of options, not a form's fieldset
-                            <div role="group" aria-label={group().name}>
-                                <Text as="p" variant="label" tone="faint" class="px-2 pt-2 pb-1" aria-hidden="true">{group().name}</Text>
-                                <For each={group().items} keyed={(item) => item.command.id}>
-                                    {(item) => (
-                                        // biome-ignore lint/a11y/useFocusableInteractive: the focus stays in the search field, which picks options with the arrow keys and aria-activedescendant
-                                        // biome-ignore lint/a11y/useKeyWithClickEvents: the focus stays in the search field, which picks options with the arrow keys and aria-activedescendant
-                                        <div
-                                            id={optionId(item().index)}
-                                            role="option"
-                                            aria-selected={item().index === current() ? 'true' : 'false'}
-                                            class={['flex items-center gap-2', listRow('option', 'selected')]}
-                                            onPointerMove={() => setPicked(item().index)}
-                                            onClick={() => run(item().command)}
-                                        >
-                                            {item().command.method ? <MethodTag method={item().command.method!} width="sm"/> : null}
-                                            <span class="min-w-0 flex-1 truncate">{item().command.label}</span>
-                                            <Text variant="small" tone="faint" class="max-w-[40%] flex-none truncate">{item().command.hint}</Text>
-                                        </div>
-                                    )}
-                                </For>
-                            </div>
-                        )}
-                    </For>
-                    <Show when={!props.query}>
-                        <Text as="p" variant="small" tone="faint" class="px-2 pt-2 pb-1">Type /req to find a request, or /tabs an open tab</Text>
-                    </Show>
+                    <div id={LIST} role="listbox" aria-label="Commands" class="min-h-0 flex-1 overflow-auto pb-1">
+                        <Show when={!found().length}>
+                            <EmptyState class="px-2 py-1">Nothing matches</EmptyState>
+                        </Show>
+                        <For each={groups()} keyed={(group) => group.name}>
+                            {(group) => (
+                                // biome-ignore lint/a11y/useSemanticElements: a group of options, not a form's fieldset
+                                <div role="group" aria-label={group().name}>
+                                    <Text as="p" variant="label" tone="faint" class="px-2 pt-2 pb-1" aria-hidden="true">{group().name}</Text>
+                                    <For each={group().items} keyed={(item) => item.command.id}>
+                                        {(item) => (
+                                            // biome-ignore lint/a11y/useFocusableInteractive: the focus stays in the search field, which picks options with the arrow keys and aria-activedescendant
+                                            // biome-ignore lint/a11y/useKeyWithClickEvents: the focus stays in the search field, which picks options with the arrow keys and aria-activedescendant
+                                            <div
+                                                id={optionId(item().index)}
+                                                role="option"
+                                                aria-selected={item().index === current() ? 'true' : 'false'}
+                                                class={['flex items-center gap-2', listRow('option', 'selected')]}
+                                                onPointerMove={() => setPicked(item().index)}
+                                                onClick={() => run(item().command)}
+                                            >
+                                                {item().command.method ? <MethodTag method={item().command.method!} width="sm"/> : null}
+                                                {item().command.icon ? <Icon name={item().command.icon!} size="sm" tone="muted" quiet/> : null}
+                                                <span class="min-w-0 flex-1 truncate">{item().command.label}</span>
+                                                <Text variant="small" tone="faint" class="max-w-[40%] flex-none truncate">{item().command.hint}</Text>
+                                            </div>
+                                        )}
+                                    </For>
+                                </div>
+                            )}
+                        </For>
+                    </div>
+                    {/* out over the box's padding, so that its line runs from edge to edge */}
+                    <Bar edge="top" class="-mx-1 -mb-1 flex flex-none gap-5 px-3 py-0.5">
+                        <For each={keys}>{([key, what]) => <Text variant="small" tone="muted">{key} {what}</Text>}</For>
+                    </Bar>
                 </Floating>
             </Show>
         </div>
