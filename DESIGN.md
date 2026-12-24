@@ -254,8 +254,8 @@ Spotify Dark takes the colours of Spotify's app: black (`#000000`) between the p
 | `field-soft` | #1f1f1f | #ffffff |
 | `surface` | #121212 | #f3f3f3 |
 | `raised` | #282828 | #ffffff |
-| `selected` | #2a2a2a | #e8e8e8 |
-| `selected-hover` | #333333 | #dedede |
+| `selected` | #333333 | #e8e8e8 |
+| `selected-hover` | #3e3e3e | #dedede |
 | `border` | #292929 | #e5e5e5 |
 | `border-strong` | #3e3e3e | #cfcfcf |
 | `text` | #f5f5f5 | #121212 |
