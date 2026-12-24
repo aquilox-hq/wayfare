@@ -5,8 +5,8 @@ import type {Method} from "../lib/method";
 import type {Row} from "../lib/rows";
 
 export enum AuthType {
-    Inherit = 'Inherit from parent',
     None = 'No auth',
+    Inherit = 'Inherit from parent',
     Bearer = 'Bearer token',
     Basic = 'Basic auth',
     ApiKey = 'API key',
