@@ -13,6 +13,9 @@ export * from '../lib/method';
 export * from './tokens/motion';
 export * from './tokens/status';
 
+// Escape, for what opens over the screen
+export * from './escape';
+
 // icons and the logo
 export * from './icons/Icon';
 export * from './icons/Logo';

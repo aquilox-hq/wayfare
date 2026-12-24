@@ -1,6 +1,6 @@
-import {createMemo, createSignal, flush, For, onSettled, Show} from "solid-js";
+import {createEffect, createMemo, createSignal, flush, For, onSettled, Show} from "solid-js";
 import {findCommands, type Command, type CommandGroup} from "./commands";
-import {Bar, EmptyState, Floating, Icon, IconName, Input, Kbd, listRow, MethodTag, shownModal, Text} from "../design-system";
+import {Bar, EmptyState, Floating, Icon, IconName, Input, Kbd, listRow, MethodTag, onEscape, shownModal, Text} from "../design-system";
 import {Key} from "./shortcuts";
 
 const LIST = 'command-list';
@@ -17,6 +17,7 @@ const optionId = (index: number) => `${LIST}-${index}`;
  * "/" picks a group to look in; Tab or Enter completes its name.
  */
 export function CommandPalette(props: {query: string; onQuery: (query: string) => void}) {
+    let root!: HTMLDivElement;
     let input!: HTMLInputElement;
     const [open, setOpen] = createSignal(false);
     const [picked, setPicked] = createSignal(0);
@@ -37,6 +38,26 @@ export function CommandPalette(props: {query: string; onQuery: (query: string) =
         setPicked(0);
         setOpen(true);
     };
+
+    /** Closes the search: the list goes and the field is emptied. */
+    const dismiss = () => {
+        setOpen(false);
+        props.onQuery(''); // or the sidebar would stay filtered
+        input.blur();
+    };
+
+    // The field closes the list as it loses the focus. The list can also be open without the focus
+    // in the field, so Escape and a press elsewhere close it by themselves.
+    createEffect(open, (isOpen) => {
+        if (!isOpen) return;
+        const outside = (e: Event) => { if (!root.contains(e.target as Node)) setOpen(false); };
+        const endEscape = onEscape(dismiss);
+        document.addEventListener('pointerdown', outside, true);
+        return () => {
+            endEscape();
+            document.removeEventListener('pointerdown', outside, true);
+        };
+    });
 
     const run = (command: Command) => {
         if (command.complete !== undefined) {
@@ -74,7 +95,7 @@ export function CommandPalette(props: {query: string; onQuery: (query: string) =
 
     return (
         // Opening, the field starts to grow, then its box fades in around it, and both end together; closing, the box goes at once and the field shrinks back
-        <div class={['relative motion-safe:transition-[width] motion-safe:duration-grow motion-safe:ease-in-out [--wails-draggable:no-drag]', open() ? 'w-115' : 'w-100']}>
+        <div ref={root} class={['relative motion-safe:transition-[width] motion-safe:duration-grow motion-safe:ease-in-out [--wails-draggable:no-drag]', open() ? 'w-115' : 'w-100']}>
             <Show when={open()}>
                 <Floating
                     around
@@ -147,7 +168,10 @@ export function CommandPalette(props: {query: string; onQuery: (query: string) =
                         setPicked(0);
                         setOpen(true);
                     }}
-                    onClick={show}
+                    onClick={() => {
+                        input.focus(); // a click need not have brought it
+                        show();
+                    }}
                     onBlur={() => setOpen(false)}
                     onKeyDown={(e) => {
                         if (e.isComposing) return;
@@ -163,9 +187,9 @@ export function CommandPalette(props: {query: string; onQuery: (query: string) =
                             e.preventDefault();
                             run(found()[current()]);
                         } else if (e.key === 'Escape') {
+                            // the list is closed, or it would have taken the key
                             e.preventDefault();
-                            props.onQuery(''); // or the sidebar would stay filtered
-                            input.blur(); // which closes the list
+                            dismiss();
                         }
                     }}
                 />

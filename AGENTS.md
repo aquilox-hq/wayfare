@@ -64,7 +64,7 @@ Ask the user, and wait for a yes, before:
 - `golang.org/x/net/publicsuffix` for the cookie jars
 - `github.com/dop251/goja` for the scripts of a request (pure Go JavaScript, no cgo)
 - npm (`frontend/package-lock.json`)
-- Vitest for the frontend's tests: the pure helpers in `src/lib/`, `request/saved.ts`, `response/bodyView.ts`, `runner/results.ts`, and the design system's tokens and `CodeEditor/lines.ts`, each with a `.test.ts` beside it
+- Vitest for the frontend's tests: the pure helpers in `src/lib/`, `request/saved.ts`, `response/bodyView.ts`, `runner/results.ts`, and the design system's tokens and `CodeEditor/lines.ts` and `escape.ts`, each with a `.test.ts` beside it
 - Linters: golangci-lint for Go (`.golangci.yml`), Biome for the frontend (`frontend/biome.json`). Fix what they find; where a finding is wrong, suppress that one line with a comment that says why (`// biome-ignore lint/…: reason`), never a whole rule. Biome's formatter is off: keep the style of the file you are in (4 spaces, double quotes on imports, single quotes elsewhere).
 
 `frontend/.npmrc` asks for releases at least 7 days old. npm ignores that setting, so check the publish date (`npm view <pkg> time`) before installing.
@@ -151,6 +151,7 @@ frontend/
     load.ts                 createLoad: data asked of Go for what is showing, newest answer only
     lib/                    pure helpers: url, rows, json, envJson, markup, pretty, format, tree, platform, errors, savedPath, progressGrid, variables, find, search, window, console, tests (no Solid imports), each tested in a .test.ts beside it; and method, the HTTP methods (`Method`), which the requests and the design system share
     design-system/          the design system; index.ts is its only entry point
+      escape.ts             onEscape: Escape closes the newest open popup, wherever the focus is
       tokens/               tokens.json (the source), one CSS file per concern (spacing, radius, sizes, layers, motion, typography), and the status colour map
       theme/                a file of colours for each palette (dark.css, light.css, pycharm-dark.css, pycharm-light.css, apple-music-dark.css, apple-music-light.css, spotify-dark.css, spotify-light.css), globals.css (Tailwind, its theme of the tokens, the base styles)
       primitives/           Text, Separator, Divided: the plain pieces the components are made of

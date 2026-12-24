@@ -1,4 +1,5 @@
 import {createEffect, createSignal, flush, For, Show} from "solid-js";
+import {onEscape} from "../../escape";
 import {Icon, IconName} from "../../icons/Icon";
 import {Separator} from "../../primitives/Separator";
 import type {DropdownProps, Option} from "./Dropdown.types";
@@ -50,9 +51,11 @@ export function Dropdown<T extends string>(props: DropdownProps<T>) {
             if (!isOpen) return;
             const outside = (e: Event) => { if (!root.contains(e.target as Node)) close(false); };
             const resize = () => close(false);
+            const endEscape = onEscape(close);
             document.addEventListener('pointerdown', outside);
             window.addEventListener('resize', resize);
             return () => {
+                endEscape();
                 document.removeEventListener('pointerdown', outside);
                 window.removeEventListener('resize', resize);
             };
@@ -66,10 +69,6 @@ export function Dropdown<T extends string>(props: DropdownProps<T>) {
         if (step !== undefined) {
             e.preventDefault();
             list[(step + list.length) % list.length].focus();
-        } else if (e.key === 'Escape') {
-            e.preventDefault();
-            e.stopPropagation();
-            close();
         } else if (e.key === 'Tab') {
             close();
         } else if (e.key.length === 1 && e.key !== ' ') {

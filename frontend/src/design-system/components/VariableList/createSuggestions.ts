@@ -1,4 +1,5 @@
-import {createSignal, createUniqueId} from "solid-js";
+import {createEffect, createSignal, createUniqueId} from "solid-js";
+import {onEscape} from "../../escape";
 import {completion, ghostText, matchingNames, typedName} from "../../../lib/variables";
 
 /**
@@ -19,6 +20,8 @@ export function createSuggestions(field: () => HTMLInputElement, names: () => st
     };
     const open = () => matches().length > 0;
     const close = () => { setAt(undefined); };
+
+    createEffect(open, (isOpen) => (isOpen ? onEscape(close) : undefined));
 
     const accept = (name: string) => {
         const input = field();
@@ -63,7 +66,6 @@ export function createSuggestions(field: () => HTMLInputElement, names: () => st
             if (event.key === 'ArrowDown') setChosen((chosen() + 1) % count);
             else if (event.key === 'ArrowUp') setChosen((chosen() + count - 1) % count);
             else if (event.key === 'Tab' || event.key === 'Enter') accept(matches()[chosen()]);
-            else if (event.key === 'Escape') close();
             else return false;
             event.preventDefault();
             event.stopPropagation();

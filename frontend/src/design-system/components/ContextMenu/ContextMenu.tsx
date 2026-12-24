@@ -1,5 +1,6 @@
 import {createEffect, createSignal, flush, For, Show} from "solid-js";
 import {Portal} from "@solidjs/web";
+import {onEscape} from "../../escape";
 import {Icon} from "../../icons/Icon";
 import {shownModal} from "../Modal";
 import {type MenuItem, SEPARATOR} from "./ContextMenu.types";
@@ -63,7 +64,7 @@ function onKey(e: KeyboardEvent) {
     const step = {ArrowDown: index + 1, ArrowUp: index < 0 ? -1 : index - 1, Home: 0, End: -1}[e.key];
     if (step !== undefined) {
         list[(step + list.length) % list.length]?.focus();
-    } else if (e.key === 'Escape' || e.key === 'Tab') {
+    } else if (e.key === 'Tab') {
         close();
     } else if (e.key.length === 1 && e.key !== ' ') {
         const after = [...list.slice(index + 1), ...list.slice(0, index + 1)];
@@ -86,11 +87,13 @@ export function ContextMenu() {
             // A press on the menu's own button is left to its click, which closes the menu.
             // Closing it here would have that click open it again.
             const press = (e: Event) => { if (!menu()?.button?.contains(e.target as Node)) outside(e); };
+            const endEscape = onEscape(close);
             document.addEventListener('pointerdown', press, true);
             document.addEventListener('wheel', outside, true);
             window.addEventListener('resize', close);
             window.addEventListener('blur', close);
             return () => {
+                endEscape();
                 document.removeEventListener('pointerdown', press, true);
                 document.removeEventListener('wheel', outside, true);
                 window.removeEventListener('resize', close);
