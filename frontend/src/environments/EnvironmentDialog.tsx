@@ -1,5 +1,5 @@
 import {createEffect, createMemo, createSignal, For, Show} from "solid-js";
-import {Bar, Button, CodeEditor, EmptyState, ErrorText, Field, Icon, IconName, Input, ListRowButton, Modal, panelId, Pill, StatusDot, tabKey, Text} from "../design-system";
+import {Bar, Button, CodeEditor, EmptyState, ErrorText, Field, Hint, Icon, IconName, Input, ListRowButton, Modal, panelId, Pill, Separator, StatusDot, Switch, tabKey, Text} from "../design-system";
 import {Scope} from "../../bindings/wayfare/internal/core/script";
 import {currentCollection} from "../collections/collections";
 import {
@@ -14,6 +14,7 @@ import {Scripted, ScriptedVariables} from "./ScriptedVariables";
 import {VariableTable} from "./VariableTable";
 
 const TABS = 'environments';
+const ADVANCED_ID = 'environment-advanced';
 
 // underlines where the JSON breaks
 const check = (text: string) => (text.trim() ? formatJson(text).problem : undefined);
@@ -162,11 +163,23 @@ export function EnvironmentDialog(props: {open: boolean; onClose: () => void}) {
                                                 </Text>
                                                 <Show when={jsonError()}><ErrorText>{jsonError()}</ErrorText></Show>
                                             </Show>
+                                            <section aria-labelledby={ADVANCED_ID} class="mt-3 flex flex-col gap-2">
+                                                <Text as="h3" id={ADVANCED_ID} variant="label" tone="muted">Advanced</Text>
+                                                <Separator/>
+                                                <label class="flex items-center justify-between gap-4">
+                                                    <span class="flex flex-col">
+                                                        Protect this environment
+                                                        <Text variant="small" tone="muted">Shows a red Send button and a red line under the title bar while this environment is in use. Requests are not blocked.</Text>
+                                                    </span>
+                                                    <Switch class="flex-none" checked={environment().protected} onChange={(e) => saveEnvironment({...environment(), protected: e.currentTarget.checked})}/>
+                                                </label>
+                                                <Separator/>
+                                            </section>
                                             {/* while JSON is edited, its own note stands in */}
                                             <Show when={json() === null}>
-                                                <Text as="p" variant="small" tone="faint">
-                                                    Kept on this computer, outside your collections, as plain text. Secret values are hidden on screen and left out of an export.
-                                                </Text>
+                                                <Hint class="mt-3">
+                                                    Secret values are excluded from exports.
+                                                </Hint>
                                             </Show>
                                         </div>
                                     )}

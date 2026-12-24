@@ -8,6 +8,13 @@
 export interface Environment {
     "id": string;
     "name": string;
+
+    /**
+     * Protected marks an environment to be careful with, such as production:
+     * the screen warns while it is in use. It does not stop a send. A file
+     * without it reads as before, so the version stays the same.
+     */
+    "protected": boolean;
     "variables": Variable[] | null;
 }
 

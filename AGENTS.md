@@ -231,6 +231,8 @@ A script's `wa.environment.set` is written to the active environment's file, so 
 
 Environments are shared by every collection. The Environments dialog edits an environment's variables in a table, or as one JSON object of names and values (Edit JSON, `lib/envJson.ts`, tested: a Secret value shows as a marker that keeps it, and off and Secret stay as they were); files come and go through the Import and Export dialogs (`internal/formats/envtransfer` reads and writes the environment formats). A variable can be a Secret: its value is hidden on screen until the eye is clicked, and an export leaves it out, but every other value is in it, so say so. What is read is untrusted, and a wrong format is refused by name, never guessed. The Environments dialog can duplicate an environment, and marks the one in use with an Active pill. An imported one is not put to use until the user chooses it.
 
+An environment can be protected (`protected` in its file, a switch in the dialog), for one to be careful with, such as production. While it is in use, Send is red and names it ("Send to Production"), a red line runs under the title bar and the environment picker shows a shield; a runner tab's run buttons are red by the environment that run uses, which may be another. It is a warning only: nothing is stopped or asked. A duplicate keeps it, and exports and imports do not carry it.
+
 ## Frontend
 
 Each rule below is one line; `docs/frontend-skills.md` and `DESIGN.md` explain them.

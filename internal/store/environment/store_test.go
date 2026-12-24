@@ -94,6 +94,7 @@ func TestWritesTheFileFormat(t *testing.T) {
 		t.Fatal(err)
 	}
 	e.Variables = []Variable{{Key: "host", Value: "a"}, {Key: "token", Value: "x", Secret: true}, {Key: "off", Off: true}}
+	e.Protected = true
 	if err := s.Save(e); err != nil {
 		t.Fatal(err)
 	}
@@ -103,6 +104,7 @@ func TestWritesTheFileFormat(t *testing.T) {
 	}
 	want := `version: 1
 name: Staging
+protected: true
 variables:
   - key: host
     value: a
@@ -114,6 +116,17 @@ variables:
 `
 	if string(got) != want {
 		t.Errorf("got\n%s", got)
+	}
+}
+
+func TestAFileThatDoesNotSayIsNotProtected(t *testing.T) {
+	s := Store{Dir: t.TempDir()}
+	if err := os.WriteFile(filepath.Join(s.Dir, "old.yaml"), []byte("version: 1\nname: Old\n"), 0o600); err != nil {
+		t.Fatal(err)
+	}
+	got, err := s.Get("old")
+	if err != nil || got.Name != "Old" || got.Protected {
+		t.Errorf("got %+v, %v", got, err)
 	}
 }
 

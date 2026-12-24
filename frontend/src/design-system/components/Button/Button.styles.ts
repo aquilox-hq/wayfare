@@ -2,6 +2,7 @@
 // A disabled button does not answer the pointer, hence enabled: on each hover.
 export const variants = {
     primary: 'border-transparent bg-accent text-accent-ink enabled:hover:brightness-110',
+    alert: 'border-transparent bg-danger text-ground enabled:hover:brightness-110',
     secondary: 'border-transparent bg-selected text-foreground enabled:hover:bg-selected-hover',
     outline: 'border-border-strong bg-raised text-foreground enabled:hover:bg-selected',
     ghost: 'border-transparent bg-transparent text-muted enabled:hover:bg-selected enabled:hover:text-foreground',
@@ -10,6 +11,7 @@ export const variants = {
 };
 export const labels = {
     primary: 'type-body',
+    alert: 'type-body',
     secondary: 'type-body',
     outline: 'type-body',
     ghost: 'type-small',
