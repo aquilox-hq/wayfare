@@ -16,7 +16,7 @@ import {placeText, readPlace, requestPlace, type Place} from "../lib/savedPath";
 import {hasQuery, urlName} from "../lib/url";
 import {missingSecret, stoppedBeforeSending, toSend} from "./outgoing";
 import {effective} from "./inherit";
-import {AuthType, BodyType, RawFormat, type OpenRequest} from "./request";
+import {BodyType, RawFormat, type OpenRequest} from "./request";
 import {fromFile, snapshot, toFile, noSignIn, signInValues} from "./saved";
 import {settings} from "../settings/settings";
 
@@ -69,7 +69,6 @@ function newRequest(): OpenRequest {
         multipart: withBlank([]),
         file: '',
         ...noSignIn(),
-        auth: AuthType.Inherit,
         pre: '',
         tests: '',
         sending: false,

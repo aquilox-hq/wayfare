@@ -1,14 +1,13 @@
-# A push to main or a pull request is checked and built on Linux alone, the
-# cheapest runner. A tag such as v1.0.0 is checked and built on all three
-# systems, then packages the app and drafts a release, which is published by
-# hand. A tag with a suffix, such as v1.1.0-beta.1, drafts a pre-release.
+# Checks and builds the app. A push to main or a pull request runs on Linux
+# alone, the cheapest runner. For a release tag, release.yml calls this: it then
+# runs on all three systems and packages the app for each.
 name: Build
 
 on:
   push:
     branches: [main]
-    tags: ['v*']
   pull_request:
+  workflow_call:
 
 permissions:
   contents: read
@@ -136,31 +135,3 @@ jobs:
           name: wayfare-${{ matrix.name }}
           path: dist/*
           if-no-files-found: error
-
-  release:
-    name: Draft the release
-    if: github.ref_type == 'tag'
-    needs: build
-    runs-on: ubuntu-24.04
-    permissions:
-      contents: write
-    steps:
-      # for the notes; first, as it empties the folder
-      - uses: actions/checkout@v7
-      - uses: actions/download-artifact@v8
-        with:
-          path: dist
-          merge-multiple: true
-      - env:
-          GH_TOKEN: ${{ github.token }}
-        # a version with a suffix (v1.1.0-beta.1) is a pre-release; v1.0.0 is not
-        run: |
-          prerelease=()
-          if [[ $GITHUB_REF_NAME == *-* ]]; then
-            prerelease=(--prerelease)
-          fi
-          gh release create "$GITHUB_REF_NAME" dist/* \
-            --repo "$GITHUB_REPOSITORY" \
-            --draft "${prerelease[@]}" \
-            --title "Wayfare $GITHUB_REF_NAME" \
-            --notes-file .github/release-notes.md
