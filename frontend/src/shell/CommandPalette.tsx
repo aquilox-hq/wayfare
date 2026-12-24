@@ -74,13 +74,13 @@ export function CommandPalette(props: {query: string; onQuery: (query: string) =
 
     return (
         // Opening, the field starts to grow, then its box fades in around it, and both end together; closing, the box goes at once and the field shrinks back
-        <div class={['relative motion-safe:transition-[width] motion-safe:duration-grow motion-safe:ease-in-out [--wails-draggable:no-drag]', open() ? 'w-95' : 'w-90']}>
+        <div class={['relative motion-safe:transition-[width] motion-safe:duration-grow motion-safe:ease-in-out [--wails-draggable:no-drag]', open() ? 'w-115' : 'w-100']}>
             <Show when={open()}>
                 <Floating
                     around
                     // its own width, 5px past the grown field on each side, its edge included, and centred by a margin of half
                     // of it, so that it neither moves nor is resized as the field grows
-                    class="absolute -top-px left-1/2 -ml-48.75 flex max-h-[min(460px,75vh)] w-97.5 flex-col"
+                    class="absolute -top-px left-1/2 -ml-58.75 flex max-h-[min(460px,75vh)] w-117.5 flex-col"
                     // a press here must not take the focus, which would close the list
                     onPointerDown={(e) => e.preventDefault()}
                 >
