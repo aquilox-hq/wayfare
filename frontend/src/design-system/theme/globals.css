@@ -103,11 +103,11 @@
   --transition-duration-grow: calc(var(--motion) * 2); /* a box changing size, which jumps if it is as quick as a fade */
   --animate-fade: fade var(--motion) ease-out;
   --animate-pop: pop var(--motion) ease-out; /* menus, from just above */
-  --animate-pop-late: pop var(--motion) ease-out var(--transition-duration-grow) backwards; /* the same, once what it hangs from has grown */
   --animate-slide-up: slide-up var(--motion) ease-out; /* menus that open upward, from just below */
   --animate-dialog: dialog var(--motion) ease-out;
   /* held back a beat, so that what is over in an instant does not flash */
   --animate-fade-late: fade var(--motion) ease-out var(--motion) backwards;
+  --animate-fade-around: fade calc(var(--motion) * 1.5) ease-out calc(var(--motion) * 0.5) backwards; /* around a field that grows: starts after it, and ends with it (duration-grow) */
   --animate-reveal: fade calc(var(--motion) * 1.5) ease-out backwards; /* one of a series, each given its delay */
   --animate-undim: undim calc(var(--motion) * 1.5) ease-out backwards; /* from dimmed to full */
   --animate-leave: leave calc(var(--motion) * 1.5) ease-out backwards; /* a dimmed placeholder going, on an element left clear */

@@ -11,7 +11,7 @@ const optionId = (index: number) => `${LIST}-${index}`;
 
 /**
  * The top bar's search field. What is typed finds requests and commands in the
- * list under the field, and filters the sidebar to what matches there. The focus
+ * box that opens around the field, and filters the sidebar to what matches there. The focus
  * stays in the field: the arrows move through the list, Enter runs, and Escape
  * closes the search. Starting with
  * "/" picks a group to look in; Tab or Enter completes its name.
@@ -73,62 +73,19 @@ export function CommandPalette(props: {query: string; onQuery: (query: string) =
     });
 
     return (
-        // Opening, it grows first and its list comes after; closing, the list goes at once and it shrinks back
-        <div class={['relative motion-safe:transition-[width] motion-safe:duration-grow motion-safe:ease-in-out [--wails-draggable:no-drag]', open() ? 'w-105' : 'w-90']}>
-            <Input
-                ref={input}
-                type="search"
-                role="combobox"
-                search
-                iconRoom
-                class="pr-14"
-                placeholder="Search or run a command"
-                aria-label="Search or run a command"
-                aria-expanded={open() ? 'true' : 'false'}
-                aria-controls={LIST}
-                aria-activedescendant={open() && found().length ? optionId(current()) : undefined}
-                autocomplete="off"
-                spellcheck="false"
-                value={props.query}
-                onInput={(e) => {
-                    props.onQuery(e.currentTarget.value);
-                    setPicked(0);
-                    setOpen(true);
-                }}
-                onClick={show}
-                onBlur={() => setOpen(false)}
-                onKeyDown={(e) => {
-                    if (e.isComposing) return;
-                    if (e.key === 'ArrowDown' || e.key === 'ArrowUp') {
-                        e.preventDefault();
-                        if (!open()) show();
-                        else move(e.key === 'ArrowDown' ? 1 : -1);
-                    } else if (e.key === 'Enter' && open() && !e.metaKey && !e.ctrlKey) {
-                        e.preventDefault();
-                        const command = found()[current()];
-                        if (command) run(command);
-                    } else if (e.key === 'Tab' && !e.shiftKey && open() && found()[current()]?.complete !== undefined) {
-                        e.preventDefault();
-                        run(found()[current()]);
-                    } else if (e.key === 'Escape') {
-                        e.preventDefault();
-                        props.onQuery(''); // or the sidebar would stay filtered
-                        input.blur(); // which closes the list
-                    }
-                }}
-            />
-            <Icon name={IconName.Search} size="sm" tone="muted" quiet class="pointer-events-none absolute inset-y-0 left-2.5 my-auto"/>
-            {/* held at both ends, so that it is centred whatever its type's line height */}
-            <Kbd class="pointer-events-none absolute inset-y-1 right-1 flex items-center">{open() ? 'Esc' : Key.Search}</Kbd>
+        // Opening, the field starts to grow, then its box fades in around it, and both end together; closing, the box goes at once and the field shrinks back
+        <div class={['relative motion-safe:transition-[width] motion-safe:duration-grow motion-safe:ease-in-out [--wails-draggable:no-drag]', open() ? 'w-95' : 'w-90']}>
             <Show when={open()}>
                 <Floating
-                    late
-                    // its own width, the field's once grown, and centred by a margin of half of it, so
-                    // that it neither moves nor is resized as the field grows
-                    class="absolute top-7 left-1/2 -ml-52.5 flex max-h-[min(420px,70vh)] w-105 flex-col"
+                    around
+                    // its own width, 5px past the grown field on each side, its edge included, and centred by a margin of half
+                    // of it, so that it neither moves nor is resized as the field grows
+                    class="absolute -top-px left-1/2 -ml-48.75 flex max-h-[min(460px,75vh)] w-97.5 flex-col"
                     // a press here must not take the focus, which would close the list
                     onPointerDown={(e) => e.preventDefault()}
                 >
+                    {/* the field's place, which is drawn over it */}
+                    <Bar edge="bottom" class="-mx-1 -mt-1 h-8.75 flex-none"/>
                     <div id={LIST} role="listbox" aria-label="Commands" class="min-h-0 flex-1 overflow-auto pb-1">
                         <Show when={!found().length}>
                             <EmptyState class="px-2 py-1">Nothing matches</EmptyState>
@@ -167,6 +124,55 @@ export function CommandPalette(props: {query: string; onQuery: (query: string) =
                     </Bar>
                 </Floating>
             </Show>
+            {/* after the box and in its layer, so drawn over it. It drops 4px as the box opens around it, or the
+                box would leave the window */}
+            <div class={['relative motion-safe:transition-[top] motion-safe:duration-grow motion-safe:ease-in-out', open() ? 'top-1 z-overlay' : 'top-0']}>
+                <Input
+                    ref={input}
+                    type="search"
+                    role="combobox"
+                    search
+                    iconRoom
+                    class="pr-14"
+                    placeholder="Search or run a command"
+                    aria-label="Search or run a command"
+                    aria-expanded={open() ? 'true' : 'false'}
+                    aria-controls={LIST}
+                    aria-activedescendant={open() && found().length ? optionId(current()) : undefined}
+                    autocomplete="off"
+                    spellcheck="false"
+                    value={props.query}
+                    onInput={(e) => {
+                        props.onQuery(e.currentTarget.value);
+                        setPicked(0);
+                        setOpen(true);
+                    }}
+                    onClick={show}
+                    onBlur={() => setOpen(false)}
+                    onKeyDown={(e) => {
+                        if (e.isComposing) return;
+                        if (e.key === 'ArrowDown' || e.key === 'ArrowUp') {
+                            e.preventDefault();
+                            if (!open()) show();
+                            else move(e.key === 'ArrowDown' ? 1 : -1);
+                        } else if (e.key === 'Enter' && open() && !e.metaKey && !e.ctrlKey) {
+                            e.preventDefault();
+                            const command = found()[current()];
+                            if (command) run(command);
+                        } else if (e.key === 'Tab' && !e.shiftKey && open() && found()[current()]?.complete !== undefined) {
+                            e.preventDefault();
+                            run(found()[current()]);
+                        } else if (e.key === 'Escape') {
+                            e.preventDefault();
+                            props.onQuery(''); // or the sidebar would stay filtered
+                            input.blur(); // which closes the list
+                        }
+                    }}
+                />
+                <Icon name={IconName.Search} size="sm" tone="muted" quiet class="pointer-events-none absolute inset-y-0 left-2.5 my-auto"/>
+                {/* held at both ends, so that it is centred whatever its type's line height */}
+                <Kbd class="pointer-events-none absolute inset-y-1 right-1 flex items-center">{open() ? 'Esc' : Key.Search}</Kbd>
+            </div>
         </div>
     );
 }

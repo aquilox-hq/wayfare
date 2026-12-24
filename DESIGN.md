@@ -75,7 +75,7 @@ Short, and only where it shows what has changed. Everything takes `--motion` (12
 - While a request is out, a 2px `accent` line runs along the top of the response pane (`animate-progress`) and a spinner sits beside "Sending…". The line waits a beat, so that a quick answer does not flash it.
 - The timing chart (on unless turned off under Appearance in Settings, when neither it nor the chevron that puts it away is drawn, and the body follows the status line at once) always has all five rows. While a request is out, and for a phase a send did not have, a row is dimmed to 40% with a centred dot for its time.
 - A response that has just come in fades in, the status line first (`animate-fade`) and the body once the timing chart is in, or straight after if the chart is put away (`animate-fade-late`), and its timing rows light up one after another, in the order of the phases: the name from dimmed (`animate-undim`), the bar and time fading in (`animate-reveal`) as the dot goes (`animate-leave`). One already there appears at once.
-- The top bar's search field grows to both sides first, over twice `--motion` (`duration-grow`), as a change of size looks like a jump at 120ms; then its list fades in under it (`animate-pop-late`).
+- The top bar's search field grows to both sides and drops 4px over twice `--motion` (`duration-grow`), as a change of size looks like a jump at 120ms. Its box starts to fade in around it a moment later (`animate-fade-around`), and both end together.
 - Settings opened at one setting blinks its row twice in an `accent` tint (`animate-blink`), then leaves it on `selected`.
 - Closing is instant, but for the top bar's search field, which shrinks back as it grew, once its list is gone. Switching tabs and dragging a divider never animate.
 
@@ -254,8 +254,8 @@ Spotify Dark takes the colours of Spotify's app: black (`#000000`) between the p
 | `field-soft` | #1f1f1f | #ffffff |
 | `surface` | #121212 | #f3f3f3 |
 | `raised` | #282828 | #ffffff |
-| `selected` | #2a2a2a | #e8e8e8 |
-| `selected-hover` | #333333 | #dedede |
+| `selected` | #333333 | #e8e8e8 |
+| `selected-hover` | #3e3e3e | #dedede |
 | `border` | #292929 | #e5e5e5 |
 | `border-strong` | #3e3e3e | #cfcfcf |
 | `text` | #f5f5f5 | #121212 |
@@ -522,7 +522,7 @@ Boxed `Tabs` at the top, 34px like the request tabs beside them, pick between th
 
 ### Command palette
 
-The top bar's search field, 26px high with a `border` edge and `type-small` text in `text-muted`, its shortcut in a `border` edge too (Esc while the list is open), opens a list under itself, on ⌘/Ctrl K, a click or typing: `raised` with a `border-strong` edge, 2px under the field and as wide. The field is 360px wide, and 420px while the list is open, growing to both sides. Commands are 30px rows under `type-label` group names, a method tag first on a request, a 14px icon in `text-muted` at 70% on any other row, and a folder or shortcut last. Along the foot, under a hairline from edge to edge, are the keys: ↑↓ Move, ↵ Open, Esc Close, / Commands; the list scrolls, the foot stays. The highlighted one is `selected`. The focus stays in the field until Escape, which closes the search: the list goes, the field is emptied and the sidebar shows everything again. What is typed also filters the sidebar, unless nothing there matches it. With nothing typed, the list has up to five other open tabs, then the commands, so that Enter pressed at once never changes the environment. Typing looks in the saved requests and the commands: every word must match, a name that starts with what was typed comes first, and the group with the closest match leads (`lib/search.ts`). At most five requests are listed, then a row that shows them all. Groups are Requests, Tabs (the open ones), Switch, Actions and Settings; `/` offers their names, and `/settings tls` looks only there. Open tabs are searched only that way (`/tabs`).
+The top bar's search field, 26px high with a `border` edge and `type-small` text in `text-muted`, its shortcut in a `border` edge too (Esc while the list is open), opens a box around itself, on ⌘/Ctrl K, a click or typing: 390px wide, at most 460px high or 75% of the window's height, `raised` with a `border-strong` edge. The field is at its top, 4px in on every side, as the rows are, then a hairline from edge to edge, then the list. The field is 360px wide; as the box opens it grows to both sides, to 380px, and drops 4px. Commands are 30px rows under `type-label` group names, a method tag first on a request, a 14px icon in `text-muted` at 70% on any other row, and a folder or shortcut last. Along the foot, under a hairline from edge to edge, are the keys: ↑↓ Move, ↵ Open, Esc Close, / Commands; the list scrolls, the foot stays. The highlighted one is `selected`. The focus stays in the field until Escape, which closes the search: the list goes, the field is emptied and the sidebar shows everything again. What is typed also filters the sidebar, unless nothing there matches it. With nothing typed, the list has up to five other open tabs, then the commands, so that Enter pressed at once never changes the environment. Typing looks in the saved requests and the commands: every word must match, a name that starts with what was typed comes first, and the group with the closest match leads (`lib/search.ts`). At most five requests are listed, then a row that shows them all. Groups are Requests, Tabs (the open ones), Switch, Actions and Settings; `/` offers their names, and `/settings tls` looks only there. Open tabs are searched only that way (`/tabs`).
 
 ### Modal
 
@@ -786,7 +786,7 @@ Minimise, maximise or close at the end of the top bar on Windows and Linux, wher
 
 ### Floating
 
-A raised box that opens under what opened it, such as the command palette's list: `raised`, a `border-strong` edge, `radius-md`, 4px inside, above everything else (`z-overlay`), growing in as it opens. Its place and size come from `class`. With `badge`, it is 12px in at the sides and 4px at the top and bottom, a line of text high: the badge over the foot of a response body shown in part: while the rest is read, a spinner and "Loading 32.0 MB of 50.0 MB…" in `text`; then "Showing 32.0 MB of 50.0 MB. Save the body to read the rest." if it did not all fit, or the error and a Try again link, at least 288px wide, centred at the foot of the body, 4px above its bottom edge, gone once the whole body is shown. With `late` it opens a moment later, once what it hangs from has grown, as the command palette's list does.
+A raised box that opens under what opened it, such as the command palette's list: `raised`, a `border-strong` edge, `radius-md`, 4px inside, above everything else (`z-overlay`), growing in as it opens. Its place and size come from `class`. With `badge`, it is 12px in at the sides and 4px at the top and bottom, a line of text high: the badge over the foot of a response body shown in part: while the rest is read, a spinner and "Loading 32.0 MB of 50.0 MB…" in `text`; then "Showing 32.0 MB of 50.0 MB. Save the body to read the rest." if it did not all fit, or the error and a Try again link, at least 288px wide, centred at the foot of the body, 4px above its bottom edge, gone once the whole body is shown. With `around` it only fades in, starting just after the field it opens around grows and ending with it, as the command palette's does.
 
 ### DropLine
 

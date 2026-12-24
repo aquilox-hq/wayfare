@@ -8,6 +8,6 @@ import type {FloatingProps} from "./Floating.types";
  * with room at its sides. Its place, size and scrolling go on `class`.
  */
 export function Floating(props: FloatingProps) {
-    const rest = omit(props, 'class', 'badge', 'late');
-    return <div {...rest} class={['z-overlay rounded-md border border-border-strong bg-raised', props.late ? 'motion-safe:animate-pop-late' : 'motion-safe:animate-pop', props.badge ? 'px-3 py-1' : 'p-1', props.class]}/>;
+    const rest = omit(props, 'class', 'badge', 'around');
+    return <div {...rest} class={['z-overlay rounded-md border border-border-strong bg-raised', props.around ? 'motion-safe:animate-fade-around' : 'motion-safe:animate-pop', props.badge ? 'px-3 py-1' : 'p-1', props.class]}/>;
 }
