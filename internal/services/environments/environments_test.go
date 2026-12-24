@@ -14,6 +14,7 @@ func TestDuplicateCopiesAnEnvironment(t *testing.T) {
 		t.Fatal(err)
 	}
 	made.Variables = []environment.Variable{{Key: "token", Value: "x", Secret: true}}
+	made.Protected = true
 	if err := s.Save(made); err != nil {
 		t.Fatal(err)
 	}
@@ -21,7 +22,7 @@ func TestDuplicateCopiesAnEnvironment(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	if copied.ID == made.ID || copied.Name != "Prod copy" || len(copied.Variables) != 1 || !copied.Variables[0].Secret {
+	if copied.ID == made.ID || copied.Name != "Prod copy" || len(copied.Variables) != 1 || !copied.Variables[0].Secret || !copied.Protected {
 		t.Errorf("copied %+v", copied)
 	}
 }

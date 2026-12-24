@@ -6,6 +6,8 @@ export type Option<T extends string> = {
     value: T;
     class?: string;
     icon?: IconName;
+    /** An icon in `danger` after the value, for a choice to be careful with; the label says it in words to a screen reader. */
+    alert?: {icon: IconName; label: string};
     /** The choice of nothing, such as "No environment": in `text-muted`, and ruled off from the real ones, which it comes after. */
     none?: boolean;
 };

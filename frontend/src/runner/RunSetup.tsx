@@ -1,6 +1,6 @@
 import {createEffect, createSignal, For, Show} from "solid-js";
 import {Bar, Button, Card, Dropdown, ErrorText, Field, Icon, IconBadge, IconName, Input, Panel, StatusIcon, Switch, Text} from "../design-system";
-import {environmentChanges, environments} from "../environments/environments";
+import {environmentChanges, environments, isProtected} from "../environments/environments";
 import {Key} from "../shell/shortcuts";
 import {runsCleared} from "./keptRuns";
 import {checkAll, checkRun, MAX_SENDS, type RunCheck, type Runner, runnerName, setRunOption, startRun} from "./runner";
@@ -207,12 +207,12 @@ export function RunSetup(props: {runner: Runner}) {
                     <Bar edge="top" surface="surface" class="mt-auto flex flex-wrap items-center gap-3 px-4 py-3">
                         <div class="min-w-0 flex-1">
                             <Text as="div" variant="strong">{plural(sends(), 'send')} · {plural(tests() * props.runner.iterations, 'assertion')}</Text>
-                            <Text as="div" variant="small" tone="faint">{plural(checked().length, 'request')}, {times()}{environmentName() ? `, on ${environmentName()}` : ', with no environment'}</Text>
+                            <Text as="div" variant="small" tone="faint">{plural(checked().length, 'request')}, {times()}{environmentName() ? `, on ${environmentName()}${isProtected(props.runner.environment) ? ' (protected)' : ''}` : ', with no environment'}</Text>
                             <Show when={tooMany()}>
                                 <ErrorText>A run can send at most {MAX_SENDS.toLocaleString('en-US')} requests. Check fewer requests or lower the iterations.</ErrorText>
                             </Show>
                         </div>
-                        <Button variant="primary" disabled={!checked().length || tooMany()} title={`Start run (${Key.Send})`} onClick={() => void startRun(props.runner.id)}>
+                        <Button variant={isProtected(props.runner.environment) ? 'alert' : 'primary'} disabled={!checked().length || tooMany()} title={`Start run (${Key.Send})`} onClick={() => void startRun(props.runner.id)}>
                             <span class="flex items-center gap-2">
                                 <Icon name={IconName.Play} size="sm"/>
                                 Start run

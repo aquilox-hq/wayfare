@@ -1,7 +1,7 @@
 import {createMemo, createSignal, For, Show} from "solid-js";
 import {State} from "../../bindings/wayfare/internal/core/runner";
 import {Button, Card, Icon, IconBadge, IconName, MethodTag, Panel, Segmented, Stat, StatusIcon, StatusText, Table, TableCell, TableHeading, TableRow, TableRowHeading, Text, TextButton, Track, TrackFill} from "../design-system";
-import {environments} from "../environments/environments";
+import {environments, isProtected} from "../environments/environments";
 import {clock, formatTime, plural} from "../lib/format";
 import {countText} from "../lib/tests";
 import {Key} from "../shell/shortcuts";
@@ -28,6 +28,7 @@ function Banner(props: {runner: Runner}) {
     const failed = () => r().summary?.failed ?? 0;
     const ended = () => (r().summary?.passed ?? 0) + failed();
     const failing = () => failedPaths(r());
+    const runVariant = () => (isProtected(r().environment) ? 'alert' : 'primary');
     const variant = () => (r().error || failed() ? 'danger' : r().summary?.stopped ? 'neutral' : 'success');
     const title = () => {
         if (r().error) return 'The run could not start';
@@ -59,9 +60,9 @@ function Banner(props: {runner: Runner}) {
             <Button variant="outline" onClick={() => editRun(r().id)}>Edit &amp; run again</Button>
             <Show
                 when={failing().length}
-                fallback={<Button variant="primary" title={`Run again (${Key.Send})`} onClick={() => void startRun(r().id)}>Run again</Button>}
+                fallback={<Button variant={runVariant()} title={`Run again (${Key.Send})`} onClick={() => void startRun(r().id)}>Run again</Button>}
             >
-                <Button variant="primary" title={`Re-run failed (${Key.Send})`} onClick={() => void startRun(r().id, failing())}>
+                <Button variant={runVariant()} title={`Re-run failed (${Key.Send})`} onClick={() => void startRun(r().id, failing())}>
                     Re-run {failing().length} failed
                 </Button>
             </Show>

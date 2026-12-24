@@ -32,8 +32,12 @@ type Variable struct {
 // Environment is one set of variables. Its ID is its file name, which stays
 // when the environment is renamed.
 type Environment struct {
-	ID        string     `json:"id" yaml:"-"`
-	Name      string     `json:"name" yaml:"name"`
+	ID   string `json:"id" yaml:"-"`
+	Name string `json:"name" yaml:"name"`
+	// Protected marks an environment to be careful with, such as production:
+	// the screen warns while it is in use. It does not stop a send. A file
+	// without it reads as before, so the version stays the same.
+	Protected bool       `json:"protected" yaml:"protected,omitempty"`
 	Variables []Variable `json:"variables" yaml:"variables,omitempty"`
 }
 
@@ -196,6 +200,7 @@ func (s Store) Add(e Environment) (Environment, error) {
 	if e.Variables != nil {
 		added.Variables = e.Variables
 	}
+	added.Protected = e.Protected
 	return added, s.Save(added)
 }
 

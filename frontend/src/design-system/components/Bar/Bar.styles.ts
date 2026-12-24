@@ -17,6 +17,8 @@ export const softEdges: Record<BarEdge, string> = {
     right: 'border-r border-border/50',
     none: '',
 };
+// Placed from inside the border, so -bottom-px covers the hairline too.
+export const alertLine = 'relative after:pointer-events-none after:absolute after:inset-x-0 after:-bottom-px after:h-0.5 after:bg-danger';
 // `surface` and `well-soft` are lighter than the request side, so the fields on them
 // are too: the same `field` would look deeper there than it does beside the URL.
 export const surfaces: Record<BarSurface, string> = {

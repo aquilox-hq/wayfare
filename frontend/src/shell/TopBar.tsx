@@ -1,10 +1,10 @@
 import {Window} from "@wailsio/runtime";
 import {Bar, Button, Dropdown, Icon, IconName, Logo} from "../design-system";
 import {openEnvironments} from "../dialogs/dialogs";
-import {activeEnvironment, environments} from "../environments/environments";
+import {activeEnvironment, environments, isProtected} from "../environments/environments";
 import {isMac} from "../lib/platform";
 import {Key} from "./shortcuts";
-import {changeSettings} from "../settings/settings";
+import {changeSettings, settings} from "../settings/settings";
 import {CommandPalette} from "./CommandPalette";
 import {WindowControls} from "./WindowControls";
 
@@ -27,6 +27,7 @@ export function TopBar(props: {query: string; onQuery: (query: string) => void; 
             as="header"
             edge="bottom"
             surface="surface"
+            alert={isProtected(settings().environment)}
             class="box-content grid h-9 flex-none grid-cols-[1fr_auto_1fr] items-center gap-3 whitespace-nowrap [--wails-draggable:drag]"
             onDblClick={(e) => {
                 // on the bar's empty parts; a Mac does this by its own rules
@@ -39,12 +40,12 @@ export function TopBar(props: {query: string; onQuery: (query: string) => void; 
             <div ref={right} class={[SIDE, 'justify-end', {'pr-4': isMac}]}>
                 {/* by name, which no two share */}
                 <Dropdown
-                    label="Environment"
+                    label={isProtected(settings().environment) ? 'Protected environment' : 'Environment'}
                     size="xs"
                     icon={IconName.Layers}
                     class="w-40 flex-none [--wails-draggable:no-drag]"
                     value={activeEnvironment()?.name ?? NO_ENVIRONMENT}
-                    options={[...environments().map((e) => ({value: e.name})), {value: NO_ENVIRONMENT, none: true, icon: IconName.Ban}]}
+                    options={[...environments().map((e) => ({value: e.name, alert: e.protected ? {icon: IconName.ShieldCheck, label: 'Protected'} : undefined})), {value: NO_ENVIRONMENT, none: true, icon: IconName.Ban}]}
                     onChange={(name) => changeSettings({environment: environments().find((e) => e.name === name)?.id ?? ''})}
                     action={{label: 'Manage', icon: IconName.Settings, run: openEnvironments}}
                 />

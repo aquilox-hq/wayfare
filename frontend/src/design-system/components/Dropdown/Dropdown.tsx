@@ -108,6 +108,10 @@ export function Dropdown<T extends string>(props: DropdownProps<T>) {
                     )}
                 </Show>
                 <span class={['min-w-0 flex-1 truncate', optionClass(selected())]}>{props.value}</span>
+                {/* the button's own label is read out in place of what is in it */}
+                <Show when={selected()?.alert}>
+                    {(alert) => <Icon name={alert().icon} size="sm" tone="danger"/>}
+                </Show>
                 <Icon name={IconName.CaretDown} size="xs" class="text-muted"/>
             </button>
             <Show when={menu()}>
@@ -137,7 +141,17 @@ export function Dropdown<T extends string>(props: DropdownProps<T>) {
                                                 </Show>
                                                 <span class={optionClass(option)}>{option.value}</span>
                                             </span>
-                                            <Icon name={IconName.CheckBold} size="xs" class={{invisible: option.value !== props.value}}/>
+                                            <span class="flex items-center gap-2">
+                                                <Show when={option.alert}>
+                                                    {(alert) => (
+                                                        <>
+                                                            <Icon name={alert().icon} size="sm" tone="danger"/>
+                                                            <span class="sr-only">{alert().label}</span>
+                                                        </>
+                                                    )}
+                                                </Show>
+                                                <Icon name={IconName.CheckBold} size="xs" class={{invisible: option.value !== props.value}}/>
+                                            </span>
                                         </button>
                                     </>
                                 )}

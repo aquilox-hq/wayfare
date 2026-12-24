@@ -12,4 +12,6 @@ export type BarProps = JSX.HTMLAttributes<HTMLElement> & {
     /** The hairline at half strength, for a line inside a panel, such as under the console's header. */
     soft?: boolean;
     surface?: BarSurface;
+    /** A 2px `danger` line along the bottom, over the hairline, so nothing moves as it comes and goes. */
+    alert?: boolean;
 };

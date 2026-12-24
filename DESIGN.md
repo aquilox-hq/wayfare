@@ -42,7 +42,7 @@ The window is dense: it favors seeing more of a request and its response over ro
 | region | size |
 | --- | --- |
 | Window | at least 960 × 600 |
-| Top bar | 37px, 36px inside its bottom border, with 88px of left padding on macOS for the native window buttons (16px elsewhere), so the 26px search field and environment picker have 5px above and below; the field is in the middle of the window, moving left only where the right side needs the room (Windows and Linux near the minimum width); it is the window's title bar; the environment picker sits beside Settings, then on Windows and Linux minimise, maximise and close, each 46px wide and the bar's height, close turning `danger` on hover |
+| Top bar | 37px, 36px inside its bottom border, with 88px of left padding on macOS for the native window buttons (16px elsewhere), so the 26px search field and environment picker have 5px above and below; the field is in the middle of the window, moving left only where the right side needs the room (Windows and Linux near the minimum width); it is the window's title bar; the environment picker sits beside Settings, then on Windows and Linux minimise, maximise and close, each 46px wide and the bar's height, close turning `danger` on hover; while a protected environment is in use, a 2px `danger` line runs along its bottom edge, over the border, so nothing moves |
 | Sidebar | 257px, resizable from 180px to 480px |
 | Sidebar rows | saved requests and folders are 26px with `radius-sm`; the tools pinned to the bottom are 32px, full width and square, in `type-small`, with 14px icons at 70%. The Environments row ends with a live dot while one is in use: 6px of `success` at 45%, named in its tooltip. A `border` line separates one tool from the next. Under the pointer a row takes `selected` at 60% |
 | Request tab bar | 34px; when its tabs overflow, it scrolls sideways with no scrollbar (`scrollbar-none`): by trackpad, wheel, the arrow keys, or dragging a tab to an end |
@@ -343,15 +343,16 @@ Heights from "Layout" that are not on the 4px scale. 28, 32 and 36px are `h-7`, 
 
 ### Button
 
-The action a screen wants you to take, in four weights of emphasis (`variant`), one for loss and one for a way elsewhere.
+The action a screen wants you to take, in four weights of emphasis (`variant`), one for care, one for loss and one for a way elsewhere.
 
 - **Primary** (`accent` background, `accent-ink` text): one per view at most — Send, Save, Call tool. Never two primaries side by side.
+- **Alert** (`danger` background, `ground` text): the primary button where its action needs care. Send, and a run's Start run, Run again and Re-run failed, are `alert` when they send to a protected environment. Send then names the environment, "Send to Production", cut at 192px with the whole name in its tooltip, and keeps its width while it is Cancel. The name on Send, the environment picker's shield, and "(protected)" after the environment's name beside Start run say the same without colour.
 - **Secondary** (the default: solid `selected` background, no outline): supporting actions that still matter — Cancel, Choose file, Format.
 - **Outline** (`raised` background, `border-strong` outline): a quieter bordered action, where a fill would be too heavy.
 - **Ghost** (no background or border): the least important action, usually Cancel, or a toolbar icon button.
 - **Danger** (`raised` background, `danger` text, a `border-strong` outline that turns `danger` on hover, over `danger-wash`): an action that loses something, such as Delete. The label says what it does; never rely on the colour.
 - **Link** (underlined `accent` text, in the type and line height of the line it is in, with no size of its own): leads to where something is changed, such as "Change in settings".
-- **Hover:** primary brightens by 10%; secondary turns `selected-hover`; outline turns `selected`; ghost turns `selected` with `text`; link brightens; danger takes a 10% `danger` tint and a stronger outline. A disabled button does not change.
+- **Hover:** primary and alert brighten by 10%; secondary turns `selected-hover`; outline turns `selected`; ghost turns `selected` with `text`; link brightens; danger takes a 10% `danger` tint and a stronger outline. A disabled button does not change.
 - **Disabled:** 40% opacity, `cursor: not-allowed`. Never gray out text to below 40% — it should still be readable as a label, not vanish.
 - **Sizes:** `md` 36px, `sm` 28px, `xs` 24px with 8px across. `xs` is for a ghost action in a thin row, such as Test history and Export beside a runner's breadcrumb, divided by a 1px `border-strong` line 14px high.
 
@@ -492,10 +493,11 @@ The app's own right-click menu, replacing the webview's.
 Pick one of a short list: environment, HTTP method, auth type, reason code. It replaces the native `<select>`, so the menu matches the app.
 
 - Same radius as Input, with a `border` edge, in four heights (24, 26, 28, 36px); 24px (`2xs`) sits beside 24px buttons, as the raw body's format does above its editor; 26px, in `type-small`, is for the top bar.
-- `icon` puts a 14px `Icon` in `text-muted` before the value, for a choice whose value alone does not say what it is, and makes the label its tooltip. The top bar's environment picker shows the sheets of the sidebar's Environments row, or `Ban`, a circle with a slash, while no environment is in use.
+- `icon` puts a 14px `Icon` in `text-muted` before the value, for a choice whose value alone does not say what it is, and makes the label its tooltip. The top bar's environment picker shows the sheets of the sidebar's Environments row, or `Ban`, a circle with a slash, while no environment is in use. While a protected one is, the tooltip says "Protected environment".
 - `ghost` has no border or fill, only a `selected` ground under the pointer and while open. The sidebar's collection switcher is one, filling the row beside its actions button.
 - Menu: `raised` background, `border-strong` outline, 30px options with a 4px gap between them; the chosen one shows a tick.
 - An option may have a soft 14px icon before its value, `text-muted`, shown in the list and on the button once picked, as the auth types do. The value stays written out.
+- An option to be careful with (`alert`) has a 14px icon in `danger` after its value, in the list, before the tick, and on the button, with a label for screen readers: a protected environment has `ShieldCheck`.
 - An option can be the choice of nothing (`none`), as the top bar's "No environment" is: it is in `text-muted`, in the list and on the button, so an environment in use stands out in `text`, and it comes last, a `border` line over it setting it apart from the real ones.
 - `action` adds a button at the foot of the menu, under a `border` line, with a 14px icon in `text-muted`: the top bar's environment picker has Manage, with Settings' cog, which opens the Environments dialog. The arrows reach it after the last option.
 - Keyboard is required: Enter, Space or arrows open; arrows, Home, End and letters move; Enter picks; Escape and Tab close.
@@ -699,6 +701,7 @@ A strip of a pane ruled off by a hairline: the top bar, the status bar, a toolba
 
 - `edge` says which side the `border` hairline is on (`top`, `bottom`, `left`, `right`), or `none` for a strip that only takes a ground. `soft` draws it at 50%, for a line inside a panel that should not compete with the panel's edges, such as under a section's header: the request's and the response's section tabs, the bar above a response body and the console's header, which all sit on `surface`.
 - `surface` gives it its own ground (`surface`, `pane`, `well`, `well-soft`, `raised`) where it differs from the pane it sits in. On `surface` and `well-soft` it also turns `field` into `field-soft`, so an input or a dropdown there needs no prop of its own.
+- `alert` draws a 2px `danger` line along the bottom, over the hairline, as the top bar has while a protected environment is in use. Something else on screen says why in words or an icon.
 - Height, padding and layout go on `class`; `as` makes it a `header`, `footer`, `section`, `nav`, `aside`, `li` or `dl`.
 
 ### ThemeCards

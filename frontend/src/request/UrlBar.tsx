@@ -1,6 +1,6 @@
 import {Show} from "solid-js";
 import {Bar, Button, ErrorText, Icon, IconName, UrlField} from "../design-system";
-import {variableNames} from "../environments/environments";
+import {activeEnvironment, variableNames} from "../environments/environments";
 import {Key} from "../shell/shortcuts";
 import {urlParts} from "../lib/url";
 import {pasteCurl} from "./curl";
@@ -10,6 +10,10 @@ import {active, cancel, send} from "./store";
 export function UrlBar() {
     const known = (name: string) => variableNames().has(name);
     const unknown = () => urlParts(active().url).filter((part) => part.kind === 'variable' && !known(part.text.slice(2, -2).trim())).map((part) => part.text);
+
+    // a protected environment is named on the button, so that it is read before it is sent to
+    const target = () => (activeEnvironment()?.protected ? activeEnvironment()?.name : undefined);
+    const sendLabel = () => (target() ? `Send to ${target()}` : 'Send');
 
     return (
         <Bar edge="bottom" surface="pane" class="flex flex-none flex-wrap gap-2 px-3 pt-2 pb-3">
@@ -32,16 +36,20 @@ export function UrlBar() {
             />
             {/* one button, so that it keeps the focus when its job changes */}
             <Button
-                variant={active().sending ? 'secondary' : 'primary'}
+                variant={active().sending ? 'secondary' : target() ? 'alert' : 'primary'}
                 class="min-w-23"
-                title={active().sending ? undefined : Key.Send}
+                title={active().sending ? undefined : target() ? `${sendLabel()} (${Key.Send})` : Key.Send}
                 aria-keyshortcuts="Meta+Enter Control+Enter"
                 onClick={() => (active().sending ? cancel(active().id) : send())}
             >
-                <Show when={!active().sending} fallback="Cancel">
-                    <Icon name={IconName.Send} size="sm"/>
-                    Send
-                </Show>
+                {/* both labels share one cell, so the button keeps its width, and its place under the pointer, as it turns to Cancel */}
+                <span class="grid items-center justify-items-center">
+                    <span class={['col-start-1 row-start-1 flex items-center gap-1', {invisible: active().sending}]}>
+                        <Icon name={IconName.Send} size="sm"/>
+                        <span class="max-w-48 truncate">{sendLabel()}</span>
+                    </span>
+                    <span class={['col-start-1 row-start-1', {invisible: !active().sending}]}>Cancel</span>
+                </span>
             </Button>
             <Show when={active().saveError}>
                 <ErrorText class="w-full">{active().saveError}</ErrorText>

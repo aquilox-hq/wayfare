@@ -52,6 +52,9 @@ export async function clearScriptVariables(scope: Scope.ScopeCollection | Scope.
 /** The environment whose variables are filled in, if any. */
 export const activeEnvironment = () => environments().find((e) => e.id === settings().environment);
 
+/** Whether an environment is marked as one to be careful with, so what sends to it is red. */
+export const isProtected = (id: string) => environments().some((e) => e.id === id && e.protected);
+
 /** The names that have a value just now. */
 export const variableNames = () =>
     new Set((activeEnvironment()?.variables ?? []).filter((v) => !v.off && v.key.trim()).map((v) => v.key.trim()));
