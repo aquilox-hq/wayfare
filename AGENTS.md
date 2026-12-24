@@ -365,7 +365,7 @@ go test ./...
 
 For UI changes, also look at the result (see "Looking at the result").
 
-`.github/workflows/build.yml` runs these on macOS, Windows and Linux. A `v*` tag also packages the app and drafts a release.
+`.github/workflows/build.yml` runs these on Linux alone for a push to `main` or a pull request, as that runner is the cheapest. A `v*` tag runs them on macOS, Windows and Linux, then packages the app and drafts a release. So a fault that only macOS or Windows has shows up at the release, not before.
 
 ### Version
 

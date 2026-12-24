@@ -1,6 +1,7 @@
-# Checks and builds on all three systems. A tag such as v1.0.0 also packages
-# the app and drafts a release, which is published by hand. A tag with a
-# suffix, such as v1.1.0-beta.1, drafts a pre-release.
+# A push to main or a pull request is checked and built on Linux alone, the
+# cheapest runner. A tag such as v1.0.0 is checked and built on all three
+# systems, then packages the app and drafts a release, which is published by
+# hand. A tag with a suffix, such as v1.1.0-beta.1, drafts a pre-release.
 name: Build
 
 on:
@@ -23,11 +24,12 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        include:
-          - {name: macOS, os: macos-latest}
-          - {name: Windows, os: windows-latest}
-          # GTK 4 and WebKitGTK 6.0 need 24.04 or later
-          - {name: Linux, os: ubuntu-24.04}
+        # Linux always, macOS and Windows only for a release tag.
+        # GTK 4 and WebKitGTK 6.0 need Ubuntu 24.04 or later.
+        include: >-
+          ${{ fromJSON(github.ref_type == 'tag'
+          && '[{"name": "Linux", "os": "ubuntu-24.04"}, {"name": "macOS", "os": "macos-latest"}, {"name": "Windows", "os": "windows-latest"}]'
+          || '[{"name": "Linux", "os": "ubuntu-24.04"}]') }}
     defaults:
       run:
         shell: bash
