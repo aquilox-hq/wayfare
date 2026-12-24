@@ -133,6 +133,14 @@ const preferences = (): Command[] => {
     });
     const themes = [[Theme.ThemeDark, 'dark', IconName.Moon], [Theme.ThemeLight, 'light', IconName.Sun], [Theme.ThemeSystem, 'system', IconName.Sliders]] as const;
     return [
+        {
+            id: 'setting:theme',
+            group: 'Settings',
+            icon: IconName.Settings,
+            label: 'Change theme',
+            also: 'appearance colours palette',
+            run: () => openSettings(SettingId.Theme),
+        },
         ...themes.filter(([theme]) => theme !== now.theme).map(([theme, name, icon]): Command => ({
             id: `theme:${name}`,
             group: 'Settings',
