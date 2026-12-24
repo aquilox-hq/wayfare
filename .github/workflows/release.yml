@@ -1,0 +1,44 @@
+# A tag such as v1.0.0 is checked, built and packaged on all three systems, then
+# a release is drafted, which is published by hand. A tag with a suffix, such as
+# v1.1.0-beta.1, drafts a pre-release. This is a workflow of its own, as a job
+# that is skipped would still be listed on every push to main.
+name: Release
+
+on:
+  push:
+    tags: ['v*']
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    name: Build
+    uses: ./.github/workflows/build.yml
+
+  release:
+    name: Draft the release
+    needs: build
+    runs-on: ubuntu-24.04
+    permissions:
+      contents: write
+    steps:
+      # for the notes; first, as it empties the folder
+      - uses: actions/checkout@v7
+      - uses: actions/download-artifact@v8
+        with:
+          path: dist
+          merge-multiple: true
+      - env:
+          GH_TOKEN: ${{ github.token }}
+        # a version with a suffix (v1.1.0-beta.1) is a pre-release; v1.0.0 is not
+        run: |
+          prerelease=()
+          if [[ $GITHUB_REF_NAME == *-* ]]; then
+            prerelease=(--prerelease)
+          fi
+          gh release create "$GITHUB_REF_NAME" dist/* \
+            --repo "$GITHUB_REPOSITORY" \
+            --draft "${prerelease[@]}" \
+            --title "Wayfare $GITHUB_REF_NAME" \
+            --notes-file .github/release-notes.md
