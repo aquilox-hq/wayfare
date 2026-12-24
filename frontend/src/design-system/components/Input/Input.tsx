@@ -16,7 +16,7 @@ export function Input(props: InputProps) {
             <input
                 autocomplete="off"
                 {...rest}
-                class={['focus-field block h-row w-full rounded-md border border-border bg-ground type-small text-muted placeholder:text-muted', props.iconRoom ? 'pl-8' : 'pl-3', props.class]}
+                class={['focus-field block h-row w-full rounded-md border border-border bg-field-soft type-small text-muted placeholder:text-muted', props.iconRoom ? 'pl-8' : 'pl-3', props.class]}
             />
         );
     }
