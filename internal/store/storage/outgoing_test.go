@@ -5,14 +5,13 @@ import (
 	"os"
 	"path"
 	"reflect"
-	"strings"
 	"testing"
 
 	"wayfare/internal/core/engine"
 )
 
-// The cases are shared with the frontend (request/outgoing.test.ts), which must
-// give the same, so that the app and Go send a request alike.
+// The cases are shared with the frontend (request/outgoing.test.ts), which shows
+// on screen what is sent, and follows what a request inherits by the same rule.
 func TestWhatASavedRequestSends(t *testing.T) {
 	data, err := os.ReadFile("testdata/outgoing.json")
 	if err != nil {
@@ -38,10 +37,8 @@ func TestWhatASavedRequestSends(t *testing.T) {
 			if got := Outgoing(c.Request, signIn); !reflect.DeepEqual(got, c.Sends) {
 				t.Errorf("sends %s\nnot %s", asJSON(t, got), asJSON(t, c.Sends))
 			}
-			// the frontend adds what to do about it, after a colon
-			want, _, _ := strings.Cut(c.Missing, ":")
-			if got := MissingSecret(signIn); got != want {
-				t.Errorf("missing %q, not %q", got, want)
+			if got := MissingSecret(signIn); got != c.Missing {
+				t.Errorf("missing %q, not %q", got, c.Missing)
 			}
 		})
 	}

@@ -13,6 +13,7 @@ import (
 	"wayfare/internal/services/environments"
 	"wayfare/internal/services/files"
 	"wayfare/internal/store/environment"
+	"wayfare/internal/store/storage"
 )
 
 // RequestService sends the user's requests.
@@ -60,7 +61,11 @@ func (s *RequestService) values(id string) (map[string]string, error) {
 // the cookies of its collection, and runs the other script on the response.
 // Cancelling the call in the frontend cancels ctx, which stops the request.
 // A Before script that fails stops the send, and is reported as a failure.
-func (s *RequestService) Send(ctx context.Context, collection, environmentID string, request engine.Request, scripts sending.Scripts) (sending.Sent, error) {
+func (s *RequestService) Send(ctx context.Context, collection, environmentID string, request storage.Request, options SendOptions) (sending.Sent, error) {
+	return s.send(ctx, collection, environmentID, Outgoing(request, options), sending.Scripts{Pre: request.Pre, Tests: request.Tests})
+}
+
+func (s *RequestService) send(ctx context.Context, collection, environmentID string, request engine.Request, scripts sending.Scripts) (sending.Sent, error) {
 	env, err := s.environments.Load(environmentID)
 	if err != nil {
 		return sending.Sent{}, err

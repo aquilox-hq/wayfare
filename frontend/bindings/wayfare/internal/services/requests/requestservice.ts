@@ -12,9 +12,6 @@ import { Call as $Call, CancellablePromise as $CancellablePromise } from "@wails
 
 // eslint-disable-next-line @typescript-eslint/ban-ts-comment
 // @ts-ignore: Unused imports
-import * as engine$0 from "../../core/engine/models.js";
-// eslint-disable-next-line @typescript-eslint/ban-ts-comment
-// @ts-ignore: Unused imports
 import * as script$0 from "../../core/script/models.js";
 // eslint-disable-next-line @typescript-eslint/ban-ts-comment
 // @ts-ignore: Unused imports
@@ -72,8 +69,8 @@ export function ExportRequest(request: storage$0.Request): $CancellablePromise<$
  * FormatCurl writes a request as a curl command, with an environment's
  * variables filled in.
  */
-export function FormatCurl(environmentID: string, request: engine$0.Request): $CancellablePromise<string> {
-    return $Call.ByID(1654788381, environmentID, request);
+export function FormatCurl(environmentID: string, saved: storage$0.Request, options: $models.SendOptions): $CancellablePromise<string> {
+    return $Call.ByID(1654788381, environmentID, saved, options);
 }
 
 /**
@@ -112,8 +109,8 @@ export function ScriptVariables(collection: string): $CancellablePromise<$models
  * Cancelling the call in the frontend cancels ctx, which stops the request.
  * A Before script that fails stops the send, and is reported as a failure.
  */
-export function Send(collection: string, environmentID: string, request: engine$0.Request, scripts: sending$0.Scripts): $CancellablePromise<sending$0.Sent> {
-    return $Call.ByID(3975281410, collection, environmentID, request, scripts);
+export function Send(collection: string, environmentID: string, request: storage$0.Request, options: $models.SendOptions): $CancellablePromise<sending$0.Sent> {
+    return $Call.ByID(3975281410, collection, environmentID, request, options);
 }
 
 /**

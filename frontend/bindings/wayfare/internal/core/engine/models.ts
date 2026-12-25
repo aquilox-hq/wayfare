@@ -73,38 +73,6 @@ export interface Cookie {
 }
 
 /**
- * Encoding says what a request's body is made from.
- */
-export enum Encoding {
-    /**
-     * The Go zero value for the underlying type of the enum.
-     */
-    $zero = "",
-
-    /**
-     * The encodings of a body.
-     *
-     * Body is sent as it is written.
-     */
-    EncodingRaw = "raw",
-
-    /**
-     * Fields are sent as a URL-encoded form.
-     */
-    EncodingURL = "urlencoded",
-
-    /**
-     * Fields are sent as multipart/form-data.
-     */
-    EncodingMultipart = "multipart",
-
-    /**
-     * The contents of File are sent.
-     */
-    EncodingFile = "file",
-};
-
-/**
  * Failure says why no complete response arrived, in plain words.
  */
 export interface Failure {
@@ -164,19 +132,6 @@ export enum FailureKind {
     FailureToken = "token",
     FailureOther = "other",
 };
-
-/**
- * Field is one field of a form.
- */
-export interface Field {
-    "key": string;
-    "value": string;
-
-    /**
-     * IsFile says that Value is the path of a file to attach.
-     */
-    "isFile": boolean;
-}
 
 /**
  * Header is one header line.
@@ -270,78 +225,6 @@ export enum Phase {
     PhaseWaiting = "Waiting",
     PhaseDownload = "Download",
 };
-
-/**
- * Request is what to send.
- */
-export interface Request {
-    "method": string;
-    "url": string;
-    "headers": Header[] | null;
-
-    /**
-     * Encoding picks which of Body, Fields and File is sent. Empty means Body.
-     */
-    "encoding": Encoding;
-    "body": string;
-    "fields": Field[] | null;
-
-    /**
-     * File is the path of a file.
-     */
-    "file": string;
-
-    /**
-     * Token, if set, is sent as a bearer token.
-     */
-    "token": string;
-
-    /**
-     * Basic and APIKey, if set, are the other ways to sign in.
-     */
-    "basic": BasicAuth | null;
-    "apiKey": APIKey | null;
-
-    /**
-     * OAuth2, if set, has a token got for it, which is sent in Token's place.
-     */
-    "oauth2": OAuth2 | null;
-
-    /**
-     * NoRedirects returns a redirect as the response instead of following it.
-     */
-    "noRedirects": boolean;
-
-    /**
-     * Retries is how many more times to send after a failure: no complete
-     * response, or a status of 429, 502, 503 or 504.
-     */
-    "retries": number;
-
-    /**
-     * Timeout is how many seconds one attempt may take, redirects and body
-     * included. Zero sets no limit.
-     */
-    "timeout": number;
-
-    /**
-     * SkipVerify accepts any TLS certificate, such as a self-signed one. Anyone
-     * on the way can then pose as the server.
-     */
-    "skipVerify": boolean;
-
-    /**
-     * Reuse sends over a connection kept open from an earlier request to the same
-     * server, if there is one, and keeps this one's for the next.
-     */
-    "reuse": boolean;
-
-    /**
-     * NoCookies leaves Jar alone: none of its cookies are sent, and none that
-     * come back are kept.
-     */
-    "noCookies": boolean;
-}
 
 /**
  * Response is what came back. Any status counts, 404 and 500 included.

@@ -4,7 +4,7 @@ import {RequestService} from "../../bindings/wayfare/internal/services/requests"
 import type {Entry} from "../../bindings/wayfare/internal/store/history";
 import type {Saved} from "../../bindings/wayfare/internal/store/storage";
 import {failed, openDialog} from "../dialogs/dialogs";
-import {toSend} from "./outgoing";
+import {sendOptions, toSend} from "./outgoing";
 import type {OpenRequest} from "./request";
 import {fromFile} from "./saved";
 import {settings} from "../settings/settings";
@@ -41,7 +41,7 @@ async function importCurl(text: string) {
 /** Put a request on the clipboard as a curl command, what it signs in with included. */
 export async function copyCurl(request: OpenRequest) {
     try {
-        await Clipboard.SetText(await RequestService.FormatCurl(settings().environment, toSend(request)));
+        await Clipboard.SetText(await RequestService.FormatCurl(settings().environment, toSend(request), sendOptions()));
     } catch (error) {
         failed('Copy as cURL failed')(error);
     }

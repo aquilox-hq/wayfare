@@ -18,6 +18,7 @@ import (
 	"wayfare/internal/services/files"
 	"wayfare/internal/services/requests"
 	runlog "wayfare/internal/store/runs"
+	"wayfare/internal/store/storage"
 )
 
 // RunStepEvent is pushed as each request of a run starts and ends.
@@ -37,6 +38,35 @@ type RunStep struct {
 	URL string `json:"url"`
 }
 
+// RunItem is one request of a run, as the frontend gives it.
+type RunItem struct {
+	// Path is the request's file in its collection.
+	Path string `json:"path"`
+	// Request holds the secrets typed in its tab, if it is open, and the sign-in
+	// that it inherits, if it does.
+	Request storage.Request `json:"request"`
+	// Inherits says that the sign-in is its folder's or collection's.
+	Inherits bool `json:"inherits"`
+}
+
+// RunPlan is what to run, and how: see runner.Plan.
+type RunPlan struct {
+	Items         []RunItem `json:"items"`
+	Iterations    int       `json:"iterations"`
+	Delay         int       `json:"delay"` // Delay is in milliseconds.
+	StopOnFailure bool      `json:"stopOnFailure"`
+}
+
+// itemsOf returns the items as the runner takes them.
+func itemsOf(items []RunItem, options requests.SendOptions) []runner.Item {
+	all := make([]runner.Item, len(items))
+	for i, item := range items {
+		r := item.Request
+		all[i] = runner.Item{Path: item.Path, Name: r.Name, Request: requests.Outgoing(r, options), Pre: r.Pre, Tests: r.Tests}
+	}
+	return all
+}
+
 // RunOptions are the choices of a run that are not the plan itself.
 type RunOptions struct {
 	Collection  string `json:"collection"`
@@ -47,6 +77,8 @@ type RunOptions struct {
 	// KeepResponses says that each step returns its response's body and
 	// headers. Otherwise, it returns only the status, time and size.
 	KeepResponses bool `json:"keepResponses"`
+	// Send are the user's settings, which every request of the run follows.
+	Send requests.SendOptions `json:"send"`
 }
 
 // Finished is how a run went, and the number it is kept under.
@@ -95,7 +127,14 @@ func (s *RunService) push(step RunStep) {
 // run went once it has ended. Stop, or cancelling the call, stops it; after
 // Stop, the answer is still returned. id is the frontend's name for the run,
 // for Pause and Resume.
-func (s *RunService) Start(ctx context.Context, id int, folder string, plan runner.Plan, options RunOptions) (Finished, error) {
+func (s *RunService) Start(ctx context.Context, id int, folder string, plan RunPlan, options RunOptions) (Finished, error) {
+	return s.start(ctx, id, folder, runner.Plan{
+		Items:      itemsOf(plan.Items, options.Send),
+		Iterations: plan.Iterations, Delay: plan.Delay, StopOnFailure: plan.StopOnFailure,
+	}, options)
+}
+
+func (s *RunService) start(ctx context.Context, id int, folder string, plan runner.Plan, options RunOptions) (Finished, error) {
 	if err := plan.Check(); err != nil {
 		return Finished{}, err
 	}
@@ -170,8 +209,8 @@ func (s *RunService) keep(collection string, run runlog.Run) (runlog.Run, error)
 
 // Check reads the items, in the order they will be sent, for variables used
 // before anything sets them, as if the run started now in the given collection
-// and environment.
-func (s *RunService) Check(collection, environmentID string, items []runner.Item) (runner.Review, error) {
+// and environment, and for tokens, passwords and keys that are missing.
+func (s *RunService) Check(collection, environmentID string, items []RunItem) (runner.Review, error) {
 	env, err := s.requests.Environment(environmentID)
 	if err != nil {
 		return runner.Review{}, err
@@ -180,7 +219,19 @@ func (s *RunService) Check(collection, environmentID string, items []runner.Item
 	for name := range s.requests.Scopes(collection, env).Merged() {
 		defined[name] = true
 	}
-	return runner.Check(items, defined), nil
+	review := runner.Check(itemsOf(items, requests.SendOptions{}), defined)
+	for _, item := range items {
+		if missing := storage.MissingSecret(item.Request.SignIn()); missing != "" {
+			fix := "open it and enter one"
+			if item.Inherits {
+				fix = "set a {{variable}} on its folder or collection"
+			}
+			review.Findings = append(review.Findings, runner.Finding{
+				Text: fmt.Sprintf("%s %s: a typed secret is not saved, so %s", item.Request.Name, missing, fix),
+			})
+		}
+	}
+	return review, nil
 }
 
 // Runs lists the runs kept for a collection, the newest first.

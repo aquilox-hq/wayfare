@@ -96,6 +96,22 @@ export interface ScriptVariables {
 }
 
 /**
+ * SendOptions are the user's settings that a send follows.
+ */
+export interface SendOptions {
+    "noRedirects": boolean;
+    "retries": number;
+    "reuse": boolean;
+    "noCookies": boolean;
+
+    /**
+     * Timeout is in seconds; zero sets no limit.
+     */
+    "timeout": number;
+    "skipVerify": boolean;
+}
+
+/**
  * StoredCookie is a cookie that is kept. The jar tells nothing more about it.
  */
 export interface StoredCookie {

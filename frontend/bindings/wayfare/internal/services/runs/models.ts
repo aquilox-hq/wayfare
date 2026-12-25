@@ -4,6 +4,12 @@
 // eslint-disable-next-line @typescript-eslint/ban-ts-comment
 // @ts-ignore: Unused imports
 import * as runner$0 from "../../core/runner/models.js";
+// eslint-disable-next-line @typescript-eslint/ban-ts-comment
+// @ts-ignore: Unused imports
+import * as requests$0 from "../requests/models.js";
+// eslint-disable-next-line @typescript-eslint/ban-ts-comment
+// @ts-ignore: Unused imports
+import * as storage$0 from "../../store/storage/models.js";
 
 /**
  * Finished is how a run went, and the number it is kept under.
@@ -16,6 +22,27 @@ export interface Finished {
      */
     "number": number;
     "problem": string;
+}
+
+/**
+ * RunItem is one request of a run, as the frontend gives it.
+ */
+export interface RunItem {
+    /**
+     * Path is the request's file in its collection.
+     */
+    "path": string;
+
+    /**
+     * Request holds the secrets typed in its tab, if it is open, and the sign-in
+     * that it inherits, if it does.
+     */
+    "request": storage$0.Request;
+
+    /**
+     * Inherits says that the sign-in is its folder's or collection's.
+     */
+    "inherits": boolean;
 }
 
 /**
@@ -40,6 +67,25 @@ export interface RunOptions {
      * headers. Otherwise, it returns only the status, time and size.
      */
     "keepResponses": boolean;
+
+    /**
+     * Send are the user's settings, which every request of the run follows.
+     */
+    "send": requests$0.SendOptions;
+}
+
+/**
+ * RunPlan is what to run, and how: see runner.Plan.
+ */
+export interface RunPlan {
+    "items": RunItem[] | null;
+    "iterations": number;
+
+    /**
+     * Delay is in milliseconds.
+     */
+    "delay": number;
+    "stopOnFailure": boolean;
 }
 
 /**

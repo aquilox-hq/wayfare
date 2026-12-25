@@ -7,9 +7,7 @@ export {
 
 export type {
     Finding,
-    Item,
     Outcome,
-    Plan,
     Review,
     Step,
     Summary,

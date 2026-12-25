@@ -11,6 +11,7 @@ export type {
     ScriptTransfer,
     ScriptVariable,
     ScriptVariables,
+    SendOptions,
     StoredCookie,
     StoredCookies
 } from "./models.js";

@@ -34,7 +34,7 @@ func TestReportsWhatWasReallySent(t *testing.T) {
 		Tests: `console.warn('after'); pm.test('is ok', () => {}); pm.test('is not', () => { throw new Error('no'); });`,
 	}
 
-	if _, err := s.Send(context.Background(), "", "", request, scripts); err != nil {
+	if _, err := s.send(context.Background(), "", "", request, scripts); err != nil {
 		t.Fatal(err)
 	}
 
@@ -65,7 +65,7 @@ func TestReportsWhatWasReallySent(t *testing.T) {
 func TestReportsASendThatFailed(t *testing.T) {
 	s, entries := reporting()
 
-	_, err := s.Send(context.Background(), "", "", engine.Request{Method: "GET", URL: "http://x.test"}, sending.Scripts{Pre: `throw new Error('no')`})
+	_, err := s.send(context.Background(), "", "", engine.Request{Method: "GET", URL: "http://x.test"}, sending.Scripts{Pre: `throw new Error('no')`})
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -88,7 +88,7 @@ func TestReportsNothingWhenCancelled(t *testing.T) {
 
 	ctx, cancel := context.WithCancel(context.Background())
 	time.AfterFunc(20*time.Millisecond, cancel)
-	if _, err := s.Send(ctx, "", "", engine.Request{URL: server.URL}, sending.Scripts{}); err != nil {
+	if _, err := s.send(ctx, "", "", engine.Request{URL: server.URL}, sending.Scripts{}); err != nil {
 		t.Error(err)
 	}
 }
