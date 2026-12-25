@@ -13,7 +13,7 @@ import (
 
 // Each shell is really started, in a home folder of the test's own, as only it
 // can say whether it reads the file and understands the line. One that is not
-// on this computer is skipped; .github/workflows/systems.yml has them all.
+// on this computer is skipped.
 func TestANewTerminalFindsTheTool(t *testing.T) {
 	for _, name := range []string{"bash", "zsh", "fish"} {
 		t.Run(name, func(t *testing.T) {
