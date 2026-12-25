@@ -329,18 +329,21 @@ func TestWarnsOfAMissingSecret(t *testing.T) {
 func TestARunChangesNoFile(t *testing.T) {
 	server, _ := recorder(t, 200)
 	dir := collection(t, server, map[string]string{"a.yaml": "name: A\nmethod: GET\nurl: SERVER\npre: wa.environment.set('a', '1')\n"})
+	// The names and what is in the files, not their times: Windows may record the
+	// time of a folder late, so it can change with nothing written.
 	read := func() string {
 		var all strings.Builder
 		err := fs.WalkDir(os.DirFS(filepath.Dir(dir)), ".", func(path string, d fs.DirEntry, err error) error {
 			if err != nil {
 				return err
 			}
-			info, err := d.Info()
-			if err != nil {
-				return err
+			all.WriteString(path + "\n")
+			if d.IsDir() {
+				return nil
 			}
-			all.WriteString(path + " " + info.Mode().String() + " " + info.ModTime().String() + "\n")
-			return nil
+			data, err := os.ReadFile(filepath.Join(filepath.Dir(dir), path))
+			all.Write(data)
+			return err
 		})
 		if err != nil {
 			t.Fatal(err)
