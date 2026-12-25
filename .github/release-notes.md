@@ -1,15 +1,15 @@
-The second beta of Wayfare 1.0, a desktop API client for macOS, Windows and Linux.
+The third beta of Wayfare 1.0, a desktop API client for macOS, Windows and Linux.
 
 Your files from the earlier betas and alphas open as they are. It still has rough edges; please report them (see the end).
 
-## New since 1.0.0-beta.1
+## New since 1.0.0-beta.2
 
-- **Command line:** `wayfare-cli` runs a saved collection without the app, in a terminal or a CI pipeline. It is not part of the app: install it in Settings → Extensions, which downloads it from here, or download it yourself.
-- **Files that change outside the app:** after a `git pull`, the sidebar and your open tabs show the new content as you come back to Wayfare. Unsaved changes are kept, and Save warns you before it replaces a file that changed.
-- **Search:** the top bar's search finds saved requests, open tabs and commands, best match first.
-- **Protected environments:** mark one to be careful with, such as production. While it is in use, Send is red and names it.
-- **Sign-in:** a new request starts with No auth. Choose Inherit from parent to take the sign-in of its folder or collection.
-- **Reports:** a run's report says why a Before script failed.
+- **The command line tool is no longer part of the app.** Install it when you want it, in Settings → Extensions, which downloads it from here and sets up your terminal. If beta.2 installed it for you, it stays, and the same page can update or uninstall it.
+- **Easier commands:** give a collection by its name, such as `wayfare-cli run "My Shop" --env Staging`, or as a file that Wayfare or Postman exported. Flags may come after it.
+- **Reports:** every run writes one. `-o report.xml` or `-o report.json` says where.
+- **More flags:** `--quiet`, `--verbose`, `--retries` and `--no-redirects`.
+- **Changed flags:** `--env-file`, `--junit` and `--json` of beta.2 are gone. Use `--env` and `-o` in their place, in your pipelines too.
+- **A shorter [guide](../../blob/main/docs/cli.md)**, with a part on big collections.
 
 ## What's in it
 
