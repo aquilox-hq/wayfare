@@ -41,9 +41,6 @@ type note struct {
 	// Profile is the shell's file that the app added a line to, and the line. It
 	// is empty if the app added none.
 	Profile Profile `json:"profile"`
-	// Removed says that the user removed the program, so that the app does not
-	// bring it back by itself.
-	Removed bool `json:"removed"`
 }
 
 // Store installs one program.
@@ -51,7 +48,8 @@ type Store struct {
 	Note    string // Note is the file that says what was written.
 	Program string // Program is the full path of the program.
 	Profile Profile
-	// OnPath says that the app sees the program's folder on the PATH already.
+	// OnPath says that the program's folder is on the user's PATH already, so
+	// that Install adds no line to the Profile.
 	OnPath bool
 }
 
@@ -88,21 +86,16 @@ func (s Store) versionOf(n note) (string, error) {
 	return n.Programs[at].Version, nil
 }
 
-// New says that the app never installed the program here, and the user has not
-// removed it. One whose file is gone is not new: the user deleted it.
-func (s Store) New() (bool, error) {
-	n, err := s.read()
-	return err == nil && len(n.Programs) == 0 && !n.Removed, err
-}
-
 // Install writes a version of the program, over an earlier one that the app
-// wrote.
+// wrote. The first time, it also puts the program's folder on the user's PATH;
+// an update does not, as the user may have taken it out since.
 func (s Store) Install(version string, program []byte) error {
 	n, err := s.read()
 	if err != nil {
 		return err
 	}
-	if _, err := s.versionOf(n); err != nil {
+	earlier, err := s.versionOf(n)
+	if err != nil {
 		return err
 	}
 	// The note comes first, holding the old and the new, so that whichever file
@@ -116,49 +109,32 @@ func (s Store) Install(version string, program []byte) error {
 		return err
 	}
 	n.Programs = []written{added}
-	n.Removed = false
-	return s.write(n)
+	if earlier == "" {
+		err = s.setPath(&n)
+	}
+	return errors.Join(err, s.write(n))
 }
 
-// FoundByName says whether a terminal finds the program by its name: whether its
-// folder is on the user's PATH.
-func (s Store) FoundByName() (bool, error) {
-	if s.OnPath {
-		return true, nil
-	}
-	if s.Profile.File != "" {
-		return s.Profile.HasLine()
-	}
-	return pathHolds(filepath.Dir(s.Program))
-}
-
-// AddToPath puts the program's folder on the user's PATH, and notes what it
-// changed, so that Remove can undo it.
-func (s Store) AddToPath() error {
-	n, err := s.read()
+// setPath puts the program's folder on the user's PATH, and notes what it
+// changed.
+func (s Store) setPath(n *note) error {
+	changed, err := addToPath(filepath.Dir(s.Program))
 	if err != nil {
 		return err
 	}
-	if s.Profile.File == "" {
-		changed, err := addToPath(filepath.Dir(s.Program))
-		if err != nil {
-			return err
-		}
-		n.OnPath = n.OnPath || changed
-		return s.write(n)
+	n.OnPath = n.OnPath || changed
+	if s.OnPath || s.Profile.File == "" {
+		return nil
 	}
 	ours, err := s.Profile.add()
-	if err != nil {
-		return err
-	}
 	if ours {
 		n.Profile = s.Profile
 	}
-	return s.write(n)
+	return err
 }
 
-// Remove deletes the program that the app wrote, and undoes what AddToPath did.
-// If the program is gone already, it does the rest.
+// Remove deletes the program that the app wrote, and undoes what Install did to
+// the PATH. If the program is gone already, it does the rest.
 func (s Store) Remove() error {
 	n, err := s.read()
 	if err != nil {
@@ -175,20 +151,22 @@ func (s Store) Remove() error {
 			return err
 		}
 	}
-	left := note{Version: noteVersion, Removed: true}
 	if n.Profile.File != "" {
 		// ~/.local/bin is shared: while it holds other programs, they need the line.
 		others, err := os.ReadDir(filepath.Dir(s.Program))
 		if err != nil && !errors.Is(err, fs.ErrNotExist) {
 			return err
 		}
-		if len(others) > 0 {
-			left.Profile = n.Profile // Still the app's, for a later Remove.
-		} else if err := n.Profile.remove(); err != nil {
-			return err
+		if len(others) == 0 {
+			if err := n.Profile.remove(); err != nil {
+				return err
+			}
 		}
 	}
-	return s.write(left)
+	if err := os.Remove(s.Note); err != nil && !errors.Is(err, fs.ErrNotExist) {
+		return err
+	}
+	return nil
 }
 
 // replace writes the program in its place, making its folder if there is none.

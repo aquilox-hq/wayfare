@@ -16,7 +16,6 @@ import (
 	"wayfare/internal/core/script"
 	"wayfare/internal/core/sending"
 	"wayfare/internal/store/bodies"
-	"wayfare/internal/store/environment"
 	"wayfare/internal/store/runs"
 	"wayfare/internal/store/settings"
 	"wayfare/internal/store/storage"
@@ -25,10 +24,11 @@ import (
 // run sends what was chosen, and returns the exit code. An error means that
 // nothing was sent, or that a report could not be written.
 func run(ctx context.Context, c choices, stdout, stderr io.Writer) (int, error) {
-	library, err := storage.ReadCollection(c.dir)
+	from, err := sourceOf(c.collection)
 	if err != nil {
-		return 0, fmt.Errorf("could not read the collection: %w", err)
+		return 0, err
 	}
+	library := from.library
 	// One request less would look like a pass, so none is sent.
 	if len(library.Problems) > 0 {
 		return 0, fmt.Errorf("could not read the whole collection: %s", strings.Join(library.Problems, "; "))
@@ -38,11 +38,14 @@ func run(ctx context.Context, c choices, stdout, stderr io.Writer) (int, error) 
 	if err != nil {
 		return 0, err
 	}
-	env, err := environmentOf(c)
+	env, err := environmentOf(c, from)
 	if err != nil {
 		return 0, err
 	}
 
+	for _, warning := range warnings(from.notes) {
+		fmt.Fprintln(stderr, "Warning:", plain(warning))
+	}
 	plan := runner.Plan{Iterations: c.iterations, Delay: c.delay, StopOnFailure: c.bail}
 	for _, s := range saved {
 		signIn := library.SignInFor(s.Request, path.Dir(s.Path))
@@ -60,7 +63,7 @@ func run(ctx context.Context, c choices, stdout, stderr io.Writer) (int, error) 
 		return 0, err
 	}
 
-	reports, err := reportsOf(c)
+	reports, err := reportsOf(c.outputs)
 	if err != nil {
 		return 0, err
 	}
@@ -82,7 +85,7 @@ func run(ctx context.Context, c choices, stdout, stderr io.Writer) (int, error) 
 		return runner.Outcome(sent), err
 	}
 
-	out := newPrinter(stdout, plan)
+	out := newPrinter(stdout, plan, c.detail)
 	out.heading(collection.Name, c.folder)
 	steps := make([]runs.Step, len(plan.Items)*plan.Iterations)
 	report := func(step runner.Step) {
@@ -93,13 +96,21 @@ func run(ctx context.Context, c choices, stdout, stderr io.Writer) (int, error) 
 	summary := new(runner.Runner).Run(ctx, plan, send, report)
 	out.summary(summary)
 	// A stopped run is reported too, with the rest as not run.
-	err = writeReports(reports, collection.Name, runs.Run{
+	done := runs.Run{
 		At: started.UnixMilli(), Folder: c.folder, Environment: env.Name,
 		Iterations: plan.Iterations, Delay: plan.Delay, StopOnFailure: plan.StopOnFailure,
 		Summary: summary, Steps: steps,
-	})
-	if err != nil {
+	}
+	if err := writeReports(reports, collection.Name, done); err != nil {
 		return 0, err
+	}
+	if len(reports) == 0 {
+		// Nobody asked for this one, so the run is what it was without it.
+		if path, err := writeTemporary(collection.Name, done); err != nil {
+			fmt.Fprintf(stderr, "Warning: could not write the report to a temporary file: %s.\n", plain(err.Error()))
+		} else {
+			fmt.Fprintf(stdout, "Report: %s\n", path)
+		}
 	}
 	switch {
 	case ctx.Err() != nil && summary.NotRun > 0:
@@ -135,28 +146,12 @@ func chosen(library storage.Library, collection storage.Collection, folder strin
 	return nil, errors.New("there are no requests in this collection")
 }
 
-// environmentOf returns the environment of the file, with the variables given as
-// flags set in it. It is never saved.
-func environmentOf(c choices) (environment.Environment, error) {
-	var env environment.Environment
-	if c.envFile != "" {
-		var err error
-		if env, err = environment.ReadFile(c.envFile); err != nil {
-			return env, fmt.Errorf("could not read the environment: %w", err)
-		}
-	}
-	for _, v := range c.variables {
-		env.Set(v.name, v.value)
-	}
-	return env, nil
-}
-
 // withSettings sets how a request is sent: as the app does before its user
 // changes a setting, so that every machine does the same, apart from what the
 // flags say.
 func withSettings(r engine.Request, c choices) engine.Request {
 	app := settings.Defaults()
-	r.NoRedirects, r.Retries, r.Reuse, r.NoCookies = !app.FollowRedirects, app.Retries, app.ReuseConnections, !app.Cookies
-	r.Timeout, r.SkipVerify = c.timeout, c.insecure
+	r.Reuse, r.NoCookies = app.ReuseConnections, !app.Cookies
+	r.Timeout, r.SkipVerify, r.Retries, r.NoRedirects = c.timeout, c.insecure, c.retries, c.noRedirects
 	return r
 }

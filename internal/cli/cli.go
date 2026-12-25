@@ -23,22 +23,35 @@ var version = "dev"
 const usage = `Run a saved Wayfare collection, and check its tests.
 
 Usage:
-  wayfare-cli run [flags] <collection folder>
+  wayfare-cli run [flags] <collection>
   wayfare-cli --version
 
-Flags, which go before the folder:
-  --folder <name>       Run one folder of the collection.
-  --env-file <file>     Take variables from an environment's YAML file.
-  --var name=value      Set a variable. May be repeated.
-  --var-env name=VAR    Set a variable from the environment variable VAR, so
-                        that a secret is not in the command. May be repeated.
-  --iterations <n>      Go through the requests n times. The default is 1.
-  --delay <ms>          Wait after each request.
-  --bail                Stop at the first failure.
-  --timeout <s>         The time limit of a request. The default is 30; 0 is none.
-  --insecure            Do not check TLS certificates.
-  --junit <file>        Write a report as JUnit XML, which CI servers read.
-  --json <file>         Write a report as JSON.
+The collection is its folder, a file that Wayfare or Postman exported, or its name
+in the app. Put it in quotes if there is a space in it.
+
+What to run:
+      --folder <name>    Run one folder of the collection.
+  -e, --env <env>        Take variables from an environment: its file, or its name
+                         in the app or in the exported file.
+      --var name=value   Set a variable. May be repeated.
+      --var-env name=VAR Set a variable from the environment variable VAR, so that
+                         a secret is not in the command. May be repeated.
+
+How to run it:
+      --iterations <n>   Go through the requests n times. The default is 1.
+      --delay <ms>       Wait after each request.
+      --bail             Stop at the first failure.
+      --timeout <s>      The time limit of a request. The default is 30; 0 is none.
+      --retries <n>      Send a request again, up to 5 times, after no response or a
+                         429, 502, 503 or 504. A POST may then run twice.
+      --no-redirects     Take a redirect as the response, and do not follow it.
+      --insecure         Do not check TLS certificates.
+
+What to write:
+  -o, --output <file>    Write the report to a file: .json, or .xml for JUnit. May be
+                         repeated. Without it, the report goes to a temporary file.
+  -q, --quiet            Print only the requests that failed, and the summary.
+  -v, --verbose          Also print each test, and where the time went.
 
 Exit codes:
   0  Every request passed.

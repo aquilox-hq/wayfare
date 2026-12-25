@@ -31,12 +31,12 @@ export function ExtensionsPanel(props: {shown: boolean; pointed?: SettingId}) {
             when={opened()}
             fallback={
                 <div class="flex flex-col gap-3">
-                    <Text as="p" variant="small" tone="muted">Parts of Wayfare that come with it, and that you can remove and install again.</Text>
+                    <Text as="p" variant="small" tone="muted">Parts of Wayfare that you install only if you need them.</Text>
                     {/* out by the row's own padding, so that its tile lines up with the text above */}
                     <ul class="-mx-3">
                         <li>
                             <ListRowButton ref={row} size="item" class="flex items-center gap-3" onClick={open}>
-                                <IconBadge tone="neutral" size="md"><Icon name={IconName.Terminal}/></IconBadge>
+                                <IconBadge tone="neutral" size="md"><Icon name={IconName.Terminal} size="lg"/></IconBadge>
                                 <span class="flex min-w-0 flex-1 flex-col">
                                     <Text tone="default">Command line tool</Text>
                                     <Text variant="small" tone="muted">Runs a saved collection in a terminal or a CI pipeline.</Text>

@@ -35,13 +35,13 @@ Download the build for your system from the repository's Releases page. These ar
 
 ## Run in CI
 
-`wayfare-cli` runs a saved collection without the app, and exits with an error when a test fails. The app installs it with itself, and Settings → Extensions sets it up for your terminal or removes it. For a pipeline, download it from the Releases page: one file for Linux, macOS or Windows that needs nothing else installed.
+`wayfare-cli` runs a saved collection without the app, and exits with an error when a test fails. Install it from the app, in Settings → Extensions, or for a pipeline download it from the Releases page: one file for Linux, macOS or Windows that needs nothing else installed.
 
 ```sh
-wayfare-cli run --var baseUrl=https://staging.example.com --var-env token=API_TOKEN --junit report.xml ./api-tests
+wayfare-cli run --var baseUrl=https://staging.example.com --var-env token=API_TOKEN -o report.xml ./api-tests
 ```
 
-[Run collections from the command line](docs/cli.md) is the full guide: the first run, variables and secrets, reports, GitHub Actions and GitLab, and every flag.
+[Run collections from the command line](docs/cli.md) is the guide: the first run, variables and secrets, reports, GitHub Actions and GitLab, and every flag.
 
 ## Your data
 

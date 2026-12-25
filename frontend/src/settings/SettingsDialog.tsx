@@ -32,7 +32,7 @@ const sectionOf: Record<SettingId, Section> = {
 const sectionIcons: Record<Section, IconName> = {
     [Section.Appearance]: IconName.Sun,
     [Section.Requests]: IconName.Send,
-    [Section.Extensions]: IconName.Puzzle,
+    [Section.Extensions]: IconName.Blocks,
     [Section.Shortcuts]: IconName.Keyboard,
     [Section.About]: IconName.Info,
 };

@@ -164,9 +164,9 @@ const preferences = (): Command[] => {
         {
             id: 'setting:tool',
             group: 'Settings',
-            icon: IconName.Puzzle,
-            label: 'Install or remove the command line tool',
-            also: 'extension wayfare-cli terminal ci pipeline update',
+            icon: IconName.Blocks,
+            label: 'Install or uninstall the command line tool',
+            also: 'extension wayfare-cli terminal ci pipeline update remove',
             // loaded first, so that its button is there to take the focus
             run: () => void loadTool().then(() => openSettings(SettingId.CommandLineTool)),
         },
