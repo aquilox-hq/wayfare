@@ -22,7 +22,7 @@ import (
 func service(t *testing.T, tag, text string) *ExtensionService {
 	t.Helper()
 	if runtime.GOOS == "windows" {
-		t.Skip("this would change the user's PATH")
+		t.Skip("the PATH is the user's own: see TestOnThisComputer")
 	}
 	var archive bytes.Buffer
 	gz := gzip.NewWriter(&archive)

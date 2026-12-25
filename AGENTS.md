@@ -383,7 +383,7 @@ go test ./...
 
 For UI changes, also look at the result (see "Looking at the result").
 
-`.github/workflows/build.yml` runs these on Linux alone for a push to `main` or a pull request, as that runner is the cheapest. A `v*` tag starts `release.yml`, which calls `build.yml` to run them on macOS, Windows and Linux and package the app, then drafts a release. So a fault that only macOS or Windows has shows up at the release, not before.
+`.github/workflows/build.yml` runs these on Linux alone for a push to `main` or a pull request, as that runner is the cheapest. A `v*` tag starts `release.yml`, which calls `build.yml` to run them on macOS, Windows and Linux and package the app, then drafts a release. So a fault that only macOS or Windows has shows up at the release, not before. The exception is `systems.yml`: a pull request that changes `wayfare-cli` or how the app installs it packs a test release, then installs it and runs the Go tests of these parts on Windows and Linux. There the tests change the real PATH of Windows (`TestOnThisComputer`, which `WAYFARE_TEST_THIS_COMPUTER=1` allows; never set it on a computer you use) and start bash, zsh and fish.
 
 ### Version
 
