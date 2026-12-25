@@ -10,9 +10,7 @@ import (
 	"unicode"
 	"unicode/utf8"
 
-	"wayfare/internal/core/engine"
 	"wayfare/internal/core/runner"
-	"wayfare/internal/core/script"
 )
 
 // maxName is the widest that the column of names grows to make the others line up.
@@ -143,7 +141,7 @@ func (p printer) more(o runner.Outcome) {
 		}
 		fmt.Fprintf(p.out, "      %s\n", strings.Join(parts, ", "))
 	}
-	for _, r := range results(o) {
+	for _, r := range o.Results() {
 		for _, t := range r.Tests {
 			switch {
 			case t.Skipped:
@@ -155,33 +153,13 @@ func (p printer) more(o runner.Outcome) {
 	}
 }
 
-func results(o runner.Outcome) []script.Result {
-	var all []script.Result
-	for _, r := range []*script.Result{o.Pre, o.Tests} {
-		if r != nil {
-			all = append(all, *r)
-		}
-	}
-	return all
-}
-
 func testCount(item runner.Item, o runner.Outcome) string {
 	// The script on the response does not run when there is none.
 	if o.Tests == nil && strings.TrimSpace(item.Tests) != "" {
 		return "tests not run"
 	}
-	passed, total := 0, 0
-	for _, r := range results(o) {
-		for _, t := range r.Tests {
-			if t.Skipped {
-				continue
-			}
-			total++
-			if t.Passed {
-				passed++
-			}
-		}
-	}
+	passed, failed := o.CountTests()
+	total := passed + failed
 	if total == 0 {
 		return "no tests"
 	}
@@ -191,21 +169,10 @@ func testCount(item runner.Item, o runner.Outcome) string {
 // reasons says why a step failed, and nothing for one that passed.
 func reasons(s runner.Step, o runner.Outcome) []string {
 	var all []string
-	if s.Error != "" {
-		all = append(all, "Could not be tried")
+	if failure := s.Failure(); failure != "" {
+		all = append(all, failure)
 	}
-	if f := o.Response.Failure; f != nil {
-		reason := f.Title
-		// The other messages may quote the address; this one names the variable.
-		if f.Kind == engine.FailureVariable {
-			reason += ": " + f.Message
-		}
-		all = append(all, reason)
-	}
-	for _, r := range results(o) {
-		if r.Error != "" {
-			all = append(all, "Script error: "+r.Error)
-		}
+	for _, r := range o.Results() {
 		for _, t := range r.Tests {
 			if !t.Passed && !t.Skipped {
 				all = append(all, t.Name+": "+t.Error)

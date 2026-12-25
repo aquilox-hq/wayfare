@@ -82,9 +82,8 @@ export interface Step {
     "size": number;
 
     /**
-     * Failure is what stopped the step before its tests: the title of a failure
-     * to send, or a script's error. A failure's message is left out, as it may
-     * quote the address with a key in it.
+     * Failure is what stopped the step before its tests were done: see
+     * runner.Step.Failure, which leaves out what may hold a key.
      */
     "failure": string;
     "tests": Test[] | null;
