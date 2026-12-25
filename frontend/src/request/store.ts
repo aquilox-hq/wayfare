@@ -17,7 +17,7 @@ import {hasQuery, urlName} from "../lib/url";
 import {missingSecret, stoppedBeforeSending, toSend} from "./outgoing";
 import {effective} from "./inherit";
 import {BodyType, RawFormat, type OpenRequest} from "./request";
-import {fromFile, snapshot, toFile, noSignIn, signInValues} from "./saved";
+import {contentOf, fromFile, snapshot, toFile, noSignIn, signInValues} from "./saved";
 import {settings} from "../settings/settings";
 
 const NEW_NAME = 'New Request';
@@ -78,7 +78,7 @@ function newRequest(): OpenRequest {
 
 function opened(saved: Saved): OpenRequest {
     const request = {...newRequest(), ...fromFile(saved.request), path: saved.path};
-    return {...request, snapshot: snapshot(request)};
+    return {...request, snapshot: snapshot(request), onDisk: contentOf(saved.request)};
 }
 
 // What a tab nothing has been typed into would write.

@@ -430,3 +430,28 @@ auth: bearer
 		t.Errorf("got\n%s", got)
 	}
 }
+
+// The frontend compares what a save returned with the next listing, to tell a
+// file changed by someone else from its own save.
+func TestWhatIsSavedIsWhatIsListed(t *testing.T) {
+	s := store(t)
+	r := Request{
+		Name: "Odd text", Method: "POST", URL: "https://api.test/{{id}}?a=1",
+		Params:  []Row{{Key: "off", Value: " 1 ", Off: true}},
+		Headers: []Row{{Key: "X-Note", Value: "true", Description: "a: b # c"}},
+		Body:    Body{Type: BodyRaw, Format: RawText, Text: "\r\n  one\r\ntwo\t \n\n\u0085\u2028é😀\n"},
+		Auth:    AuthBearer, Bearer: Bearer{Token: "{{token}}"},
+		Tests: "\n\twa.test('ok', () => {});  \n\n",
+	}
+	saved, err := s.Create(col, "", r)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if saved, err = s.Update(saved.Path, r); err != nil {
+		t.Fatal(err)
+	}
+	all := list(t, s)
+	if len(all.Requests) != 1 || !reflect.DeepEqual(all.Requests[0], saved) {
+		t.Errorf("listed %+v, saved %+v", all.Requests, saved)
+	}
+}

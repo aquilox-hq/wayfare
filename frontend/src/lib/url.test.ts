@@ -1,5 +1,5 @@
 import {describe, expect, it} from 'vitest';
-import {hasQuery, paramsFromUrl, urlName, splitParts, urlParts, urlPath, urlWithParams} from './url';
+import {hasQuery, paramsFromUrl, serverOf, urlName, splitParts, urlParts, urlPath, urlWithParams} from './url';
 
 describe('paramsFromUrl', () => {
     it('reads each pair of the query, a key with no value too', () => {
@@ -99,5 +99,20 @@ describe('splitParts', () => {
         const [before, after] = splitParts(urlParts('{{a}}/{{ba}}'), 10);
         expect(before).toEqual([{text: '{{a}}', kind: 'variable'}, {text: '/', kind: 'plain'}, {text: '{{ba', kind: 'plain'}]);
         expect(after).toEqual([{text: '}}', kind: 'plain'}]);
+    });
+});
+
+describe('serverOf', () => {
+    it('is the scheme and the server, without the path or the query', () => {
+        expect(serverOf(' https://api.test:8080/users?page=2')).toBe('https://api.test:8080');
+        expect(serverOf('api.test?page=2')).toBe('api.test');
+        expect(serverOf('{{baseUrl}}/users')).toBe('{{baseUrl}}');
+        expect(serverOf('')).toBe('');
+    });
+
+    it('tells apart addresses that only look the same', () => {
+        expect(serverOf('http://api.test/a')).not.toBe(serverOf('https://api.test/a'));
+        expect(serverOf('https://api.test@other.test/a')).not.toBe(serverOf('https://api.test/a'));
+        expect(serverOf('{{baseUrl}}.other.test/a')).not.toBe(serverOf('{{baseUrl}}/a'));
     });
 });

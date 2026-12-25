@@ -70,6 +70,10 @@ export type OpenRequest = SignInValues & {
     /** What the file or history entry holds, to tell whether the tab has changed since. */
     snapshot?: string;
     saveError?: string;
+    /** What its file held when the tab last took it or wrote it; see contentOf. */
+    onDisk?: string;
+    /** The file holds something else now, which the tab has not taken; see follow.ts. */
+    fileChanged?: boolean;
     method: Method;
     url: string;
     params: Row[];

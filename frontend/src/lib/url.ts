@@ -73,6 +73,12 @@ export function urlName(url: string): string {
     return (telling.length ? telling : parts).slice(0, NAMED_PARTS).map((part) => (ID.test(part) ? ID_PART : part)).join('/');
 }
 
+/**
+ * The scheme and server of an address, as written, {{variables}} and a sign-in
+ * before an @ included. Two addresses with the same one are sent to the same place.
+ */
+export const serverOf = (url: string) => /^([a-z][a-z0-9+.-]*:\/\/)?[^/?#\\]*/i.exec(url.trim())![0];
+
 /** A query with something in it, not just the "?". */
 export const hasQuery = (url: string) => /\?[^#]/.test(url.split('#')[0]);
 

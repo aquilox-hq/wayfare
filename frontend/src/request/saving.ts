@@ -5,9 +5,10 @@ import {createSignal, flush} from "solid-js";
 import {CollectionService} from "../../bindings/wayfare/internal/services/collections";
 import type {Entry} from "../../bindings/wayfare/internal/store/history";
 import {currentCollection, loadCollections} from "../collections/collections";
+import type {OpenRequest} from "./request";
 import {closeDialog, openDialog} from "../dialogs/dialogs";
 import {failedWith} from "../lib/errors";
-import {snapshot, toFile} from "./saved";
+import {contentOf, snapshot, toFile} from "./saved";
 import {active, close, closeOthers, holdsWork, isDirty, nameOf, openEntry, show, state, update} from "./store";
 
 const SAVED_FOR = 2000; // ms the status bar says so
@@ -23,7 +24,18 @@ function announceSaved(id: number) {
     savedTimer = setTimeout(() => setJustSaved(undefined), SAVED_FOR);
 }
 
-/** Write a tab to its file, or ask for a name if it has none. */
+/** Whether a tab's file holds something other than what the tab last took from it or wrote. */
+async function changedOnDisk(request: OpenRequest) {
+    const listing = await CollectionService.List();
+    const saved = listing.requests?.find((r) => r.path === request.path);
+    return saved !== undefined && contentOf(saved.request) !== request.onDisk;
+}
+
+/**
+ * Write a tab to its file, or ask for a name if it has none. A file changed
+ * outside the app is not written over until the user has been told: the first
+ * save says so, and the next one replaces it.
+ */
 export async function save(id: number = active().id) {
     const request = state.open.find((r) => r.id === id);
     if (!request) return;
@@ -31,11 +43,19 @@ export async function save(id: number = active().id) {
         openDialog({kind: 'save', id, name: nameOf(request)});
         return;
     }
-    const written = snapshot(request);
     try {
-        await CollectionService.Update(request.path, toFile(request));
+        if (!request.fileChanged && await changedOnDisk(request)) {
+            update(id, (r) => { r.fileChanged = true; });
+            await loadCollections();
+            return;
+        }
+        // taken after the wait, with what was typed during it
+        const written = snapshot(request);
+        const saved = await CollectionService.Update(request.path, toFile(request));
         update(id, (r) => {
             r.snapshot = written;
+            r.onDisk = contentOf(saved.request);
+            r.fileChanged = false;
             r.saveError = undefined;
         });
         announceSaved(id);
@@ -84,6 +104,8 @@ export function forgetFiles(gone: (path: string) => boolean) {
             update(request.id, (r) => {
                 r.path = undefined;
                 r.snapshot = undefined;
+                r.onDisk = undefined;
+                r.fileChanged = false;
                 r.saveError = undefined;
             });
         } else {
@@ -102,6 +124,7 @@ export async function saveNew(id: number, name: string, folder: string) {
         r.name = saved.request.name;
         r.path = saved.path;
         r.snapshot = written;
+        r.onDisk = contentOf(saved.request);
         r.saveError = undefined;
     });
     announceSaved(id);
