@@ -46,6 +46,7 @@ These builds are **not signed**, so your system will warn you the first time. Th
 - **Environment values are stored as plain text**, API keys included. A secret variable is left out of an export, but every other value is in it.
 - A typed token, password or key is never saved in a request's file; use a `{{variable}}` to keep one. An OAuth 2.0 token is kept in memory only.
 - The console shows what was sent, tokens and cookies included. It is never written to disk.
+- Installing `wayfare-cli` is tested on Windows and Linux, but its page in Settings → Extensions has not been tried by hand there. If something looks wrong, tell us.
 - PDF Preview has not been checked on Windows or Linux. If it shows nothing, use Save body, and tell us.
 - A script an imported collection brings can change an environment, such as a base URL. Read it first; the Tests tab lists what it changed.
 - Scripts that use `wa.*` do not run in Postman.
