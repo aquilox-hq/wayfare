@@ -85,8 +85,12 @@ export function toSignIn(request: SignInValues): file.SignIn {
     };
 }
 
+/** The fields of a tab that are written in its file. */
+export type FileFields = SignInValues & Pick<OpenRequest,
+    'name' | 'method' | 'url' | 'params' | 'headers' | 'body' | 'bodyType' | 'rawFormat' | 'form' | 'multipart' | 'file' | 'pre' | 'tests'>;
+
 /** What saving a tab writes. A typed token, password or key is left out: secrets never go into files. */
-export const toFile = (request: OpenRequest): file.Request => ({
+export const toFile = (request: FileFields): file.Request => ({
     name: request.name,
     method: request.method,
     url: request.url,
@@ -145,7 +149,7 @@ export const signInValues = (from: SignInValues): SignInValues => {
 };
 
 /** The fields of a tab that a file fills in. */
-export const fromFile = (saved: file.Request) => ({
+export const fromFile = (saved: file.Request): FileFields => ({
     name: saved.name,
     method: saved.method as Method,
     url: saved.url,
@@ -163,4 +167,11 @@ export const fromFile = (saved: file.Request) => ({
 });
 
 /** Equal for two states of a tab that would write the same file, its name aside. */
-export const snapshot = (request: OpenRequest) => JSON.stringify({...toFile(request), name: ''});
+export const snapshot = (request: FileFields) => JSON.stringify({...toFile(request), name: ''});
+
+/**
+ * What a file holds, its name aside, to tell whether it has changed. Two
+ * readings of a file are compared, never a tab with its file: a tab may keep
+ * its rows in an order that a file does not.
+ */
+export const contentOf = (saved: file.Request) => snapshot(fromFile(saved));

@@ -21,12 +21,20 @@ export function currentCollection() {
 
 export const foldersOf = (collection: string) => library().collections?.find((c) => c.name === collection)?.folders ?? [];
 
+let asked = 0;
+
+/** Lists the saved requests again. Listings can come back out of order, so only the newest asked for is shown. */
 export async function loadCollections() {
+    const ask = ++asked;
     try {
-        show(await CollectionService.List());
+        const listing = await CollectionService.List();
+        if (ask !== asked) return;
+        // it is read each time the window gets the focus, mostly unchanged: then nothing is drawn again
+        if (JSON.stringify(listing) !== JSON.stringify(library())) show(listing);
         setError('');
         setLoading(false);
     } catch (error) {
+        if (ask !== asked) return;
         setError(failedWith('Saved requests could not be loaded.', error));
         setLoading(false);
     }

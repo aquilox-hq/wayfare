@@ -1,13 +1,15 @@
 import {Show} from "solid-js";
-import {Bar, Button, ErrorText, Icon, IconName, UrlField} from "../design-system";
+import {Bar, Button, ErrorText, Hint, Icon, IconName, UrlField} from "../design-system";
 import {activeEnvironment, variableNames} from "../environments/environments";
 import {Key} from "../shell/shortcuts";
 import {urlParts} from "../lib/url";
 import {pasteCurl} from "./curl";
 import {setMethod, setUrl} from "./editing";
+import {loadChanges} from "./reloading";
 import {active, cancel, send} from "./store";
 
 export function UrlBar() {
+    let bar!: HTMLDivElement;
     const known = (name: string) => variableNames().has(name);
     const unknown = () => urlParts(active().url).filter((part) => part.kind === 'variable' && !known(part.text.slice(2, -2).trim())).map((part) => part.text);
 
@@ -16,7 +18,7 @@ export function UrlBar() {
     const sendLabel = () => (target() ? `Send to ${target()}` : 'Send');
 
     return (
-        <Bar edge="bottom" surface="pane" class="flex flex-none flex-wrap gap-2 px-3 pt-2 pb-3">
+        <Bar ref={bar} edge="bottom" surface="pane" class="flex flex-none flex-wrap gap-2 px-3 pt-2 pb-3">
             <UrlField
                 class="flex-1"
                 method={active().method}
@@ -51,6 +53,24 @@ export function UrlBar() {
                     <span class={['col-start-1 row-start-1', {invisible: !active().sending}]}>Cancel</span>
                 </span>
             </Button>
+            <Show when={active().fileChanged}>
+                <div role="status" class="w-full">
+                    <Hint>
+                        This file changed on disk. Saving replaces it with what is here.{' '}
+                        <Button
+                            variant="link"
+                            title="Replace what is in this tab with the file"
+                            onClick={() => {
+                                loadChanges(active().id);
+                                // the button goes, so the focus moves to the field above it
+                                bar.querySelector('input')?.focus();
+                            }}
+                        >
+                            Load changes
+                        </Button>
+                    </Hint>
+                </div>
+            </Show>
             <Show when={active().saveError}>
                 <ErrorText class="w-full">{active().saveError}</ErrorText>
             </Show>
