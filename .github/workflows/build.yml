@@ -79,11 +79,11 @@ jobs:
         if: github.ref_type == 'tag'
         with:
           name: cli-release
-          path: internal/core/tools
+          path: internal/core/extensions
       - name: Check that the app knows this release's wayfare-cli
         if: github.ref_type == 'tag'
         run: |
-          grep -qF "\"tag\": \"$GITHUB_REF_NAME\"" internal/core/tools/release.json
+          grep -qF "\"tag\": \"$GITHUB_REF_NAME\"" internal/core/extensions/release.json
 
       # first, as the Go code embeds the built frontend
       - run: wails3 build

@@ -67,8 +67,16 @@ export interface Status {
     "path": string;
 
     /**
-     * PathLine is what to run once in a terminal to use the tool by its name, or
-     * empty if there is nothing to do, or the shell is not one that is known.
+     * PathFile is the shell's file that puts the tool's folder on the PATH, such as
+     * ~/.zshrc. Before an install, it is the one that Install will add a line to.
+     * It is empty if no file is changed.
+     */
+    "pathFile": string;
+
+    /**
+     * PathLine is what to run once in a terminal to use the tool by its name, when
+     * it is installed and its folder is not on the PATH. It is empty if there is
+     * nothing to do, or the shell is not one that is known.
      */
     "pathLine": string;
 }

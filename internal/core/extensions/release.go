@@ -1,7 +1,7 @@
-// Package tools knows the parts of Wayfare that are installed apart from the
+// Package extensions knows the parts of Wayfare that are installed apart from the
 // app: which file each system downloads, and how to tell that it is the right
 // one.
-package tools
+package extensions
 
 import (
 	_ "embed"

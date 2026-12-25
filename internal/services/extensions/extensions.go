@@ -1,6 +1,6 @@
-// Package tools is the service that installs and removes the parts of Wayfare
+// Package extensions is the service that installs and removes the parts of Wayfare
 // that not everyone needs. The command line tool is the only one.
-package tools
+package extensions
 
 import (
 	"context"
@@ -12,8 +12,8 @@ import (
 	"strings"
 	"sync"
 
-	release "wayfare/internal/core/tools"
-	store "wayfare/internal/store/tools"
+	release "wayfare/internal/core/extensions"
+	store "wayfare/internal/store/extensions"
 )
 
 const (
@@ -49,13 +49,18 @@ type Status struct {
 	Size int64 `json:"size"`
 	// Path is where the tool is, or would be.
 	Path string `json:"path"`
-	// PathLine is what to run once in a terminal to use the tool by its name, or
-	// empty if there is nothing to do, or the shell is not one that is known.
+	// PathFile is the shell's file that puts the tool's folder on the PATH, such as
+	// ~/.zshrc. Before an install, it is the one that Install will add a line to.
+	// It is empty if no file is changed.
+	PathFile string `json:"pathFile"`
+	// PathLine is what to run once in a terminal to use the tool by its name, when
+	// it is installed and its folder is not on the PATH. It is empty if there is
+	// nothing to do, or the shell is not one that is known.
 	PathLine string `json:"pathLine"`
 }
 
-// ToolService installs and removes the command line tool.
-type ToolService struct {
+// ExtensionService installs and removes the command line tool.
+type ExtensionService struct {
 	store     store.Store
 	release   release.Release
 	downloads string
@@ -64,7 +69,7 @@ type ToolService struct {
 }
 
 // New makes the service. note is the file that says what was installed.
-func New(note string) (*ToolService, error) {
+func New(note string) (*ExtensionService, error) {
 	current, err := release.Current()
 	if err != nil {
 		return nil, err
@@ -81,18 +86,28 @@ func New(note string) (*ToolService, error) {
 		}
 		path = filepath.Join(local, "Programs", program, program+".exe")
 	}
-	return &ToolService{store: store.Store{Note: note, Program: path}, release: current, downloads: downloads, home: home}, nil
+	return &ExtensionService{
+		store: store.Store{
+			Note:    note,
+			Program: path,
+			Profile: profileOf(runtime.GOOS, os.Getenv("SHELL"), home),
+			// An app started from the desktop may not see the shell's own PATH, so this
+			// can be false when it is there. A second line then does no harm.
+			OnPath: slices.Contains(filepath.SplitList(os.Getenv("PATH")), filepath.Dir(path)),
+		},
+		release: current, downloads: downloads, home: home,
+	}, nil
 }
 
 // Status says whether the command line tool is installed. It asks nothing of
 // the network.
-func (s *ToolService) Status() (Status, error) {
+func (s *ExtensionService) Status() (Status, error) {
 	s.mu.Lock()
 	defer s.mu.Unlock()
 	return s.status()
 }
 
-func (s *ToolService) status() (Status, error) {
+func (s *ExtensionService) status() (Status, error) {
 	file, available := s.release.For(runtime.GOOS, runtime.GOARCH)
 	status := Status{Latest: s.release.Tag, Size: file.Size, Path: s.store.Program}
 	version, err := s.store.Installed()
@@ -112,16 +127,38 @@ func (s *ToolService) status() (Status, error) {
 	default:
 		status.State = Installed
 	}
-	if version != "" {
-		status.PathLine = pathLine(runtime.GOOS, os.Getenv("SHELL"), os.Getenv("PATH"), s.home)
-	}
+	s.addPath(&status)
 	return status, nil
+}
+
+// addPath says how the tool's folder gets on the PATH of the user's shell.
+func (s *ExtensionService) addPath(status *Status) {
+	profile := s.store.Profile
+	if profile.File == "" || status.State == Foreign || status.State == Unavailable {
+		return
+	}
+	// A file that cannot be read is as one without the line: the user is given
+	// the line to run, and Install says what is wrong with the file.
+	has, err := profile.HasLine()
+	has = has && err == nil
+	file := s.shown(profile.File)
+	switch {
+	case status.State == Absent:
+		if !has && !s.store.OnPath {
+			status.PathFile = file
+		}
+	case has:
+		status.PathFile = file
+	case !s.store.OnPath:
+		status.PathLine = "echo '" + profile.Line + "' >> " + file
+	}
 }
 
 // Install downloads the command line tool of the app's own version and puts it
 // in its place, over an earlier one. Cancelling the call stops the download,
-// and leaves what was there.
-func (s *ToolService) Install(ctx context.Context) (Status, error) {
+// and leaves what was there; it then returns nothing, and no error, as the
+// frontend has stopped listening and an error would be logged as a failure.
+func (s *ExtensionService) Install(ctx context.Context) (Status, error) {
 	s.mu.Lock()
 	defer s.mu.Unlock()
 	file, available := s.release.For(runtime.GOOS, runtime.GOARCH)
@@ -133,14 +170,14 @@ func (s *ToolService) Install(ctx context.Context) (Status, error) {
 		return Status{}, err
 	}
 	data, err := release.Download(ctx, s.downloads+"/"+s.release.Tag+"/"+file.Name, file)
+	if ctx.Err() != nil {
+		return Status{}, nil
+	}
 	if err != nil {
 		return Status{}, err
 	}
 	tool, err := release.Unpack(file.Name, data, filepath.Base(s.store.Program))
 	if err != nil {
-		return Status{}, err
-	}
-	if err := ctx.Err(); err != nil {
 		return Status{}, err
 	}
 	if err := s.store.Install(s.release.Tag, tool); err != nil {
@@ -150,7 +187,7 @@ func (s *ToolService) Install(ctx context.Context) (Status, error) {
 }
 
 // Remove deletes the command line tool, if the app installed it.
-func (s *ToolService) Remove() (Status, error) {
+func (s *ExtensionService) Remove() (Status, error) {
 	s.mu.Lock()
 	defer s.mu.Unlock()
 	if err := s.store.Remove(); err != nil {
@@ -159,26 +196,37 @@ func (s *ToolService) Remove() (Status, error) {
 	return s.status()
 }
 
-// pathLine is the command that puts ~/.local/bin on the PATH of the user's
-// shell. Windows needs none, as the store does it. An app started from the
-// desktop may not see the shell's own PATH, so the line can be offered when it
-// is not needed; running it then does no harm.
-func pathLine(goos, shell, path, home string) string {
-	if goos == "windows" || slices.Contains(filepath.SplitList(path), filepath.Join(home, ".local", "bin")) {
-		return ""
+// profileOf is the file that the user's shell reads as it starts, and the line
+// that puts ~/.local/bin on its PATH. Windows needs none, as the store changes
+// the PATH itself, and for a shell that is not known it is empty.
+func profileOf(goos, shell, home string) store.Profile {
+	if goos == "windows" {
+		return store.Profile{}
 	}
-	const export = `echo 'export PATH="$HOME/.local/bin:$PATH"' >> `
+	const export = `export PATH="$HOME/.local/bin:$PATH"`
 	switch shell[strings.LastIndex(shell, "/")+1:] {
 	case "zsh":
-		return export + "~/.zshrc"
+		return store.Profile{File: filepath.Join(home, ".zshrc"), Line: export}
 	case "bash":
-		// macOS opens each terminal as a login shell, which reads another file.
-		if goos == "darwin" {
-			return export + "~/.bash_profile"
+		if goos != "darwin" {
+			return store.Profile{File: filepath.Join(home, ".bashrc"), Line: export}
 		}
-		return export + "~/.bashrc"
+		// macOS opens each terminal as a login shell, which reads only the first of
+		// these that exists. Making an earlier one would hide the user's own.
+		for _, name := range []string{".bash_profile", ".bash_login", ".profile"} {
+			file := filepath.Join(home, name)
+			if _, err := os.Stat(file); err == nil {
+				return store.Profile{File: file, Line: export}
+			}
+		}
+		return store.Profile{File: filepath.Join(home, ".bash_profile"), Line: export}
 	case "fish":
-		return "fish_add_path ~/.local/bin"
+		return store.Profile{File: filepath.Join(home, ".config", "fish", "config.fish"), Line: "set -gx PATH $HOME/.local/bin $PATH"}
 	}
-	return ""
+	return store.Profile{}
+}
+
+// shown is a file of the user's home as a shell writes it: ~/.zshrc.
+func (s *ExtensionService) shown(file string) string {
+	return "~" + strings.TrimPrefix(file, s.home)
 }

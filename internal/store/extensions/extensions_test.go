@@ -1,4 +1,4 @@
-package tools
+package extensions
 
 import (
 	"errors"
@@ -17,7 +17,7 @@ func newStore(t *testing.T) Store {
 		t.Skip("this would change the user's PATH")
 	}
 	dir := t.TempDir()
-	return Store{Note: filepath.Join(dir, "wayfare", "tools.json"), Program: filepath.Join(dir, ".local", "bin", "wayfare-cli")}
+	return Store{Note: filepath.Join(dir, "wayfare", "extensions.json"), Program: filepath.Join(dir, ".local", "bin", "wayfare-cli")}
 }
 
 func installed(t *testing.T, s Store, want string) {
@@ -147,7 +147,7 @@ func TestSaysWhenItsNoteCannotBeRead(t *testing.T) {
 		if err := errors.Join(os.MkdirAll(filepath.Dir(s.Note), 0o700), os.WriteFile(s.Note, []byte(text), 0o600)); err != nil {
 			t.Fatal(err)
 		}
-		if _, err := s.Installed(); err == nil || !strings.Contains(err.Error(), "tools.json") {
+		if _, err := s.Installed(); err == nil || !strings.Contains(err.Error(), "extensions.json") {
 			t.Errorf("%s: got %v", text, err)
 		}
 	}

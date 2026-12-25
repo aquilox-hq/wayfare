@@ -1,7 +1,7 @@
-// Package tools keeps a program that the app installs for the user, and a note
+// Package extensions keeps a program that the app installs for the user, and a note
 // of what it wrote, so that it never writes over or deletes a file of the
 // user's own. It knows nothing about the app.
-package tools
+package extensions
 
 import (
 	"crypto/sha256"
@@ -38,12 +38,19 @@ type note struct {
 	// OnPath says that the app put the program's folder on the user's PATH, and
 	// so takes it out again.
 	OnPath bool `json:"onPath"`
+	// Profile is the shell's file that the app added a line to, and the line. It
+	// is empty if the app added none.
+	Profile Profile `json:"profile"`
 }
 
 // Store installs one program.
 type Store struct {
 	Note    string // Note is the file that says what was written.
 	Program string // Program is the full path of the program.
+	Profile Profile
+	// OnPath says that the program's folder is on the user's PATH already, so
+	// that Install adds no line to the Profile.
+	OnPath bool
 }
 
 // Installed returns the version that is installed, or "" for none. It returns
@@ -80,14 +87,15 @@ func (s Store) versionOf(n note) (string, error) {
 }
 
 // Install writes a version of the program, over an earlier one that the app
-// wrote, and puts its folder on the user's PATH where the system has a safe way
-// to.
+// wrote. The first time, it also puts the program's folder on the user's PATH;
+// an update does not, as the user may have taken it out since.
 func (s Store) Install(version string, program []byte) error {
 	n, err := s.read()
 	if err != nil {
 		return err
 	}
-	if _, err := s.versionOf(n); err != nil {
+	earlier, err := s.versionOf(n)
+	if err != nil {
 		return err
 	}
 	// The note comes first, holding the old and the new, so that whichever file
@@ -101,9 +109,28 @@ func (s Store) Install(version string, program []byte) error {
 		return err
 	}
 	n.Programs = []written{added}
-	changed, err := addToPath(filepath.Dir(s.Program))
-	n.OnPath = n.OnPath || changed
+	if earlier == "" {
+		err = s.setPath(&n)
+	}
 	return errors.Join(err, s.write(n))
+}
+
+// setPath puts the program's folder on the user's PATH, and notes what it
+// changed.
+func (s Store) setPath(n *note) error {
+	changed, err := addToPath(filepath.Dir(s.Program))
+	if err != nil {
+		return err
+	}
+	n.OnPath = n.OnPath || changed
+	if s.OnPath || s.Profile.File == "" {
+		return nil
+	}
+	ours, err := s.Profile.add()
+	if ours {
+		n.Profile = s.Profile
+	}
+	return err
 }
 
 // Remove deletes the program that the app wrote, and undoes what Install did to
@@ -124,34 +151,54 @@ func (s Store) Remove() error {
 			return err
 		}
 	}
+	if n.Profile.File != "" {
+		// ~/.local/bin is shared: while it holds other programs, they need the line.
+		others, err := os.ReadDir(filepath.Dir(s.Program))
+		if err != nil && !errors.Is(err, fs.ErrNotExist) {
+			return err
+		}
+		if len(others) == 0 {
+			if err := n.Profile.remove(); err != nil {
+				return err
+			}
+		}
+	}
 	if err := os.Remove(s.Note); err != nil && !errors.Is(err, fs.ErrNotExist) {
 		return err
 	}
 	return nil
 }
 
-// replace writes the program beside its place and renames it there, so that
-// nobody can run half of it.
+// replace writes the program in its place, making its folder if there is none.
 func replace(name string, program []byte) error {
 	// A folder such as ~/.local/bin is shared with other programs, so it is made
 	// as they would make it.
 	if err := os.MkdirAll(filepath.Dir(name), 0o755); err != nil {
 		return fmt.Errorf("could not make the tool's folder: %w", err)
 	}
+	if err := writeWhole(name, program, 0o755); err != nil {
+		return fmt.Errorf("could not write the tool (if it is running, wait for it to end): %w", err)
+	}
+	return nil
+}
+
+// writeWhole writes a file beside its place and renames it there, so that
+// nobody can read or run half of it.
+func writeWhole(name string, data []byte, mode fs.FileMode) error {
 	temp, err := os.CreateTemp(filepath.Dir(name), ".wayfare-tool-")
 	if err != nil {
-		return fmt.Errorf("could not write the tool: %w", err)
+		return err
 	}
-	_, err = temp.Write(program)
+	_, err = temp.Write(data)
 	err = errors.Join(err, temp.Close())
 	if err == nil {
-		err = os.Chmod(temp.Name(), 0o755)
+		err = os.Chmod(temp.Name(), mode)
 	}
 	if err == nil {
 		err = os.Rename(temp.Name(), name)
 	}
 	if err != nil {
-		return errors.Join(fmt.Errorf("could not write the tool (if it is running, wait for it to end): %w", err), os.Remove(temp.Name()))
+		return errors.Join(err, os.Remove(temp.Name()))
 	}
 	return nil
 }

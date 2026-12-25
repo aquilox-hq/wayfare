@@ -1,4 +1,4 @@
-package tools
+package extensions
 
 import (
 	"archive/tar"
@@ -14,12 +14,12 @@ import (
 	"runtime"
 	"testing"
 
-	release "wayfare/internal/core/tools"
-	store "wayfare/internal/store/tools"
+	release "wayfare/internal/core/extensions"
+	store "wayfare/internal/store/extensions"
 )
 
 // service is one whose release holds a program with the given text.
-func service(t *testing.T, tag, text string) *ToolService {
+func service(t *testing.T, tag, text string) *ExtensionService {
 	t.Helper()
 	if runtime.GOOS == "windows" {
 		t.Skip("this would change the user's PATH")
@@ -43,8 +43,8 @@ func service(t *testing.T, tag, text string) *ToolService {
 	t.Cleanup(server.Close)
 	sum := sha256.Sum256(archive.Bytes())
 	home := t.TempDir()
-	return &ToolService{
-		store:     store.Store{Note: filepath.Join(home, "tools.json"), Program: filepath.Join(home, ".local", "bin", program)},
+	return &ExtensionService{
+		store:     store.Store{Note: filepath.Join(home, "extensions.json"), Program: filepath.Join(home, ".local", "bin", program)},
 		downloads: server.URL,
 		home:      home,
 		release: release.Release{Tag: tag, Files: map[string]release.File{
@@ -53,7 +53,7 @@ func service(t *testing.T, tag, text string) *ToolService {
 	}
 }
 
-func state(t *testing.T, s *ToolService, want State, version string) {
+func state(t *testing.T, s *ExtensionService, want State, version string) {
 	t.Helper()
 	if got, err := s.Status(); err != nil || got.State != want || got.Version != version {
 		t.Errorf("got %+v, %v, want %s %q", got, err, want, version)
@@ -90,9 +90,10 @@ func TestAFailedInstallLeavesWhatWasThere(t *testing.T) {
 	next.store = s.store
 	cancelled, cancel := context.WithCancel(t.Context())
 	cancel()
-	if _, err := next.Install(cancelled); err == nil {
-		t.Error("a cancelled install gave no error")
+	if got, err := next.Install(cancelled); err != nil || got != (Status{}) {
+		t.Errorf("a cancelled install gave %+v, %v", got, err)
 	}
+	state(t, next, Outdated, "v1")
 	for system, file := range next.release.Files {
 		file.SHA256 = "0"
 		next.release.Files[system] = file
@@ -122,24 +123,56 @@ func TestSaysWhenThereIsNothingToInstall(t *testing.T) {
 	}
 }
 
-func TestThePathLineIsForTheUsersShell(t *testing.T) {
-	const line = `echo 'export PATH="$HOME/.local/bin:$PATH"' >> `
-	for _, c := range []struct{ goos, shell, path, want string }{
-		{"darwin", "/bin/zsh", "/usr/bin", line + "~/.zshrc"},
-		{"darwin", "/bin/bash", "/usr/bin", line + "~/.bash_profile"},
-		{"linux", "/usr/bin/bash", "/usr/bin", line + "~/.bashrc"},
-		{"linux", "/usr/bin/fish", "/usr/bin", "fish_add_path ~/.local/bin"},
-		{"linux", "/bin/other", "/usr/bin", ""},
-		{"linux", "", "/usr/bin", ""},
-		{"windows", "", "", ""},
+func TestTheProfileIsOfTheUsersShell(t *testing.T) {
+	home := t.TempDir()
+	for _, c := range []struct{ goos, shell, want string }{
+		{"darwin", "/bin/zsh", ".zshrc"},
+		{"darwin", "/bin/bash", ".bash_profile"},
+		{"linux", "/usr/bin/bash", ".bashrc"},
+		{"linux", "/usr/bin/fish", filepath.Join(".config", "fish", "config.fish")},
+		{"linux", "/bin/other", ""},
+		{"linux", "", ""},
+		{"windows", "/bin/bash", ""},
 	} {
-		if got := pathLine(c.goos, c.shell, c.path, "/home/amy"); got != c.want {
-			t.Errorf("%+v: got %q", c, got)
+		want := ""
+		if c.want != "" {
+			want = filepath.Join(home, c.want)
+		}
+		if got := profileOf(c.goos, c.shell, home); got.File != want || (got.Line == "") != (want == "") {
+			t.Errorf("%+v: got %+v", c, got)
 		}
 	}
-	if runtime.GOOS != "windows" {
-		if got := pathLine("linux", "/bin/zsh", "/usr/bin:/home/amy/.local/bin", "/home/amy"); got != "" {
-			t.Errorf("already on the PATH: got %q", got)
+	// a new .bash_profile would hide this one
+	if err := os.WriteFile(filepath.Join(home, ".profile"), nil, 0o600); err != nil {
+		t.Fatal(err)
+	}
+	if got := profileOf("darwin", "/bin/bash", home); got.File != filepath.Join(home, ".profile") {
+		t.Errorf("got %+v", got)
+	}
+}
+
+func TestSaysHowTheToolGetsOnThePath(t *testing.T) {
+	s := service(t, "v1", "one")
+	s.store.Profile = profileOf("linux", "/bin/zsh", s.home)
+	says := func(when, file, line string) {
+		t.Helper()
+		if got, err := s.Status(); err != nil || got.PathFile != file || got.PathLine != line {
+			t.Errorf("%s: got %+v, %v", when, got, err)
 		}
 	}
+	says("before", "~/.zshrc", "")
+	if _, err := s.Install(t.Context()); err != nil {
+		t.Fatal(err)
+	}
+	says("installed", "~/.zshrc", "")
+	if err := os.Remove(s.store.Profile.File); err != nil {
+		t.Fatal(err)
+	}
+	says("the line taken out", "", `echo 'export PATH="$HOME/.local/bin:$PATH"' >> ~/.zshrc`)
+	s.store.OnPath = true
+	says("on the PATH another way", "", "")
+	if _, err := s.Remove(); err != nil {
+		t.Fatal(err)
+	}
+	says("nothing to add", "", "")
 }

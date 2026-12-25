@@ -35,7 +35,7 @@ Download the build for your system from the repository's Releases page. These ar
 
 ## Run in CI
 
-`wayfare-cli` runs a saved collection without the app, and exits with an error when a test fails. It is a download of its own on the Releases page, one file for Linux, macOS or Windows that needs nothing else installed.
+`wayfare-cli` runs a saved collection without the app, and exits with an error when a test fails. Install it from the app, in Settings → Extensions, or for a pipeline download it from the Releases page: one file for Linux, macOS or Windows that needs nothing else installed.
 
 ```sh
 wayfare-cli run --var baseUrl=https://staging.example.com --var-env token=API_TOKEN --junit report.xml ./api-tests

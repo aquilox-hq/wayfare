@@ -13,11 +13,11 @@ import (
 	"wayfare/internal/services/bodies"
 	"wayfare/internal/services/collections"
 	"wayfare/internal/services/environments"
+	"wayfare/internal/services/extensions"
 	"wayfare/internal/services/history"
 	"wayfare/internal/services/requests"
 	"wayfare/internal/services/runs"
 	"wayfare/internal/services/settings"
-	"wayfare/internal/services/tools"
 	"wayfare/internal/store/appfolders"
 )
 
@@ -38,7 +38,7 @@ func Run(assets fs.FS) error {
 	runService := runs.New(requestService, folders.Runs)
 	collectionService := collections.New(folders.Collections, jars, historyService, runService, environmentService)
 
-	toolService, err := tools.New(folders.Tools)
+	extensionService, err := extensions.New(folders.Extensions)
 	if err != nil {
 		return err
 	}
@@ -53,7 +53,7 @@ func Run(assets fs.FS) error {
 			application.NewService(environmentService),
 			application.NewService(collectionService),
 			application.NewService(historyService),
-			application.NewService(toolService),
+			application.NewService(extensionService),
 			// a picture or a PDF is drawn from its file, at bodies.Route
 			application.NewServiceWithOptions(bodyService, application.ServiceOptions{Route: bodies.Route}),
 		},

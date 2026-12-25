@@ -65,7 +65,7 @@ package() {
         files+="${files:+,}
     \"$target\": {\"name\": \"$file\", \"sha256\": \"$(shasum -a 256 "dist/$file" | cut -d' ' -f1)\", \"size\": $(($(wc -c <"dist/$file")))}"
     done
-    # the app is built with this file (internal/core/tools), so that it takes no
+    # the app is built with this file (internal/core/extensions), so that it takes no
     # other download than these
     printf '{\n  "tag": "%s",\n  "files": {%s\n  }\n}\n' "$1" "$files" >dist/release.json
 }
