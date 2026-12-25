@@ -9,6 +9,8 @@ import (
 	"runtime"
 	"strings"
 	"testing"
+
+	store "wayfare/internal/store/extensions"
 )
 
 // Each shell is really started, in a home folder of the test's own, as only it
@@ -51,6 +53,59 @@ func TestANewTerminalFindsTheTool(t *testing.T) {
 				t.Errorf("the shell's file is now %q, %v", text, err)
 			}
 		})
+	}
+}
+
+// ~/.zshenv sets the folder, and prints something, as a user's may.
+func TestFindsTheFolderOfZsh(t *testing.T) {
+	shell, err := exec.LookPath("zsh")
+	if err != nil {
+		t.Skip("it is not installed")
+	}
+	t.Setenv("ZDOTDIR", "")
+	if err := os.Unsetenv("ZDOTDIR"); err != nil {
+		t.Fatal(err)
+	}
+	s := service(t, "v1", "#!/bin/sh\necho it runs\n")
+	if got := userProfile(runtime.GOOS, shell, s.home); got.File != filepath.Join(s.home, ".zshrc") {
+		t.Errorf("without ZDOTDIR: got %q", got.File)
+	}
+	if err := os.WriteFile(filepath.Join(s.home, ".zshenv"), []byte("echo hello\nZDOTDIR=\"$HOME/my zsh\"\n"), 0o600); err != nil {
+		t.Fatal(err)
+	}
+	s.findProfile = func() store.Profile { return userProfile(runtime.GOOS, shell, s.home) }
+	want := filepath.Join(s.home, "my zsh", ".zshrc")
+	if got, err := s.Status(); err != nil || s.store.Profile.File != want || got.PathFile != "~/my zsh/.zshrc" {
+		t.Fatalf("got %+v, %v, and the file %q", got, err, s.store.Profile.File)
+	}
+	if _, err := s.Install(t.Context()); err != nil {
+		t.Fatal(err)
+	}
+	if out, found := inNewTerminal(t, shell, s.home); !found || !strings.Contains(out, "it runs") {
+		t.Errorf("not found: %s", out)
+	}
+
+	// The line for the user to run works too.
+	if err := os.WriteFile(want, nil, 0o600); err != nil {
+		t.Fatal(err)
+	}
+	got, err := s.Status()
+	if err != nil || got.PathLine == "" {
+		t.Fatalf("got %+v, %v", got, err)
+	}
+	if out, err := exec.CommandContext(t.Context(), "/bin/sh", "-c", got.PathLine).CombinedOutput(); err != nil {
+		t.Fatalf("%s: %s, %v", got.PathLine, out, err)
+	}
+	if out, found := inNewTerminal(t, shell, s.home); !found {
+		t.Errorf("not found after the line was run: %s", out)
+	}
+}
+
+func TestFindsTheFolderOfFish(t *testing.T) {
+	dir := t.TempDir()
+	t.Setenv("XDG_CONFIG_HOME", dir)
+	if got := userProfile("linux", "/usr/bin/fish", "/home/amy"); got.File != filepath.Join(dir, "fish", "config.fish") {
+		t.Errorf("got %q", got.File)
 	}
 }
 

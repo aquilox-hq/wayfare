@@ -617,3 +617,36 @@ func TestRedirectsAndRetries(t *testing.T) {
 	_, out, _ = execute(t, "run", "-v", "--retries", "1", busy)
 	has(t, out, " 200 ", "sent 2 times")
 }
+
+func TestSaysWhyARequestCouldNotBeTried(t *testing.T) {
+	server, got := recorder(t, 200)
+	for body, want := range map[string]string{
+		"url: ftp://SECRET.test\n": "Could not be tried: the address is not valid",
+		"url: SERVER\nmethod: POST\nbody:\n  type: binary\n  file: /SECRET/photo.png\n": "Could not be tried: a file to send is not there",
+	} {
+		report := filepath.Join(t.TempDir(), "r.xml")
+		code, out, problems := execute(t, "run", collection(t, server, map[string]string{"a.yaml": "name: A\n" + body}), "-o", report)
+		data, err := os.ReadFile(report)
+		if code != exitFailed || len(*got) != 0 || err != nil {
+			t.Errorf("exit code %d, sent %v, %v", code, *got, err)
+		}
+		has(t, out, want)
+		has(t, string(data), want)
+		if strings.Contains(out+problems+string(data), "SECRET") {
+			t.Errorf("the address or the path is in the output:\n%s", out)
+		}
+	}
+}
+
+func TestSaysWhenAPathCannotBeOpened(t *testing.T) {
+	appOf(t)
+	server, _ := recorder(t, 200)
+	good := collection(t, server, map[string]string{"a.yaml": passing})
+	// Every system refuses a name this long, whoever runs the test.
+	long := strings.Repeat("x", 5000)
+	for _, args := range [][]string{{"run", long}, {"run", good, "--env", long}} {
+		if code, _, problems := execute(t, args...); code != exitError || !strings.Contains(problems, "could not open") {
+			t.Errorf("exit code %d: %.200s", code, problems)
+		}
+	}
+}

@@ -9,6 +9,7 @@ import (
 	"errors"
 	"fmt"
 	"io"
+	"io/fs"
 	"net/http"
 	"net/http/httptrace"
 	"net/url"
@@ -355,7 +356,7 @@ func build(ctx context.Context, r Request) (*http.Request, error) {
 
 	u, err := ParseURL(r.URL)
 	if err != nil {
-		return nil, err
+		return nil, &Unsent{"the address is not valid", err}
 	}
 	u.RawQuery = EscapeQuery(u.RawQuery)
 	if key := r.APIKey; key != nil && key.Name != "" && key.In == InQuery {
@@ -363,12 +364,15 @@ func build(ctx context.Context, r Request) (*http.Request, error) {
 	}
 
 	body, contentType, err := encodeBody(r)
+	if errors.Is(err, fs.ErrNotExist) {
+		return nil, &Unsent{"a file to send is not there", err}
+	}
 	if err != nil {
-		return nil, err
+		return nil, &Unsent{"a file to send is not chosen, cannot be read, or is larger than 100 MB", err}
 	}
 	req, err := http.NewRequestWithContext(ctx, r.Method, u.String(), body)
 	if err != nil {
-		return nil, fmt.Errorf("invalid request: %w", err)
+		return nil, &Unsent{"the request is not valid", fmt.Errorf("invalid request: %w", err)}
 	}
 
 	for _, h := range r.Headers {

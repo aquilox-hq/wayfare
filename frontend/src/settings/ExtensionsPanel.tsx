@@ -2,7 +2,7 @@ import {createEffect, createSignal, Show} from "solid-js";
 import {Button, ErrorText, Icon, IconBadge, IconName, ListRowButton, Text} from "../design-system";
 import {SettingId} from "../dialogs/dialogs";
 import {CommandLineToolPage} from "./CommandLineToolPage";
-import {loadTool, toolError} from "./extensions";
+import {loadTool, setToolError, toolError} from "./extensions";
 import {ToolPill} from "./ToolPill";
 
 /** Extensions: the list of them, and the page of the one opened. */
@@ -14,7 +14,11 @@ export function ExtensionsPanel(props: {shown: boolean; pointed?: SettingId}) {
     const [opened, setOpened] = createSignal<boolean>((last) => pointed() || (last ?? false));
 
     // looked at each time it is shown, as its file can be deleted outside the app
-    createEffect(() => props.shown, (shown) => { if (shown) void loadTool(); });
+    // an error has been read by the time it is left; one that comes while it is hidden waits to be
+    createEffect(() => props.shown, (shown) => {
+        if (shown) void loadTool();
+        else setToolError('');
+    });
 
     // what was pressed is gone, so the focus goes to its counterpart on the other page
     const open = () => {

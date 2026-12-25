@@ -4,6 +4,7 @@ import (
 	"encoding/json"
 	"errors"
 	"fmt"
+	"io/fs"
 	"os"
 	"path/filepath"
 	"strings"
@@ -33,7 +34,7 @@ func sourceOf(collection string) (source, error) {
 	info, err := os.Stat(at)
 	if err != nil {
 		if at = named(collection, func(app appfolders.Folders) string { return app.Collections }); at == "" {
-			return source{}, fmt.Errorf("there is no file or folder %q, and no collection of that name in the app", collection)
+			return source{}, notFound(collection, "there is no file or folder %q, and no collection of that name in the app")
 		}
 	} else if !info.IsDir() {
 		from, err := exported(at)
@@ -47,6 +48,16 @@ func sourceOf(collection string) (source, error) {
 		return source{}, fmt.Errorf("could not read the collection: %w", err)
 	}
 	return source{library: library}, nil
+}
+
+// notFound is the error for what is neither at a path nor the name of something,
+// with the words for it. Something may be there that cannot be reached, as in a
+// folder of another user, and then that is what to say.
+func notFound(asked, words string) error {
+	if _, err := os.Stat(asked); err != nil && !errors.Is(err, fs.ErrNotExist) {
+		return fmt.Errorf("could not open %q: %w", asked, err)
+	}
+	return fmt.Errorf(words, asked)
 }
 
 // named returns the path of what has a name in one of the app's folders, or ""
@@ -178,7 +189,7 @@ func findEnvironment(asked string, exported []environment.Environment) (environm
 			return env, nil
 		}
 	}
-	err := fmt.Errorf("there is no file %q, and no environment of that name", asked)
+	err := notFound(asked, "there is no file %q, and no environment of that name")
 	if len(problems) > 0 {
 		err = fmt.Errorf("%w; these could not be read: %s", err, strings.Join(problems, "; "))
 	}
