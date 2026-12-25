@@ -9,6 +9,7 @@ import (
 	"io/fs"
 	"os"
 	"path"
+	"path/filepath"
 	"slices"
 	"strings"
 
@@ -80,43 +81,21 @@ func (s Store) open() (*os.Root, error) {
 	return root, nil
 }
 
+func newLibrary(dir string) Library {
+	return Library{Dir: dir, Collections: []Collection{}, Requests: []Saved{}, SignIns: map[string]SignIn{}, Problems: []string{}}
+}
+
 // List returns the saved requests. A file that cannot be read is reported, and
 // does not hide the others.
 func (s Store) List() (Library, error) {
-	all := Library{Dir: s.Dir, Collections: []Collection{}, Requests: []Saved{}, SignIns: map[string]SignIn{}, Problems: []string{}}
+	all := newLibrary(s.Dir)
 	root, err := s.open()
 	if err != nil {
 		return all, err
 	}
 	defer root.Close()
 
-	// read takes in the requests of one directory and returns the folders in it.
-	read := func(dir string) ([]string, error) {
-		folders := []string{}
-		entries, err := fs.ReadDir(root.FS(), dir)
-		if err != nil {
-			return folders, fmt.Errorf("list requests: %w", err)
-		}
-		for _, entry := range entries {
-			name := entry.Name()
-			switch {
-			case strings.HasPrefix(name, "."):
-			case entry.IsDir():
-				folders = append(folders, name)
-			case dir != "." && entry.Type().IsRegular() && strings.HasSuffix(name, extension):
-				at := path.Join(dir, name)
-				request, err := load(root, at)
-				if err != nil {
-					all.Problems = append(all.Problems, fmt.Sprintf("%s: %v", at, err))
-					continue
-				}
-				all.Requests = append(all.Requests, savedAt(at, request))
-			}
-		}
-		return folders, nil
-	}
-
-	names, err := read(".")
+	names, err := all.readDir(root, ".")
 	if err != nil {
 		return all, err
 	}
@@ -126,32 +105,112 @@ func (s Store) List() (Library, error) {
 		}
 		names = []string{DefaultCollection}
 	}
-	signIn := func(dir string) {
-		got, set, err := readSignIn(root, dir)
-		if err != nil {
-			all.Problems = append(all.Problems, fmt.Sprintf("%s/%s: %v", dir, signInFile, err))
-		} else if set {
-			all.SignIns[dir] = got
-		}
-	}
 	for _, name := range names {
-		signIn(name)
-		folders, err := read(name)
-		if err != nil {
-			all.Problems = append(all.Problems, fmt.Sprintf("%s: %v", name, err))
-		}
-		for _, folder := range folders {
-			signIn(path.Join(name, folder))
-			if _, err := read(path.Join(name, folder)); err != nil {
-				all.Problems = append(all.Problems, fmt.Sprintf("%s/%s: %v", name, folder, err))
-			}
-		}
-		all.Collections = append(all.Collections, Collection{name, folders})
+		all.readCollection(root, name)
 	}
-	slices.SortStableFunc(all.Requests, func(a, b Saved) int {
+	all.sort()
+	return all, nil
+}
+
+// ReadCollection reads the one collection kept in the folder dir, wherever it
+// is, and never writes. As in List, what cannot be read is in Problems.
+func ReadCollection(dir string) (Library, error) {
+	all := newLibrary(dir)
+	full, err := filepath.Abs(dir)
+	if err != nil {
+		return all, err
+	}
+	// A link to a collection is followed here, as os.Root follows none that
+	// leads outside it.
+	if full, err = filepath.EvalSymlinks(full); err != nil {
+		return all, err
+	}
+	if info, err := os.Stat(full); err != nil {
+		return all, err
+	} else if !info.IsDir() {
+		return all, fmt.Errorf("%s: not a folder", dir)
+	}
+	all.Dir = filepath.Dir(full)
+	root, err := os.OpenRoot(all.Dir)
+	if err != nil {
+		return all, err
+	}
+	defer root.Close()
+
+	// The requests of a folder in a folder are never read. They are reported, as
+	// they mean that dir holds collections and is not one itself.
+	for _, deep := range all.readCollection(root, filepath.Base(full)) {
+		if found, _ := fs.Glob(root.FS(), path.Join(deep, "*"+extension)); len(found) > 0 {
+			all.Problems = append(all.Problems, deep+": a folder inside a folder is not read; is this one collection?")
+		}
+	}
+	all.sort()
+	return all, nil
+}
+
+// readCollection takes in a collection, and returns the folders inside its
+// folders, which are not read.
+func (l *Library) readCollection(root *os.Root, name string) (deeper []string) {
+	l.readSignIn(root, name)
+	folders, err := l.readDir(root, name)
+	if err != nil {
+		l.Problems = append(l.Problems, fmt.Sprintf("%s: %v", name, err))
+	}
+	for _, folder := range folders {
+		dir := path.Join(name, folder)
+		l.readSignIn(root, dir)
+		inside, err := l.readDir(root, dir)
+		if err != nil {
+			l.Problems = append(l.Problems, fmt.Sprintf("%s: %v", dir, err))
+		}
+		for _, d := range inside {
+			deeper = append(deeper, path.Join(dir, d))
+		}
+	}
+	l.Collections = append(l.Collections, Collection{name, folders})
+	return deeper
+}
+
+// readDir takes in the requests of one directory and returns the folders in it.
+func (l *Library) readDir(root *os.Root, dir string) ([]string, error) {
+	folders := []string{}
+	entries, err := fs.ReadDir(root.FS(), dir)
+	if err != nil {
+		return folders, fmt.Errorf("list requests: %w", err)
+	}
+	for _, entry := range entries {
+		name := entry.Name()
+		switch {
+		case strings.HasPrefix(name, "."):
+		case entry.IsDir():
+			folders = append(folders, name)
+		case dir != "." && entry.Type().IsRegular() && strings.HasSuffix(name, extension):
+			at := path.Join(dir, name)
+			request, err := load(root, at)
+			if err != nil {
+				l.Problems = append(l.Problems, fmt.Sprintf("%s: %v", at, err))
+				continue
+			}
+			l.Requests = append(l.Requests, savedAt(at, request))
+		}
+	}
+	return folders, nil
+}
+
+// readSignIn takes in what a directory sets, if it sets anything.
+func (l *Library) readSignIn(root *os.Root, dir string) {
+	got, set, err := readSignIn(root, dir)
+	if err != nil {
+		l.Problems = append(l.Problems, fmt.Sprintf("%s/%s: %v", dir, signInFile, err))
+	} else if set {
+		l.SignIns[dir] = got
+	}
+}
+
+func (l *Library) sort() {
+	slices.SortStableFunc(l.Requests, func(a, b Saved) int {
 		return strings.Compare(strings.ToLower(a.Request.Name), strings.ToLower(b.Request.Name))
 	})
-	return all, nil
 }
 
 // destination is the directory for a request: in a collection, which must

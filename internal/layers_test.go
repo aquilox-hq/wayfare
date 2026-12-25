@@ -17,6 +17,7 @@ var allowed = map[string][]string{
 	"core":     {},
 	"formats":  {"core", "store"},
 	"store":    {"core"},
+	"cli":      {"core", "formats", "store"},
 	"services": {"core", "formats", "store", "services"},
 	"app":      {"core", "formats", "store", "services"},
 }

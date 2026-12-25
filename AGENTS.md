@@ -108,7 +108,9 @@ cd frontend && npm install <package>   # frontend dependency (ask first)
 
 ```
 main.go                     embeds the built frontend and calls internal/app (the only Go file in the root)
+cmd/wayfare-cli/            the command that runs a collection without the app; only calls internal/cli
 internal/app/               app and window setup; makes the services and registers them
+internal/cli/               the command's flags, its run and what it prints; plain Go, no Wails imports
 internal/services/          the services the frontend calls, one package for each; plain Go with Wails only for events and dialogs
   files/                    the system's file pickers, which every service opens through, and reading and writing the files they chose
   settings/                 the settings service, which loads and saves them through internal/store/settings
@@ -202,7 +204,7 @@ When a file grows past one clear job, split it by area (for example `history/His
 - Expose Go to the frontend as a service: a struct registered with `application.NewService(...)` in `internal/app`. The frontend calls it through `frontend/bindings`.
 - A method one service offers another is exported, so mark it `//wails:ignore` or the frontend gets a binding for it. A service's name carries into its binding (`CollectionService`), so keep it when moving a service.
 - Go to frontend pushes (progress, file changes) use Wails events; register each with `application.RegisterEvent[T]` so its type reaches TypeScript.
-- Packages under `internal/` depend in one direction: `core` imports none of the others; `store` imports only `core`; `formats` imports `core` and `store` (they read and write its requests and environments); `services` may import all of them; only `internal/app` imports `services`. Only `services` and `app` import Wails. `internal/layers_test.go` checks both.
+- Packages under `internal/` depend in one direction: `core` imports none of the others; `store` imports only `core`; `formats` imports `core` and `store` (they read and write its requests and environments); `cli` and `services` may import all three; only `internal/app` imports `services`. Only `services` and `app` import Wails. `internal/layers_test.go` checks both.
 - Keep logic that can be tested without a window (parsing, variable substitution, timing maths) in plain Go functions with tests.
 
 ### Saved requests
@@ -220,6 +222,10 @@ Every send is recorded in `wayfare/history/<collection>.json` (with a `version`)
 ### Runs
 
 A runner tab (Run Folder, Run Collection) sends the checked requests in order, each as a normal send (scripts, variables, cookies, History). Go runs the loop (`internal/core/runner`) and pushes each step as `run:step`. A run sends at most 5,000 requests, iterations included (`runner.MaxSends`), as its pages hold a row for each. The log and the results table draw only the rows in view (`runner/rows.ts`). Variables carry from one request to the next; "Keep variable values" decides whether they are saved after it. Responses stay in memory only. Each run is kept in `wayfare/runs/<collection>.json` (with a `version`), the newest 50, as a summary: names, methods, paths, status, time, size and test results, never a URL, header or body. A failure to send keeps only its title, as its message may quote the address; a script's error and a failed test's message are kept, so a report can say why, though they may quote a response value. Export writes a run as JSON or JUnit XML. The checks before a run read the scripts' text, so they are hints, and say so.
+
+### Command line
+
+`wayfare-cli run [flags] <collection folder>` (`cmd/wayfare-cli`, `internal/cli`) runs a saved collection, or one folder of it, without the app, so that its tests can decide whether a pipeline passes. It sends through the same code as the app (`storage.Outgoing`, `core/sending`, `core/runner`), in the order the runner lists requests, with the app's default settings and never the user's own, so every machine does the same. It exits with 0 when all passed, 1 when a request, script or test failed (a 4xx or 5xx status alone is not a failure, as in the app), and 2 when the run could not start or was stopped. A file that cannot be read stops it before anything is sent, as a missing test would look like a pass. Variables come from an environment's file (`--env-file`), `--var` and, for secrets, `--var-env`, which names a variable of the shell; what scripts set lasts for the run, and nothing in the collection's folder is written. The logs of a pipeline are often public, so it never prints an address, header, body, variable's value or a script's log lines; a failed test's message and a script's error are printed, though they may quote the response. `wayfare-cli help` lists the flags.
 
 ### Console
 

@@ -15,8 +15,8 @@ import (
 	"wayfare/internal/store/diskfile"
 )
 
-// maxTimeout is the longest limit that can be set on a request, in seconds.
-const maxTimeout = 60 * 60
+// MaxTimeout is the longest limit that can be set on a request, in seconds.
+const MaxTimeout = 60 * 60
 
 // Theme is the colour theme the user picked.
 type Theme string
@@ -81,8 +81,8 @@ type Settings struct {
 	Environment string `json:"environment"`
 }
 
-// defaultSettings are the settings before the user changes any.
-func defaultSettings() Settings {
+// Defaults are the settings before the user changes any.
+func Defaults() Settings {
 	return Settings{Theme: ThemeDark, DarkPalette: PaletteDark, LightPalette: PaletteLight, Animations: true, ShowTiming: true, FollowRedirects: true, Cookies: true, Timeout: 30, VerifyTLS: true}
 }
 
@@ -96,20 +96,20 @@ type Store struct {
 func (s Store) Load() (Settings, error) {
 	data, err := os.ReadFile(s.Path)
 	if errors.Is(err, fs.ErrNotExist) {
-		return defaultSettings(), nil
+		return Defaults(), nil
 	}
 	if err != nil {
-		return defaultSettings(), fmt.Errorf("read settings: %w", err)
+		return Defaults(), fmt.Errorf("read settings: %w", err)
 	}
 
 	// Start from the defaults, so that a setting missing from the file keeps
 	// its default.
-	settings := defaultSettings()
+	settings := Defaults()
 	if err := json.Unmarshal(data, &settings); err != nil {
-		return defaultSettings(), fmt.Errorf("parse %s: %w", s.Path, err)
+		return Defaults(), fmt.Errorf("parse %s: %w", s.Path, err)
 	}
 	if err := settings.validate(); err != nil {
-		return defaultSettings(), fmt.Errorf("%s: %w", s.Path, err)
+		return Defaults(), fmt.Errorf("%s: %w", s.Path, err)
 	}
 	return settings, nil
 }
@@ -152,8 +152,8 @@ func (s Settings) validate() error {
 	if s.Retries < 0 || s.Retries > engine.MaxRetries {
 		return fmt.Errorf("retries must be from 0 to %d", engine.MaxRetries)
 	}
-	if s.Timeout < 0 || s.Timeout > maxTimeout {
-		return fmt.Errorf("the timeout must be from 0 to %d seconds", maxTimeout)
+	if s.Timeout < 0 || s.Timeout > MaxTimeout {
+		return fmt.Errorf("the timeout must be from 0 to %d seconds", MaxTimeout)
 	}
 	return nil
 }
