@@ -224,6 +224,9 @@ The command ends with one of these exit codes:
 | `could not read the whole collection: …` | The file that it names is broken, such as by a merge conflict. |
 | `Variable has no value: {{…}}` | Set it with `--env`, `--var` or `--var-env`. If a login sets it, check that the login runs first. |
 | `the environment variable is not set, or is empty` | Set it in your shell or your CI server. On GitHub, pull requests from forks do not get secrets. |
+| `Could not be tried: the address is not valid` | Check the request's URL, and the values of the variables in it. |
+| `Could not be tried: a file to send is not there` | Put the file at the path that the request has, or choose it again in the app. |
+| `could not open "…"` | Something is there that you may not read. Check its permissions. |
 | `Request timed out` | Raise the limit with `--timeout`. |
 | `Certificate not trusted` | For a test server with a certificate of its own, use `--insecure`. |
 

@@ -118,6 +118,8 @@ type Step struct {
 	Outcome *Outcome `json:"outcome"`
 	// Error says why the request could not be tried, if it could not.
 	Error string `json:"error"`
+	// untried is the part of Error that others may read, for Failure.
+	untried string
 }
 
 // Failure says what stopped a step before its tests were done, or "" if nothing
@@ -126,6 +128,9 @@ type Step struct {
 // address with a key in it. A script's error is there, though it may quote a
 // value of the response.
 func (s Step) Failure() string {
+	if s.untried != "" {
+		return "Could not be tried: " + s.untried
+	}
 	if s.Error != "" {
 		return "Could not be tried"
 	}
@@ -284,6 +289,10 @@ func (r *Runner) Run(ctx context.Context, plan Plan, send Send, report func(Step
 			summary.NotRun++
 		case err != nil:
 			step.State, step.Error = Failed, err.Error()
+			var unsent *engine.Unsent
+			if errors.As(err, &unsent) {
+				step.untried = unsent.Reason
+			}
 			summary.Failed++
 		default:
 			step.Outcome = &outcome

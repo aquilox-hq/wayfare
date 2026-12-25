@@ -101,7 +101,8 @@ func TestSaysWhatStoppedAStep(t *testing.T) {
 	for want, step := range map[string]Step{
 		"":                   {Outcome: &Outcome{Tests: &script.Result{Tests: []script.Test{{Name: "a", Error: "no"}}}}},
 		"Could not be tried": {Error: "https://x?key=secret"},
-		"Could not connect":  {Outcome: &Outcome{Response: failure(engine.FailureOther, "Could not connect", "https://x?key=secret")}},
+		"Could not be tried: the address is not valid": {Error: "https://x?key=secret", untried: "the address is not valid"},
+		"Could not connect":                            {Outcome: &Outcome{Response: failure(engine.FailureOther, "Could not connect", "https://x?key=secret")}},
 		"Variable has no value: {{a}} is missing": {Outcome: &Outcome{
 			Response: failure(engine.FailureVariable, "Variable has no value", "{{a}} is missing"),
 		}},

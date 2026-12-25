@@ -61,6 +61,10 @@ type Status struct {
 
 // ExtensionService installs and removes the command line tool.
 type ExtensionService struct {
+	// findProfile finds the store's Profile the first time that the status is
+	// asked, not as the app starts, as it may have to ask the user's shell.
+	findProfile func() store.Profile
+
 	store     store.Store
 	release   release.Release
 	downloads string
@@ -90,12 +94,12 @@ func New(note string) (*ExtensionService, error) {
 		store: store.Store{
 			Note:    note,
 			Program: path,
-			Profile: profileOf(runtime.GOOS, os.Getenv("SHELL"), home),
 			// An app started from the desktop may not see the shell's own PATH, so this
 			// can be false when it is there. A second line then does no harm.
 			OnPath: slices.Contains(filepath.SplitList(os.Getenv("PATH")), filepath.Dir(path)),
 		},
 		release: current, downloads: downloads, home: home,
+		findProfile: func() store.Profile { return userProfile(runtime.GOOS, os.Getenv("SHELL"), home) },
 	}, nil
 }
 
@@ -108,6 +112,10 @@ func (s *ExtensionService) Status() (Status, error) {
 }
 
 func (s *ExtensionService) status() (Status, error) {
+	if s.findProfile != nil {
+		s.store.Profile = s.findProfile()
+		s.findProfile = nil
+	}
 	file, available := s.release.For(runtime.GOOS, runtime.GOARCH)
 	status := Status{Latest: s.release.Tag, Size: file.Size, Path: s.store.Program}
 	version, err := s.store.Installed()
@@ -150,7 +158,7 @@ func (s *ExtensionService) addPath(status *Status) {
 	case has:
 		status.PathFile = file
 	case !s.store.OnPath:
-		status.PathLine = "echo '" + profile.Line + "' >> " + file
+		status.PathLine = "echo '" + profile.Line + "' >> " + s.typed(profile.File)
 	}
 }
 
@@ -224,9 +232,4 @@ func profileOf(goos, shell, home string) store.Profile {
 		return store.Profile{File: filepath.Join(home, ".config", "fish", "config.fish"), Line: "set -gx PATH $HOME/.local/bin $PATH"}
 	}
 	return store.Profile{}
-}
-
-// shown is a file of the user's home as a shell writes it: ~/.zshrc.
-func (s *ExtensionService) shown(file string) string {
-	return "~" + strings.TrimPrefix(file, s.home)
 }
