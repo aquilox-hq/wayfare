@@ -514,8 +514,16 @@ func TestFindsAnEnvironmentOfTheAppByItsName(t *testing.T) {
 	if code, _, problems := execute(t, "run", dir, "-e", "My Staging"); code != exitPassed || strings.Join(*got, ",") != "/app" {
 		t.Errorf("exit code %d, sent %v: %s", code, *got, problems)
 	}
+	// A folder of the same name, where the command runs, is not the environment.
+	t.Chdir(t.TempDir())
+	if err := os.Mkdir("My Staging", 0o700); err != nil {
+		t.Fatal(err)
+	}
+	if code, _, problems := execute(t, "run", dir, "-e", "My Staging"); code != exitPassed || strings.Join(*got, ",") != "/app,/app" {
+		t.Errorf("beside a folder: exit code %d, sent %v: %s", code, *got, problems)
+	}
 	code, _, problems := execute(t, "run", dir, "-e", "Other")
-	if code != exitError || len(*got) != 1 {
+	if code != exitError || len(*got) != 2 {
 		t.Errorf("exit code %d, sent %v", code, *got)
 	}
 	has(t, problems, "no environment of that name")

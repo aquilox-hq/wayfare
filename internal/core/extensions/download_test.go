@@ -12,6 +12,7 @@ import (
 	"net/http/httptest"
 	"strings"
 	"testing"
+	"time"
 )
 
 func fileOf(data string) File {
@@ -61,6 +62,38 @@ func TestDownloadSaysWhenTheServerIsDownAndStopsOnACancel(t *testing.T) {
 	defer hanging.Close()
 	if _, err := Download(ctx, hanging.URL, File{}); err == nil {
 		t.Error("a cancelled download gave no error")
+	}
+}
+
+func TestDownloadGivesUpOnASilentServer(t *testing.T) {
+	const good = "the program"
+	const silence = 300 * time.Millisecond
+	for name, c := range map[string]struct {
+		send string
+		says string
+	}{
+		"no answer":        {"", "sent nothing"},
+		"stops in between": {"the", "sent nothing"},
+		"slow but steady":  {good, ""}, // Longer than the silence in all.
+	} {
+		server := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+			for _, letter := range []byte(c.send) {
+				_, _ = w.Write([]byte{letter})
+				_ = http.NewResponseController(w).Flush()
+				time.Sleep(silence / 6)
+			}
+			if c.says != "" {
+				<-r.Context().Done()
+			}
+		}))
+		data, err := download(t.Context(), server.URL, fileOf(good), silence)
+		server.Close()
+		switch {
+		case c.says == "" && (err != nil || string(data) != good):
+			t.Errorf("%s: got %q, %v", name, data, err)
+		case c.says != "" && (err == nil || !strings.Contains(err.Error(), c.says)):
+			t.Errorf("%s: got %q, %v", name, data, err)
+		}
 	}
 }
 

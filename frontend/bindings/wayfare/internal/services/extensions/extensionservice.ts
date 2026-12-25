@@ -25,7 +25,8 @@ export function Install(): $CancellablePromise<$models.Status> {
 }
 
 /**
- * Remove deletes the command line tool, if the app installed it.
+ * Remove deletes the command line tool, if the app installed it, and what an
+ * earlier one left on the PATH.
  */
 export function Remove(): $CancellablePromise<$models.Status> {
     return $Call.ByID(1394053956);

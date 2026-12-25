@@ -54,8 +54,13 @@ export function CommandLineToolPage(props: {shown: boolean; pointed: boolean}) {
                         <Match when={toolWork() === ToolWork.Installing}>
                             <Button size="sm" variant="outline" onClick={cancelInstall}>Cancel</Button>
                         </Match>
-                        <Match when={idle() && is(ToolState.Absent)}>
-                            <Button size="sm" variant="primary" onClick={install}>Install</Button>
+                        <Match when={idle() && is(ToolState.Absent, ToolState.Unavailable)}>
+                            <Show when={is(ToolState.Absent)}>
+                                <Button size="sm" variant="primary" onClick={install}>Install</Button>
+                            </Show>
+                            <Show when={tool()?.leftovers}>
+                                <Button size="sm" variant="outline" onClick={() => void keepingFocus(removeTool)}>Clean up</Button>
+                            </Show>
                         </Match>
                         <Match when={idle() && inPlace()}>
                             <Show when={is(ToolState.Outdated)}>
@@ -89,6 +94,9 @@ export function CommandLineToolPage(props: {shown: boolean; pointed: boolean}) {
                         <Text as="p" tone="muted">This build of Wayfare has no download for it. A released version has one for most systems.</Text>
                     </Match>
                 </Choose>
+            </Show>
+            <Show when={idle() && tool()?.leftovers}>
+                <Text as="p" tone="muted">The tool is gone, but what Wayfare added to your PATH may still be there. Clean up takes it out.</Text>
             </Show>
             <Show when={idle() && tool()?.pathLine}>
                 <div class="flex flex-col gap-2">
