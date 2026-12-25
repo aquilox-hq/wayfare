@@ -12,7 +12,6 @@ import {Key} from "./shortcuts";
 import {readPlace} from "../lib/savedPath";
 import {openRunner, runners, runnerTitle} from "../runner/runner";
 import {changeSettings, settings, Theme} from "../settings/settings";
-import {loadTool} from "../settings/extensions";
 import {switchCollection} from "../collections/collectionFiles";
 import {copyCurl} from "../request/curl";
 import {save} from "../request/saving";
@@ -162,13 +161,12 @@ const preferences = (): Command[] => {
             run: () => openSettings(SettingId.Timeout),
         },
         {
-            id: 'setting:tool',
+            id: 'setting:extensions',
             group: 'Settings',
             icon: IconName.Blocks,
-            label: 'Install or uninstall the command line tool',
-            also: 'extension wayfare-cli terminal ci pipeline update remove',
-            // loaded first, so that its button is there to take the focus
-            run: () => void loadTool().then(() => openSettings(SettingId.CommandLineTool)),
+            label: 'Install extensions',
+            also: 'command line tool wayfare-cli terminal ci pipeline update uninstall remove',
+            run: () => openSettings(SettingId.Extensions),
         },
     ];
 };

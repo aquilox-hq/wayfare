@@ -26,7 +26,7 @@ const sectionOf: Record<SettingId, Section> = {
     [SettingId.Cookies]: Section.Requests,
     [SettingId.Timeout]: Section.Requests,
     [SettingId.VerifyTls]: Section.Requests,
-    [SettingId.CommandLineTool]: Section.Extensions,
+    [SettingId.Extensions]: Section.Extensions,
 };
 
 const sectionIcons: Record<Section, IconName> = {
@@ -227,7 +227,7 @@ export function SettingsDialog(props: {open: boolean; setting?: SettingId; short
                     </Divided>
 
                     <div id={panelId(TABS, Section.Extensions)} role="tabpanel" aria-label={Section.Extensions} hidden={section() !== Section.Extensions}>
-                        <ExtensionsPanel shown={props.open && section() === Section.Extensions} pointed={props.setting}/>
+                        <ExtensionsPanel shown={props.open && section() === Section.Extensions} pointed={props.setting === SettingId.Extensions}/>
                     </div>
 
                     <div id={panelId(TABS, Section.Shortcuts)} role="tabpanel" aria-label={Section.Shortcuts} hidden={section() !== Section.Shortcuts}>

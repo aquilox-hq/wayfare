@@ -1,17 +1,18 @@
 import {createEffect, createSignal, Show} from "solid-js";
-import {Button, ErrorText, Icon, IconBadge, IconName, ListRowButton, Text} from "../design-system";
+import {Button, ErrorText, Highlight, Icon, IconBadge, IconName, ListRowButton, Text} from "../design-system";
 import {SettingId} from "../dialogs/dialogs";
 import {CommandLineToolPage} from "./CommandLineToolPage";
 import {loadTool, setToolError, toolError} from "./extensions";
 import {ToolPill} from "./ToolPill";
 
-/** Extensions: the list of them, and the page of the one opened. */
-export function ExtensionsPanel(props: {shown: boolean; pointed?: SettingId}) {
+/** Extensions: the list of them, and the page of the one opened. When pointed at, it starts at the list. */
+export function ExtensionsPanel(props: {shown: boolean; pointed: boolean}) {
     let row!: HTMLButtonElement;
     let back!: HTMLButtonElement;
-    const pointed = () => props.pointed === SettingId.CommandLineTool;
     // the command line tool is the only one, so its page is open or none is; the one last looked at stays
-    const [opened, setOpened] = createSignal<boolean>((last) => pointed() || (last ?? false));
+    const [opened, setOpened] = createSignal<boolean>((last) => !props.pointed && (last ?? false));
+    // until the row is opened, or it would blink again on coming back to the list
+    const [blinking, setBlinking] = createSignal<boolean>(() => props.pointed);
 
     // looked at each time it is shown, as its file can be deleted outside the app
     // an error has been read by the time it is left; one that comes while it is hidden waits to be
@@ -23,6 +24,7 @@ export function ExtensionsPanel(props: {shown: boolean; pointed?: SettingId}) {
     // what was pressed is gone, so the focus goes to its counterpart on the other page
     const open = () => {
         setOpened(true);
+        setBlinking(false);
         requestAnimationFrame(() => back.focus());
     };
     const close = () => {
@@ -39,15 +41,17 @@ export function ExtensionsPanel(props: {shown: boolean; pointed?: SettingId}) {
                     {/* out by the row's own padding, so that its tile lines up with the text above */}
                     <ul class="-mx-3">
                         <li>
-                            <ListRowButton ref={row} size="item" class="flex items-center gap-3" onClick={open}>
-                                <IconBadge tone="neutral" size="md"><Icon name={IconName.Terminal} size="lg"/></IconBadge>
-                                <span class="flex min-w-0 flex-1 flex-col">
-                                    <Text tone="default">Command line tool</Text>
-                                    <Text variant="small" tone="muted">Runs a saved collection in a terminal or a CI pipeline.</Text>
-                                </span>
-                                <ToolPill/>
-                                <Icon name={IconName.CaretRight} size="xs" class="flex-none"/>
-                            </ListRowButton>
+                            <Highlight id={SettingId.Extensions} on={blinking()} data-autofocus={blinking() ? '' : undefined}>
+                                <ListRowButton ref={row} size="item" class="flex items-center gap-3" onClick={open}>
+                                    <IconBadge tone="neutral" size="md"><Icon name={IconName.Terminal} size="lg"/></IconBadge>
+                                    <span class="flex min-w-0 flex-1 flex-col">
+                                        <Text tone="default">Command line tool</Text>
+                                        <Text variant="small" tone="muted">Runs a saved collection in a terminal or a CI pipeline.</Text>
+                                    </span>
+                                    <ToolPill/>
+                                    <Icon name={IconName.CaretRight} size="xs" class="flex-none"/>
+                                </ListRowButton>
+                            </Highlight>
                         </li>
                     </ul>
                     <Show when={toolError()}>
@@ -61,7 +65,7 @@ export function ExtensionsPanel(props: {shown: boolean; pointed?: SettingId}) {
                     <Icon name={IconName.CaretLeft} size="xs"/>
                     Extensions
                 </Button>
-                <CommandLineToolPage shown={props.shown} pointed={pointed()}/>
+                <CommandLineToolPage shown={props.shown}/>
             </div>
         </Show>
     );
