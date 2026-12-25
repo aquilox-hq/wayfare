@@ -8,7 +8,7 @@ import {addToolToPath, installTool, removeTool, setToolError, tool, toolError, T
 import {ToolPill} from "./ToolPill";
 
 const GUIDE = 'https://github.com/aquilox-hq/wayfare/blob/main/docs/cli.md';
-const EXAMPLE = 'wayfare-cli run --junit report.xml ./api-tests';
+const EXAMPLE = 'wayfare-cli run -o report.xml ./api-tests';
 
 /** The page of the command line tool: what it is, how it is, and what can be done with it. */
 export function CommandLineToolPage(props: {shown: boolean; pointed: boolean}) {

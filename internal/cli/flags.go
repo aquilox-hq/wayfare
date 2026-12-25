@@ -8,6 +8,7 @@ import (
 	"os"
 	"strings"
 
+	"wayfare/internal/core/engine"
 	"wayfare/internal/store/settings"
 )
 
@@ -16,17 +17,20 @@ type variable struct{ name, value string }
 
 // choices are what the user asked for.
 type choices struct {
-	dir        string // The collection's folder.
+	collection string // A folder, an exported file, or the name of one of the app's collections.
 	folder     string
-	envFile    string
+	env        string     // An environment's file, or its name.
 	variables  []variable // In the order given, so that the last of a name wins.
 	iterations int
 	delay      int
 	bail       bool
 	timeout    int
 	insecure   bool
-	junit      string // Where to write each report, or empty for none.
-	json       string
+	// noRedirects shows a 3xx response as it arrives.
+	noRedirects bool
+	retries     int
+	outputs     []string // Where to write each report. Its ending says its format.
+	detail      detail
 }
 
 func parse(args []string) (choices, error) {
@@ -48,7 +52,23 @@ func parse(args []string) (choices, error) {
 	flags := flag.NewFlagSet("run", flag.ContinueOnError)
 	flags.SetOutput(io.Discard) // Run prints the error, and its own usage.
 	flags.StringVar(&c.folder, "folder", "", "")
-	flags.StringVar(&c.envFile, "env-file", "", "")
+	var quiet, verbose bool
+	// A flag with a letter of its own has two names for the same place.
+	for _, name := range []string{"e", "env"} {
+		flags.StringVar(&c.env, name, "", "")
+	}
+	for _, name := range []string{"o", "output"} {
+		flags.Func(name, "", func(path string) error {
+			c.outputs = append(c.outputs, path)
+			return nil
+		})
+	}
+	for _, name := range []string{"q", "quiet"} {
+		flags.BoolVar(&quiet, name, false, "")
+	}
+	for _, name := range []string{"v", "verbose"} {
+		flags.BoolVar(&verbose, name, false, "")
+	}
 	flags.Func("var", "", collect(false))
 	flags.Func("var-env", "", collect(true))
 	flags.IntVar(&c.iterations, "iterations", 1, "")
@@ -56,17 +76,39 @@ func parse(args []string) (choices, error) {
 	flags.BoolVar(&c.bail, "bail", false, "")
 	flags.IntVar(&c.timeout, "timeout", settings.Defaults().Timeout, "")
 	flags.BoolVar(&c.insecure, "insecure", false, "")
-	flags.StringVar(&c.junit, "junit", "", "")
-	flags.StringVar(&c.json, "json", "", "")
-	if err := flags.Parse(args); err != nil {
-		return c, err
+	flags.BoolVar(&c.noRedirects, "no-redirects", !settings.Defaults().FollowRedirects, "")
+	flags.IntVar(&c.retries, "retries", settings.Defaults().Retries, "")
+	// Parse stops at the first word that is not a flag, so it goes on after each,
+	// and the flags may stand on either side of the collection.
+	var words []string
+	for rest := args; ; {
+		if err := flags.Parse(rest); err != nil {
+			return c, err
+		}
+		if flags.NArg() == 0 {
+			break
+		}
+		words = append(words, flags.Arg(0))
+		rest = flags.Args()[1:]
 	}
-	if flags.NArg() != 1 {
-		return c, errors.New("give one collection folder, after the flags")
+	if len(words) != 1 {
+		// The words are not in the error, as one may be a part of a secret.
+		return c, errors.New("give one collection, in quotes if there is a space in it")
 	}
-	c.dir = flags.Arg(0)
+	c.collection = words[0]
 	if c.timeout < 0 || c.timeout > settings.MaxTimeout {
 		return c, fmt.Errorf("--timeout must be from 0 to %d seconds", settings.MaxTimeout)
+	}
+	if c.retries < 0 || c.retries > engine.MaxRetries {
+		return c, fmt.Errorf("--retries must be from 0 to %d", engine.MaxRetries)
+	}
+	switch {
+	case quiet && verbose:
+		return c, errors.New("--quiet and --verbose cannot be used together")
+	case quiet:
+		c.detail = failuresOnly
+	case verbose:
+		c.detail = everyTest
 	}
 
 	for _, v := range variables {

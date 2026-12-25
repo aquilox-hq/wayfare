@@ -25,6 +25,15 @@ const (
 	reset = "\x1b[0m"
 )
 
+// detail is how much is written of a run.
+type detail int
+
+const (
+	eachRequest  detail = iota // A line for each request, and why it failed.
+	failuresOnly               // The requests that failed, and the summary.
+	everyTest                  // Also each test, and where the time went.
+)
+
 // printer writes how a run goes. The logs of a pipeline are often public, so it
 // never writes an address, a header, a body or the value of a variable. What a
 // script or a failed test says is written, and may quote the response.
@@ -32,11 +41,12 @@ type printer struct {
 	out    io.Writer
 	plan   runner.Plan
 	colour bool
+	detail detail
 	name   int // The width of the column of names.
 }
 
-func newPrinter(out io.Writer, plan runner.Plan) printer {
-	p := printer{out: out, plan: plan, colour: takesColour(out)}
+func newPrinter(out io.Writer, plan runner.Plan, detail detail) printer {
+	p := printer{out: out, plan: plan, colour: takesColour(out), detail: detail}
 	for _, item := range plan.Items {
 		p.name = max(p.name, min(utf8.RuneCountInString(plain(item.Name)), maxName))
 	}
@@ -71,6 +81,9 @@ func count(n int, what string) string {
 }
 
 func (p printer) heading(collection, folder string) {
+	if p.detail == failuresOnly {
+		return
+	}
 	title := plain(collection)
 	if folder != "" {
 		title += " / " + plain(folder)
@@ -81,10 +94,10 @@ func (p printer) heading(collection, folder string) {
 // step writes a request that has passed or failed, on one line, and under it
 // what failed.
 func (p printer) step(s runner.Step) {
-	if s.State == runner.Sending && s.Index == 0 && p.plan.Iterations > 1 {
+	if s.State == runner.Sending && s.Index == 0 && p.plan.Iterations > 1 && p.detail != failuresOnly {
 		fmt.Fprintf(p.out, "Iteration %d of %d\n", s.Iteration+1, p.plan.Iterations)
 	}
-	if s.State != runner.Passed && s.State != runner.Failed {
+	if s.State != runner.Passed && s.State != runner.Failed || s.State == runner.Passed && p.detail == failuresOnly {
 		return
 	}
 	mark, colour := "✓ passed", green
@@ -104,10 +117,41 @@ func (p printer) step(s runner.Step) {
 	}
 	item := p.plan.Items[s.Index]
 	fmt.Fprintf(p.out, "  %s  %-7s %-*s  %3s  %8s   %s\n", mark, plain(item.Request.Method), p.name, plain(item.Name), status, took, testCount(item, outcome))
+	if p.detail == everyTest {
+		p.more(outcome)
+	}
 	for _, reason := range reasons(s, outcome) {
 		// The dash keeps a message from starting its line, where some pipelines
 		// read commands ("::error").
 		fmt.Fprintf(p.out, "      - %s\n", plain(reason))
+	}
+}
+
+// more writes what --verbose adds: the size, where the time went, and the tests
+// that did not fail. Those that failed are written after it, with the reason.
+func (p printer) more(o runner.Outcome) {
+	if r := o.Response; r.Status != 0 {
+		parts := []string{count(int(r.Size), "byte")}
+		if r.Attempts > 1 {
+			parts = append(parts, "sent "+count(r.Attempts, "time"))
+		}
+		if len(r.Hops) > 1 {
+			parts = append(parts, count(len(r.Hops)-1, "redirect"))
+		}
+		for _, t := range r.Timing {
+			parts = append(parts, fmt.Sprintf("%s %.0f ms", t.Phase, t.End-t.Start))
+		}
+		fmt.Fprintf(p.out, "      %s\n", strings.Join(parts, ", "))
+	}
+	for _, r := range results(o) {
+		for _, t := range r.Tests {
+			switch {
+			case t.Skipped:
+				fmt.Fprintf(p.out, "      - skipped: %s\n", plain(t.Name))
+			case t.Passed:
+				fmt.Fprintf(p.out, "      ✓ %s\n", plain(t.Name))
+			}
+		}
 	}
 }
 
@@ -172,7 +216,7 @@ func reasons(s runner.Step, o runner.Outcome) []string {
 }
 
 func (p printer) summary(s runner.Summary) {
-	line := fmt.Sprintf("\n%d passed, %d failed", s.Passed, s.Failed)
+	line := fmt.Sprintf("%d passed, %d failed", s.Passed, s.Failed)
 	if s.NotRun > 0 {
 		line += fmt.Sprintf(", %d not run", s.NotRun)
 	}
@@ -180,6 +224,9 @@ func (p printer) summary(s runner.Summary) {
 		line += fmt.Sprintf(". %d of %s passed", s.TestsPassed, count(total, "test"))
 	} else {
 		line += ". No tests"
+	}
+	if p.detail != failuresOnly || s.Failed > 0 {
+		line = "\n" + line // Set apart from the requests above it.
 	}
 	fmt.Fprintf(p.out, "%s. %.1f s\n", line, float64(s.Millis)/1000)
 }

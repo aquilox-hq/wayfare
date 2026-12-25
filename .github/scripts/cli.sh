@@ -31,7 +31,7 @@ smoke() {
     server=$!
     curl --silent --fail --output /dev/null --retry 20 --retry-delay 1 --retry-connrefused "http://127.0.0.1:$port/"
 
-    "$cli" run --var "baseUrl=http://127.0.0.1:$port" --junit "$work/report.xml" cmd/wayfare-cli/testdata/Smoke
+    "$cli" run --var "baseUrl=http://127.0.0.1:$port" --output "$work/report.xml" cmd/wayfare-cli/testdata/Smoke
     grep -q '<testcase name="status is 200"' "$work/report.xml"
 
     # a page that is not there fails the test, and so the command
