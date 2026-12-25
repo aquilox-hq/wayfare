@@ -148,7 +148,27 @@ func TestAFailingScriptSaysWhy(t *testing.T) {
 	if code != 1 || len(*got) != 0 {
 		t.Errorf("exit code %d, sent %v", code, *got)
 	}
-	has(t, out, "The Before request script failed", "no luck")
+	has(t, out, "- The Before request script failed: ", "no luck")
+	if strings.Count(out, "no luck") != 1 {
+		t.Errorf("the reason is there more than once:\n%s", out)
+	}
+}
+
+func TestTheReportsNameAMissingVariable(t *testing.T) {
+	server, _ := recorder(t, 200)
+	dir := collection(t, server, map[string]string{"a.yaml": "name: A\nmethod: GET\nurl: SERVER/{{page}}\n"})
+	to := t.TempDir()
+	reports := []string{filepath.Join(to, "r.json"), filepath.Join(to, "r.xml")}
+	_, out, _ := execute(t, "run", dir, "-o", reports[0], "-o", reports[1])
+	const reason = "Variable has no value: {{page}}"
+	has(t, out, reason)
+	for _, name := range reports {
+		data, err := os.ReadFile(name)
+		if err != nil {
+			t.Fatal(err)
+		}
+		has(t, string(data), reason)
+	}
 }
 
 func TestRunsOneFolderWithItsSignIn(t *testing.T) {

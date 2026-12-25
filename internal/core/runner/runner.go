@@ -65,6 +65,34 @@ type Outcome struct {
 	Tests    *script.Result  `json:"tests"`
 }
 
+// Results are those of the scripts that ran, in their order.
+func (o Outcome) Results() []script.Result {
+	var all []script.Result
+	for _, result := range []*script.Result{o.Pre, o.Tests} {
+		if result != nil {
+			all = append(all, *result)
+		}
+	}
+	return all
+}
+
+// CountTests counts the tests that passed, and those that failed. A skipped one
+// is neither.
+func (o Outcome) CountTests() (passed, failed int) {
+	for _, result := range o.Results() {
+		for _, t := range result.Tests {
+			switch {
+			case t.Skipped:
+			case t.Passed:
+				passed++
+			default:
+				failed++
+			}
+		}
+	}
+	return passed, failed
+}
+
 // Send sends an item. A failure to reach the server is in the response, not
 // the error; an error means the request could not be tried at all.
 type Send func(ctx context.Context, item Item) (Outcome, error)
@@ -92,6 +120,40 @@ type Step struct {
 	Error string `json:"error"`
 }
 
+// Failure says what stopped a step before its tests were done, or "" if nothing
+// did: it could not be tried or sent, or a script failed. It is for reports and
+// logs, which others may read, so it leaves out a message that may quote the
+// address with a key in it. A script's error is there, though it may quote a
+// value of the response.
+func (s Step) Failure() string {
+	if s.Error != "" {
+		return "Could not be tried"
+	}
+	if s.Outcome == nil {
+		return ""
+	}
+	failure := s.Outcome.Response.Failure
+	// This message names the variable, and nothing else.
+	if failure != nil && failure.Kind == engine.FailureVariable {
+		return failure.Title + ": " + failure.Message
+	}
+	title := "The script failed"
+	if failure != nil {
+		title = failure.Title
+	}
+	for _, result := range s.Outcome.Results() {
+		if result.Error != "" {
+			// A Before script that fails is a failure to send as well, whose title
+			// does not say why.
+			return title + ": " + result.Error
+		}
+	}
+	if failure != nil {
+		return title
+	}
+	return ""
+}
+
 // Summary counts the steps of a run.
 type Summary struct {
 	Passed      int `json:"passed"`
@@ -112,39 +174,13 @@ func failing(o Outcome) bool {
 	if o.Response.Failure != nil {
 		return true
 	}
-	for _, result := range []*script.Result{o.Pre, o.Tests} {
-		if result == nil {
-			continue
-		}
+	for _, result := range o.Results() {
 		if result.Error != "" {
 			return true
 		}
-		for _, t := range result.Tests {
-			if !t.Passed && !t.Skipped {
-				return true
-			}
-		}
 	}
-	return false
-}
-
-// tests counts the tests of an outcome that passed, and those that failed.
-func tests(o Outcome) (passed, failed int) {
-	for _, result := range []*script.Result{o.Pre, o.Tests} {
-		if result == nil {
-			continue
-		}
-		for _, t := range result.Tests {
-			switch {
-			case t.Skipped:
-			case t.Passed:
-				passed++
-			default:
-				failed++
-			}
-		}
-	}
-	return passed, failed
+	_, failed := o.CountTests()
+	return failed > 0
 }
 
 // Runner runs one plan, and can be paused while it does. The zero value is
@@ -251,7 +287,7 @@ func (r *Runner) Run(ctx context.Context, plan Plan, send Send, report func(Step
 			summary.Failed++
 		default:
 			step.Outcome = &outcome
-			passed, failed := tests(outcome)
+			passed, failed := outcome.CountTests()
 			summary.TestsPassed += passed
 			summary.TestsFailed += failed
 			if failing(outcome) {

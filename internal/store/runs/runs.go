@@ -6,7 +6,6 @@ import (
 	"fmt"
 
 	"wayfare/internal/core/runner"
-	"wayfare/internal/core/script"
 	"wayfare/internal/store/diskfile"
 )
 
@@ -40,9 +39,8 @@ type Step struct {
 	Line      string       `json:"line"`
 	Duration  float64      `json:"duration"` // Duration is in milliseconds.
 	Size      int64        `json:"size"`
-	// Failure is what stopped the step before its tests: the title of a failure
-	// to send, or a script's error. A failure's message is left out, as it may
-	// quote the address with a key in it.
+	// Failure is what stopped the step before its tests were done: see
+	// runner.Step.Failure, which leaves out what may hold a key.
 	Failure string `json:"failure"`
 	Tests   []Test `json:"tests"`
 }
@@ -65,31 +63,16 @@ type Run struct {
 
 // StepOf keeps the parts of a step that a summary needs.
 func StepOf(step runner.Step, item runner.Item) Step {
-	kept := Step{Index: step.Index, Iteration: step.Iteration, Name: item.Name, Method: item.Request.Method, Path: item.Path, State: step.State, Tests: []Test{}}
-	if step.Error != "" {
-		kept.Failure = "Could not be tried"
+	kept := Step{
+		Index: step.Index, Iteration: step.Iteration, Name: item.Name, Method: item.Request.Method, Path: item.Path,
+		State: step.State, Failure: step.Failure(), Tests: []Test{},
 	}
 	o := step.Outcome
 	if o == nil {
 		return kept
 	}
 	kept.Status, kept.Line, kept.Duration, kept.Size = o.Response.Status, o.Response.Line, o.Response.Duration, o.Response.Size
-	if o.Response.Failure != nil {
-		kept.Failure = o.Response.Failure.Title
-	}
-	for _, result := range []*script.Result{o.Pre, o.Tests} {
-		if result == nil {
-			continue
-		}
-		switch {
-		case result.Error == "":
-		case kept.Failure == "":
-			kept.Failure = "The script failed: " + result.Error
-		default:
-			// A Before script that fails is a failure to send as well, whose title
-			// does not say why.
-			kept.Failure += ": " + result.Error
-		}
+	for _, result := range o.Results() {
 		for _, t := range result.Tests {
 			kept.Tests = append(kept.Tests, Test{t.Name, t.Passed, t.Skipped, t.Error})
 		}

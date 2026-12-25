@@ -94,6 +94,31 @@ func TestWhatFails(t *testing.T) {
 	}
 }
 
+func TestSaysWhatStoppedAStep(t *testing.T) {
+	failure := func(kind engine.FailureKind, title, message string) engine.Response {
+		return engine.Response{Failure: &engine.Failure{Kind: kind, Title: title, Message: message}}
+	}
+	for want, step := range map[string]Step{
+		"":                   {Outcome: &Outcome{Tests: &script.Result{Tests: []script.Test{{Name: "a", Error: "no"}}}}},
+		"Could not be tried": {Error: "https://x?key=secret"},
+		"Could not connect":  {Outcome: &Outcome{Response: failure(engine.FailureOther, "Could not connect", "https://x?key=secret")}},
+		"Variable has no value: {{a}} is missing": {Outcome: &Outcome{
+			Response: failure(engine.FailureVariable, "Variable has no value", "{{a}} is missing"),
+		}},
+		"The Before script failed: boom": {Outcome: &Outcome{
+			Response: failure(engine.FailureOther, "The Before script failed", "boom"), Pre: &script.Result{Error: "boom"},
+		}},
+		"The script failed: boom": {Outcome: &Outcome{Pre: &script.Result{}, Tests: &script.Result{Error: "boom"}}},
+	} {
+		if got := step.Failure(); got != want {
+			t.Errorf("got %q, want %q", got, want)
+		}
+	}
+	if got := (Step{State: NotRun}).Failure(); got != "" {
+		t.Errorf("a step not run says %q", got)
+	}
+}
+
 func TestAnErrorFailsTheStep(t *testing.T) {
 	p := plan("a")
 	var got Step
