@@ -73,6 +73,18 @@ jobs:
       - run: npm ci
         working-directory: frontend
 
+      # release.yml packed wayfare-cli first: the app holds the fingerprint of
+      # each file, to install it from Settings
+      - uses: actions/download-artifact@v8
+        if: github.ref_type == 'tag'
+        with:
+          name: cli-release
+          path: internal/core/tools
+      - name: Check that the app knows this release's wayfare-cli
+        if: github.ref_type == 'tag'
+        run: |
+          grep -qF "\"tag\": \"$GITHUB_REF_NAME\"" internal/core/tools/release.json
+
       # first, as the Go code embeds the built frontend
       - run: wails3 build
 
@@ -132,9 +144,6 @@ jobs:
           cp bin/*.deb "dist/wayfare-$GITHUB_REF_NAME-linux-amd64.deb"
           cp bin/*.rpm "dist/wayfare-$GITHUB_REF_NAME-linux-x86_64.rpm"
           cp bin/*.AppImage "dist/wayfare-$GITHUB_REF_NAME-linux-x86_64.AppImage"
-      - name: Package wayfare-cli for every system
-        if: github.ref_type == 'tag' && runner.os == 'Linux'
-        run: .github/scripts/cli.sh package "$GITHUB_REF_NAME"
       - uses: actions/upload-artifact@v7
         if: github.ref_type == 'tag'
         with:

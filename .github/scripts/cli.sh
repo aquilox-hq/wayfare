@@ -5,7 +5,8 @@
 # Usage:
 #   .github/scripts/cli.sh smoke           build it for this machine, and run a
 #                                          collection with it on a local server
-#   .github/scripts/cli.sh package v1.2.0  pack it for each system, in dist/
+#   .github/scripts/cli.sh package v1.2.0  pack it for each system, in dist/, with
+#                                          release.json, which says what they are
 set -euo pipefail
 
 cd "$(dirname "$0")/../.."
@@ -38,7 +39,7 @@ smoke() {
 }
 
 package() {
-    local target os arch name
+    local target os arch name file files=
     mkdir -p dist
     for target in linux/amd64 linux/arm64 darwin/arm64 windows/amd64; do
         os=${target%/*} arch=${target#*/}
@@ -50,15 +51,23 @@ package() {
             windows) name="windows-x64" ;;
             *) name="$os-$arch" ;;
         esac
-        name="$PWD/dist/wayfare-cli-$1-$name"
+        name="wayfare-cli-$1-$name"
         if [ "$os" = windows ]; then
             GOOS=$os GOARCH=$arch build "$1" "$work/$os-$arch/wayfare-cli.exe"
-            (cd "$work/$os-$arch" && zip -q "$name.zip" wayfare-cli.exe LICENSE)
+            file="$name.zip"
+            rm -f "dist/$file" # zip would add to one that is there
+            (cd "$work/$os-$arch" && zip -q "$OLDPWD/dist/$file" wayfare-cli.exe LICENSE)
         else
             GOOS=$os GOARCH=$arch build "$1" "$work/$os-$arch/wayfare-cli"
-            tar -czf "$name.tar.gz" -C "$work/$os-$arch" wayfare-cli LICENSE
+            file="$name.tar.gz"
+            tar -czf "dist/$file" -C "$work/$os-$arch" wayfare-cli LICENSE
         fi
+        files+="${files:+,}
+    \"$target\": {\"name\": \"$file\", \"sha256\": \"$(shasum -a 256 "dist/$file" | cut -d' ' -f1)\", \"size\": $(($(wc -c <"dist/$file")))}"
     done
+    # the app is built with this file (internal/core/tools), so that it takes no
+    # other download than these
+    printf '{\n  "tag": "%s",\n  "files": {%s\n  }\n}\n' "$1" "$files" >dist/release.json
 }
 
 case "${1:-} $#" in
