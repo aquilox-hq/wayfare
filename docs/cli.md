@@ -215,7 +215,7 @@ jobs:
       - uses: actions/checkout@v7
       - name: Install wayfare-cli
         env:
-          VERSION: v1.0.0
+          VERSION: v1.0.0-beta.2
         run: |
           curl --fail --location "https://github.com/aquilox-hq/wayfare/releases/download/$VERSION/wayfare-cli-$VERSION-linux-amd64.tar.gz" | tar -xz -C "$RUNNER_TEMP" wayfare-cli
       - name: Test the API
@@ -238,7 +238,7 @@ GitLab shows a JUnit report in the merge request.
 api-tests:
   image: debian:stable-slim
   variables:
-    VERSION: v1.0.0
+    VERSION: v1.0.0-beta.2
   before_script:
     - apt-get update && apt-get install -y curl ca-certificates
     - curl --fail --location "https://github.com/aquilox-hq/wayfare/releases/download/$VERSION/wayfare-cli-$VERSION-linux-amd64.tar.gz" | tar -xz -C /usr/local/bin wayfare-cli

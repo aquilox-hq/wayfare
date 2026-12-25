@@ -1,15 +1,15 @@
-The first beta of Wayfare 1.0, a desktop API client for macOS, Windows and Linux.
+The second beta of Wayfare 1.0, a desktop API client for macOS, Windows and Linux.
 
 Your files from the earlier betas and alphas open as they are. It still has rough edges; please report them (see the end).
 
-## New since 0.2.0-beta.2
+## New since 1.0.0-beta.1
 
-- **Sign-in:** Basic auth, an API key (in a header or the query) and OAuth 2.0 client credentials, beside the bearer token. A request can take its sign-in from its folder or collection, which new requests do.
-- **Import and export:** import OpenAPI 3 files, Bruno collections and Wayfare's own files, as well as Postman's. Export a collection, with its environments, as Wayfare JSON or a Postman collection. The format is picked in the dialog, never guessed.
-- **Console:** every send as it really went on the wire, redirects included, with the scripts' logs and the tests they ran. Open it from the status bar or with ⌘⌥C or Ctrl Alt C. It is kept in memory only, and gone when the app closes.
-- **Palettes:** the dark and the light theme each pick a palette: Wayfare, PyCharm, Apple Music or Spotify.
-- **Settings:** the timing chart can be turned off.
-- **Look:** compact tabs with count pills, and a narrower name column in the key/value tables.
+- **Command line:** `wayfare-cli` runs a saved collection without the app, in a terminal or a CI pipeline. The app installs it the first time it starts. Set it up for your terminal, or remove it, in Settings → Extensions.
+- **Files that change outside the app:** after a `git pull`, the sidebar and your open tabs show the new content as you come back to Wayfare. Unsaved changes are kept, and Save warns you before it replaces a file that changed.
+- **Search:** the top bar's search finds saved requests, open tabs and commands, best match first.
+- **Protected environments:** mark one to be careful with, such as production. While it is in use, Send is red and names it.
+- **Sign-in:** a new request starts with No auth. Choose Inherit from parent to take the sign-in of its folder or collection.
+- **Reports:** a run's report says why a Before script failed.
 
 ## What's in it
 
@@ -19,7 +19,7 @@ Your files from the earlier betas and alphas open as they are. It still has roug
 - **Environments:** `{{variables}}` filled in as you send, with import and export in three formats.
 - **Scripts and tests:** run before a send and on its response, with the results on the Tests tab.
 - **Runner:** run a folder or a whole collection in order, with a live log, the last 50 runs kept, and JSON or JUnit reports.
-- **Command line:** `wayfare-cli` runs a collection in a pipeline, with JUnit and JSON reports. The app installs it too: set it up for your terminal, or remove it, in Settings → Extensions. The [guide](../../blob/main/docs/cli.md) shows how.
+- **Command line:** `wayfare-cli` runs a collection in a terminal or a pipeline, with JUnit and JSON reports. The [guide](../../blob/main/docs/cli.md) shows how.
 - **Console:** each send's request and response as sent, with the scripts' logs.
 - **History:** what you sent, for each collection, ready to open again.
 - **cURL:** paste a command into the URL bar, or copy any request as one.
@@ -50,6 +50,7 @@ These builds are **not signed**, so your system will warn you the first time. Th
 - A script an imported collection brings can change an environment, such as a base URL. Read it first; the Tests tab lists what it changed.
 - Scripts that use `wa.*` do not run in Postman.
 - An AppImage run on its own is not added to your applications, so Linux shows its ID (`com.wayfare.app`) and a generic icon. Use the `.deb` or `.rpm` to avoid that.
+- The app puts `wayfare-cli` in a folder of yours: `~/.local/bin`, or `%LocalAppData%\Programs\wayfare-cli` on Windows. Deleting the app does not delete it, so press Remove in Settings → Extensions first.
 - There is no automatic update yet: watch the repository's releases for the next beta.
 
 ## Report a problem
