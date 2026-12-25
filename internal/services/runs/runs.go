@@ -14,6 +14,7 @@ import (
 
 	"wayfare/internal/core/engine"
 	"wayfare/internal/core/runner"
+	"wayfare/internal/core/sending"
 	"wayfare/internal/services/files"
 	"wayfare/internal/services/requests"
 	runlog "wayfare/internal/store/runs"
@@ -125,7 +126,7 @@ func (s *RunService) Start(ctx context.Context, id int, folder string, plan runn
 	// the next.
 	scopes := s.requests.Scopes(options.Collection, env)
 	send := func(ctx context.Context, item runner.Item) (runner.Outcome, error) {
-		sent, err := s.requests.Execute(ctx, options.Collection, env, item.Request, requests.Scripts{Pre: item.Pre, Tests: item.Tests}, &scopes, options.KeepVariables)
+		sent, err := s.requests.Execute(ctx, options.Collection, env, item.Request, sending.Scripts{Pre: item.Pre, Tests: item.Tests}, &scopes, options.KeepVariables)
 		// A run shows each body as text, from Body, so the whole of it is not kept.
 		s.requests.ReleaseBody(sent.Response.BodyID)
 		sent.Response.BodyID = ""

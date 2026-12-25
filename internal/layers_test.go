@@ -55,6 +55,34 @@ func TestPackagesImportOnlyWhatTheirGroupMay(t *testing.T) {
 	}
 }
 
+// Only the services and the app may use Wails, so that the rest can be built
+// into a command with no window.
+func TestOnlyServicesAndTheAppImportWails(t *testing.T) {
+	fset := token.NewFileSet()
+	err := filepath.WalkDir(".", func(path string, d fs.DirEntry, err error) error {
+		if err != nil || d.IsDir() || !strings.HasSuffix(path, ".go") {
+			return err
+		}
+		group := strings.Split(filepath.ToSlash(path), "/")[0]
+		if group == "services" || group == "app" {
+			return nil
+		}
+		file, err := parser.ParseFile(fset, path, nil, parser.ImportsOnly)
+		if err != nil {
+			return err
+		}
+		for _, spec := range file.Imports {
+			if strings.HasPrefix(strings.Trim(spec.Path.Value, `"`), "github.com/wailsapp/") {
+				t.Errorf("%s imports %s", path, spec.Path.Value)
+			}
+		}
+		return nil
+	})
+	if err != nil {
+		t.Fatal(err)
+	}
+}
+
 func contains(list []string, item string) bool {
 	for _, s := range list {
 		if s == item {

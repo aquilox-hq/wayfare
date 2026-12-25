@@ -18,6 +18,9 @@ import * as engine$0 from "../../core/engine/models.js";
 import * as script$0 from "../../core/script/models.js";
 // eslint-disable-next-line @typescript-eslint/ban-ts-comment
 // @ts-ignore: Unused imports
+import * as sending$0 from "../../core/sending/models.js";
+// eslint-disable-next-line @typescript-eslint/ban-ts-comment
+// @ts-ignore: Unused imports
 import * as curl$0 from "../../formats/curl/models.js";
 // eslint-disable-next-line @typescript-eslint/ban-ts-comment
 // @ts-ignore: Unused imports
@@ -109,7 +112,7 @@ export function ScriptVariables(collection: string): $CancellablePromise<$models
  * Cancelling the call in the frontend cancels ctx, which stops the request.
  * A Before script that fails stops the send, and is reported as a failure.
  */
-export function Send(collection: string, environmentID: string, request: engine$0.Request, scripts: $models.Scripts): $CancellablePromise<$models.Sent> {
+export function Send(collection: string, environmentID: string, request: engine$0.Request, scripts: sending$0.Scripts): $CancellablePromise<sending$0.Sent> {
     return $Call.ByID(3975281410, collection, environmentID, request, scripts);
 }
 

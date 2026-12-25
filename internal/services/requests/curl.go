@@ -22,7 +22,7 @@ func (s *RequestService) FormatCurl(ctx context.Context, environmentID string, r
 	request = engine.Fill(request, values)
 	// curl cannot get a token by itself, so the command carries one.
 	if request.OAuth2 != nil {
-		if request.Token, err = s.sender.Token(ctx, request); err != nil {
+		if request.Token, err = s.client.Sender.Token(ctx, request); err != nil {
 			return "", err
 		}
 	}

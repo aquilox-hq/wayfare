@@ -11,6 +11,7 @@ import (
 	"wayfare/internal/core/bodytools"
 	"wayfare/internal/core/engine"
 	"wayfare/internal/core/script"
+	"wayfare/internal/core/sending"
 )
 
 // ConsoleEvent is pushed after each send, a single one or a run's, for the
@@ -62,7 +63,7 @@ func EmitConsole(entry ConsoleEntry) {
 
 // consoleEntry makes the entry of a send that started at a time. request is
 // what was sent, with its variables filled.
-func consoleEntry(at time.Time, request engine.Request, sent Sent) ConsoleEntry {
+func consoleEntry(at time.Time, request engine.Request, sent sending.Sent) ConsoleEntry {
 	body := sentBody(request)
 	entry := ConsoleEntry{
 		At:       at.UnixMilli(),

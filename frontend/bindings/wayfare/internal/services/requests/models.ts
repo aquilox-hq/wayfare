@@ -7,6 +7,9 @@ import * as engine$0 from "../../core/engine/models.js";
 // eslint-disable-next-line @typescript-eslint/ban-ts-comment
 // @ts-ignore: Unused imports
 import * as script$0 from "../../core/script/models.js";
+// eslint-disable-next-line @typescript-eslint/ban-ts-comment
+// @ts-ignore: Unused imports
+import * as sending$0 from "../../core/sending/models.js";
 
 /**
  * ConsoleEntry is one send, as the console shows it. It holds what was really
@@ -67,7 +70,7 @@ export interface ScriptTransfer {
      * Request names the request in the file that the scripts came from.
      */
     "request": string;
-    "scripts": Scripts;
+    "scripts": sending$0.Scripts;
 
     /**
      * Notes say what could not be carried over.
@@ -90,31 +93,6 @@ export interface ScriptVariable {
 export interface ScriptVariables {
     "collection": ScriptVariable[] | null;
     "globals": ScriptVariable[] | null;
-}
-
-/**
- * Scripts are the two scripts of a request.
- */
-export interface Scripts {
-    /**
-     * Pre runs before the request is sent.
-     */
-    "pre": string;
-
-    /**
-     * Tests runs on the response.
-     */
-    "tests": string;
-}
-
-/**
- * Sent is what a send brought back: the response, and what each script found.
- * A script that was not given, or not run, is nil.
- */
-export interface Sent {
-    "response": engine$0.Response;
-    "pre": script$0.Result | null;
-    "tests": script$0.Result | null;
 }
 
 /**

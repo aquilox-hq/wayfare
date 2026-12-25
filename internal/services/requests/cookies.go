@@ -25,7 +25,7 @@ func (s *RequestService) applying(collection, environmentID, address string) (*c
 	if err != nil {
 		return nil, nil, err
 	}
-	jar, u := s.cookies.Applying(collection, engine.FillText(address, values))
+	jar, u := s.client.Jars.Applying(collection, engine.FillText(address, values))
 	return jar, u, nil
 }
 

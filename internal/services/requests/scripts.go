@@ -5,24 +5,9 @@ import (
 	"slices"
 	"strings"
 
-	"wayfare/internal/core/engine"
 	"wayfare/internal/core/script"
 	"wayfare/internal/store/environment"
 )
-
-// Scripts are the two scripts of a request.
-type Scripts struct {
-	Pre   string `json:"pre"`   // Pre runs before the request is sent.
-	Tests string `json:"tests"` // Tests runs on the response.
-}
-
-// Sent is what a send brought back: the response, and what each script found.
-// A script that was not given, or not run, is nil.
-type Sent struct {
-	Response engine.Response `json:"response"`
-	Pre      *script.Result  `json:"pre"`
-	Tests    *script.Result  `json:"tests"`
-}
 
 // Scopes are the variables that the scripts of a request in a collection see.
 // It is for the run service, not the frontend.

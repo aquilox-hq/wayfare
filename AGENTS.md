@@ -112,7 +112,7 @@ internal/app/               app and window setup; makes the services and registe
 internal/services/          the services the frontend calls, one package for each; plain Go with Wails only for events and dialogs
   files/                    the system's file pickers, which every service opens through, and reading and writing the files they chose
   settings/                 the settings service, which loads and saves them through internal/store/settings
-  requests/                 the request service: hands a request to the engine; curl commands, the scripts of a send (runs them around it, keeps the variables they set), the Scripts tab's import from and export to a Postman collection, and each send reported to the console (`console:entry`)
+  requests/                 the request service: sends a request through `core/sending`, and keeps the variables its scripts set; curl commands, the Scripts tab's import from and export to a Postman collection, and each send reported to the console (`console:entry`)
   environments/             the environment service; the files an import brings are added through it
   collections/              the collection service: saved requests, folders and collections, their export (Wayfare, Postman) and import (Wayfare, Postman, OpenAPI, Bruno, and Postman environments)
   history/                  the history service
@@ -122,6 +122,7 @@ internal/core/              the logic, the middle of the app; plain Go, no Wails
   engine/                   sends HTTP requests, times them, and records each request as it went on the wire (`wire.go`: a hop for it and each redirect)
   cookies/                  the cookie jars, one for each collection, in memory only
   bodytools/                works on a response's body as a stream: says what kind it is (text, data, a picture or a PDF), lays it out in hex, indents JSON, cuts a page at a whole character, picks values by a JSONPath
+  sending/                  sends one request with its scripts, variables and cookies: the one way a request goes out, alone or in a run
   runner/                   sends a plan of requests in order (delay, iterations, pause, stop) and checks it before it starts
   script/                   runs a script (JavaScript, in goja): the `wa.*` API, with `pm.*` for Postman's; and keeps in memory the collection and global variables scripts set
 internal/formats/           other tools' formats, read and written; plain Go, no Wails imports
@@ -201,7 +202,7 @@ When a file grows past one clear job, split it by area (for example `history/His
 - Expose Go to the frontend as a service: a struct registered with `application.NewService(...)` in `internal/app`. The frontend calls it through `frontend/bindings`.
 - A method one service offers another is exported, so mark it `//wails:ignore` or the frontend gets a binding for it. A service's name carries into its binding (`CollectionService`), so keep it when moving a service.
 - Go to frontend pushes (progress, file changes) use Wails events; register each with `application.RegisterEvent[T]` so its type reaches TypeScript.
-- Packages under `internal/` depend in one direction: `core` imports none of the others; `store` imports only `core`; `formats` imports `core` and `store` (they read and write its requests and environments); `services` may import all of them; only `internal/app` imports `services`. `internal/layers_test.go` checks it.
+- Packages under `internal/` depend in one direction: `core` imports none of the others; `store` imports only `core`; `formats` imports `core` and `store` (they read and write its requests and environments); `services` may import all of them; only `internal/app` imports `services`. Only `services` and `app` import Wails. `internal/layers_test.go` checks both.
 - Keep logic that can be tested without a window (parsing, variable substitution, timing maths) in plain Go functions with tests.
 
 ### Saved requests
