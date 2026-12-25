@@ -22,6 +22,7 @@ Read the ones a task touches before starting. Where they disagree, this file win
 | `docs/go-skills.md` | how to write the Go side | before Go work |
 | `docs/frontend-skills.md` | how to write the frontend | before frontend work |
 | `DESIGN.md` | the design system: tokens, components, layout sizes | before UI work (the parts the screen touches) |
+| `docs/cli.md` | the user's guide to `wayfare-cli`: its flags, exit codes, output and messages | before changing the command |
 | `docs/architecture/` | a short book on how the parts connect, following a request from the Send button to the server and back | when new to the project |
 
 Roadmap: https://claude.ai/artifact/26P2cErfQH5LNCp7ZsVQkr
@@ -64,7 +65,7 @@ Ask the user, and wait for a yes, before:
 - `golang.org/x/net/publicsuffix` for the cookie jars
 - `github.com/dop251/goja` for the scripts of a request (pure Go JavaScript, no cgo)
 - npm (`frontend/package-lock.json`)
-- Vitest for the frontend's tests: the pure helpers in `src/lib/`, `request/saved.ts`, `request/follow.ts`, `response/bodyView.ts`, `runner/results.ts`, and the design system's tokens and `CodeEditor/lines.ts` and `escape.ts`, each with a `.test.ts` beside it
+- Vitest for the frontend's tests: the pure helpers in `src/lib/`, `request/saved.ts`, `request/follow.ts`, `request/outgoing.ts` (its cases, `internal/store/storage/testdata/outgoing.json`, are shared with Go's `storage.Outgoing`, which works out what is sent, so the screen says the same), `response/bodyView.ts`, `runner/results.ts`, and the design system's tokens and `CodeEditor/lines.ts` and `escape.ts`, each with a `.test.ts` beside it
 - Linters: golangci-lint for Go (`.golangci.yml`), Biome for the frontend (`frontend/biome.json`). Fix what they find; where a finding is wrong, suppress that one line with a comment that says why (`// biome-ignore lint/…: reason`), never a whole rule. Biome's formatter is off: keep the style of the file you are in (4 spaces, double quotes on imports, single quotes elsewhere).
 
 `frontend/.npmrc` asks for releases at least 7 days old. npm ignores that setting, so check the publish date (`npm view <pkg> time`) before installing.
@@ -108,11 +109,13 @@ cd frontend && npm install <package>   # frontend dependency (ask first)
 
 ```
 main.go                     embeds the built frontend and calls internal/app (the only Go file in the root)
+cmd/wayfare-cli/            the command that runs a collection without the app; only calls internal/cli
 internal/app/               app and window setup; makes the services and registers them
+internal/cli/               the command's flags, its run and what it prints; plain Go, no Wails imports
 internal/services/          the services the frontend calls, one package for each; plain Go with Wails only for events and dialogs
   files/                    the system's file pickers, which every service opens through, and reading and writing the files they chose
   settings/                 the settings service, which loads and saves them through internal/store/settings
-  requests/                 the request service: hands a request to the engine; curl commands, the scripts of a send (runs them around it, keeps the variables they set), the Scripts tab's import from and export to a Postman collection, and each send reported to the console (`console:entry`)
+  requests/                 the request service: sends a request through `core/sending`, and keeps the variables its scripts set; curl commands, the Scripts tab's import from and export to a Postman collection, and each send reported to the console (`console:entry`)
   environments/             the environment service; the files an import brings are added through it
   collections/              the collection service: saved requests, folders and collections, their export (Wayfare, Postman) and import (Wayfare, Postman, OpenAPI, Bruno, and Postman environments)
   history/                  the history service
@@ -122,6 +125,7 @@ internal/core/              the logic, the middle of the app; plain Go, no Wails
   engine/                   sends HTTP requests, times them, and records each request as it went on the wire (`wire.go`: a hop for it and each redirect)
   cookies/                  the cookie jars, one for each collection, in memory only
   bodytools/                works on a response's body as a stream: says what kind it is (text, data, a picture or a PDF), lays it out in hex, indents JSON, cuts a page at a whole character, picks values by a JSONPath
+  sending/                  sends one request with its scripts, variables and cookies: the one way a request goes out, alone or in a run
   runner/                   sends a plan of requests in order (delay, iterations, pause, stop) and checks it before it starts
   script/                   runs a script (JavaScript, in goja): the `wa.*` API, with `pm.*` for Postman's; and keeps in memory the collection and global variables scripts set
 internal/formats/           other tools' formats, read and written; plain Go, no Wails imports
@@ -136,7 +140,7 @@ internal/store/             what is kept on disk; plain Go, no Wails imports
   appfolders/               where the app keeps its files (settings, collections, environments, history, runs) under wayfare/ in the user's config folder
   settings/                 the settings (theme and the palette of each, animations, timing chart, redirects, retries, connection reuse, cookies, timeout, TLS verification, collection, environment), a JSON file in the user's config folder, with their defaults and checks
   diskfile/                 the app's folders, only the user's to read, files written whole (one per collection for history and runs), and file names made from the user's words
-  storage/                  saved requests, one YAML file each
+  storage/                  saved requests, one YAML file each, and what each sends (`outgoing.go`)
   environment/              environments, one YAML file each
   history/                  what has been sent, a JSON file for each collection
   bodies/                   the whole body of each response on screen, a file in a private temporary folder
@@ -164,7 +168,7 @@ frontend/
       follow.ts             what a tab does when its file is changed or deleted outside the app: the rules alone (tested)
       reloading.ts          the saved requests read again as the window gets the focus, and the tabs following their files
       editing.ts            changing what is in the active request: its fields, key/value tables and scripts
-      outgoing.ts           what a tab's request becomes when it is sent (rows, body, sign-in)
+      outgoing.ts           what Go is given to send for a tab (its request with typed secrets, the settings), and what the screen says it sends
       saved.ts              between an open request and its file
       AuthPanel.tsx         the Auth tab; AuthFields.tsx is what it shares with the dialog of a folder or collection, and SecretField.tsx its field for a token, password or key
       inherit.ts            the sign-in a request takes from its folder or collection
@@ -201,12 +205,12 @@ When a file grows past one clear job, split it by area (for example `history/His
 - Expose Go to the frontend as a service: a struct registered with `application.NewService(...)` in `internal/app`. The frontend calls it through `frontend/bindings`.
 - A method one service offers another is exported, so mark it `//wails:ignore` or the frontend gets a binding for it. A service's name carries into its binding (`CollectionService`), so keep it when moving a service.
 - Go to frontend pushes (progress, file changes) use Wails events; register each with `application.RegisterEvent[T]` so its type reaches TypeScript.
-- Packages under `internal/` depend in one direction: `core` imports none of the others; `store` imports only `core`; `formats` imports `core` and `store` (they read and write its requests and environments); `services` may import all of them; only `internal/app` imports `services`. `internal/layers_test.go` checks it.
+- Packages under `internal/` depend in one direction: `core` imports none of the others; `store` imports only `core`; `formats` imports `core` and `store` (they read and write its requests and environments); `cli` and `services` may import all three; only `internal/app` imports `services`. Only `services` and `app` import Wails. `internal/layers_test.go` checks both.
 - Keep logic that can be tested without a window (parsing, variable substitution, timing maths) in plain Go functions with tests.
 
 ### Saved requests
 
-Each is a YAML file under `wayfare/collections/` in the user's config folder: `<collection>/<request>.yaml`, or `<collection>/<folder>/<request>.yaml`. There is always at least one collection, and the sidebar shows one at a time. The files have a `version`; change it, and add a migration, when the format changes. A request signs in with nothing, a bearer token, Basic auth, an API key (in a header or the query) or OAuth 2.0 client credentials, and its file holds only the chosen one. A typed token, password or key is never written: only one made of `{{names}}` alone (`storage.WithoutSecrets`, applied to every file written; the frontend has the same rule, `keptSecret`, so a tab knows what saving would change). For OAuth 2.0, `engine.Sender` fetches the token as a request is sent and keeps it in memory, never on disk, until 30 seconds before it expires (one with no stated life is not kept, and a 401 drops it); the token request follows no redirect, and its time is not in the timing. An API key, like `Authorization`, is not carried to another domain on a redirect. A new request has no auth. One may also `inherit`: it then signs in as its folder says, or else its collection, kept in a hidden `.folder.yaml` in that directory (with a `version`, and under the same rule for secrets). The frontend resolves it (`request/inherit.ts`) as a tab becomes what is sent, so Go is given what is really used, and History records it. A request may hold two scripts, `pre` (before it is sent) and `tests` (on its response), run by `internal/core/script`. Scripts use `wa.*`; `pm.*` is there so that Postman's run too. A script can read the request and response and change variables, and nothing else (no network, no files), and stops after 5 seconds. It reads a response's whole body, from the file kept for the screen, only when it asks for it, and one over 10 MB (`script.MaxBody`) not at all: reading it fails the script with the size. A failing `pre` script stops the send. History does not keep scripts. Postman export and import carry the scripts of a request (`prerequest` and `test` events), not those of folders or the collection; one using `wa.*` will not run in Postman, and the export says so.
+Each is a YAML file under `wayfare/collections/` in the user's config folder: `<collection>/<request>.yaml`, or `<collection>/<folder>/<request>.yaml`. There is always at least one collection, and the sidebar shows one at a time. The files have a `version`; change it, and add a migration, when the format changes. A request signs in with nothing, a bearer token, Basic auth, an API key (in a header or the query) or OAuth 2.0 client credentials, and its file holds only the chosen one. A typed token, password or key is never written: only one made of `{{names}}` alone (`storage.WithoutSecrets`, applied to every file written; the frontend has the same rule, `keptSecret`, so a tab knows what saving would change). For OAuth 2.0, `engine.Sender` fetches the token as a request is sent and keeps it in memory, never on disk, until 30 seconds before it expires (one with no stated life is not kept, and a 401 drops it); the token request follows no redirect, and its time is not in the timing. An API key, like `Authorization`, is not carried to another domain on a redirect. A new request has no auth. One may also `inherit`: it then signs in as its folder says, or else its collection, kept in a hidden `.folder.yaml` in that directory (with a `version`, and under the same rule for secrets). The frontend resolves it (`request/inherit.ts`) as a tab is sent, so Go is given what is really used, and History records it. Go is given the request in the shape of its file, with its typed secrets (`toSend`, never to be saved; a file gets `toFile`), and `storage.Outgoing` works out what goes on the wire. A request may hold two scripts, `pre` (before it is sent) and `tests` (on its response), run by `internal/core/script`. Scripts use `wa.*`; `pm.*` is there so that Postman's run too. A script can read the request and response and change variables, and nothing else (no network, no files), and stops after 5 seconds. It reads a response's whole body, from the file kept for the screen, only when it asks for it, and one over 10 MB (`script.MaxBody`) not at all: reading it fails the script with the size. A failing `pre` script stops the send. History does not keep scripts. Postman export and import carry the scripts of a request (`prerequest` and `test` events), not those of folders or the collection; one using `wa.*` will not run in Postman, and the export says so.
 
 The files may change outside the app, as by a `git pull`, so they are listed again each time the window gets the focus (Wails' `common:WindowFocus`), and each open tab follows its file (`request/follow.ts`). A tab with nothing to lose takes a changed file, and closes when its file is deleted. One with unsaved changes keeps them: a line under the URL bar says that the file changed, with Load changes to take it, and after a deletion the tab stays as a request not saved. A typed token, password or key is in no file, so a tab that takes a changed file keeps it, but only while the request signs in the same way and to the same server: otherwise the tab waits for Load changes, which drops it, as a pulled address must not be given a secret typed for another. Save looks at the file first: one that changed since the tab last read it is not written over until that line has been shown, so the first Save shows it and the next replaces the file. A file that cannot be read, such as one with a merge conflict, leaves its tab alone. Environments are not listed again, as they are not kept with the collections.
 
@@ -218,7 +222,13 @@ Every send is recorded in `wayfare/history/<collection>.json` (with a `version`)
 
 ### Runs
 
-A runner tab (Run Folder, Run Collection) sends the checked requests in order, each as a normal send (scripts, variables, cookies, History). Go runs the loop (`internal/core/runner`) and pushes each step as `run:step`. A run sends at most 5,000 requests, iterations included (`runner.MaxSends`), as its pages hold a row for each. The log and the results table draw only the rows in view (`runner/rows.ts`). Variables carry from one request to the next; "Keep variable values" decides whether they are saved after it. Responses stay in memory only. Each run is kept in `wayfare/runs/<collection>.json` (with a `version`), the newest 50, as a summary: names, methods, paths, status, time, size and test results, never a URL, header or body. A failure to send keeps only its title, as its message may quote the address; a script's error and a failed test's message are kept, so a report can say why, though they may quote a response value. Export writes a run as JSON or JUnit XML. The checks before a run read the scripts' text, so they are hints, and say so.
+A runner tab (Run Folder, Run Collection) sends the checked requests in order, each as a normal send (scripts, variables, cookies, History). Go runs the loop (`internal/core/runner`) and pushes each step as `run:step`. A run sends at most 5,000 requests, iterations included (`runner.MaxSends`), as its pages hold a row for each. The log and the results table draw only the rows in view (`runner/rows.ts`). Variables carry from one request to the next; "Keep variable values" decides whether they are saved after it. Responses stay in memory only. Each run is kept in `wayfare/runs/<collection>.json` (with a `version`), the newest 50, as a summary: names, methods, paths, status, time, size and test results, never a URL, header or body. A failure to send keeps only its title, as its message may quote the address; a script's error and a failed test's message are kept, so a report can say why, though they may quote a response value. Export writes a run as JSON or JUnit XML, and `wayfare-cli` the same. The checks before a run read the scripts' text, so they are hints, and say so.
+
+### Command line
+
+`wayfare-cli run [flags] <collection folder>` (`cmd/wayfare-cli`, `internal/cli`) runs a saved collection, or one folder of it, without the app, so that its tests can decide whether a pipeline passes. It sends through the same code as the app (`storage.Outgoing`, `core/sending`, `core/runner`), in the order the runner lists requests, with the app's default settings and never the user's own, so every machine does the same. It exits with 0 when all passed, 1 when a request, script or test failed (a 4xx or 5xx status alone is not a failure, as in the app), and 2 when the run could not start or was stopped. A file that cannot be read stops it before anything is sent, as a missing test would look like a pass. Variables come from an environment's file (`--env-file`), `--var` and, for secrets, `--var-env`, which names a variable of the shell; what scripts set lasts for the run, and nothing in the collection's folder is written. The logs of a pipeline are often public, so it never prints an address, header, body, variable's value or a script's log lines; a failed test's message and a script's error are printed, though they may quote the response. `--junit` and `--json` write a report, as the app's Export does (`store/runs`), of a stopped run too. `docs/cli.md` is its guide for users.
+
+`.github/scripts/cli.sh` builds it: `smoke` runs the collection in `cmd/wayfare-cli/testdata` with it against a local server, as every push does, and `package <version>` packs it for each system, as a release tag does, all on the Linux runner. `--version` prints the tag, set as it is built, so it is no copy for `version.sh`.
 
 ### Console
 
@@ -377,7 +387,7 @@ The version is decided in one place, `build/config.yml`'s `version`, which the A
 
 ## Documentation
 
-The docs are `AGENTS.md`, `DESIGN.md`, `README.md`, the skills docs in `docs/` and the architecture book in `docs/architecture/`. Code changes and the docs that describe them go in the same change.
+The docs are `AGENTS.md`, `DESIGN.md`, `README.md`, the guide `docs/cli.md`, the skills docs in `docs/` and the architecture book in `docs/architecture/`. Code changes and the docs that describe them go in the same change.
 
 - **Update what the change makes false.** A new service, package, store file, setting, shortcut, token or component goes in the doc that lists it (the architecture tree and sections here, `DESIGN.md` for the design system, `README.md` for what a user sees). Remove what no longer holds; a wrong doc is worse than a missing one.
 - **Write facts, not history.** Say how the app is now, not how it changed ("Tokens are never written to them", not "Tokens are no longer written"). The commit message holds the history.

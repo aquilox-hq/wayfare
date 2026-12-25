@@ -1,0 +1,6 @@
+version: 1
+name: Home
+method: GET
+url: "{{baseUrl}}/"
+tests: |
+  wa.test("status is 200", () => wa.expect(wa.response.status).to.equal(200));

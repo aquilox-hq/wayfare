@@ -6,6 +6,7 @@ import (
 	"net/http/httptest"
 	"os"
 	"path/filepath"
+	"slices"
 	"strings"
 	"sync/atomic"
 	"testing"
@@ -17,6 +18,7 @@ import (
 	"wayfare/internal/services/requests"
 	"wayfare/internal/store/environment"
 	runlog "wayfare/internal/store/runs"
+	"wayfare/internal/store/storage"
 )
 
 // scripted is a request service with an environment, and a server that says
@@ -53,7 +55,7 @@ func TestRunsAPlanAndPushesItsSteps(t *testing.T) {
 		{Name: "me", Request: engine.Request{URL: "{{base}}/me?t={{token}}"}, Tests: `wa.test('fails', () => pm.expect(1).to.equal(2));`},
 	}}
 
-	finished, err := s.Start(context.Background(), 7, "", plan, RunOptions{Collection: "c", Environment: env.ID})
+	finished, err := s.start(context.Background(), 7, "", plan, RunOptions{Collection: "c", Environment: env.ID})
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -94,7 +96,7 @@ func TestRunsAPlanAndPushesItsSteps(t *testing.T) {
 
 func TestARunIsCheckedBeforeItStarts(t *testing.T) {
 	s := &RunService{requests: requests.New(nil, environments.New(""), nil, nil), emit: func(RunStep) { t.Error("pushed a step") }}
-	if _, err := s.Start(context.Background(), 1, "", runner.Plan{Iterations: 1}, RunOptions{}); err == nil {
+	if _, err := s.start(context.Background(), 1, "", runner.Plan{Iterations: 1}, RunOptions{}); err == nil {
 		t.Error("ran an empty plan")
 	}
 }
@@ -140,7 +142,7 @@ func heldRun(t *testing.T) (s *RunService, release chan struct{}, ended chan run
 		}
 	}
 	go func() {
-		done, err := s.Start(context.Background(), 1, "", threeRequests(), RunOptions{Collection: "c", Environment: env.ID})
+		done, err := s.start(context.Background(), 1, "", threeRequests(), RunOptions{Collection: "c", Environment: env.ID})
 		if err != nil {
 			t.Error(err)
 		}
@@ -192,7 +194,7 @@ func TestAStoppedRunEndsAndIsKept(t *testing.T) {
 func TestExportsAKeptRun(t *testing.T) {
 	svc, env, _, _ := scripted(t)
 	s := &RunService{requests: svc, store: runlog.Store{Dir: t.TempDir()}, emit: func(RunStep) {}}
-	if _, err := s.Start(context.Background(), 1, "", threeRequests(), RunOptions{Collection: "c", Environment: env.ID}); err != nil {
+	if _, err := s.start(context.Background(), 1, "", threeRequests(), RunOptions{Collection: "c", Environment: env.ID}); err != nil {
 		t.Fatal(err)
 	}
 
@@ -208,5 +210,47 @@ func TestExportsAKeptRun(t *testing.T) {
 	}
 	if err := s.exportTo("c", 9, runlog.FormatJSON, filepath.Join(t.TempDir(), "gone")); err == nil {
 		t.Error("exported a run that is not kept")
+	}
+}
+
+func TestRunsTheFrontendsRequests(t *testing.T) {
+	svc, env, _, asked := scripted(t)
+	s := &RunService{requests: svc, store: runlog.Store{Dir: t.TempDir()}, emit: func(RunStep) {}}
+	plan := RunPlan{Iterations: 2, Items: []RunItem{{Path: "c/a.yaml", Request: storage.Request{
+		Name: "a", URL: "{{base}}/{{n}}", Pre: `wa.variables.set('n', 5)`, Tests: `wa.test('ok', () => {})`,
+	}}}}
+
+	finished, err := s.Start(context.Background(), 1, "", plan, RunOptions{Collection: "c", Environment: env.ID})
+	if err != nil || finished.Summary.Passed != 2 || finished.Summary.TestsPassed != 2 {
+		t.Errorf("finished %+v, %v", finished, err)
+	}
+	if got := strings.Join(*asked, " "); got != "/5 /5" {
+		t.Errorf("asked %s", got)
+	}
+}
+
+func TestChecksForMissingSecrets(t *testing.T) {
+	svc, env, _, _ := scripted(t)
+	s := &RunService{requests: svc}
+	noToken := storage.Request{Name: "Me", URL: "{{base}}/me", Auth: storage.AuthBearer}
+	signed := noToken
+	signed.Bearer.Token = "typed"
+
+	review, err := s.Check("c", env.ID, []RunItem{{Request: noToken}, {Request: signed}, {Request: noToken, Inherits: true}})
+	if err != nil {
+		t.Fatal(err)
+	}
+	var warnings []string
+	for _, finding := range review.Findings {
+		if !finding.OK {
+			warnings = append(warnings, finding.Text)
+		}
+	}
+	want := []string{
+		"Me sends a bearer token, and has none: a typed secret is not saved, so open it and enter one",
+		"Me sends a bearer token, and has none: a typed secret is not saved, so set a {{variable}} on its folder or collection",
+	}
+	if !slices.Equal(warnings, want) {
+		t.Errorf("warnings %q", warnings)
 	}
 }

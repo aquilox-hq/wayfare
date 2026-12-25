@@ -3,7 +3,6 @@
 
 export {
     ClientPlace,
-    Encoding,
     FailureKind,
     KeyPlace,
     Phase
@@ -14,11 +13,9 @@ export type {
     BasicAuth,
     Cookie,
     Failure,
-    Field,
     Header,
     Hop,
     OAuth2,
-    Request,
     Response,
     Timing
 } from "./models.js";

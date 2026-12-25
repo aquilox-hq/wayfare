@@ -1,12 +1,12 @@
 // The runner tabs: a folder's or a collection's saved requests, sent one after
 // another by Go (RunService), each step pushed back as an event.
-import {stoppedBeforeSending} from "../request/outgoing";
+import {sendOptions, stoppedBeforeSending} from "../request/outgoing";
 import {CancelError, Events, type CancellablePromise} from "@wailsio/runtime";
-import type {Finished} from "../../bindings/wayfare/internal/services/runs";
+import type {Finished, RunItem} from "../../bindings/wayfare/internal/services/runs";
 import {createEffect, createRoot, createStore} from "solid-js";
 import {RunService} from "../../bindings/wayfare/internal/services/runs";
 import {RunStep} from "../../bindings/events";
-import {State, type Finding, type Item, type Outcome, type Summary, type Uses} from "../../bindings/wayfare/internal/core/runner";
+import {State, type Finding, type Outcome, type Summary, type Uses} from "../../bindings/wayfare/internal/core/runner";
 import type {Saved} from "../../bindings/wayfare/internal/store/storage";
 import {currentCollection, library} from "../collections/collections";
 import {failed} from "../dialogs/dialogs";
@@ -214,7 +214,7 @@ function toSend(rows: RunRow[], wanted: (row: RunRow) => boolean) {
     const saved = new Map((library().requests ?? []).map((r) => [r.path, r]));
     const ran = rows.filter((row) => wanted(row) && saved.has(row.path));
     const sending = ran.map((row) => forRun(saved.get(row.path)!));
-    const items: Item[] = ran.map((row, i) => ({path: row.path, name: row.name, request: sending[i].outgoing, pre: sending[i].pre, tests: sending[i].tests}));
+    const items: RunItem[] = ran.map((row, i) => ({path: row.path, request: {...sending[i].outgoing, name: row.name}, inherits: sending[i].inherits}));
     return {ran, sending, items};
 }
 
@@ -227,14 +227,11 @@ export type RunCheck = {
 
 /** Read the checked rows, in order, for variables used before anything sets them, and tokens, passwords and keys missing. */
 export async function checkRun(runner: Runner): Promise<RunCheck> {
-    const {ran, sending, items} = toSend(runner.rows, (row) => row.on);
+    const {ran, items} = toSend(runner.rows, (row) => row.on);
     const review = await RunService.Check(runner.collection, runner.environment, items);
     return {
         uses: new Map(ran.map((row, i) => [row.path, review.uses?.[i] ?? {sets: [], reads: []}])),
-        findings: [
-            ...(review.findings ?? []),
-            ...ran.flatMap((row, i) => (sending[i].missing ? [{ok: false, text: `${row.name} ${sending[i].missing}`}] : [])),
-        ],
+        findings: review.findings ?? [],
     };
 }
 
@@ -274,6 +271,7 @@ export async function startRun(id: number, only?: string[]) {
         environment: runner.environment,
         keepVariables: runner.keepVariables,
         keepResponses: runner.keepResponses,
+        send: sendOptions(),
     };
     const call = RunService.Start(id, runner.folder, plan, options);
     calls.set(id, call);
@@ -304,8 +302,8 @@ export async function startRun(id: number, only?: string[]) {
     }
 }
 
-/** What a request of the last run sends, as written, its variables unfilled. */
-export const sentRequest = (id: number, index: number) => sentAs.get(id)?.[index]?.outgoing;
+/** The headers and body a request of the last run sends, as written, their variables unfilled. */
+export const sentRequest = (id: number, index: number) => sentAs.get(id)?.[index]?.written;
 export const sentBody = (id: number, index: number) => sentRequest(id, index)?.body ?? '';
 
 /** Stop a run: the request in flight is cancelled, and the rest are not sent. It still ends on its results. */

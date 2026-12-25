@@ -20,44 +20,12 @@ export interface Finding {
 }
 
 /**
- * Item is one request of a run.
- */
-export interface Item {
-    /**
-     * Path is the request's file in its collection, empty if it was never saved.
-     */
-    "path": string;
-    "name": string;
-    "request": engine$0.Request;
-    "pre": string;
-    "tests": string;
-}
-
-/**
  * Outcome is what sending one request brought back.
  */
 export interface Outcome {
     "response": engine$0.Response;
     "pre": script$0.Result | null;
     "tests": script$0.Result | null;
-}
-
-/**
- * Plan is what to run, and how.
- */
-export interface Plan {
-    "items": Item[] | null;
-
-    /**
-     * Iterations is how many times to go through Items.
-     */
-    "iterations": number;
-
-    /**
-     * Delay is the wait after each request, in milliseconds.
-     */
-    "delay": number;
-    "stopOnFailure": boolean;
 }
 
 /**

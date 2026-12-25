@@ -455,3 +455,37 @@ func TestWhatIsSavedIsWhatIsListed(t *testing.T) {
 		t.Errorf("listed %+v, saved %+v", all.Requests, saved)
 	}
 }
+
+func TestReadCollectionReadsOneAndMakesNothing(t *testing.T) {
+	s := store(t)
+	create(t, s, "Users", "List")
+	if err := s.SetSignIn(col+"/Users", SignIn{Auth: AuthBearer, Bearer: Bearer{Token: "{{token}}"}}); err != nil {
+		t.Fatal(err)
+	}
+	if err := os.Mkdir(filepath.Join(s.Dir, "Other"), 0o700); err != nil {
+		t.Fatal(err)
+	}
+	whole := list(t, s)
+	link := filepath.Join(t.TempDir(), "link")
+	if err := os.Symlink(filepath.Join(s.Dir, col), link); err != nil {
+		t.Skip("links cannot be made here")
+	}
+	for _, dir := range []string{filepath.Join(s.Dir, col), link} {
+		one, err := ReadCollection(dir)
+		if err != nil {
+			t.Fatal(err)
+		}
+		if !reflect.DeepEqual(one.Requests, whole.Requests) || !reflect.DeepEqual(one.SignIns, whole.SignIns) ||
+			len(one.Collections) != 1 || one.Collections[0].Name != col || len(one.Problems) != 0 {
+			t.Errorf("%s: got %+v, want the collection of %+v", dir, one, whole)
+		}
+	}
+
+	gone := filepath.Join(s.Dir, "Gone")
+	if _, err := ReadCollection(gone); err == nil {
+		t.Error("a missing folder gave no error")
+	}
+	if _, err := os.Stat(gone); err == nil {
+		t.Error("the missing folder was made")
+	}
+}

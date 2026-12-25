@@ -25,9 +25,9 @@ import * as $models from "./models.js";
 /**
  * Check reads the items, in the order they will be sent, for variables used
  * before anything sets them, as if the run started now in the given collection
- * and environment.
+ * and environment, and for tokens, passwords and keys that are missing.
  */
-export function Check(collection: string, environmentID: string, items: runner$0.Item[] | null): $CancellablePromise<runner$0.Review> {
+export function Check(collection: string, environmentID: string, items: $models.RunItem[] | null): $CancellablePromise<runner$0.Review> {
     return $Call.ByID(1288195388, collection, environmentID, items);
 }
 
@@ -73,7 +73,7 @@ export function Runs(collection: string): $CancellablePromise<runs$0.Run[] | nul
  * Stop, the answer is still returned. id is the frontend's name for the run,
  * for Pause and Resume.
  */
-export function Start(id: number, folder: string, plan: runner$0.Plan, options: $models.RunOptions): $CancellablePromise<$models.Finished> {
+export function Start(id: number, folder: string, plan: $models.RunPlan, options: $models.RunOptions): $CancellablePromise<$models.Finished> {
     return $Call.ByID(450107384, id, folder, plan, options);
 }
 

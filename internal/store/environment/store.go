@@ -256,11 +256,29 @@ func load(root *os.Root, id string) (Environment, error) {
 	if err != nil {
 		return Environment{}, err
 	}
+	e, err := decode(data)
+	e.ID = id
+	return e, err
+}
+
+// ReadFile reads the environment in one file, wherever it is.
+func ReadFile(name string) (Environment, error) {
+	data, err := os.ReadFile(name)
+	if err != nil {
+		return Environment{}, err
+	}
+	e, err := decode(data)
+	if err != nil {
+		return Environment{}, fmt.Errorf("%s: %w", name, err)
+	}
+	return e, nil
+}
+
+func decode(data []byte) (Environment, error) {
 	var f file
 	if err := diskfile.ReadYAML(data, version, &f); err != nil {
 		return Environment{}, err
 	}
-	f.ID = id
 	if f.Variables == nil {
 		f.Variables = []Variable{}
 	}

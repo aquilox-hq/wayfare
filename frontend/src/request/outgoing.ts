@@ -1,10 +1,13 @@
-// What a tab's request becomes when it is sent: the ticked rows, the body of its type, and the token.
-import {Encoding, FailureKind, type Failure, type Request as HttpRequest} from "../../bindings/wayfare/internal/core/engine";
+// What a tab's request becomes when it is sent. Go works out what goes on the wire
+// (storage.Outgoing); this gives it the request, and says for the screen what it will send.
+import {FailureKind, type Failure, type Header} from "../../bindings/wayfare/internal/core/engine";
+import type {SendOptions} from "../../bindings/wayfare/internal/services/requests";
+import type {Request as FileRequest} from "../../bindings/wayfare/internal/store/storage";
 import type {Row} from "../lib/rows";
-import {AuthType, BodyType, RawFormat} from "./request";
+import {BodyType, RawFormat} from "./request";
 import {settings} from "../settings/settings";
 import {CONTENT_TYPE} from "../lib/pretty";
-import {clientPlaces, keyPlaces} from "./saved";
+import {signInToSend, toFile} from "./saved";
 import {effective} from "./inherit";
 import type {OpenRequest} from "./request";
 
@@ -39,71 +42,34 @@ export function holdsBody(request: OpenRequest) {
     }
 }
 
-function bodyToSend(request: OpenRequest): Pick<HttpRequest, 'encoding' | 'body' | 'fields' | 'file'> {
-    const none = {encoding: Encoding.EncodingRaw, body: '', fields: [], file: ''};
-    const fields = (rows: Row[]) => ticked(rows).map((r) => ({key: r.key, value: r.value, isFile: r.isFile ?? false}));
-    switch (request.bodyType) {
-        case BodyType.None: return none;
-        case BodyType.UrlEncoded: return {...none, encoding: Encoding.EncodingURL, fields: fields(request.form)};
-        case BodyType.Multipart: return {...none, encoding: Encoding.EncodingMultipart, fields: fields(request.multipart)};
-        case BodyType.Binary: return {...none, encoding: Encoding.EncodingFile, file: request.file};
-        default: return {...none, body: request.body};
-    }
-}
-
-/** The token a request sends: the one typed in its tab, if its auth uses one. */
-export const tokenOf = (request: OpenRequest) => (request.auth === AuthType.Bearer ? request.token : '');
-
-/**
- * What a request is missing to sign in, if anything, and what to do about it, as
- * after it is reopened: a typed secret is not saved.
- */
-export function missingSecret(request: OpenRequest): string | undefined {
-    const signed = effective(request);
-    const missing =
-        signed.auth === AuthType.Bearer && !signed.token.trim() ? 'sends a bearer token, and has none'
-        : signed.auth === AuthType.Basic && !signed.password ? 'signs in with Basic auth, and has no password'
-        : signed.auth === AuthType.ApiKey && !signed.keyValue ? 'sends an API key, and it has no value'
-        : signed.auth === AuthType.OAuth2 && !signed.clientSecret ? 'signs in with OAuth 2.0, and has no client secret'
-        : undefined;
-    if (!missing) return undefined;
-    const fix = request.auth === AuthType.Inherit ? 'set a {{variable}} on its folder or collection' : 'open it and enter one';
-    return `${missing}: a typed secret is not saved, so ${fix}`;
-}
-
 /** A variable with no value, or no token to be had, stops a request before it goes. */
 export const stoppedBeforeSending = (failure: Failure | null | undefined) =>
     failure?.kind === FailureKind.FailureVariable || failure?.kind === FailureKind.FailureToken;
 
 /**
- * What the engine is asked to send: the ticked headers, the body of the chosen
- * type, and what it signs in with. A text body with no Content-Type is given
- * one here; the engine does it for forms and files.
+ * The request Go is asked to send: as its file would hold it, but signing in
+ * with what it inherits, and with a typed secret, which no file holds. It must
+ * never be saved.
  */
-export function toSend(request: OpenRequest): HttpRequest {
-    const signed = effective(request);
+export const toSend = (request: OpenRequest): FileRequest => ({...toFile(request), ...signInToSend(effective(request))});
+
+/** The user's settings, as a send follows them. */
+export const sendOptions = (): SendOptions => ({
+    noRedirects: !settings().followRedirects,
+    retries: settings().retries,
+    reuse: settings().reuseConnections,
+    noCookies: !settings().cookies,
+    timeout: settings().timeout,
+    skipVerify: !settings().verifyTls,
+});
+
+/** The headers and the text that a request sends, as written, for a run to show. */
+export function asWritten(request: OpenRequest): {headers: Header[]; body: string} {
     const headers = ticked(request.headers).map((r) => ({key: r.key, value: r.value}));
-    const body = bodyToSend(request);
+    const body = request.bodyType === BodyType.Json || request.bodyType === BodyType.Raw ? request.body : '';
     const type = bodyContentType(request);
-    if (body.body && type && !headers.some((h) => h.key.toLowerCase() === CONTENT_TYPE.toLowerCase())) {
+    if (body && type && !headers.some((h) => h.key.toLowerCase() === CONTENT_TYPE.toLowerCase())) {
         headers.push({key: CONTENT_TYPE, value: type});
     }
-    return {
-        method: request.method,
-        url: request.url,
-        headers,
-        ...body,
-        token: tokenOf(signed),
-        basic: signed.auth === AuthType.Basic ? {username: signed.username, password: signed.password} : null,
-        apiKey: signed.auth === AuthType.ApiKey ? {name: signed.keyName, value: signed.keyValue, in: keyPlaces[signed.keyIn]} : null,
-        oauth2: signed.auth === AuthType.OAuth2
-            ? {tokenUrl: signed.tokenUrl, clientId: signed.clientId, clientSecret: signed.clientSecret, scope: signed.scope, in: clientPlaces[signed.clientIn]}
-            : null,
-        noRedirects: !settings().followRedirects,
-        retries: settings().retries,
-        reuse: settings().reuseConnections,
-        noCookies: !settings().cookies,
-        timeout: settings().timeout,
-        skipVerify: !settings().verifyTls,
-    };
+    return {headers, body};
 }

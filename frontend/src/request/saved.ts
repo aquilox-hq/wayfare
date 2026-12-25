@@ -31,11 +31,11 @@ const authTypes: Record<AuthType, file.AuthType> = {
     [AuthType.ApiKey]: file.AuthType.AuthAPIKey,
     [AuthType.OAuth2]: file.AuthType.AuthOAuth2,
 };
-export const clientPlaces: Record<ClientIn, ClientPlace> = {
+const clientPlaces: Record<ClientIn, ClientPlace> = {
     [ClientIn.Header]: ClientPlace.ClientInHeader,
     [ClientIn.Body]: ClientPlace.ClientInBody,
 };
-export const keyPlaces: Record<KeyIn, KeyPlace> = {
+const keyPlaces: Record<KeyIn, KeyPlace> = {
     [KeyIn.Header]: KeyPlace.InHeader,
     [KeyIn.Query]: KeyPlace.InQuery,
 };
@@ -60,30 +60,36 @@ const fromRows = (rows: file.Row[] | null): Row[] => (rows ?? []).map((r) => ({
     isFile: r.file || undefined,
 }));
 
-/** A sign-in as a file holds it: that of the chosen type alone, and no typed secret. */
-export function toSignIn(request: SignInValues): file.SignIn {
+/** A sign-in in the names of the files: that of the chosen type alone, with its secret as `secret` gives it. */
+function signIn(request: SignInValues, secret: (value: string) => string): file.SignIn {
     const oauth = request.auth === AuthType.OAuth2;
     const bearer = request.auth === AuthType.Bearer;
     const basic = request.auth === AuthType.Basic;
     const key = request.auth === AuthType.ApiKey;
     return {
         auth: authTypes[request.auth],
-        bearer: {token: bearer ? keptSecret(request.token) : ''},
-        basic: {username: basic ? request.username : '', password: basic ? keptSecret(request.password) : ''},
+        bearer: {token: bearer ? secret(request.token) : ''},
+        basic: {username: basic ? request.username : '', password: basic ? secret(request.password) : ''},
         apiKey: {
             name: key ? request.keyName : '',
-            value: key ? keptSecret(request.keyValue) : '',
+            value: key ? secret(request.keyValue) : '',
             in: key ? keyPlaces[request.keyIn] : KeyPlace.$zero,
         },
         oauth2: {
             tokenUrl: oauth ? request.tokenUrl : '',
             clientId: oauth ? request.clientId : '',
-            clientSecret: oauth ? keptSecret(request.clientSecret) : '',
+            clientSecret: oauth ? secret(request.clientSecret) : '',
             scope: oauth ? request.scope : '',
             in: oauth ? clientPlaces[request.clientIn] : ClientPlace.$zero,
         },
     };
 }
+
+/** A sign-in as a file holds it, without a typed secret. */
+export const toSignIn = (request: SignInValues) => signIn(request, keptSecret);
+
+/** A sign-in with its typed secret, only to be sent: what goes into a file is toSignIn's. */
+export const signInToSend = (request: SignInValues) => signIn(request, (typed) => typed);
 
 /** The fields of a tab that are written in its file. */
 export type FileFields = SignInValues & Pick<OpenRequest,

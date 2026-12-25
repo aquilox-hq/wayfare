@@ -13,6 +13,7 @@ A desktop API client for macOS, Windows and Linux, built with Go and [Wails v3](
 - Fill `{{variables}}` from environments, with secret values hidden on screen and left out of exports. Mark one as protected, such as production, and the Send button turns red and names it while it is in use.
 - Write scripts that run before a request and test its response (`wa.*`, with `pm.*` so Postman's work too).
 - Run a folder or a whole collection in order as a **Normal test**: variables carry from one request to the next, with a live log, a results page, and Test history that keeps the last 50 runs and exports a run as JSON or JUnit.
+- Run a saved collection in a pipeline with the command `wayfare-cli`, whose exit code says whether its tests passed (see [Run in CI](#run-in-ci)).
 - Look back at what you sent, and see each send as it went on the wire in the console.
 - Paste a cURL command, or copy a request as one.
 - Import Postman, OpenAPI 3, Bruno and Wayfare collections, and export to Postman or Wayfare, with environments.
@@ -31,6 +32,16 @@ Download the build for your system from the repository's Releases page. These ar
 | Ubuntu 24.04+ or Debian 13+ | `…-linux-amd64.deb` | `sudo apt install ./wayfare-…-linux-amd64.deb` |
 | Fedora | `…-linux-x86_64.rpm` | `sudo dnf install ./wayfare-…-linux-x86_64.rpm` |
 | Other 64-bit Linux | `…-linux-x86_64.AppImage` | `chmod +x` the file, then run it. |
+
+## Run in CI
+
+`wayfare-cli` runs a saved collection without the app, and exits with an error when a test fails. It is a download of its own on the Releases page, one file for Linux, macOS or Windows that needs nothing else installed.
+
+```sh
+wayfare-cli run --var baseUrl=https://staging.example.com --var-env token=API_TOKEN --junit report.xml ./api-tests
+```
+
+[Run collections from the command line](docs/cli.md) is the full guide: the first run, variables and secrets, reports, GitHub Actions and GitLab, and every flag.
 
 ## Your data
 
@@ -53,11 +64,12 @@ wails3 package  # installable app for the current OS
 go test ./...   # Go tests (after a first build, which makes the frontend they embed)
 ```
 
-To change the version, run `.github/scripts/version.sh set <version>`: it writes `build/config.yml` and, in each system's form, the packaging files under `build/`. Pushing a tag of that version, such as `v1.0.0`, builds all three systems and drafts a release; a version with a suffix, such as `v1.1.0-beta.1`, drafts a pre-release.
+To change the version, run `.github/scripts/version.sh set <version>`: it writes `build/config.yml` and, in each system's form, the packaging files under `build/`. Pushing a tag of that version, such as `v1.0.0`, builds all three systems and `wayfare-cli`, and drafts a release; a version with a suffix, such as `v1.1.0-beta.1`, drafts a pre-release.
 
 ## Layout
 
 - `main.go`: embeds the built frontend and starts the app
+- `cmd/wayfare-cli/`, `internal/cli/`: the command that runs a collection without the app
 - `internal/app/`: the app and its window; it makes the services and registers them
 - `internal/services/`: the services the interface calls, a package for each
 - `internal/core/`: the logic, plain Go with no Wails, for sending requests, running scripts and runs

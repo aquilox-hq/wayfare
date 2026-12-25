@@ -11,6 +11,7 @@ import (
 	"wayfare/internal/core/bodytools"
 	"wayfare/internal/core/engine"
 	"wayfare/internal/core/script"
+	"wayfare/internal/core/sending"
 	"wayfare/internal/services/environments"
 )
 
@@ -28,12 +29,12 @@ func TestReportsWhatWasReallySent(t *testing.T) {
 	defer server.Close()
 	s, entries := reporting()
 	request := engine.Request{Method: "POST", URL: "{{base}}/things", Body: `{"id": "{{id}}"}`}
-	scripts := Scripts{
+	scripts := sending.Scripts{
 		Pre:   `pm.variables.set('base', '` + server.URL + `'); pm.variables.set('id', 7); console.log('before');`,
 		Tests: `console.warn('after'); pm.test('is ok', () => {}); pm.test('is not', () => { throw new Error('no'); });`,
 	}
 
-	if _, err := s.Send(context.Background(), "", "", request, scripts); err != nil {
+	if _, err := s.send(context.Background(), "", "", request, scripts); err != nil {
 		t.Fatal(err)
 	}
 
@@ -64,7 +65,7 @@ func TestReportsWhatWasReallySent(t *testing.T) {
 func TestReportsASendThatFailed(t *testing.T) {
 	s, entries := reporting()
 
-	_, err := s.Send(context.Background(), "", "", engine.Request{Method: "GET", URL: "http://x.test"}, Scripts{Pre: `throw new Error('no')`})
+	_, err := s.send(context.Background(), "", "", engine.Request{Method: "GET", URL: "http://x.test"}, sending.Scripts{Pre: `throw new Error('no')`})
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -87,7 +88,7 @@ func TestReportsNothingWhenCancelled(t *testing.T) {
 
 	ctx, cancel := context.WithCancel(context.Background())
 	time.AfterFunc(20*time.Millisecond, cancel)
-	if _, err := s.Send(ctx, "", "", engine.Request{URL: server.URL}, Scripts{}); err != nil {
+	if _, err := s.send(ctx, "", "", engine.Request{URL: server.URL}, sending.Scripts{}); err != nil {
 		t.Error(err)
 	}
 }
@@ -117,7 +118,7 @@ func TestKeepsOnlyTheStartOfABody(t *testing.T) {
 	long := strings.Repeat("a", MaxConsoleBody-1) + "é" + "more"
 	response := engine.Response{Kind: bodytools.KindText, Body: long, Size: int64(len(long)), Shown: int64(len(long)), BodyID: "kept"}
 
-	e := consoleEntry(time.Now(), engine.Request{Body: long}, Sent{Response: response})
+	e := consoleEntry(time.Now(), engine.Request{Body: long}, sending.Sent{Response: response})
 
 	if e.Body != strings.Repeat("a", MaxConsoleBody-1) || e.BodySize != len(long) {
 		t.Errorf("request body: %d bytes of %d", len(e.Body), e.BodySize)
@@ -133,7 +134,7 @@ func TestKeepsOnlyTheStartOfABody(t *testing.T) {
 func TestLeavesOutABodyThatIsNotText(t *testing.T) {
 	response := engine.Response{Kind: bodytools.KindImage, Body: "\x89PNG", Size: 4}
 
-	e := consoleEntry(time.Now(), engine.Request{}, Sent{Response: response})
+	e := consoleEntry(time.Now(), engine.Request{}, sending.Sent{Response: response})
 
 	if e.Response.Body != "" || e.Response.Size != 4 {
 		t.Errorf("got %+v", e.Response)
@@ -141,7 +142,7 @@ func TestLeavesOutABodyThatIsNotText(t *testing.T) {
 }
 
 func TestLeavesThePasswordOutOfTheURL(t *testing.T) {
-	e := consoleEntry(time.Now(), engine.Request{URL: "https://me:secret@api.test/x"}, Sent{})
+	e := consoleEntry(time.Now(), engine.Request{URL: "https://me:secret@api.test/x"}, sending.Sent{})
 
 	if e.URL != "https://api.test/x" {
 		t.Errorf("got %q", e.URL)

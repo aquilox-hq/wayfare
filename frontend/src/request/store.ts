@@ -1,6 +1,7 @@
 import {CancelError, type CancellablePromise} from "@wailsio/runtime";
 import {createMemo, createRoot, createSignal, createStore} from "solid-js";
-import {RequestService, type Sent} from "../../bindings/wayfare/internal/services/requests";
+import type {Sent} from "../../bindings/wayfare/internal/core/sending";
+import {RequestService} from "../../bindings/wayfare/internal/services/requests";
 import {Scope} from "../../bindings/wayfare/internal/core/script";
 import {FailureKind} from "../../bindings/wayfare/internal/core/engine";
 import type {Entry} from "../../bindings/wayfare/internal/store/history";
@@ -14,9 +15,9 @@ import {errorSentence} from "../lib/errors";
 import {withBlank} from "../lib/rows";
 import {placeText, readPlace, requestPlace, type Place} from "../lib/savedPath";
 import {hasQuery, urlName} from "../lib/url";
-import {missingSecret, stoppedBeforeSending, toSend} from "./outgoing";
+import {asWritten, sendOptions, stoppedBeforeSending, toSend} from "./outgoing";
 import {effective} from "./inherit";
-import {BodyType, RawFormat, type OpenRequest} from "./request";
+import {AuthType, BodyType, RawFormat, type OpenRequest} from "./request";
 import {contentOf, fromFile, snapshot, toFile, noSignIn, signInValues} from "./saved";
 import {settings} from "../settings/settings";
 
@@ -315,7 +316,7 @@ export const tabOrFile = (saved: Saved) => state.open.find((r) => r.path === sav
  */
 export function forRun(saved: Saved) {
     const request = tabOrFile(saved);
-    return {outgoing: toSend(request), file: toFile(effective(request)), missing: missingSecret(request), pre: request.pre, tests: request.tests};
+    return {outgoing: toSend(request), written: asWritten(request), file: toFile(effective(request)), inherits: request.auth === AuthType.Inherit};
 }
 
 /** Whose cookies a tab uses; one not saved yet belongs to the collection showing. */
@@ -332,8 +333,6 @@ export async function send() {
     const id = request.id;
     const outgoing = toSend(request);
     const collection = collectionOf(request);
-    // the scripts as they are now, whatever is typed while the request is out
-    const scripts = {pre: request.pre, tests: request.tests};
     // as it is now, with its variables unfilled
     const sent = {at: Date.now(), request: toFile(effective(request))};
 
@@ -345,7 +344,7 @@ export async function send() {
         r.failure = undefined;
         r.note = SENDING_NOTE;
     });
-    const call = RequestService.Send(collection, settings().environment, outgoing, scripts);
+    const call = RequestService.Send(collection, settings().environment, outgoing, sendOptions());
     calls.set(id, call);
     try {
         const answer = await call;

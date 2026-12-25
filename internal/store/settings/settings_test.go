@@ -13,7 +13,7 @@ func TestSettingsDefaultsBeforeFirstSave(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	if got != defaultSettings() {
+	if got != Defaults() {
 		t.Fatalf("got %+v, want the defaults", got)
 	}
 }
@@ -63,7 +63,7 @@ func TestSettingsRejectUnknownTheme(t *testing.T) {
 
 func TestSettingsRejectTooManyRetries(t *testing.T) {
 	store := Store{Path: filepath.Join(t.TempDir(), "settings.json")}
-	settings := defaultSettings()
+	settings := Defaults()
 	settings.Retries = 100
 
 	if err := store.Save(settings); err == nil {
@@ -114,7 +114,7 @@ func TestSettingsReportADamagedFile(t *testing.T) {
 		if err == nil {
 			t.Errorf("%s: no error", content)
 		}
-		if got != defaultSettings() {
+		if got != Defaults() {
 			t.Errorf("%s: got %+v, want the defaults", content, got)
 		}
 	}

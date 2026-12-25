@@ -81,8 +81,14 @@ func StepOf(step runner.Step, item runner.Item) Step {
 		if result == nil {
 			continue
 		}
-		if result.Error != "" && kept.Failure == "" {
+		switch {
+		case result.Error == "":
+		case kept.Failure == "":
 			kept.Failure = "The script failed: " + result.Error
+		default:
+			// A Before script that fails is a failure to send as well, whose title
+			// does not say why.
+			kept.Failure += ": " + result.Error
 		}
 		for _, t := range result.Tests {
 			kept.Tests = append(kept.Tests, Test{t.Name, t.Passed, t.Skipped, t.Error})

@@ -8,6 +8,8 @@ export {
 
 export type {
     Finished,
+    RunItem,
     RunOptions,
+    RunPlan,
     RunStep
 } from "./models.js";

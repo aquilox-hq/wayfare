@@ -1,6 +1,7 @@
 package requests
 
 import (
+	"wayfare/internal/core/sending"
 	"wayfare/internal/formats/postman"
 	"wayfare/internal/services/files"
 	"wayfare/internal/store/storage"
@@ -9,10 +10,10 @@ import (
 // ScriptTransfer is what an export or an import of scripts did. Path is "" if
 // the user chose no file.
 type ScriptTransfer struct {
-	Path    string   `json:"path"`
-	Request string   `json:"request"` // Request names the request in the file that the scripts came from.
-	Scripts Scripts  `json:"scripts"`
-	Notes   []string `json:"notes"` // Notes say what could not be carried over.
+	Path    string          `json:"path"`
+	Request string          `json:"request"` // Request names the request in the file that the scripts came from.
+	Scripts sending.Scripts `json:"scripts"`
+	Notes   []string        `json:"notes"` // Notes say what could not be carried over.
 }
 
 // ExportRequest asks the user where to save a request, and writes it there
@@ -36,7 +37,7 @@ func exportRequestTo(request storage.Request, path string) (ScriptTransfer, erro
 		return ScriptTransfer{}, err
 	}
 	notes := postman.ScriptNotes(request)
-	return ScriptTransfer{Path: path, Request: request.Name, Scripts: Scripts{Pre: request.Pre, Tests: request.Tests}, Notes: notes}, nil
+	return ScriptTransfer{Path: path, Request: request.Name, Scripts: sending.Scripts{Pre: request.Pre, Tests: request.Tests}, Notes: notes}, nil
 }
 
 // ImportScripts asks for a Postman collection and returns the scripts of the
@@ -63,5 +64,5 @@ func importScriptsFrom(path, name string) (ScriptTransfer, error) {
 	if err != nil {
 		return ScriptTransfer{}, err
 	}
-	return ScriptTransfer{Path: path, Request: chosen.Name, Scripts: Scripts{Pre: chosen.Pre, Tests: chosen.Tests}, Notes: notes}, nil
+	return ScriptTransfer{Path: path, Request: chosen.Name, Scripts: sending.Scripts{Pre: chosen.Pre, Tests: chosen.Tests}, Notes: notes}, nil
 }
