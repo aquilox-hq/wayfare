@@ -64,7 +64,7 @@ Ask the user, and wait for a yes, before:
 - `golang.org/x/net/publicsuffix` for the cookie jars
 - `github.com/dop251/goja` for the scripts of a request (pure Go JavaScript, no cgo)
 - npm (`frontend/package-lock.json`)
-- Vitest for the frontend's tests: the pure helpers in `src/lib/`, `request/saved.ts`, `request/follow.ts`, `response/bodyView.ts`, `runner/results.ts`, and the design system's tokens and `CodeEditor/lines.ts` and `escape.ts`, each with a `.test.ts` beside it
+- Vitest for the frontend's tests: the pure helpers in `src/lib/`, `request/saved.ts`, `request/follow.ts`, `request/outgoing.ts` (its cases, `internal/store/storage/testdata/outgoing.json`, are shared with Go's `storage.Outgoing`, which must send the same), `response/bodyView.ts`, `runner/results.ts`, and the design system's tokens and `CodeEditor/lines.ts` and `escape.ts`, each with a `.test.ts` beside it
 - Linters: golangci-lint for Go (`.golangci.yml`), Biome for the frontend (`frontend/biome.json`). Fix what they find; where a finding is wrong, suppress that one line with a comment that says why (`// biome-ignore lint/…: reason`), never a whole rule. Biome's formatter is off: keep the style of the file you are in (4 spaces, double quotes on imports, single quotes elsewhere).
 
 `frontend/.npmrc` asks for releases at least 7 days old. npm ignores that setting, so check the publish date (`npm view <pkg> time`) before installing.
@@ -137,7 +137,7 @@ internal/store/             what is kept on disk; plain Go, no Wails imports
   appfolders/               where the app keeps its files (settings, collections, environments, history, runs) under wayfare/ in the user's config folder
   settings/                 the settings (theme and the palette of each, animations, timing chart, redirects, retries, connection reuse, cookies, timeout, TLS verification, collection, environment), a JSON file in the user's config folder, with their defaults and checks
   diskfile/                 the app's folders, only the user's to read, files written whole (one per collection for history and runs), and file names made from the user's words
-  storage/                  saved requests, one YAML file each
+  storage/                  saved requests, one YAML file each, and what each sends (`outgoing.go`)
   environment/              environments, one YAML file each
   history/                  what has been sent, a JSON file for each collection
   bodies/                   the whole body of each response on screen, a file in a private temporary folder
