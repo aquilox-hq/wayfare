@@ -14,6 +14,7 @@ type Folders struct {
 	Environments string
 	History      string
 	Runs         string
+	Tools        string // Tools is the file that says which tools were installed.
 }
 
 // In gives the app's folders inside a config folder.
@@ -25,5 +26,6 @@ func In(configDir string) Folders {
 		Environments: filepath.Join(root, "environments"),
 		History:      filepath.Join(root, "history"),
 		Runs:         filepath.Join(root, "runs"),
+		Tools:        filepath.Join(root, "tools.json"),
 	}
 }

@@ -10,7 +10,7 @@ func TestFoldersStayUnderWayfare(t *testing.T) {
 	config := t.TempDir()
 	f := In(config)
 	root := filepath.Join(config, "wayfare") + string(filepath.Separator)
-	for _, path := range []string{f.Settings, f.Collections, f.Environments, f.History, f.Runs} {
+	for _, path := range []string{f.Settings, f.Collections, f.Environments, f.History, f.Runs, f.Tools} {
 		if !strings.HasPrefix(path, root) {
 			t.Errorf("%s is not under %s", path, root)
 		}

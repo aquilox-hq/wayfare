@@ -63,6 +63,7 @@ Ask the user, and wait for a yes, before:
 - CodeMirror 6 for code editing (JSON, JavaScript, markup), used only through the design system's `CodeEditor`
 - `go.yaml.in/yaml/v3` for the saved request files
 - `golang.org/x/net/publicsuffix` for the cookie jars
+- `golang.org/x/sys` for the user's PATH in the Windows registry
 - `github.com/dop251/goja` for the scripts of a request (pure Go JavaScript, no cgo)
 - npm (`frontend/package-lock.json`)
 - Vitest for the frontend's tests: the pure helpers in `src/lib/`, `request/saved.ts`, `request/follow.ts`, `request/outgoing.ts` (its cases, `internal/store/storage/testdata/outgoing.json`, are shared with Go's `storage.Outgoing`, which works out what is sent, so the screen says the same), `response/bodyView.ts`, `runner/results.ts`, and the design system's tokens and `CodeEditor/lines.ts` and `escape.ts`, each with a `.test.ts` beside it
@@ -120,12 +121,13 @@ internal/services/          the services the frontend calls, one package for eac
   collections/              the collection service: saved requests, folders and collections, their export (Wayfare, Postman) and import (Wayfare, Postman, OpenAPI, Bruno, and Postman environments)
   history/                  the history service
   bodies/                   the body service: draws a picture or PDF response from its kept file (the asset server's `/bodies/` route), reads, indents, filters and saves it, and lets go of a body no tab shows
+  tools/                    the tool service: installs and removes `wayfare-cli`, and says how it is
   runs/                     the run service: runs a list of requests (a Normal test), pushes each step as an event, keeps and exports the runs
 internal/core/              the logic, the middle of the app; plain Go, no Wails imports
   engine/                   sends HTTP requests, times them, and records each request as it went on the wire (`wire.go`: a hop for it and each redirect)
   cookies/                  the cookie jars, one for each collection, in memory only
   bodytools/                works on a response's body as a stream: says what kind it is (text, data, a picture or a PDF), lays it out in hex, indents JSON, cuts a page at a whole character, picks values by a JSONPath
-  tools/                    the parts installed apart from the app: the files of its release and their fingerprints (`release.json`, empty but in a release)
+  tools/                    the parts installed apart from the app: the files of its release and their fingerprints (`release.json`, empty but in a release), and downloading, checking and unpacking one
   sending/                  sends one request with its scripts, variables and cookies: the one way a request goes out, alone or in a run
   runner/                   sends a plan of requests in order (delay, iterations, pause, stop) and checks it before it starts
   script/                   runs a script (JavaScript, in goja): the `wa.*` API, with `pm.*` for Postman's; and keeps in memory the collection and global variables scripts set
@@ -141,6 +143,7 @@ internal/store/             what is kept on disk; plain Go, no Wails imports
   appfolders/               where the app keeps its files (settings, collections, environments, history, runs) under wayfare/ in the user's config folder
   settings/                 the settings (theme and the palette of each, animations, timing chart, redirects, retries, connection reuse, cookies, timeout, TLS verification, collection, environment), a JSON file in the user's config folder, with their defaults and checks
   diskfile/                 the app's folders, only the user's to read, files written whole (one per collection for history and runs), and file names made from the user's words
+  tools/                    the installed tool, the note of what the app wrote (`tools.json`), and the user's PATH on Windows
   storage/                  saved requests, one YAML file each, and what each sends (`outgoing.go`)
   environment/              environments, one YAML file each
   history/                  what has been sent, a JSON file for each collection
@@ -229,7 +232,7 @@ A runner tab (Run Folder, Run Collection) sends the checked requests in order, e
 
 `wayfare-cli run [flags] <collection folder>` (`cmd/wayfare-cli`, `internal/cli`) runs a saved collection, or one folder of it, without the app, so that its tests can decide whether a pipeline passes. It sends through the same code as the app (`storage.Outgoing`, `core/sending`, `core/runner`), in the order the runner lists requests, with the app's default settings and never the user's own, so every machine does the same. It exits with 0 when all passed, 1 when a request, script or test failed (a 4xx or 5xx status alone is not a failure, as in the app), and 2 when the run could not start or was stopped. A file that cannot be read stops it before anything is sent, as a missing test would look like a pass. Variables come from an environment's file (`--env-file`), `--var` and, for secrets, `--var-env`, which names a variable of the shell; what scripts set lasts for the run, and nothing in the collection's folder is written. The logs of a pipeline are often public, so it never prints an address, header, body, variable's value or a script's log lines; a failed test's message and a script's error are printed, though they may quote the response. `--junit` and `--json` write a report, as the app's Export does (`store/runs`), of a stopped run too. `docs/cli.md` is its guide for users.
 
-`.github/scripts/cli.sh` builds it: `smoke` runs the collection in `cmd/wayfare-cli/testdata` with it against a local server, as every push does, and `package <version>` packs it for each system, as a release tag does, all on the Linux runner. `release.yml` packs it before the app is built, and each app is built with the name and SHA-256 of these files (`internal/core/tools/release.json`), so that it can tell the right download from any other; the file is empty in the repository, and must stay so. `--version` prints the tag, set as it is built, so it is no copy for `version.sh`.
+`.github/scripts/cli.sh` builds it: `smoke` runs the collection in `cmd/wayfare-cli/testdata` with it against a local server, as every push does, and `package <version>` packs it for each system, as a release tag does, all on the Linux runner. `release.yml` packs it before the app is built, and each app is built with the name and SHA-256 of these files (`internal/core/tools/release.json`), so that it can tell the right download from any other; the file is empty in the repository, and must stay so. `ToolService` then installs it for the user, at `~/.local/bin/wayfare-cli` or, on Windows, in `%LocalAppData%\Programs\wayfare-cli`: it downloads the file of the app's own version from GitHub, only when asked, refuses one with another fingerprint, and notes in `wayfare/tools.json` what it wrote. A file in that place that is not in the note is the user's: it is never written over or deleted. On Windows the folder is put on the user's PATH and taken out on removal; elsewhere the app edits no shell file, and gives the line to run. `--version` prints the tag, set as it is built, so it is no copy for `version.sh`.
 
 ### Console
 
