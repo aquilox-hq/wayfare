@@ -5,8 +5,9 @@
 # Usage:
 #   .github/scripts/cli.sh smoke           build it for this machine, and run a
 #                                          collection with it on a local server
-#   .github/scripts/cli.sh package v1.2.0  pack it for each system, in dist/, with
-#                                          release.json, which says what they are
+#   .github/scripts/cli.sh package v1.2.0  pack it for each system, in dist/
+#   .github/scripts/cli.sh bundle v1.2.0   put it into the source of the app, which
+#                                          is then built for this machine's system
 set -euo pipefail
 
 cd "$(dirname "$0")/../.."
@@ -39,7 +40,7 @@ smoke() {
 }
 
 package() {
-    local target os arch name file files=
+    local target os arch name file
     mkdir -p dist
     for target in linux/amd64 linux/arm64 darwin/arm64 windows/amd64; do
         os=${target%/*} arch=${target#*/}
@@ -62,19 +63,23 @@ package() {
             file="$name.tar.gz"
             tar -czf "dist/$file" -C "$work/$os-$arch" wayfare-cli LICENSE
         fi
-        files+="${files:+,}
-    \"$target\": {\"name\": \"$file\", \"sha256\": \"$(shasum -a 256 "dist/$file" | cut -d' ' -f1)\", \"size\": $(($(wc -c <"dist/$file")))}"
     done
-    # the app is built with this file (internal/core/extensions), so that it takes no
-    # other download than these
-    printf '{\n  "tag": "%s",\n  "files": {%s\n  }\n}\n' "$1" "$files" >dist/release.json
+}
+
+# The app embeds these two files. They are empty in the repository, and must stay
+# so: git restore internal/core/extensions
+bundle() {
+    build "$1" "$work/wayfare-cli"
+    gzip -9 -n -c "$work/wayfare-cli" >internal/core/extensions/wayfare-cli.gz
+    echo "$1" >internal/core/extensions/version.txt
 }
 
 case "${1:-} $#" in
     'smoke 1') smoke ;;
     'package 2') package "$2" ;;
+    'bundle 2') bundle "$2" ;;
     *)
-        echo "usage: $0 smoke | package <version>" >&2
+        echo "usage: $0 smoke | package <version> | bundle <version>" >&2
         exit 2
         ;;
 esac

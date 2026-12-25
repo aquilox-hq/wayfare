@@ -27,9 +27,17 @@ func installed(t *testing.T, s Store, want string) {
 	}
 }
 
+func isNew(t *testing.T, s Store, want bool) {
+	t.Helper()
+	if got, err := s.New(); err != nil || got != want {
+		t.Errorf("new: %v, %v, want %v", got, err, want)
+	}
+}
+
 func TestInstallsUpdatesAndRemoves(t *testing.T) {
 	s := newStore(t)
 	installed(t, s, "")
+	isNew(t, s, true)
 	for _, version := range []string{"v1", "v2", "v2"} {
 		if err := s.Install(version, []byte("program "+version)); err != nil {
 			t.Fatal(err)
@@ -49,11 +57,10 @@ func TestInstallsUpdatesAndRemoves(t *testing.T) {
 		t.Fatal(err)
 	}
 	installed(t, s, "")
-	for _, name := range []string{s.Program, s.Note} {
-		if _, err := os.Stat(name); !errors.Is(err, os.ErrNotExist) {
-			t.Errorf("%s is still there: %v", name, err)
-		}
+	if _, err := os.Stat(s.Program); !errors.Is(err, os.ErrNotExist) {
+		t.Errorf("it is still there: %v", err)
 	}
+	isNew(t, s, false)
 	if err := s.Remove(); err != nil {
 		t.Errorf("removing what is not there: %v", err)
 	}
@@ -130,15 +137,17 @@ func TestAnUpdateCutShortCanBeDoneAgain(t *testing.T) {
 	installed(t, s, "v2")
 }
 
-func TestRemovesTheNoteOfAProgramThatIsGone(t *testing.T) {
+func TestAProgramThatIsGoneIsNotNew(t *testing.T) {
 	s := newStore(t)
 	if err := errors.Join(s.Install("v1", []byte("one")), os.Remove(s.Program)); err != nil {
 		t.Fatal(err)
 	}
 	installed(t, s, "")
+	isNew(t, s, false)
 	if err := s.Remove(); err != nil {
 		t.Fatal(err)
 	}
+	isNew(t, s, false)
 }
 
 func TestSaysWhenItsNoteCannotBeRead(t *testing.T) {

@@ -42,6 +42,8 @@ func Run(assets fs.FS) error {
 	if err != nil {
 		return err
 	}
+	// beside the start, as the window does not wait for it
+	go extensionService.Setup()
 
 	app := application.New(application.Options{
 		Name:        "Wayfare",

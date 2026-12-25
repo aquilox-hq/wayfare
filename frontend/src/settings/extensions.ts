@@ -1,6 +1,4 @@
-// The command line tool, which Go installs and removes. Its state is kept here,
-// not in the dialog, so that a download goes on when Settings is closed.
-import {CancelError, type CancellablePromise} from "@wailsio/runtime";
+// The command line tool, which Go installs and removes.
 import {createSignal} from "solid-js";
 import {ExtensionService} from "../../bindings/wayfare/internal/services/extensions";
 import type {Status} from "../../bindings/wayfare/internal/services/extensions";
@@ -13,6 +11,7 @@ export enum ToolWork {
     None = 'none',
     Installing = 'installing',
     Removing = 'removing',
+    AddingToPath = 'adding to path',
 }
 
 const [tool, setTool] = createSignal<Status | undefined>(undefined);
@@ -21,46 +20,40 @@ const [toolError, setToolError] = createSignal('');
 export {tool, toolWork, toolError, setToolError};
 
 let working = false; // readable at once, unlike the signal
-let download: CancellablePromise<Status> | undefined;
 
 /** Ask Go how the tool is. During a change, its own answer says. */
 export async function loadTool() {
     if (working) return;
     try {
         const status = await ExtensionService.Status();
-        if (!working) setTool(status);
+        if (working) return;
+        setTool(status);
+        // what went wrong as the app started, when nobody was there to be told
+        if (status.problem) setToolError(failedWith('Could not set up the command line tool.', status.problem));
     } catch (error) {
         setToolError(failedWith('Could not look for the command line tool.', error));
     }
 }
 
-async function change(work: ToolWork, call: CancellablePromise<Status>, failure: string) {
+async function change(work: ToolWork, call: () => Promise<Status>, failure: string) {
+    if (working) return;
     working = true;
     setWork(work);
     setToolError('');
     try {
-        setTool(await call);
+        setTool(await call());
     } catch (error) {
-        if (!(error instanceof CancelError)) setToolError(failedWith(failure, error));
+        setToolError(failedWith(failure, error));
     } finally {
         working = false;
         setWork(ToolWork.None);
     }
-    // a cancel can come too late to stop it, so what is there is asked again
-    await loadTool();
 }
 
-/** Download and install the app's own version, over an earlier one. */
-export async function installTool() {
-    if (working) return;
-    download = ExtensionService.Install();
-    await change(ToolWork.Installing, download, 'Could not finish installing the command line tool.');
-}
+/** Install the app's own version, over an earlier one. */
+export const installTool = () => change(ToolWork.Installing, ExtensionService.Install, 'Could not install the command line tool.');
 
-/** Stop a download; what was installed before stays. */
-export const cancelInstall = () => void download?.cancel();
+export const removeTool = () => change(ToolWork.Removing, ExtensionService.Remove, 'Could not finish removing the command line tool.');
 
-export async function removeTool() {
-    if (working) return;
-    await change(ToolWork.Removing, ExtensionService.Remove(), 'Could not finish removing the command line tool.');
-}
+/** Make a terminal find the tool by its name. */
+export const addToolToPath = () => change(ToolWork.AddingToPath, ExtensionService.AddToPath, 'Could not add the command line tool to your terminal.');

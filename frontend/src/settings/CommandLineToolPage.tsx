@@ -4,8 +4,7 @@ import type {JSX} from "@solidjs/web";
 import {Bar, Button, Card, ErrorText, Icon, IconBadge, IconName, Text} from "../design-system";
 import {SettingId} from "../dialogs/dialogs";
 import {failedWith} from "../lib/errors";
-import {formatSize} from "../lib/format";
-import {cancelInstall, installTool, removeTool, setToolError, tool, toolError, ToolState, ToolWork, toolWork} from "./extensions";
+import {addToolToPath, installTool, removeTool, setToolError, tool, toolError, ToolState, ToolWork, toolWork} from "./extensions";
 import {ToolPill} from "./ToolPill";
 
 const GUIDE = 'https://github.com/aquilox-hq/wayfare/blob/main/docs/cli.md';
@@ -51,9 +50,6 @@ export function CommandLineToolPage(props: {shown: boolean; pointed: boolean}) {
                 </div>
                 <div ref={actions} class="flex flex-none gap-2" data-autofocus={props.pointed ? '' : undefined}>
                     <Choose>
-                        <Match when={toolWork() === ToolWork.Installing}>
-                            <Button size="sm" variant="outline" onClick={cancelInstall}>Cancel</Button>
-                        </Match>
                         <Match when={idle() && is(ToolState.Absent)}>
                             <Button size="sm" variant="primary" onClick={install}>Install</Button>
                         </Match>
@@ -73,12 +69,6 @@ export function CommandLineToolPage(props: {shown: boolean; pointed: boolean}) {
             {/* what the pill is too short to say */}
             <Show when={idle()}>
                 <Choose>
-                    <Match when={is(ToolState.Absent)}>
-                        {/* said beside Install, as it changes a file of the user's */}
-                        <Text as="p" tone="muted">
-                            Downloads {formatSize(tool()!.size)} from GitHub{tool()!.pathFile && `, and adds a line to ${tool()!.pathFile} so that a terminal finds it`}.
-                        </Text>
-                    </Match>
                     <Match when={is(ToolState.Outdated)}>
                         <Text as="p" tone="muted">Version {tool()!.version} is installed. Update it to {tool()!.latest}, the version of this app.</Text>
                     </Match>
@@ -86,15 +76,29 @@ export function CommandLineToolPage(props: {shown: boolean; pointed: boolean}) {
                         <Text as="p" tone="warning">There is a file in its place that Wayfare did not install, so it is left alone. To install the tool, move that file away.</Text>
                     </Match>
                     <Match when={is(ToolState.Unavailable)}>
-                        <Text as="p" tone="muted">This build of Wayfare has no download for it. A released version has one for most systems.</Text>
+                        <Text as="p" tone="muted">This build of Wayfare does not have it. A released version does.</Text>
                     </Match>
                 </Choose>
             </Show>
-            <Show when={idle() && tool()?.pathLine}>
-                <div class="flex flex-col gap-2">
-                    <Text as="p" tone="muted">To use it by its name, run this once in a terminal, then open a new one:</Text>
-                    <Command line={tool()!.pathLine} copyLabel="Copy the line for the terminal"/>
-                </div>
+            <Show when={inPlace() && !tool()!.foundByName}>
+                <Section title="Use it in a terminal">
+                    <Show
+                        when={tool()!.canAddToPath}
+                        fallback={<Text as="p" tone="muted">Add its folder to the PATH of your shell to use it by its name, or run it by its full path, under Information.</Text>}
+                    >
+                        <div class="flex items-center justify-between gap-4">
+                            <Text as="p" tone="muted">
+                                {tool()!.pathFile
+                                    ? `A terminal does not find wayfare-cli by its name yet. This adds a line to ${tool()!.pathFile}:`
+                                    : 'A terminal does not find wayfare-cli by its name yet. This adds its folder to your PATH.'}
+                            </Text>
+                            <Button size="sm" class="flex-none" disabled={!idle()} onClick={() => void keepingFocus(addToolToPath)}>Add to terminal</Button>
+                        </div>
+                        <Show when={tool()!.pathLine}>
+                            <Text as="code" variant="code-sm" select class="break-all">{tool()!.pathLine}</Text>
+                        </Show>
+                    </Show>
+                </Section>
             </Show>
 
             <Section title="Overview">
@@ -121,19 +125,15 @@ export function CommandLineToolPage(props: {shown: boolean; pointed: boolean}) {
                         <Text as="dt" tone="muted">Version</Text>
                         <Text as="dd" variant="code" select>{tool()!.version || tool()!.latest}</Text>
                     </Show>
-                    <Show when={tool()?.size}>
-                        <Text as="dt" tone="muted">Download</Text>
-                        <dd>{formatSize(tool()!.size)}, from GitHub</dd>
-                    </Show>
                     <Text as="dt" tone="muted">License</Text>
                     <dd>GPL-3.0-or-later</dd>
                     <Show when={tool()}>
                         <Text as="dt" tone="muted">Location</Text>
                         <Text as="dd" variant="code" select class="break-all">{tool()!.path}</Text>
                     </Show>
-                    <Show when={inPlace() && tool()!.pathFile}>
+                    <Show when={inPlace() && tool()!.foundByName}>
                         <Text as="dt" tone="muted">Terminal</Text>
-                        <dd>A line in {tool()!.pathFile} lets a terminal find it by its name. Open a new one to use it.</dd>
+                        <dd>A new terminal finds it by its name.</dd>
                     </Show>
                     <Text as="dt" tone="muted">Guide</Text>
                     <dd><Button variant="link" onClick={openGuide}>Read it on GitHub</Button></dd>

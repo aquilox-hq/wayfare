@@ -15,10 +15,15 @@ import { Call as $Call, CancellablePromise as $CancellablePromise } from "@wails
 import * as $models from "./models.js";
 
 /**
- * Install downloads the command line tool of the app's own version and puts it
- * in its place, over an earlier one. Cancelling the call stops the download,
- * and leaves what was there; it then returns nothing, and no error, as the
- * frontend has stopped listening and an error would be logged as a failure.
+ * AddToPath makes a terminal find the tool by its name. It changes a file of the
+ * user's, or the user's PATH on Windows, so it is done only when asked.
+ */
+export function AddToPath(): $CancellablePromise<$models.Status> {
+    return $Call.ByID(3768179225);
+}
+
+/**
+ * Install writes the command line tool that is in the app, over an earlier one.
  */
 export function Install(): $CancellablePromise<$models.Status> {
     return $Call.ByID(1569978511);
@@ -32,8 +37,7 @@ export function Remove(): $CancellablePromise<$models.Status> {
 }
 
 /**
- * Status says whether the command line tool is installed. It asks nothing of
- * the network.
+ * Status says whether the command line tool is installed.
  */
 export function Status(): $CancellablePromise<$models.Status> {
     return $Call.ByID(703837886);

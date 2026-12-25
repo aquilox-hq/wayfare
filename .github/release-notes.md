@@ -19,7 +19,7 @@ Your files from the earlier betas and alphas open as they are. It still has roug
 - **Environments:** `{{variables}}` filled in as you send, with import and export in three formats.
 - **Scripts and tests:** run before a send and on its response, with the results on the Tests tab.
 - **Runner:** run a folder or a whole collection in order, with a live log, the last 50 runs kept, and JSON or JUnit reports.
-- **Command line:** `wayfare-cli` runs a collection in a pipeline, with JUnit and JSON reports. Install or remove it in Settings → Extensions. The [guide](../../blob/main/docs/cli.md) shows how.
+- **Command line:** `wayfare-cli` runs a collection in a pipeline, with JUnit and JSON reports. The app installs it too: set it up for your terminal, or remove it, in Settings → Extensions. The [guide](../../blob/main/docs/cli.md) shows how.
 - **Console:** each send's request and response as sent, with the scripts' logs.
 - **History:** what you sent, for each collection, ready to open again.
 - **cURL:** paste a command into the URL bar, or copy any request as one.

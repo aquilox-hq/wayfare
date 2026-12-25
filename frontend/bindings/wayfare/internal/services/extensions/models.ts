@@ -23,7 +23,8 @@ export enum State {
     Installed = "installed",
 
     /**
-     * It is of another version of the app, and can be updated.
+     * Outdated is a tool of another version of the app. The app updates it as it
+     * starts, so this is seen only when that failed.
      */
     Outdated = "outdated",
 
@@ -34,8 +35,8 @@ export enum State {
     Foreign = "foreign",
 
     /**
-     * Unavailable means that this app was not built for a release, or the release
-     * has no file for this system.
+     * Unavailable means that this app was not built for a release, so it has no
+     * tool in it.
      */
     Unavailable = "unavailable",
 };
@@ -52,14 +53,9 @@ export interface Status {
     "version": string;
 
     /**
-     * Latest is the app's own, which Install gets, or empty if there is none.
+     * Latest is the app's own, which Install writes, or empty if there is none.
      */
     "latest": string;
-
-    /**
-     * Size is that of the download, in bytes.
-     */
-    "size": number;
 
     /**
      * Path is where the tool is, or would be.
@@ -67,16 +63,29 @@ export interface Status {
     "path": string;
 
     /**
-     * PathFile is the shell's file that puts the tool's folder on the PATH, such as
-     * ~/.zshrc. Before an install, it is the one that Install will add a line to.
-     * It is empty if no file is changed.
+     * FoundByName says that a terminal finds the tool by its name.
+     */
+    "foundByName": boolean;
+
+    /**
+     * CanAddToPath says that AddToPath knows how to make a terminal find it. It
+     * does not for a shell that is not known.
+     */
+    "canAddToPath": boolean;
+
+    /**
+     * PathFile is the shell's file that has the line for the tool's folder, or that
+     * AddToPath adds it to, such as ~/.zshrc. It is empty on Windows.
      */
     "pathFile": string;
 
     /**
-     * PathLine is what to run once in a terminal to use the tool by its name, when
-     * it is installed and its folder is not on the PATH. It is empty if there is
-     * nothing to do, or the shell is not one that is known.
+     * PathLine is that line.
      */
     "pathLine": string;
+
+    /**
+     * Problem is why the app could not set up the tool as it started, or empty.
+     */
+    "problem": string;
 }

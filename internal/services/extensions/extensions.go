@@ -3,7 +3,6 @@
 package extensions
 
 import (
-	"context"
 	"errors"
 	"os"
 	"path/filepath"
@@ -12,15 +11,11 @@ import (
 	"strings"
 	"sync"
 
-	release "wayfare/internal/core/extensions"
+	bundled "wayfare/internal/core/extensions"
 	store "wayfare/internal/store/extensions"
 )
 
-const (
-	program = "wayfare-cli"
-	// downloads is where each release has its files, under its tag.
-	downloads = "https://github.com/aquilox-hq/wayfare/releases/download"
-)
+const program = "wayfare-cli"
 
 // State says what can be done with a tool.
 type State string
@@ -29,12 +24,14 @@ type State string
 const (
 	Absent    State = "absent"    // It can be installed.
 	Installed State = "installed" // It is of the app's own version.
-	Outdated  State = "outdated"  // It is of another version of the app, and can be updated.
+	// Outdated is a tool of another version of the app. The app updates it as it
+	// starts, so this is seen only when that failed.
+	Outdated State = "outdated"
 	// Foreign is a file in the tool's place that the app did not install, and so
 	// leaves alone.
 	Foreign State = "foreign"
-	// Unavailable means that this app was not built for a release, or the release
-	// has no file for this system.
+	// Unavailable means that this app was not built for a release, so it has no
+	// tool in it.
 	Unavailable State = "unavailable"
 )
 
@@ -43,37 +40,35 @@ type Status struct {
 	State State `json:"state"`
 	// Version is the one installed, or empty.
 	Version string `json:"version"`
-	// Latest is the app's own, which Install gets, or empty if there is none.
+	// Latest is the app's own, which Install writes, or empty if there is none.
 	Latest string `json:"latest"`
-	// Size is that of the download, in bytes.
-	Size int64 `json:"size"`
 	// Path is where the tool is, or would be.
 	Path string `json:"path"`
-	// PathFile is the shell's file that puts the tool's folder on the PATH, such as
-	// ~/.zshrc. Before an install, it is the one that Install will add a line to.
-	// It is empty if no file is changed.
+	// FoundByName says that a terminal finds the tool by its name.
+	FoundByName bool `json:"foundByName"`
+	// CanAddToPath says that AddToPath knows how to make a terminal find it. It
+	// does not for a shell that is not known.
+	CanAddToPath bool `json:"canAddToPath"`
+	// PathFile is the shell's file that has the line for the tool's folder, or that
+	// AddToPath adds it to, such as ~/.zshrc. It is empty on Windows.
 	PathFile string `json:"pathFile"`
-	// PathLine is what to run once in a terminal to use the tool by its name, when
-	// it is installed and its folder is not on the PATH. It is empty if there is
-	// nothing to do, or the shell is not one that is known.
+	// PathLine is that line.
 	PathLine string `json:"pathLine"`
+	// Problem is why the app could not set up the tool as it started, or empty.
+	Problem string `json:"problem"`
 }
 
 // ExtensionService installs and removes the command line tool.
 type ExtensionService struct {
-	store     store.Store
-	release   release.Release
-	downloads string
-	home      string
-	mu        sync.Mutex // One change at a time, as each writes the same files.
+	store   store.Store
+	tool    bundled.Program
+	home    string
+	problem string     // What went wrong in Setup, until something else is done.
+	mu      sync.Mutex // One change at a time, as each writes the same files.
 }
 
 // New makes the service. note is the file that says what was installed.
 func New(note string) (*ExtensionService, error) {
-	current, err := release.Current()
-	if err != nil {
-		return nil, err
-	}
 	home, err := os.UserHomeDir()
 	if err != nil {
 		return nil, err
@@ -95,12 +90,55 @@ func New(note string) (*ExtensionService, error) {
 			// can be false when it is there. A second line then does no harm.
 			OnPath: slices.Contains(filepath.SplitList(os.Getenv("PATH")), filepath.Dir(path)),
 		},
-		release: current, downloads: downloads, home: home,
+		tool: bundled.CommandLineTool(),
+		home: home,
 	}, nil
 }
 
-// Status says whether the command line tool is installed. It asks nothing of
-// the network.
+// Setup installs the tool the first time the app runs, and brings one that is
+// installed to the app's own version. It never brings back one that the user
+// removed. The app calls it as it starts; what goes wrong is in the Status.
+//
+//wails:ignore
+func (s *ExtensionService) Setup() {
+	s.mu.Lock()
+	defer s.mu.Unlock()
+	if err := s.setup(); err != nil {
+		s.problem = err.Error()
+	}
+}
+
+func (s *ExtensionService) setup() error {
+	if s.tool.Version == "" {
+		return nil
+	}
+	version, err := s.store.Installed()
+	if errors.Is(err, store.ErrForeign) {
+		return nil // The user's own file, which the Status tells of.
+	}
+	if err != nil {
+		return err
+	}
+	if version == "" {
+		if isNew, err := s.store.New(); err != nil || !isNew {
+			return err
+		}
+	}
+	if version == s.tool.Version {
+		return nil
+	}
+	return s.install()
+}
+
+func (s *ExtensionService) install() error {
+	data, err := s.tool.Unpack()
+	if err != nil {
+		return err
+	}
+	return s.store.Install(s.tool.Version, data)
+}
+
+// Status says whether the command line tool is installed.
 func (s *ExtensionService) Status() (Status, error) {
 	s.mu.Lock()
 	defer s.mu.Unlock()
@@ -108,89 +146,57 @@ func (s *ExtensionService) Status() (Status, error) {
 }
 
 func (s *ExtensionService) status() (Status, error) {
-	file, available := s.release.For(runtime.GOOS, runtime.GOARCH)
-	status := Status{Latest: s.release.Tag, Size: file.Size, Path: s.store.Program}
 	version, err := s.store.Installed()
 	if err != nil && !errors.Is(err, store.ErrForeign) {
 		return Status{}, err
 	}
-	status.Version = version
+	status := Status{Version: version, Latest: s.tool.Version, Path: s.store.Program, Problem: s.problem}
 	switch {
 	case err != nil:
 		status.State = Foreign
-	case version == "" && !available:
+	case version == "" && s.tool.Version == "":
 		status.State = Unavailable
 	case version == "":
 		status.State = Absent
-	case available && version != s.release.Tag:
+	case s.tool.Version != "" && version != s.tool.Version:
 		status.State = Outdated
 	default:
 		status.State = Installed
 	}
-	s.addPath(&status)
+	// A shell's file that cannot be read is as one without the line: the user is
+	// offered to add it, and AddToPath says what is wrong with the file.
+	found, err := s.store.FoundByName()
+	status.FoundByName = found && err == nil
+	profile := s.store.Profile
+	status.CanAddToPath = runtime.GOOS == "windows" || profile.File != ""
+	if profile.File != "" {
+		status.PathFile = "~" + strings.TrimPrefix(profile.File, s.home)
+		status.PathLine = profile.Line
+	}
 	return status, nil
 }
 
-// addPath says how the tool's folder gets on the PATH of the user's shell.
-func (s *ExtensionService) addPath(status *Status) {
-	profile := s.store.Profile
-	if profile.File == "" || status.State == Foreign || status.State == Unavailable {
-		return
-	}
-	// A file that cannot be read is as one without the line: the user is given
-	// the line to run, and Install says what is wrong with the file.
-	has, err := profile.HasLine()
-	has = has && err == nil
-	file := s.shown(profile.File)
-	switch {
-	case status.State == Absent:
-		if !has && !s.store.OnPath {
-			status.PathFile = file
-		}
-	case has:
-		status.PathFile = file
-	case !s.store.OnPath:
-		status.PathLine = "echo '" + profile.Line + "' >> " + file
-	}
+// Install writes the command line tool that is in the app, over an earlier one.
+func (s *ExtensionService) Install() (Status, error) {
+	return s.change(s.install)
 }
 
-// Install downloads the command line tool of the app's own version and puts it
-// in its place, over an earlier one. Cancelling the call stops the download,
-// and leaves what was there; it then returns nothing, and no error, as the
-// frontend has stopped listening and an error would be logged as a failure.
-func (s *ExtensionService) Install(ctx context.Context) (Status, error) {
-	s.mu.Lock()
-	defer s.mu.Unlock()
-	file, available := s.release.For(runtime.GOOS, runtime.GOARCH)
-	if !available {
-		return Status{}, errors.New("this version of Wayfare has no command line tool to download")
-	}
-	// Before the download, so that a file that is in the way does not cost one.
-	if _, err := s.store.Installed(); err != nil {
-		return Status{}, err
-	}
-	data, err := release.Download(ctx, s.downloads+"/"+s.release.Tag+"/"+file.Name, file)
-	if ctx.Err() != nil {
-		return Status{}, nil
-	}
-	if err != nil {
-		return Status{}, err
-	}
-	tool, err := release.Unpack(file.Name, data, filepath.Base(s.store.Program))
-	if err != nil {
-		return Status{}, err
-	}
-	if err := s.store.Install(s.release.Tag, tool); err != nil {
-		return Status{}, err
-	}
-	return s.status()
+// AddToPath makes a terminal find the tool by its name. It changes a file of the
+// user's, or the user's PATH on Windows, so it is done only when asked.
+func (s *ExtensionService) AddToPath() (Status, error) {
+	return s.change(s.store.AddToPath)
 }
 
 // Remove deletes the command line tool, if the app installed it.
 func (s *ExtensionService) Remove() (Status, error) {
+	return s.change(s.store.Remove)
+}
+
+func (s *ExtensionService) change(do func() error) (Status, error) {
 	s.mu.Lock()
 	defer s.mu.Unlock()
-	if err := s.store.Remove(); err != nil {
+	s.problem = ""
+	if err := do(); err != nil {
 		return Status{}, err
 	}
 	return s.status()
@@ -224,9 +230,4 @@ func profileOf(goos, shell, home string) store.Profile {
 		return store.Profile{File: filepath.Join(home, ".config", "fish", "config.fish"), Line: "set -gx PATH $HOME/.local/bin $PATH"}
 	}
 	return store.Profile{}
-}
-
-// shown is a file of the user's home as a shell writes it: ~/.zshrc.
-func (s *ExtensionService) shown(file string) string {
-	return "~" + strings.TrimPrefix(file, s.home)
 }
