@@ -14,20 +14,25 @@ import (
 
 func toolOf(t *testing.T, version string) bundled.Program {
 	t.Helper()
+	return bundled.Program{Version: version, Packed: pack(t, "tool "+version)}
+}
+
+func pack(t *testing.T, text string) []byte {
+	t.Helper()
 	var packed bytes.Buffer
 	w := gzip.NewWriter(&packed)
-	_, _ = w.Write([]byte("tool " + version))
+	_, _ = w.Write([]byte(text))
 	if err := w.Close(); err != nil {
 		t.Fatal(err)
 	}
-	return bundled.Program{Version: version, Packed: packed.Bytes()}
+	return packed.Bytes()
 }
 
 // service is that of an app that was never run, with a tool in it.
 func service(t *testing.T, version string) *ExtensionService {
 	t.Helper()
 	if runtime.GOOS == "windows" {
-		t.Skip("the PATH is the user's own, which a test cannot stand in for")
+		t.Skip("the PATH is the user's own: see TestOnThisComputer")
 	}
 	home := t.TempDir()
 	return &ExtensionService{

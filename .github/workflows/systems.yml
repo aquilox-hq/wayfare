@@ -1,0 +1,50 @@
+# Tries wayfare-cli, and how the app installs it, on real Windows and Linux: the
+# PATH of each is set in its own way. It needs no window, so it is quick, and it
+# runs only for a change to these parts.
+name: Systems
+
+on:
+  pull_request:
+    paths:
+      - .github/scripts/cli.sh
+      - .github/workflows/systems.yml
+      - cmd/wayfare-cli/**
+      - internal/cli/**
+      - internal/core/**
+      - internal/store/**
+      - internal/services/extensions/**
+
+permissions:
+  contents: read
+
+jobs:
+  test:
+    name: ${{ matrix.name }}
+    runs-on: ${{ matrix.os }}
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - {name: Linux tool, os: ubuntu-24.04}
+          - {name: Windows tool, os: windows-latest}
+    defaults:
+      run:
+        shell: bash
+    steps:
+      # the tests compare files byte for byte
+      - run: git config --global core.autocrlf false
+      - uses: actions/checkout@v7
+      - uses: actions/setup-go@v7
+        with:
+          go-version: '1.26.x'
+      - name: Install the shells
+        if: runner.os == 'Linux'
+        run: sudo apt-get update && sudo apt-get install -y zsh fish
+      - run: .github/scripts/cli.sh bundle v0.0.0-test
+      - name: Install, find and remove the tool
+        env:
+          # these computers are thrown away, so their PATH may be changed
+          WAYFARE_TEST_THIS_COMPUTER: '1'
+        run: go test -count=1 -v ./internal/core/extensions ./internal/store/extensions ./internal/services/extensions
+      - name: Test what the tool is made of
+        run: go test ./internal/cli/... ./internal/core/... ./internal/store/...
