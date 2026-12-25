@@ -62,5 +62,5 @@ export const cancelInstall = () => void download?.cancel();
 
 export async function removeTool() {
     if (working) return;
-    await change(ToolWork.Removing, ExtensionService.Remove(), 'Could not finish removing the command line tool.');
+    await change(ToolWork.Removing, ExtensionService.Remove(), 'Could not finish uninstalling the command line tool.');
 }

@@ -8,7 +8,7 @@ export function ToolPill() {
     return (
         <Choose>
             <Match when={toolWork() === ToolWork.Installing}><Pill>Downloading…</Pill></Match>
-            <Match when={toolWork() === ToolWork.Removing}><Pill>Removing…</Pill></Match>
+            <Match when={toolWork() === ToolWork.Removing}><Pill>Uninstalling…</Pill></Match>
             <Match when={!tool() && !toolError()}><Pill>Loading…</Pill></Match>
             <Match when={is(ToolState.Absent)}><Pill>Not installed</Pill></Match>
             <Match when={is(ToolState.Installed)}><Pill variant="success">Installed</Pill></Match>

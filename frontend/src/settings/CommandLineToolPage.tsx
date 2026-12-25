@@ -9,7 +9,7 @@ import {cancelInstall, installTool, removeTool, setToolError, tool, toolError, T
 import {ToolPill} from "./ToolPill";
 
 const GUIDE = 'https://github.com/aquilox-hq/wayfare/blob/main/docs/cli.md';
-const EXAMPLE = 'wayfare-cli run -o report.xml ./api-tests';
+const CHECK = 'wayfare-cli --version';
 
 /** The page of the command line tool: what it is, how it is, and what can be done with it. */
 export function CommandLineToolPage(props: {shown: boolean; pointed: boolean}) {
@@ -41,7 +41,7 @@ export function CommandLineToolPage(props: {shown: boolean; pointed: boolean}) {
     return (
         <div id={SettingId.CommandLineTool} class="flex w-full flex-col gap-4">
             <div class="flex items-center gap-3">
-                <IconBadge tone="neutral" size="lg"><Icon name={IconName.Terminal}/></IconBadge>
+                <IconBadge tone="neutral" size="lg"><Icon name={IconName.Terminal} size="lg"/></IconBadge>
                 <div class="min-w-0 flex-1">
                     <div class="flex items-center gap-2">
                         <Text as="h3" variant="subtitle">Command line tool</Text>
@@ -61,7 +61,7 @@ export function CommandLineToolPage(props: {shown: boolean; pointed: boolean}) {
                             <Show when={is(ToolState.Outdated)}>
                                 <Button size="sm" variant="primary" onClick={install}>Update</Button>
                             </Show>
-                            <Button size="sm" variant="outline" onClick={() => void keepingFocus(removeTool)}>Remove</Button>
+                            <Button size="sm" variant="outline" onClick={() => void keepingFocus(removeTool)}>Uninstall</Button>
                         </Match>
                     </Choose>
                 </div>
@@ -109,8 +109,8 @@ export function CommandLineToolPage(props: {shown: boolean; pointed: boolean}) {
             </Section>
 
             <Section title="Usage">
-                <Text as="p" tone="muted">Run the collection in the folder api-tests, and write a report:</Text>
-                <Command line={EXAMPLE} copyLabel="Copy the example"/>
+                <Text as="p" tone="muted">Once it is installed, open a new terminal and check that it works:</Text>
+                <Command line={CHECK} copyLabel="Copy the command"/>
             </Section>
 
             <Section title="Information">

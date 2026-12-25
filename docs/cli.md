@@ -18,7 +18,7 @@ In the app, open Settings (⌘/Ctrl ,) → Extensions → Command line tool, and
 wayfare-cli --version
 ```
 
-You can update or remove it on the same page.
+You can update or uninstall it on the same page.
 
 Without the app, download the file for your system from the [Releases page](https://github.com/aquilox-hq/wayfare/releases) and unpack it. It needs nothing else installed. If macOS refuses to open it, run `xattr -d com.apple.quarantine wayfare-cli` once.
 

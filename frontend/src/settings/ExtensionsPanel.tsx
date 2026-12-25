@@ -36,7 +36,7 @@ export function ExtensionsPanel(props: {shown: boolean; pointed?: SettingId}) {
                     <ul class="-mx-3">
                         <li>
                             <ListRowButton ref={row} size="item" class="flex items-center gap-3" onClick={open}>
-                                <IconBadge tone="neutral" size="md"><Icon name={IconName.Terminal}/></IconBadge>
+                                <IconBadge tone="neutral" size="md"><Icon name={IconName.Terminal} size="lg"/></IconBadge>
                                 <span class="flex min-w-0 flex-1 flex-col">
                                     <Text tone="default">Command line tool</Text>
                                     <Text variant="small" tone="muted">Runs a saved collection in a terminal or a CI pipeline.</Text>
