@@ -35,38 +35,13 @@ Download the build for your system from the repository's Releases page. These ar
 
 ## Run in CI
 
-`wayfare-cli` runs a saved collection without the app, and exits with an error when a test fails. It is a download of its own on the Releases page, a single file that needs nothing installed: `wayfare-cli-…` for Linux (`amd64`, `arm64`), macOS (`arm64`) and Windows (`x64`).
-
-Keep the collection's folder in your repository (see [Your data](#your-data) for where the app has it), then:
+`wayfare-cli` runs a saved collection without the app, and exits with an error when a test fails. It is a download of its own on the Releases page, one file for Linux, macOS or Windows that needs nothing else installed.
 
 ```sh
 wayfare-cli run --var baseUrl=https://staging.example.com --var-env token=API_TOKEN --junit report.xml ./api-tests
 ```
 
-- `--folder <name>` runs one folder of the collection. Requests run in the order of their names, those outside folders first, so name one that must come first "01 Log in".
-- `--env-file <file>` takes variables from an environment's YAML file, and `--var name=value` sets one. For a secret, use `--var-env name=VAR`: it reads the shell's variable `VAR`, so that the secret is not in the command.
-- `--junit <file>` and `--json <file>` write a report.
-- `wayfare-cli help` lists the rest: iterations, a delay, stopping at the first failure, the time limit and TLS checks.
-
-It exits with 0 when every request passed, 1 when a request could not be sent or a script or test failed, and 2 when the run could not start or finish. A 4xx or 5xx status alone is not a failure, so add a test for the status you expect.
-
-In GitHub Actions, with the version you downloaded:
-
-```yaml
-- uses: actions/checkout@v7
-- name: Install wayfare-cli
-  env:
-    VERSION: v1.0.0 # a release that has wayfare-cli
-  run: |
-    curl --fail --location "https://github.com/aquilox-hq/wayfare/releases/download/$VERSION/wayfare-cli-$VERSION-linux-amd64.tar.gz" | tar -xz -C "$RUNNER_TEMP" wayfare-cli
-- name: Test the API
-  env:
-    API_TOKEN: ${{ secrets.API_TOKEN }}
-  run: |
-    "$RUNNER_TEMP/wayfare-cli" run --var baseUrl=https://staging.example.com --var-env token=API_TOKEN --junit report.xml ./api-tests
-```
-
-What it prints holds no address, header, body or variable's value, but a failed test's message may quote the response, and so may a report. A script can send your secrets elsewhere, by changing a variable such as `baseUrl`: run only collections you trust with them. A request that uploads a file needs it at the same path as on the computer where it was chosen.
+[Run collections from the command line](docs/cli.md) is the full guide: the first run, variables and secrets, reports, GitHub Actions and GitLab, and every flag.
 
 ## Your data
 

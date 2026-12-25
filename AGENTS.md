@@ -22,6 +22,7 @@ Read the ones a task touches before starting. Where they disagree, this file win
 | `docs/go-skills.md` | how to write the Go side | before Go work |
 | `docs/frontend-skills.md` | how to write the frontend | before frontend work |
 | `DESIGN.md` | the design system: tokens, components, layout sizes | before UI work (the parts the screen touches) |
+| `docs/cli.md` | the user's guide to `wayfare-cli`: its flags, exit codes, output and messages | before changing the command |
 | `docs/architecture/` | a short book on how the parts connect, following a request from the Send button to the server and back | when new to the project |
 
 Roadmap: https://claude.ai/artifact/26P2cErfQH5LNCp7ZsVQkr
@@ -225,7 +226,7 @@ A runner tab (Run Folder, Run Collection) sends the checked requests in order, e
 
 ### Command line
 
-`wayfare-cli run [flags] <collection folder>` (`cmd/wayfare-cli`, `internal/cli`) runs a saved collection, or one folder of it, without the app, so that its tests can decide whether a pipeline passes. It sends through the same code as the app (`storage.Outgoing`, `core/sending`, `core/runner`), in the order the runner lists requests, with the app's default settings and never the user's own, so every machine does the same. It exits with 0 when all passed, 1 when a request, script or test failed (a 4xx or 5xx status alone is not a failure, as in the app), and 2 when the run could not start or was stopped. A file that cannot be read stops it before anything is sent, as a missing test would look like a pass. Variables come from an environment's file (`--env-file`), `--var` and, for secrets, `--var-env`, which names a variable of the shell; what scripts set lasts for the run, and nothing in the collection's folder is written. The logs of a pipeline are often public, so it never prints an address, header, body, variable's value or a script's log lines; a failed test's message and a script's error are printed, though they may quote the response. `--junit` and `--json` write a report, as the app's Export does (`store/runs`), of a stopped run too. `wayfare-cli help` lists the flags.
+`wayfare-cli run [flags] <collection folder>` (`cmd/wayfare-cli`, `internal/cli`) runs a saved collection, or one folder of it, without the app, so that its tests can decide whether a pipeline passes. It sends through the same code as the app (`storage.Outgoing`, `core/sending`, `core/runner`), in the order the runner lists requests, with the app's default settings and never the user's own, so every machine does the same. It exits with 0 when all passed, 1 when a request, script or test failed (a 4xx or 5xx status alone is not a failure, as in the app), and 2 when the run could not start or was stopped. A file that cannot be read stops it before anything is sent, as a missing test would look like a pass. Variables come from an environment's file (`--env-file`), `--var` and, for secrets, `--var-env`, which names a variable of the shell; what scripts set lasts for the run, and nothing in the collection's folder is written. The logs of a pipeline are often public, so it never prints an address, header, body, variable's value or a script's log lines; a failed test's message and a script's error are printed, though they may quote the response. `--junit` and `--json` write a report, as the app's Export does (`store/runs`), of a stopped run too. `docs/cli.md` is its guide for users.
 
 `.github/scripts/cli.sh` builds it: `smoke` runs the collection in `cmd/wayfare-cli/testdata` with it against a local server, as every push does, and `package <version>` packs it for each system, as a release tag does, all on the Linux runner. `--version` prints the tag, set as it is built, so it is no copy for `version.sh`.
 
@@ -386,7 +387,7 @@ The version is decided in one place, `build/config.yml`'s `version`, which the A
 
 ## Documentation
 
-The docs are `AGENTS.md`, `DESIGN.md`, `README.md`, the skills docs in `docs/` and the architecture book in `docs/architecture/`. Code changes and the docs that describe them go in the same change.
+The docs are `AGENTS.md`, `DESIGN.md`, `README.md`, the guide `docs/cli.md`, the skills docs in `docs/` and the architecture book in `docs/architecture/`. Code changes and the docs that describe them go in the same change.
 
 - **Update what the change makes false.** A new service, package, store file, setting, shortcut, token or component goes in the doc that lists it (the architecture tree and sections here, `DESIGN.md` for the design system, `README.md` for what a user sees). Remove what no longer holds; a wrong doc is worse than a missing one.
 - **Write facts, not history.** Say how the app is now, not how it changed ("Tokens are never written to them", not "Tokens are no longer written"). The commit message holds the history.
