@@ -9,16 +9,6 @@ import (
 	"golang.org/x/sys/windows/registry"
 )
 
-// pathHolds says whether a folder is on the user's own PATH.
-func pathHolds(folder string) (bool, error) {
-	missing := false
-	_, err := changePath(func(list string) (string, bool) {
-		_, missing = withFolder(list, folder)
-		return list, false
-	})
-	return err == nil && !missing, err
-}
-
 // addToPath puts a folder on the user's own PATH, not the computer's, so it
 // needs no administrator. A terminal opened afterwards has it.
 func addToPath(folder string) (changed bool, err error) {

@@ -31,7 +31,7 @@ export function ExtensionsPanel(props: {shown: boolean; pointed?: SettingId}) {
             when={opened()}
             fallback={
                 <div class="flex flex-col gap-3">
-                    <Text as="p" variant="small" tone="muted">Parts of Wayfare that come with it, and that you can remove and install again.</Text>
+                    <Text as="p" variant="small" tone="muted">Parts of Wayfare that you install only if you need them.</Text>
                     {/* out by the row's own padding, so that its tile lines up with the text above */}
                     <ul class="-mx-3">
                         <li>
