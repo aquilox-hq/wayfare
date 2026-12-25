@@ -7,6 +7,7 @@ import (
 	"context"
 	"crypto/sha256"
 	"encoding/hex"
+	"errors"
 	"net/http"
 	"net/http/httptest"
 	"os"
@@ -102,6 +103,59 @@ func TestAFailedInstallLeavesWhatWasThere(t *testing.T) {
 		t.Error("a file with another fingerprint gave no error")
 	}
 	state(t, next, Outdated, "v1")
+}
+
+func TestADownloadHoldsUpNothingElse(t *testing.T) {
+	s := service(t, "v1", "one")
+	asked := make(chan struct{})
+	silent := httptest.NewServer(http.HandlerFunc(func(_ http.ResponseWriter, r *http.Request) {
+		close(asked)
+		<-r.Context().Done()
+	}))
+	defer silent.Close()
+	server := s.downloads
+	s.downloads = silent.URL
+	ctx, cancel := context.WithCancel(t.Context())
+	defer cancel()
+	ended := make(chan error)
+	go func() {
+		_, err := s.Install(ctx)
+		ended <- err
+	}()
+	<-asked
+
+	state(t, s, Absent, "")
+	if _, err := s.Install(t.Context()); !errors.Is(err, errInstalling) {
+		t.Errorf("a second install gave %v", err)
+	}
+	if _, err := s.Remove(); !errors.Is(err, errInstalling) {
+		t.Errorf("a removal gave %v", err)
+	}
+	cancel()
+	if err := <-ended; err != nil {
+		t.Errorf("the cancelled install gave %v", err)
+	}
+	s.downloads = server
+	if _, err := s.Install(t.Context()); err != nil {
+		t.Errorf("an install after it gave %v", err)
+	}
+}
+
+func TestSaysWhatADeletedToolLeft(t *testing.T) {
+	s := service(t, "v1", "one")
+	s.store.Profile = profileOf("linux", "/bin/zsh", s.home)
+	if _, err := s.Install(t.Context()); err != nil {
+		t.Fatal(err)
+	}
+	if err := os.Remove(s.store.Program); err != nil {
+		t.Fatal(err)
+	}
+	if got, err := s.Status(); err != nil || got.State != Absent || !got.Leftovers {
+		t.Errorf("got %+v, %v", got, err)
+	}
+	if got, err := s.Remove(); err != nil || got.State != Absent || got.Leftovers {
+		t.Errorf("after Remove: got %+v, %v", got, err)
+	}
 }
 
 func TestSaysWhenThereIsNothingToInstall(t *testing.T) {

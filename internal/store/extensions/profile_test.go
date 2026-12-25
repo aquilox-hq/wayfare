@@ -138,6 +138,37 @@ func TestKeepsALinkToTheShellsFile(t *testing.T) {
 	}
 }
 
+func TestLeftoversCanBeRemoved(t *testing.T) {
+	const mine = "alias a=b\n"
+	s := withProfile(t, mine)
+	leftovers := func(when string, want bool) {
+		t.Helper()
+		if got, err := s.Leftovers(); err != nil || got != want {
+			t.Errorf("%s: got %v, %v, want %v", when, got, err, want)
+		}
+	}
+	leftovers("before", false)
+	install(t, s, "v1")
+	leftovers("installed", false)
+
+	// A folder in place of the shell's file cannot be read, so Remove fails after
+	// it has deleted the program.
+	aside := s.Profile.File + ".aside"
+	if err := errors.Join(os.Rename(s.Profile.File, aside), os.Mkdir(s.Profile.File, 0o700)); err != nil {
+		t.Fatal(err)
+	}
+	if err := s.Remove(); err == nil {
+		t.Error("Remove gave no error")
+	}
+	leftovers("a failed Remove", true)
+	if err := errors.Join(os.Remove(s.Profile.File), os.Rename(aside, s.Profile.File)); err != nil {
+		t.Fatal(err)
+	}
+	remove(t, s)
+	leftovers("removed", false)
+	profileIs(t, s, mine)
+}
+
 func TestSaysWhenTheShellsFileCannotBeChanged(t *testing.T) {
 	s := newStore(t)
 	s.Profile = Profile{File: t.TempDir(), Line: pathLine} // a folder

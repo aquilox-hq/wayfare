@@ -22,6 +22,8 @@ const (
 	downloads = "https://github.com/aquilox-hq/wayfare/releases/download"
 )
 
+var errInstalling = errors.New("the command line tool is being installed; wait for it to end")
+
 // State says what can be done with a tool.
 type State string
 
@@ -57,6 +59,9 @@ type Status struct {
 	// it is installed and its folder is not on the PATH. It is empty if there is
 	// nothing to do, or the shell is not one that is known.
 	PathLine string `json:"pathLine"`
+	// Leftovers says that the tool is gone, but that what the app added to the
+	// PATH was not taken out. Remove does so.
+	Leftovers bool `json:"leftovers"`
 }
 
 // ExtensionService installs and removes the command line tool.
@@ -69,7 +74,10 @@ type ExtensionService struct {
 	release   release.Release
 	downloads string
 	home      string
-	mu        sync.Mutex // One change at a time, as each writes the same files.
+	mu        sync.Mutex // It guards the files and installing, and is not held during a download.
+	// installing is set from the start of an Install to its end, so that nothing
+	// else changes the tool meanwhile.
+	installing bool
 }
 
 // New makes the service. note is the file that says what was installed.
@@ -123,6 +131,11 @@ func (s *ExtensionService) status() (Status, error) {
 		return Status{}, err
 	}
 	status.Version = version
+	if version == "" && err == nil {
+		if status.Leftovers, err = s.store.Leftovers(); err != nil {
+			return Status{}, err
+		}
+	}
 	switch {
 	case err != nil:
 		status.State = Foreign
@@ -167,16 +180,14 @@ func (s *ExtensionService) addPath(status *Status) {
 // and leaves what was there; it then returns nothing, and no error, as the
 // frontend has stopped listening and an error would be logged as a failure.
 func (s *ExtensionService) Install(ctx context.Context) (Status, error) {
-	s.mu.Lock()
-	defer s.mu.Unlock()
 	file, available := s.release.For(runtime.GOOS, runtime.GOARCH)
 	if !available {
 		return Status{}, errors.New("this version of Wayfare has no command line tool to download")
 	}
-	// Before the download, so that a file that is in the way does not cost one.
-	if _, err := s.store.Installed(); err != nil {
+	if err := s.begin(); err != nil {
 		return Status{}, err
 	}
+	defer s.end()
 	data, err := release.Download(ctx, s.downloads+"/"+s.release.Tag+"/"+file.Name, file)
 	if ctx.Err() != nil {
 		return Status{}, nil
@@ -188,16 +199,43 @@ func (s *ExtensionService) Install(ctx context.Context) (Status, error) {
 	if err != nil {
 		return Status{}, err
 	}
+	s.mu.Lock()
+	defer s.mu.Unlock()
 	if err := s.store.Install(s.release.Tag, tool); err != nil {
 		return Status{}, err
 	}
 	return s.status()
 }
 
-// Remove deletes the command line tool, if the app installed it.
+// begin marks the start of an Install. It looks for a file that is in the way
+// first, so that it does not cost a download.
+func (s *ExtensionService) begin() error {
+	s.mu.Lock()
+	defer s.mu.Unlock()
+	if s.installing {
+		return errInstalling
+	}
+	if _, err := s.store.Installed(); err != nil {
+		return err
+	}
+	s.installing = true
+	return nil
+}
+
+func (s *ExtensionService) end() {
+	s.mu.Lock()
+	defer s.mu.Unlock()
+	s.installing = false
+}
+
+// Remove deletes the command line tool, if the app installed it, and what an
+// earlier one left on the PATH.
 func (s *ExtensionService) Remove() (Status, error) {
 	s.mu.Lock()
 	defer s.mu.Unlock()
+	if s.installing {
+		return Status{}, errInstalling
+	}
 	if err := s.store.Remove(); err != nil {
 		return Status{}, err
 	}

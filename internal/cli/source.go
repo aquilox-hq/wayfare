@@ -165,9 +165,10 @@ func environmentOf(c choices, from source) (environment.Environment, error) {
 }
 
 // findEnvironment looks for a file at that path, and then for the name: in the
-// exported file, and in the app.
+// exported file, and in the app. A folder is no environment, so one that has the
+// name of an environment does not hide it.
 func findEnvironment(asked string, exported []environment.Environment) (environment.Environment, error) {
-	if _, err := os.Stat(asked); err == nil {
+	if info, err := os.Stat(asked); err == nil && !info.IsDir() {
 		env, err := environmentFile(asked)
 		if err != nil {
 			return env, fmt.Errorf("could not read the environment: %w", err)

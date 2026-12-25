@@ -13,19 +13,37 @@ import (
 	"io"
 	"net/http"
 	"strings"
+	"time"
 )
 
 // maxProgram bounds what is unpacked, as a small archive can hold a huge file.
 const maxProgram = 200 << 20
 
+// maxSilence is how long a download waits for the server to send something. The
+// whole of it has no limit, as a slow connection may need long.
+const maxSilence = 30 * time.Second
+
+var errSilent = errors.New("the download stopped, as the server sent nothing for too long")
+
 // Download fetches a file of a release, and returns it only if it is exactly
 // the one that the app was built to know.
 func Download(ctx context.Context, address string, file File) ([]byte, error) {
+	return download(ctx, address, file, maxSilence)
+}
+
+func download(ctx context.Context, address string, file File, silence time.Duration) ([]byte, error) {
+	ctx, cancel := context.WithCancelCause(ctx)
+	defer cancel(nil)
+	timer := time.AfterFunc(silence, func() { cancel(errSilent) })
+	defer timer.Stop()
 	req, err := http.NewRequestWithContext(ctx, http.MethodGet, address, nil)
 	if err != nil {
 		return nil, err
 	}
 	res, err := http.DefaultClient.Do(req)
+	if err != nil && errors.Is(context.Cause(ctx), errSilent) {
+		return nil, errSilent
+	}
 	if err != nil {
 		return nil, fmt.Errorf("could not reach the download: %w", err)
 	}
@@ -34,7 +52,11 @@ func Download(ctx context.Context, address string, file File) ([]byte, error) {
 		return nil, fmt.Errorf("the download is not there: the server answered %s", res.Status)
 	}
 	// One byte more than expected is enough to know that it is another file.
-	data, err := io.ReadAll(io.LimitReader(res.Body, file.Size+1))
+	body := &heard{from: res.Body, timer: timer, silence: silence}
+	data, err := io.ReadAll(io.LimitReader(body, file.Size+1))
+	if err != nil && errors.Is(context.Cause(ctx), errSilent) {
+		return nil, errSilent
+	}
 	if err != nil {
 		return nil, fmt.Errorf("the download stopped before its end: %w", err)
 	}
@@ -43,6 +65,22 @@ func Download(ctx context.Context, address string, file File) ([]byte, error) {
 		return nil, errors.New("the download is not the file this version of Wayfare expects, so it was not installed")
 	}
 	return data, nil
+}
+
+// heard starts the wait for the server again each time that some of the body
+// arrives.
+type heard struct {
+	from    io.Reader
+	timer   *time.Timer
+	silence time.Duration
+}
+
+func (h *heard) Read(p []byte) (int, error) {
+	n, err := h.from.Read(p)
+	if n > 0 {
+		h.timer.Reset(h.silence)
+	}
+	return n, err
 }
 
 // Unpack returns the program of a name from a downloaded archive: a .zip, or

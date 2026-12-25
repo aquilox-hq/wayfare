@@ -63,6 +63,21 @@ func (s Store) Installed() (string, error) {
 	return s.versionOf(n)
 }
 
+// Leftovers says whether the program is gone, deleted by the user or by a Remove
+// that then failed, while what Install added to the PATH was not taken out.
+// Remove does so. The user may have done it by hand, which is not looked for.
+func (s Store) Leftovers() (bool, error) {
+	n, err := s.read()
+	if err != nil {
+		return false, err
+	}
+	version, err := s.versionOf(n)
+	if err != nil {
+		return false, err
+	}
+	return version == "" && (n.OnPath || n.Profile.File != ""), nil
+}
+
 func (s Store) versionOf(n note) (string, error) {
 	info, err := os.Lstat(s.Program)
 	if errors.Is(err, fs.ErrNotExist) {

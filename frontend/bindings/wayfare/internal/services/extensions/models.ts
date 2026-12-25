@@ -79,4 +79,10 @@ export interface Status {
      * nothing to do, or the shell is not one that is known.
      */
     "pathLine": string;
+
+    /**
+     * Leftovers says that the tool is gone, but that what the app added to the
+     * PATH was not taken out. Remove does so.
+     */
+    "leftovers": boolean;
 }
