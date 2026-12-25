@@ -14,6 +14,7 @@ type Folders struct {
 	Environments string
 	History      string
 	Runs         string
+	Extensions   string // Extensions is the file that says which were installed.
 }
 
 // In gives the app's folders inside a config folder.
@@ -25,5 +26,6 @@ func In(configDir string) Folders {
 		Environments: filepath.Join(root, "environments"),
 		History:      filepath.Join(root, "history"),
 		Runs:         filepath.Join(root, "runs"),
+		Extensions:   filepath.Join(root, "extensions.json"),
 	}
 }

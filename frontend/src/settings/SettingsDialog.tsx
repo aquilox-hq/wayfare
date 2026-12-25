@@ -6,10 +6,12 @@ import {formatLimit} from "../lib/format";
 import {changeSettings, Palette, settings, settingsError, Theme} from "./settings";
 import {AboutSettings} from "./AboutSettings";
 import {ShortcutSettings} from "./ShortcutSettings";
+import {ExtensionsPanel} from "./ExtensionsPanel";
 
 enum Section {
     Appearance = 'Appearance',
     Requests = 'Requests',
+    Extensions = 'Extensions',
     Shortcuts = 'Shortcuts',
     About = 'About',
 }
@@ -24,11 +26,13 @@ const sectionOf: Record<SettingId, Section> = {
     [SettingId.Cookies]: Section.Requests,
     [SettingId.Timeout]: Section.Requests,
     [SettingId.VerifyTls]: Section.Requests,
+    [SettingId.CommandLineTool]: Section.Extensions,
 };
 
 const sectionIcons: Record<Section, IconName> = {
     [Section.Appearance]: IconName.Sun,
     [Section.Requests]: IconName.Send,
+    [Section.Extensions]: IconName.Puzzle,
     [Section.Shortcuts]: IconName.Keyboard,
     [Section.About]: IconName.Info,
 };
@@ -99,8 +103,8 @@ export function SettingsDialog(props: {open: boolean; setting?: SettingId; short
                         vertical
                         value={section()}
                         onChange={setSection}
-                        // Shortcuts and About, which change nothing, are a group at the foot
-                        tabs={Object.values(Section).map((id) => ({id, label: id, icon: sectionIcons[id], end: id === Section.Shortcuts}))}
+                        // what is not a setting of the app is a group at the foot
+                        tabs={Object.values(Section).map((id) => ({id, label: id, icon: sectionIcons[id], end: id === Section.Extensions}))}
                     />
                 </Bar>
                 <Bar edge="none" surface="well-soft" class="min-w-0 flex-1 overflow-auto p-4">
@@ -221,6 +225,10 @@ export function SettingsDialog(props: {open: boolean; setting?: SettingId; short
                             </div>
                         </Setting>
                     </Divided>
+
+                    <div id={panelId(TABS, Section.Extensions)} role="tabpanel" aria-label={Section.Extensions} hidden={section() !== Section.Extensions}>
+                        <ExtensionsPanel shown={props.open && section() === Section.Extensions} pointed={props.setting}/>
+                    </div>
 
                     <div id={panelId(TABS, Section.Shortcuts)} role="tabpanel" aria-label={Section.Shortcuts} hidden={section() !== Section.Shortcuts}>
                         <ShortcutSettings/>

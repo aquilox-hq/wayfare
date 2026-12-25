@@ -12,6 +12,7 @@ import {Key} from "./shortcuts";
 import {readPlace} from "../lib/savedPath";
 import {openRunner, runners, runnerTitle} from "../runner/runner";
 import {changeSettings, settings, Theme} from "../settings/settings";
+import {loadTool} from "../settings/extensions";
 import {switchCollection} from "../collections/collectionFiles";
 import {copyCurl} from "../request/curl";
 import {save} from "../request/saving";
@@ -159,6 +160,15 @@ const preferences = (): Command[] => {
             label: 'Change timeout',
             hint: formatLimit(now.timeout),
             run: () => openSettings(SettingId.Timeout),
+        },
+        {
+            id: 'setting:tool',
+            group: 'Settings',
+            icon: IconName.Puzzle,
+            label: 'Install or remove the command line tool',
+            also: 'extension wayfare-cli terminal ci pipeline update',
+            // loaded first, so that its button is there to take the focus
+            run: () => void loadTool().then(() => openSettings(SettingId.CommandLineTool)),
         },
     ];
 };

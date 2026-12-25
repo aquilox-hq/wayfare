@@ -21,7 +21,20 @@ This guide goes from the first run on your computer to a pipeline with secrets a
 
 ## Install
 
-`wayfare-cli` is one file, and needs neither the app nor anything else installed. Download it from the [Releases page](https://github.com/aquilox-hq/wayfare/releases), from a release that lists it:
+**On your own computer**, a released version of the app installs it the first time it runs. It goes into a folder of yours, so no password is needed:
+
+| System | Where it goes |
+|---|---|
+| macOS, Linux | `~/.local/bin/wayfare-cli` |
+| Windows | `%LocalAppData%\Programs\wayfare-cli\wayfare-cli.exe` |
+
+To use it by its name, open Settings (⌘/Ctrl ,) → Extensions → Command line tool, press Add to terminal, and open a new terminal. On macOS and Linux, this adds a line to the file that your shell reads as it starts, such as `~/.zshrc`, under a comment that says it came from Wayfare. The page shows the line and the file first. It knows zsh, bash and fish; for another shell, put the folder on your `PATH` yourself. On Windows, it adds the folder to your `PATH`. If the folder is on your `PATH` already, there is no such button.
+
+When you update the app, it updates the tool too, the next time it starts.
+
+Remove, on the same page, deletes the tool, and the app does not bring it back until you press Install, which needs no internet. Remove also takes the folder off your `PATH`, unless other programs in `~/.local/bin` still need it there. If the app finds a `wayfare-cli` there that it did not install, it leaves it alone. Deleting the app does not delete the tool, so remove it first.
+
+**In a pipeline**, or without the app, download it yourself. `wayfare-cli` is one file, and needs nothing else installed. Get it from the [Releases page](https://github.com/aquilox-hq/wayfare/releases), from a release that lists it:
 
 | System | Download |
 |---|---|
@@ -37,7 +50,7 @@ tar -xzf wayfare-cli-<version>-macos-arm64.tar.gz
 ./wayfare-cli --version
 ```
 
-The command is not signed. If macOS refuses to open a copy that you downloaded in a browser, remove the mark that the browser put on it:
+The command is not signed. If macOS refuses to open a copy that you downloaded in a browser yourself, remove the mark that the browser put on it:
 
 ```sh
 xattr -d com.apple.quarantine wayfare-cli

@@ -531,7 +531,8 @@ The top bar's search field, 26px high with a `border` edge and `type-small` text
 A short task over the app that doesn't need the screen behind it, such as Settings.
 
 - Centred, 460px wide, `pane` background (a tint of the sidebar's colour), `radius-lg`, over a `scrim`.
-- The `lg` size is 760px wide with its content edge to edge, for a dialog with a sidebar, such as Settings: 160px of vertical tabs (Appearance and Requests at the top, Shortcuts and About at the foot), then a scrolling panel, 480px high so that it does not jump between tabs. Each tab has its section's 14px icon before its label, and so has each group's heading in Shortcuts.
+- The `lg` size is 760px wide with its content edge to edge, for a dialog with a sidebar, such as Settings: 160px of vertical tabs (Appearance and Requests at the top, Extensions, Shortcuts and About at the foot), then a scrolling panel, 480px high so that it does not jump between tabs. Each tab has its section's 14px icon before its label, and so has each group's heading in Shortcuts.
+- Extensions in Settings is a list, then a page for the one opened, in the same panel. A row is a `ListRow` `item`: a neutral `IconBadge`, the name over what it does in `small`, a `Pill` that says how it is (Installed, Update available, Not installed), and a chevron. The page starts with a ghost button back to the list, then a header: a `lg` badge, the name in `subtitle` with the pill beside it, one line on what it does, and its buttons at the right, Install or Update the `primary` one. Under it are, while a terminal does not find the tool, Use it in a terminal (what Add to terminal changes, with its button), then Overview, Usage and Information (a `dl`: publisher, version, license, location), each with a `label` heading and ruled off by a hairline. The focus goes to the back button on opening, and to the row on going back.
 - In a dialog with a sidebar (`sidebar`: Settings, Environments), the header and the sidebar are on `surface` and the work area on `well-soft`, so it reads apart from its frame. Where a palette's `surface` is much lighter than its `well`, as in PyCharm's and Apple Music's dark, `well-soft` lies between the two; elsewhere it is the same as `well`.
 - The `xl` size is 1040px wide (less in a narrow window), content edge to edge, for a table whose names need the room, such as Test history.
 - The `full` size fills the window but for a 32px margin, for reading something large, such as a response body. Its content runs edge to edge.
@@ -675,7 +676,7 @@ Mutually-exclusive views, in a row, or in a column (`vertical`) down the side of
 - A tab's count is a `CountChip`: the request's Params and Headers, the response's Headers, Cookies and Tests. The dot has an accessible name ("Has a body") and shows it as a tooltip.
 - A tab's count can show a result by its background (`status`), as the response's Tests tab does: the count's pill turns `success-wash` when every test passed, `warning-wash` when some failed and some passed, and `danger` at 15% when none passed or the script could not run, with the text in the same colour. The tab itself stays plain. The status is read out and shown as a tooltip, and the count stays, so colour is never the only signal.
 - A tab in a column can end with an `accent` tick (`tick`), as the environment in use does.
-- In a column, a tab can start a group pinned to its foot (`end`), below a `border` line, as Settings' Shortcuts and About do.
+- In a column, a tab can start a group pinned to its foot (`end`), below a `border` line, as Settings' Extensions, Shortcuts and About do.
 - Always real `<button role="tab">` elements inside a `role="tablist"` container, with `aria-selected`, so arrow-key navigation and screen readers work.
 
 ### Text

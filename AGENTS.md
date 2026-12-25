@@ -63,6 +63,7 @@ Ask the user, and wait for a yes, before:
 - CodeMirror 6 for code editing (JSON, JavaScript, markup), used only through the design system's `CodeEditor`
 - `go.yaml.in/yaml/v3` for the saved request files
 - `golang.org/x/net/publicsuffix` for the cookie jars
+- `golang.org/x/sys` for the user's PATH in the Windows registry
 - `github.com/dop251/goja` for the scripts of a request (pure Go JavaScript, no cgo)
 - npm (`frontend/package-lock.json`)
 - Vitest for the frontend's tests: the pure helpers in `src/lib/`, `request/saved.ts`, `request/follow.ts`, `request/outgoing.ts` (its cases, `internal/store/storage/testdata/outgoing.json`, are shared with Go's `storage.Outgoing`, which works out what is sent, so the screen says the same), `response/bodyView.ts`, `runner/results.ts`, and the design system's tokens and `CodeEditor/lines.ts` and `escape.ts`, each with a `.test.ts` beside it
@@ -120,11 +121,13 @@ internal/services/          the services the frontend calls, one package for eac
   collections/              the collection service: saved requests, folders and collections, their export (Wayfare, Postman) and import (Wayfare, Postman, OpenAPI, Bruno, and Postman environments)
   history/                  the history service
   bodies/                   the body service: draws a picture or PDF response from its kept file (the asset server's `/bodies/` route), reads, indents, filters and saves it, and lets go of a body no tab shows
+  extensions/               the extension service: sets up `wayfare-cli` as the app starts, installs and removes it, and says how it is
   runs/                     the run service: runs a list of requests (a Normal test), pushes each step as an event, keeps and exports the runs
 internal/core/              the logic, the middle of the app; plain Go, no Wails imports
   engine/                   sends HTTP requests, times them, and records each request as it went on the wire (`wire.go`: a hop for it and each redirect)
   cookies/                  the cookie jars, one for each collection, in memory only
   bodytools/                works on a response's body as a stream: says what kind it is (text, data, a picture or a PDF), lays it out in hex, indents JSON, cuts a page at a whole character, picks values by a JSONPath
+  extensions/               the programs that come inside the app and are installed apart from it: `wayfare-cli`, packed (empty but in a release)
   sending/                  sends one request with its scripts, variables and cookies: the one way a request goes out, alone or in a run
   runner/                   sends a plan of requests in order (delay, iterations, pause, stop) and checks it before it starts
   script/                   runs a script (JavaScript, in goja): the `wa.*` API, with `pm.*` for Postman's; and keeps in memory the collection and global variables scripts set
@@ -140,6 +143,7 @@ internal/store/             what is kept on disk; plain Go, no Wails imports
   appfolders/               where the app keeps its files (settings, collections, environments, history, runs) under wayfare/ in the user's config folder
   settings/                 the settings (theme and the palette of each, animations, timing chart, redirects, retries, connection reuse, cookies, timeout, TLS verification, collection, environment), a JSON file in the user's config folder, with their defaults and checks
   diskfile/                 the app's folders, only the user's to read, files written whole (one per collection for history and runs), and file names made from the user's words
+  extensions/               the installed command line tool, the note of what the app wrote (`extensions.json`), and the user's PATH (the registry on Windows, a line in the shell's file elsewhere)
   storage/                  saved requests, one YAML file each, and what each sends (`outgoing.go`)
   environment/              environments, one YAML file each
   history/                  what has been sent, a JSON file for each collection
@@ -181,7 +185,7 @@ frontend/
     environments/           environments.ts (the environments, and the one in use), and the Environments dialog
     console/                console.ts (the sends the console holds, and whether its panel is open), ConsoleDrawer (where the panel sits, kept while closed, and its fade), the panel and its rows
     runner/                 runner.ts (the runner tabs: their setup, and the run going); results.ts (reading a run's results: what failed, why, and where a variable came from); keptRuns.ts (the runs kept on disk: cleared, and written as a report); the runner's pages
-    settings/               settings.ts (the user's settings, loaded from and saved by Go), and the Settings dialog
+    settings/               settings.ts (the user's settings, loaded from and saved by Go), extensions.ts (the command line tool: installing, updating and removing it, and adding it to the terminal), and the Settings dialog, whose Extensions section is a list (`ExtensionsPanel`) and a page for each extension (`CommandLineToolPage`)
     dialogs/                dialogs.ts (which request is being given a name; Settings, and the setting it opens at; notices, `failed`), and the request dialogs
     shell/                  the window's frame and what spans every feature:
       menus.ts              what each right-click menu offers
@@ -228,7 +232,9 @@ A runner tab (Run Folder, Run Collection) sends the checked requests in order, e
 
 `wayfare-cli run [flags] <collection folder>` (`cmd/wayfare-cli`, `internal/cli`) runs a saved collection, or one folder of it, without the app, so that its tests can decide whether a pipeline passes. It sends through the same code as the app (`storage.Outgoing`, `core/sending`, `core/runner`), in the order the runner lists requests, with the app's default settings and never the user's own, so every machine does the same. It exits with 0 when all passed, 1 when a request, script or test failed (a 4xx or 5xx status alone is not a failure, as in the app), and 2 when the run could not start or was stopped. A file that cannot be read stops it before anything is sent, as a missing test would look like a pass. Variables come from an environment's file (`--env-file`), `--var` and, for secrets, `--var-env`, which names a variable of the shell; what scripts set lasts for the run, and nothing in the collection's folder is written. The logs of a pipeline are often public, so it never prints an address, header, body, variable's value or a script's log lines; a failed test's message and a script's error are printed, though they may quote the response. `--junit` and `--json` write a report, as the app's Export does (`store/runs`), of a stopped run too. `docs/cli.md` is its guide for users.
 
-`.github/scripts/cli.sh` builds it: `smoke` runs the collection in `cmd/wayfare-cli/testdata` with it against a local server, as every push does, and `package <version>` packs it for each system, as a release tag does, all on the Linux runner. `--version` prints the tag, set as it is built, so it is no copy for `version.sh`.
+`.github/scripts/cli.sh` builds it: `smoke` runs the collection in `cmd/wayfare-cli/testdata` with it against a local server, as every push does, and `package <version>` packs it for each system, as a release tag does, all on the Linux runner. Those are for pipelines. The app has a copy of its own in it: `bundle <version>` builds it for the system of the machine and puts it in `internal/core/extensions` (`version.txt`, `wayfare-cli.gz`), as `build.yml` does for a release tag, before the app is built. Both files are empty in the repository, and must stay so; an app built without them, as by `wails3 dev`, has no tool to install.
+
+`ExtensionService.Setup` installs that copy the first time the app runs, at `~/.local/bin/wayfare-cli` or, on Windows, in `%LocalAppData%\Programs\wayfare-cli`, and brings it to the app's own version after an update. `wayfare/extensions.json` notes what the app wrote. A file in that place that is not in the note is the user's: it is never written over or deleted. A tool that the user removed, in Settings → Extensions or by hand, comes back only by Install there. Setup changes nothing else: the folder goes on the user's PATH only when they press Add to terminal, on Windows in the registry, elsewhere by a marked line at the end of the shell's own file (`~/.zshrc`, bash's or fish's; `store/extensions/profile.go`), which the page shows first. Remove takes it out, unless the user changed the line or `~/.local/bin` holds other programs. `--version` prints the tag, set as it is built, so it is no copy for `version.sh`.
 
 ### Console
 
@@ -274,7 +280,7 @@ Solid 2 breaks with 1.x, and it is not React. Before writing a component, read `
 
 ### State
 
-- Shared state lives in `request/store.ts` (open requests, a Solid store), `settings/settings.ts` (the user's settings) and the feature modules (`environments.ts`, `history.ts`, `runner.ts`, `keptRuns.ts`, `collections.ts`, `cookies.ts`, `dialogs.ts`, `console.ts`), and changes only through their exported actions. A new feature with shared state gets its own folder and module like these. A module that imports `store.ts` (`saving.ts`, `reloading.ts`, `editing.ts`, `cookies.ts`, `curl.ts`, `collectionFiles.ts`, `runner.ts`, and in `shell/` `menus.ts`, `commands.ts`, `shortcuts.ts`, `tabStrip.ts`) is never imported back by it, so the store exists before their module-level effects run.
+- Shared state lives in `request/store.ts` (open requests, a Solid store), `settings/settings.ts` (the user's settings) and the feature modules (`environments.ts`, `history.ts`, `extensions.ts`, `runner.ts`, `keptRuns.ts`, `collections.ts`, `cookies.ts`, `dialogs.ts`, `console.ts`), and changes only through their exported actions. A new feature with shared state gets its own folder and module like these. A module that imports `store.ts` (`saving.ts`, `reloading.ts`, `editing.ts`, `cookies.ts`, `curl.ts`, `collectionFiles.ts`, `runner.ts`, and in `shell/` `menus.ts`, `commands.ts`, `shortcuts.ts`, `tabStrip.ts`) is never imported back by it, so the store exists before their module-level effects run.
 - Local UI state (selected section, search text) is a signal in the component that owns it.
 - Anything that must survive a restart (collections, environments, history, settings) is stored by Go on disk, never in `localStorage`.
 - Do not add a state-management library.

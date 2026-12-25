@@ -13,6 +13,7 @@ import (
 	"wayfare/internal/services/bodies"
 	"wayfare/internal/services/collections"
 	"wayfare/internal/services/environments"
+	"wayfare/internal/services/extensions"
 	"wayfare/internal/services/history"
 	"wayfare/internal/services/requests"
 	"wayfare/internal/services/runs"
@@ -37,6 +38,13 @@ func Run(assets fs.FS) error {
 	runService := runs.New(requestService, folders.Runs)
 	collectionService := collections.New(folders.Collections, jars, historyService, runService, environmentService)
 
+	extensionService, err := extensions.New(folders.Extensions)
+	if err != nil {
+		return err
+	}
+	// beside the start, as the window does not wait for it
+	go extensionService.Setup()
+
 	app := application.New(application.Options{
 		Name:        "Wayfare",
 		Description: "Desktop API client",
@@ -47,6 +55,7 @@ func Run(assets fs.FS) error {
 			application.NewService(environmentService),
 			application.NewService(collectionService),
 			application.NewService(historyService),
+			application.NewService(extensionService),
 			// a picture or a PDF is drawn from its file, at bodies.Route
 			application.NewServiceWithOptions(bodyService, application.ServiceOptions{Route: bodies.Route}),
 		},

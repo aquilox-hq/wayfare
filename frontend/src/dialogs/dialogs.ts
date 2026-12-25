@@ -52,6 +52,7 @@ export enum SettingId {
     Cookies = 'setting-cookies',
     Timeout = 'setting-timeout',
     VerifyTls = 'setting-verify-tls',
+    CommandLineTool = 'setting-command-line-tool',
 }
 
 // null while Settings is closed
