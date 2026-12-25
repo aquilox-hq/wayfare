@@ -14,13 +14,17 @@ import (
 const (
 	exitPassed = 0
 	exitFailed = 1 // A request was not sent, or a script or a test failed.
-	exitError  = 2 // The run could not start, or was stopped before its end.
+	exitError  = 2 // The run could not start or was stopped, or a report could not be written.
 )
+
+// version is the release's tag, set as the command is built for one.
+var version = "dev"
 
 const usage = `Run a saved Wayfare collection, and check its tests.
 
 Usage:
   wayfare-cli run [flags] <collection folder>
+  wayfare-cli --version
 
 Flags, which go before the folder:
   --folder <name>       Run one folder of the collection.
@@ -33,11 +37,14 @@ Flags, which go before the folder:
   --bail                Stop at the first failure.
   --timeout <s>         The time limit of a request. The default is 30; 0 is none.
   --insecure            Do not check TLS certificates.
+  --junit <file>        Write a report as JUnit XML, which CI servers read.
+  --json <file>         Write a report as JSON.
 
 Exit codes:
   0  Every request passed.
   1  A request was not sent, or a script or a test failed.
-  2  The run could not start, or was stopped before its end.
+  2  The run could not start, was stopped before its end, or a report could not
+     be written.
 `
 
 // Run runs the command with its arguments, and returns its exit code.
@@ -50,6 +57,9 @@ func Run(ctx context.Context, args []string, stdout, stderr io.Writer) int {
 	switch args[0] {
 	case "help", "-h", "-help", "--help":
 		fmt.Fprint(stdout, usage)
+		return exitPassed
+	case "version", "-version", "--version":
+		fmt.Fprintln(stdout, "wayfare-cli", version)
 		return exitPassed
 	case "run":
 	default:

@@ -25,6 +25,8 @@ type choices struct {
 	bail       bool
 	timeout    int
 	insecure   bool
+	junit      string // Where to write each report, or empty for none.
+	json       string
 }
 
 func parse(args []string) (choices, error) {
@@ -54,6 +56,8 @@ func parse(args []string) (choices, error) {
 	flags.BoolVar(&c.bail, "bail", false, "")
 	flags.IntVar(&c.timeout, "timeout", settings.Defaults().Timeout, "")
 	flags.BoolVar(&c.insecure, "insecure", false, "")
+	flags.StringVar(&c.junit, "junit", "", "")
+	flags.StringVar(&c.json, "json", "", "")
 	if err := flags.Parse(args); err != nil {
 		return c, err
 	}

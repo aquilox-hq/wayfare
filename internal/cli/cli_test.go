@@ -252,11 +252,17 @@ func TestAStoppedRunIsAnError(t *testing.T) {
 	}))
 	defer server.Close()
 	dir := collection(t, server.URL, map[string]string{"a.yaml": passing, "b.yaml": failing})
+	junit := filepath.Join(t.TempDir(), "report.xml")
 	var out, problems bytes.Buffer
-	if code := Run(ctx, []string{"run", dir}, &out, &problems); code != 2 {
+	if code := Run(ctx, []string{"run", "--junit", junit, dir}, &out, &problems); code != 2 {
 		t.Errorf("exit code %d", code)
 	}
 	has(t, out.String(), "2 not run")
+	data, err := os.ReadFile(junit)
+	if err != nil {
+		t.Fatal(err)
+	}
+	has(t, string(data), `tests="2" failures="0" skipped="2"`)
 	has(t, problems.String(), "stopped")
 }
 
@@ -305,6 +311,51 @@ func TestARunChangesNoFile(t *testing.T) {
 	}
 }
 
+func TestWritesTheReports(t *testing.T) {
+	server, got := recorder(t, 200)
+	dir := collection(t, server, map[string]string{
+		"a.yaml": failing,
+		"b.yaml": "name: Script\nmethod: GET\nurl: SERVER/{{key}}\npre: throw new Error('no luck')\n",
+		"c.yaml": passing,
+	})
+	folder := t.TempDir()
+	junit, asJSON := filepath.Join(folder, "report.xml"), filepath.Join(folder, "report.json")
+	code, _, problems := execute(t, "run", "--var", "key=SECRET", "--junit", junit, "--json", asJSON, dir)
+	if code != 1 || problems != "" {
+		t.Errorf("exit code %d, %s", code, problems)
+	}
+	for path, parts := range map[string][]string{
+		junit:  {`<testsuites name="Shop" tests="3" failures="2"`, `<testcase name="is 201"`, "The Before request script failed: ", "no luck"},
+		asJSON: {`"collection": "Shop"`, `"passed": 1`, `"state": "failed"`, "no luck"},
+	} {
+		data, err := os.ReadFile(path)
+		if err != nil {
+			t.Fatal(err)
+		}
+		has(t, string(data), parts...)
+		if strings.Contains(string(data), "SECRET") || strings.Contains(string(data), server) {
+			t.Errorf("%s holds a variable's value or an address", path)
+		}
+	}
+
+	sent := len(*got)
+	for _, flags := range [][]string{{"--junit", filepath.Join(folder, "gone", "a.xml")}, {"--junit", junit, "--json", junit}} {
+		if code, _, _ := execute(t, append(append([]string{"run"}, flags...), dir)...); code != 2 || len(*got) != sent {
+			t.Errorf("%v: exit code %d, sent %d", flags, code, len(*got)-sent)
+		}
+	}
+	// a folder cannot be written over
+	if code, _, _ := execute(t, "run", "--junit", folder, dir); code != 2 {
+		t.Errorf("exit code %d for a report that could not be written", code)
+	}
+}
+
+func TestSaysItsVersion(t *testing.T) {
+	if code, out, _ := execute(t, "--version"); code != 0 || out != "wayfare-cli dev\n" {
+		t.Errorf("exit code %d, %q", code, out)
+	}
+}
+
 func TestPlainKeepsTextOnOneLine(t *testing.T) {
 	if got := plain("a\n::error\x1b[2Jb\t c"); got != "a ::error [2Jb c" {
 		t.Errorf("got %q", got)
@@ -317,6 +368,6 @@ func TestHelpNamesEveryFlag(t *testing.T) {
 		if code != 0 {
 			t.Errorf("%v: exit code %d", args, code)
 		}
-		has(t, out, "--folder", "--env-file", "--var ", "--var-env", "--iterations", "--delay", "--bail", "--timeout", "--insecure")
+		has(t, out, "--folder", "--env-file", "--var ", "--var-env", "--iterations", "--delay", "--bail", "--timeout", "--insecure", "--junit", "--json")
 	}
 }

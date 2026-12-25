@@ -19,6 +19,7 @@ Your files from the earlier betas and alphas open as they are. It still has roug
 - **Environments:** `{{variables}}` filled in as you send, with import and export in three formats.
 - **Scripts and tests:** run before a send and on its response, with the results on the Tests tab.
 - **Runner:** run a folder or a whole collection in order, with a live log, the last 50 runs kept, and JSON or JUnit reports.
+- **Command line:** `wayfare-cli` runs a collection in a pipeline, with JUnit and JSON reports. The [README](../../blob/main/README.md#run-in-ci) shows how.
 - **Console:** each send's request and response as sent, with the scripts' logs.
 - **History:** what you sent, for each collection, ready to open again.
 - **cURL:** paste a command into the URL bar, or copy any request as one.
@@ -34,6 +35,7 @@ Your files from the earlier betas and alphas open as they are. It still has roug
 | Ubuntu 24.04+ or Debian 13+ | `…-linux-amd64.deb` |
 | Fedora | `…-linux-x86_64.rpm` |
 | Other 64-bit Linux | `…-linux-x86_64.AppImage` |
+| `wayfare-cli`, for Linux, macOS and Windows | `wayfare-cli-…` |
 
 These builds are **not signed**, so your system will warn you the first time. The [README](../../blob/main/README.md#install) says how to open them.
 
