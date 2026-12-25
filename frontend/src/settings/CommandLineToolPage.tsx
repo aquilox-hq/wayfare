@@ -2,7 +2,6 @@ import {Browser, Clipboard} from "@wailsio/runtime";
 import {Match, Show, Switch as Choose} from "solid-js";
 import type {JSX} from "@solidjs/web";
 import {Bar, Button, Card, ErrorText, Icon, IconBadge, IconName, Text} from "../design-system";
-import {SettingId} from "../dialogs/dialogs";
 import {failedWith} from "../lib/errors";
 import {formatSize} from "../lib/format";
 import {cancelInstall, installTool, removeTool, setToolError, tool, toolError, ToolState, ToolWork, toolWork} from "./extensions";
@@ -12,7 +11,7 @@ const GUIDE = 'https://github.com/aquilox-hq/wayfare/blob/main/docs/cli.md';
 const CHECK = 'wayfare-cli --version';
 
 /** The page of the command line tool: what it is, how it is, and what can be done with it. */
-export function CommandLineToolPage(props: {shown: boolean; pointed: boolean}) {
+export function CommandLineToolPage(props: {shown: boolean}) {
     let actions!: HTMLDivElement;
 
     /**
@@ -39,7 +38,7 @@ export function CommandLineToolPage(props: {shown: boolean; pointed: boolean}) {
     const inPlace = () => is(ToolState.Installed, ToolState.Outdated);
 
     return (
-        <div id={SettingId.CommandLineTool} class="flex w-full flex-col gap-4">
+        <div class="flex w-full flex-col gap-4">
             <div class="flex items-center gap-3">
                 <IconBadge tone="neutral" size="lg"><Icon name={IconName.Terminal} size="lg"/></IconBadge>
                 <div class="min-w-0 flex-1">
@@ -49,7 +48,7 @@ export function CommandLineToolPage(props: {shown: boolean; pointed: boolean}) {
                     </div>
                     <Text as="p" variant="small" tone="muted">Run your saved collections in a terminal or a CI pipeline.</Text>
                 </div>
-                <div ref={actions} class="flex flex-none gap-2" data-autofocus={props.pointed ? '' : undefined}>
+                <div ref={actions} class="flex flex-none gap-2">
                     <Choose>
                         <Match when={toolWork() === ToolWork.Installing}>
                             <Button size="sm" variant="outline" onClick={cancelInstall}>Cancel</Button>
