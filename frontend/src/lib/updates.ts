@@ -1,9 +1,9 @@
-// What the app says about an update, beside the version in About.
+// What About says of an update.
 import {Obstacle} from "../../bindings/wayfare/internal/core/updates";
 import {State, type Status} from "../../bindings/wayfare/internal/services/updates";
 import {errorSentence} from "./errors";
 
-/** What the button beside the version does. */
+/** What the button beside it does. */
 export enum UpdateAction {
     Check = 'check',
     Download = 'download',
@@ -49,7 +49,7 @@ export function updateView(status: Status): UpdateView {
     const check = {label: 'Check for updates', action: UpdateAction.Check};
     switch (status.state) {
         case State.Checking:
-            return {button: {label: 'Checking…'}};
+            return {text: 'Checking for updates…', button: {label: check.label}};
         case State.Latest:
             return {text: 'Wayfare is up to date.', button: check};
         case State.Available: {
@@ -65,12 +65,12 @@ export function updateView(status: Status): UpdateView {
         case State.Downloading:
             return {text: `${status.percent}%`, button: {label: 'Cancel', action: UpdateAction.Cancel}};
         case State.Ready:
-            return {button: {label: 'Restart to update', action: UpdateAction.Restart}};
+            return {text: `${status.version} is ready to install.`, button: {label: 'Restart to update', action: UpdateAction.Restart}};
         case State.CheckFailed:
             return {problem: `Update check failed. ${errorSentence(status.problem)}`, button: {label: 'Try again', action: UpdateAction.Check}};
         case State.DownloadFailed:
             return {problem: `Download failed. ${errorSentence(status.problem)}`, button: {label: 'Try again', action: UpdateAction.Download}};
         default:
-            return {button: check};
+            return {text: 'Updates', button: check};
     }
 }

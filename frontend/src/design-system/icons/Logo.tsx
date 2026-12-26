@@ -14,8 +14,8 @@ export function LogoMark(props: {class: string; oneColour?: boolean}) {
     );
 }
 
-/** `faded` is the mark alone, large, faint and in one colour, for an empty state; it is decoration, so is not read out. */
-export function Logo(props: {faded?: boolean}) {
+/** `faded` is the mark alone, large, faint and in one colour, for an empty state; it is decoration, so is not read out. `large` is for the head of a page, as in About. */
+export function Logo(props: {faded?: boolean; large?: boolean}) {
     return (
         <span
             class={['inline-flex items-center gap-2', {'opacity-15': props.faded}]}
@@ -23,9 +23,9 @@ export function Logo(props: {faded?: boolean}) {
             aria-label="Wayfare"
             aria-hidden={props.faded ? 'true' : 'false'}
         >
-            <LogoMark class={props.faded ? 'h-auto w-20' : 'h-3.5 w-5'} oneColour={props.faded}/>
+            <LogoMark class={props.faded ? 'h-auto w-20' : props.large ? 'h-4.5 w-6.5' : 'h-3.5 w-5'} oneColour={props.faded}/>
             <Show when={!props.faded}>
-                <svg class="h-3 w-auto" viewBox="1.68 -46.98 248.57 46.98" fill="currentColor" aria-hidden="true">
+                <svg class={[props.large ? 'h-4' : 'h-3', 'w-auto']} viewBox="1.68 -46.98 248.57 46.98" fill="currentColor" aria-hidden="true">
                     <path d={WORDMARK}/>
                 </svg>
             </Show>
