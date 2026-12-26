@@ -6,6 +6,7 @@ import {Button, ErrorText, Icon, IconBadge, IconName, Loading, Screenshot, Text,
 import {errorSentence, failedWith} from "../lib/errors";
 import {type ExtensionRow, updateOf} from "../lib/extensions";
 import {createLoad} from "../load";
+import {outdateCatalogue} from "./catalogue";
 import {PageSection} from "./PageSection";
 import {ThemePill} from "./ThemePill";
 import {installTheme, removeTheme, setThemeError, themeBusy, themeError, themeInUse, useTheme} from "./themeActions";
@@ -25,6 +26,8 @@ export function ThemePage(props: {row: ExtensionRow; shown: boolean; onGone: () 
         failure: 'Could not load the theme.',
         again: tries,
     });
+    // it may have been taken out since the list was read, so the list is read again on the way back
+    createEffect(opened.error, (error) => { if (error) outdateCatalogue(); });
     const usable = () => (props.row.installed?.problem ? undefined : props.row.installed?.theme);
     const theme = () => usable() ?? opened.value()?.theme;
     createEffect(theme, (now) => { if (now) previewTheme(now); });

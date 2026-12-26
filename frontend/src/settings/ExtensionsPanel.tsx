@@ -71,6 +71,7 @@ export function ExtensionsPanel(props: {shown: boolean; pointed: boolean; filter
         const page = opened();
         setThemeError('');
         setOpened('');
+        void loadCatalogue();
         requestAnimationFrame(() => (document.getElementById(page) ?? fromFile)?.focus());
     };
 
