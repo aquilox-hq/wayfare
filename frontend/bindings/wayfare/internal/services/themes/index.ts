@@ -5,3 +5,8 @@ import * as ThemeService from "./themeservice.js";
 export {
     ThemeService
 };
+
+export type {
+    Checked,
+    Opened
+} from "./models.js";

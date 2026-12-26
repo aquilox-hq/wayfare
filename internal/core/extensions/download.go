@@ -11,7 +11,6 @@ import (
 	"errors"
 	"fmt"
 	"io"
-	"net/http"
 	"strings"
 
 	"wayfare/internal/core/fetch"
@@ -23,22 +22,9 @@ const maxProgram = 200 << 20
 // Download fetches a file of a release, and returns it only if it is exactly
 // the one that the app was built to know.
 func Download(ctx context.Context, address string, file File) ([]byte, error) {
-	req, err := http.NewRequestWithContext(ctx, http.MethodGet, address, nil)
-	if err != nil {
+	data, err := fetch.Get(ctx, address, file.Size)
+	if err != nil && !errors.Is(err, fetch.ErrTooLarge) {
 		return nil, err
-	}
-	res, err := fetch.Client(fetch.MaxSilence).Do(req)
-	if err != nil {
-		return nil, fmt.Errorf("could not reach the download: %w", err)
-	}
-	defer res.Body.Close()
-	if res.StatusCode != http.StatusOK {
-		return nil, fmt.Errorf("the download is not there: the server answered %s", res.Status)
-	}
-	// One byte more than expected is enough to know that it is another file.
-	data, err := io.ReadAll(io.LimitReader(res.Body, file.Size+1))
-	if err != nil {
-		return nil, fmt.Errorf("the download stopped before its end: %w", err)
 	}
 	sum := sha256.Sum256(data)
 	if int64(len(data)) != file.Size || hex.EncodeToString(sum[:]) != file.SHA256 {

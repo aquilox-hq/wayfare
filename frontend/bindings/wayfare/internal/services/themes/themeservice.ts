@@ -14,9 +14,62 @@ import { Call as $Call, CancellablePromise as $CancellablePromise } from "@wails
 // @ts-ignore: Unused imports
 import * as themes$0 from "../../store/themes/models.js";
 
+// eslint-disable-next-line @typescript-eslint/ban-ts-comment
+// @ts-ignore: Unused imports
+import * as $models from "./models.js";
+
+/**
+ * Check reads a theme from the text of a file, and says what installing it would
+ * replace. It writes nothing.
+ */
+export function Check(text: string): $CancellablePromise<$models.Checked> {
+    return $Call.ByID(2967744908, text);
+}
+
+/**
+ * Choose asks the user for a theme file and returns its text, or nothing if none
+ * was chosen.
+ */
+export function Choose(): $CancellablePromise<string> {
+    return $Call.ByID(2978500101);
+}
+
+/**
+ * Install downloads a theme of the catalogue and puts it in the user's folder, over
+ * an earlier version.
+ */
+export function Install(id: string): $CancellablePromise<themes$0.Installed> {
+    return $Call.ByID(2055723871, id);
+}
+
+/**
+ * InstallFile installs a theme from the text of a file, over one with its ID. An
+ * icon at an address is downloaded now, once, so that the screen never has to ask
+ * that server for it.
+ */
+export function InstallFile(text: string): $CancellablePromise<themes$0.Installed> {
+    return $Call.ByID(1822646545, text);
+}
+
 /**
  * List returns every installed theme. One that cannot be used says why.
  */
 export function List(): $CancellablePromise<themes$0.Installed[] | null> {
     return $Call.ByID(655706156);
+}
+
+/**
+ * Open downloads a theme of the catalogue to show it, and installs nothing. If the
+ * call is cancelled it returns nothing, and no error, as the frontend has stopped
+ * listening.
+ */
+export function Open(id: string): $CancellablePromise<$models.Opened> {
+    return $Call.ByID(134966468, id);
+}
+
+/**
+ * Remove deletes an installed theme.
+ */
+export function Remove(id: string): $CancellablePromise<void> {
+    return $Call.ByID(2450446260, id);
 }

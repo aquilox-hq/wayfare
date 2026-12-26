@@ -1,5 +1,5 @@
-// Package extensions is the service that installs and removes the parts of Wayfare
-// that not everyone needs. The command line tool is the only one.
+// Package extensions is the service that lists the extensions of the catalogue, and
+// installs and removes the command line tool. Themes have a service of their own.
 package extensions
 
 import (
@@ -12,6 +12,7 @@ import (
 	"strings"
 	"sync"
 
+	"wayfare/internal/core/catalogue"
 	release "wayfare/internal/core/extensions"
 	"wayfare/internal/core/updates"
 	store "wayfare/internal/store/extensions"
@@ -69,7 +70,8 @@ type Status struct {
 	Leftovers bool `json:"leftovers"`
 }
 
-// ExtensionService installs and removes the command line tool.
+// ExtensionService lists the catalogue, and installs and removes the command line
+// tool.
 type ExtensionService struct {
 	// findProfile finds the store's Profile the first time that the status is
 	// asked, not as the app starts, as it may have to ask the user's shell.
@@ -77,6 +79,7 @@ type ExtensionService struct {
 
 	store     store.Store
 	release   release.Release
+	catalogue catalogue.Client
 	downloads string
 	home      string
 	sandboxed bool       // It says that the app runs as a Flatpak.
@@ -113,7 +116,7 @@ func New(note string) (*ExtensionService, error) {
 			// can be false when it is there. A second line then does no harm.
 			OnPath: slices.Contains(filepath.SplitList(os.Getenv("PATH")), filepath.Dir(path)),
 		},
-		release: current, downloads: downloads, home: home,
+		release: current, catalogue: catalogue.Client{Address: catalogue.Address}, downloads: downloads, home: home,
 		findProfile: func() store.Profile { return userProfile(runtime.GOOS, os.Getenv("SHELL"), home) },
 	}, nil
 }

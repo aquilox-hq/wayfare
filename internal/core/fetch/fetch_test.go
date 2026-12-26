@@ -42,3 +42,16 @@ func TestClientGivesUpOnlyOnASilentServer(t *testing.T) {
 		}
 	}
 }
+
+func TestGetTakesNoMoreThanItsLimit(t *testing.T) {
+	server := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, _ *http.Request) {
+		_, _ = w.Write([]byte("12345"))
+	}))
+	defer server.Close()
+	if data, err := Get(t.Context(), server.URL, 5); err != nil || string(data) != "12345" {
+		t.Errorf("got %q, %v", data, err)
+	}
+	if data, err := Get(t.Context(), server.URL, 4); !errors.Is(err, ErrTooLarge) || data != nil {
+		t.Errorf("got %q, %v", data, err)
+	}
+}

@@ -1,0 +1,17 @@
+{
+  "type": "tool",
+  "version": 1,
+  "id": "wayfare-cli",
+  "name": "Command line tool",
+  "minAppVersion": "1.1.0",
+  "tags": [
+    "terminal",
+    "ci"
+  ],
+  "meta": {
+    "publisher": "Wayfare",
+    "description": "Runs a saved collection in a terminal or a CI pipeline.",
+    "license": "GPL-3.0-or-later",
+    "homepage": "https://github.com/aquilox-hq/wayfare/blob/main/docs/cli.md"
+  }
+}

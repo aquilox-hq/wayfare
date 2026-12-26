@@ -1,0 +1,36 @@
+{
+  "type": "theme",
+  "version": 1,
+  "id": "solarized-light",
+  "name": "Solarized Light",
+  "minAppVersion": "1.1.0",
+  "tags": [
+    "warm",
+    "cream"
+  ],
+  "icon": "icon.png",
+  "meta": {
+    "publisher": "Wayfare",
+    "version": "1.0.0",
+    "description": "The colours of Solarized: ink on warm paper, with a blue accent.",
+    "license": "MIT",
+    "homepage": "https://ethanschoonover.com/solarized",
+    "released": "2026-12-26"
+  },
+  "mode": "light",
+  "colors": {
+    "ground": "#fdf6e3",
+    "surface": "#eee8d5",
+    "raised": "#fffbf0",
+    "selected": "#e0dac6",
+    "border": "#ddd6c1",
+    "text": "#3f5259",
+    "text-muted": "#5b6e75",
+    "accent": "#1f78b4",
+    "accent-ink": "#ffffff",
+    "success": "#647000",
+    "warning": "#b04a12",
+    "danger": "#c92a27",
+    "info": "#1d7a73"
+  }
+}
