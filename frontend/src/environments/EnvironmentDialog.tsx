@@ -61,10 +61,10 @@ export function EnvironmentDialog(props: {open: boolean; onClose: () => void}) {
         () => [props.open, currentCollection()] as const,
         ([open, collection]) => { if (open) void loadScriptVariables(collection); },
     );
-    // opened at a row of the list, or else at the environment in use
+    // opened at a row of the list, or else at the environment in use: the one last picked is not kept
     createEffect(
         () => props.open,
-        (open) => { if (open && environmentsAt()) setPicked(environmentsAt()); },
+        (open) => { if (open) setPicked(environmentsAt()); },
     );
     // the id of the environment asked about before it is deleted
     const [deleting, setDeleting] = createSignal('');
@@ -82,7 +82,7 @@ export function EnvironmentDialog(props: {open: boolean; onClose: () => void}) {
     const [jsonError, setJsonError] = createSignal('');
     // a new document for each edit, so the editor starts from what is saved
     const [jsonKey, setJsonKey] = createSignal(0);
-    createEffect(() => [props.open, selected()] as const, () => { setJson(null); setJsonError(''); });
+    createEffect(() => [props.open, selected()] as const, () => { setJson(null); setJsonError(''); setDeleting(''); });
     const editJson = (variables: Variable[]) => {
         setJsonKey((n) => n + 1);
         setJsonError('');
