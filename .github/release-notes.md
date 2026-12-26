@@ -1,11 +1,17 @@
-Wayfare 1.0, a desktop API client for macOS, Windows and Linux.
+A beta of Wayfare 1.1, a desktop API client for macOS, Windows and Linux.
 
-Your files from the betas open as they are. If something does not work, please report it (see the end).
+Your files from the earlier betas open as they are. If something does not work, please report it (see the end).
 
 ## New since 1.0.0-beta.3
 
+- **Updates from inside the app:** when there is a new version, a button in the status bar downloads it and restarts into it, on macOS, Windows and with the AppImage. Only files signed by Wayfare are installed. Earlier versions cannot do this, so install this one by hand. This beta will offer you 1.1.0 when it is out.
+- **Your tabs come back:** the saved requests you had open open again at the next start. New requests and unsaved changes do not.
+- **Quitting asks first** if you would lose unsaved work, a typed token, password or key, or a test run in progress.
+- **One window:** opening Wayfare again shows the window that is already open.
+- **About** shows your system's version, copies the details for a bug report, and links to the website, the release notes and the source code.
+- **Settings and Environments** no longer open where you left them: Settings opens at Appearance, and Environments at the one in use.
+- **Safer deletes:** a collection that could not be deleted keeps its history and test history.
 - **A new ID on Linux:** the app is now `com.aquilox.wayfare`. If you pinned Wayfare to your dock or panel and it no longer opens from there, pin it again.
-- **Ready to be a Flatpak:** in one, Settings → Extensions leads to the download of `wayfare-cli`, as a Flatpak cannot install it.
 
 ## What's in it
 

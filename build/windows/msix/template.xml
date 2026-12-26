@@ -17,7 +17,7 @@
         PackageDisplayName="Wayfare"
         PublisherName="CN=Wayfare"
         PublisherDisplayName="Wayfare"
-        Version="1.0.0.0"
+        Version="1.1.0.0"
         PackageDescription="Desktop API client">
         <Capabilities>
             <Capability Name="runFullTrust" />
