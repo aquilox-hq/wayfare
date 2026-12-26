@@ -2,7 +2,8 @@
 // and applies them.
 import {createSignal} from "solid-js";
 import {SettingsService} from "../../bindings/wayfare/internal/services/settings";
-import {Palette, Theme, type Settings} from "../../bindings/wayfare/internal/store/settings";
+import {Palette} from "../../bindings/wayfare/internal/core/themes";
+import {Theme, type Settings} from "../../bindings/wayfare/internal/store/settings";
 import {setMotion} from "../design-system/tokens/motion";
 
 export {Palette, Theme};

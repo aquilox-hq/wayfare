@@ -4,6 +4,8 @@ import (
 	"os"
 	"path/filepath"
 	"testing"
+
+	"wayfare/internal/core/themes"
 )
 
 func TestSettingsDefaultsBeforeFirstSave(t *testing.T) {
@@ -20,7 +22,7 @@ func TestSettingsDefaultsBeforeFirstSave(t *testing.T) {
 
 func TestSettingsSurviveARestart(t *testing.T) {
 	path := filepath.Join(t.TempDir(), "wayfare", "settings.json")
-	want := Settings{Theme: ThemeLight, DarkPalette: PaletteSpotifyDark, LightPalette: PaletteAppleMusicLight, FollowRedirects: false, Retries: 3}
+	want := Settings{Theme: ThemeLight, DarkPalette: themes.PaletteSpotifyDark, LightPalette: themes.PaletteAppleMusicLight, FollowRedirects: false, Retries: 3}
 
 	if err := (Store{Path: path}).Save(want); err != nil {
 		t.Fatal(err)
@@ -38,15 +40,28 @@ func TestSettingsRejectAPaletteOfTheOtherLightness(t *testing.T) {
 	store := Store{Path: filepath.Join(t.TempDir(), "settings.json")}
 
 	for _, wrong := range []Settings{
-		{Theme: ThemeDark, DarkPalette: PaletteLight, LightPalette: PaletteLight},
-		{Theme: ThemeDark, DarkPalette: PaletteDark, LightPalette: PalettePyCharmDark},
-		{Theme: ThemeDark, DarkPalette: "neon", LightPalette: PaletteLight},
-		{Theme: ThemeDark, DarkPalette: PaletteAppleMusicLight, LightPalette: PaletteLight},
-		{Theme: ThemeDark, DarkPalette: PaletteDark, LightPalette: PaletteSpotifyDark},
+		{Theme: ThemeDark, DarkPalette: themes.PaletteLight, LightPalette: themes.PaletteLight},
+		{Theme: ThemeDark, DarkPalette: themes.PaletteDark, LightPalette: themes.PalettePyCharmDark},
+		{Theme: ThemeDark, DarkPalette: "../neon", LightPalette: themes.PaletteLight},
+		{Theme: ThemeDark, DarkPalette: themes.PaletteAppleMusicLight, LightPalette: themes.PaletteLight},
+		{Theme: ThemeDark, DarkPalette: themes.PaletteDark, LightPalette: themes.PaletteSpotifyDark},
 	} {
 		if err := store.Save(wrong); err == nil {
 			t.Errorf("saving %+v succeeded", wrong)
 		}
+	}
+}
+
+// A theme deleted by hand must not reset the user's other settings.
+func TestSettingsOutliveAnInstalledTheme(t *testing.T) {
+	store := Store{Path: filepath.Join(t.TempDir(), "settings.json")}
+	want := Defaults()
+	want.DarkPalette, want.Retries = "dracula", 3
+	if err := store.Save(want); err != nil {
+		t.Fatal(err)
+	}
+	if got, err := store.Load(); err != nil || got != want {
+		t.Fatalf("got %+v, %v", got, err)
 	}
 }
 
@@ -80,7 +95,7 @@ func TestSettingsKeepTheDefaultsAnOldFileLacks(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	if !got.VerifyTLS || got.Timeout != 30 || got.DarkPalette != PaletteDark || got.LightPalette != PaletteLight {
+	if !got.VerifyTLS || got.Timeout != 30 || got.DarkPalette != themes.PaletteDark || got.LightPalette != themes.PaletteLight {
 		t.Fatalf("got %+v", got)
 	}
 }

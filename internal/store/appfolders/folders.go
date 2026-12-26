@@ -16,6 +16,7 @@ type Folders struct {
 	Runs         string
 	Session      string // Session is the file that says which tabs were open.
 	Extensions   string // Extensions is the file that says which were installed.
+	Themes       string
 }
 
 // In gives the app's folders inside a config folder.
@@ -29,5 +30,6 @@ func In(configDir string) Folders {
 		Runs:         filepath.Join(root, "runs"),
 		Session:      filepath.Join(root, "session.json"),
 		Extensions:   filepath.Join(root, "extensions.json"),
+		Themes:       filepath.Join(root, "themes"),
 	}
 }
