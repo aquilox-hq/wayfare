@@ -1,6 +1,6 @@
 import {createEffect, createMemo, createSignal, For, Match, Show, Switch as Choose} from "solid-js";
-import {Button, EmptyState, ErrorText, Icon, IconBadge, IconName, Input, ListRowButton, Loading, Text} from "../design-system";
-import {type ExtensionRow, extensionRows, ExtensionType, matchesSearch} from "../lib/extensions";
+import {Button, EmptyState, ErrorText, Icon, IconBadge, IconName, Input, ListRowButton, Loading, Segmented, Text} from "../design-system";
+import {ExtensionFilter, type ExtensionRow, extensionRows, ExtensionType, narrowed} from "../lib/extensions";
 import {catalogueError, entries, loadCatalogue} from "./catalogue";
 import {CommandLineToolPage} from "./CommandLineToolPage";
 import {loadTool, setToolError, tool, toolError, ToolState} from "./extensions";
@@ -22,6 +22,7 @@ export function ExtensionsPanel(props: {shown: boolean; pointed: boolean}) {
     let fromFile: HTMLButtonElement | undefined;
     const [opened, setOpened] = createSignal('');
     const [search, setSearch] = createSignal('');
+    const [filter, setFilter] = createSignal(ExtensionFilter.All);
 
     // looked at each time it is shown, as files can be deleted outside the app
     // an error has been read by the time it is left; one that comes while it is hidden waits to be
@@ -35,15 +36,16 @@ export function ExtensionsPanel(props: {shown: boolean; pointed: boolean}) {
             setThemeError('');
             setOpened('');
             setSearch('');
+            setFilter(ExtensionFilter.All);
         }
     });
 
     const toolInstalled = () => [ToolState.Installed, ToolState.Outdated, ToolState.Foreign].includes(tool()?.state as ToolState);
     const rows = createMemo(() => extensionRows(entries() ?? [], themes(), toolInstalled()));
-    const found = createMemo(() => ({
-        installed: rows().installed.filter((row) => matchesSearch(row, search())),
-        available: rows().available.filter((row) => matchesSearch(row, search())),
-    }));
+    const found = createMemo(() => narrowed(rows(), filter(), search()));
+    const nothing = () => !found().installed.length && !found().available.length;
+    // the catalogue adds nothing to what is installed, so how loading it went is not said there
+    const withoutCatalogue = () => filter() === ExtensionFilter.Installed;
     const openedRow = () => [...rows().installed, ...rows().available].find((row) => rowId(row.type, row.id) === opened());
 
     // the list is back when what was open is gone, as a theme uninstalled that is not in the catalogue
@@ -84,19 +86,21 @@ export function ExtensionsPanel(props: {shown: boolean; pointed: boolean}) {
                             <Icon name={IconName.FileUp}/>
                         </Button>
                     </div>
+                    <Segmented name="extension-filter" label="Show" value={filter()} options={Object.values(ExtensionFilter)} onChange={setFilter}/>
                     <Show when={toolError()}><ErrorText>{toolError()}</ErrorText></Show>
                     <Show when={themesError()}><ErrorText>{themesError()}</ErrorText></Show>
                     <Rows title="Installed" rows={found().installed} onOpen={open}/>
                     <Rows title="Available" rows={found().available} onOpen={open}/>
                     <Choose>
-                        <Match when={catalogueError()}>
+                        <Match when={!withoutCatalogue() && catalogueError()}>
                             <div class="flex items-center gap-3">
                                 <ErrorText class="min-w-0 flex-1">{catalogueError()}</ErrorText>
                                 <Button size="sm" variant="outline" class="flex-none" onClick={() => void loadCatalogue()}>Try again</Button>
                             </div>
                         </Match>
-                        <Match when={!entries()}><Loading>Loading the list of extensions…</Loading></Match>
-                        <Match when={!found().installed.length && !found().available.length}><EmptyState>No extension matches “{search().trim()}”.</EmptyState></Match>
+                        <Match when={!withoutCatalogue() && !entries()}><Loading>Loading the list of extensions…</Loading></Match>
+                        <Match when={nothing() && !search().trim()}><EmptyState>No extensions are installed.</EmptyState></Match>
+                        <Match when={nothing()}><EmptyState>No extension matches “{search().trim()}”.</EmptyState></Match>
                     </Choose>
                 </div>
             }

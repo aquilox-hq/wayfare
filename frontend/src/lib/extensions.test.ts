@@ -2,7 +2,7 @@ import {describe, expect, it} from 'vitest';
 import {Type} from "../../bindings/wayfare/internal/core/catalogue";
 import type {Listed} from "../../bindings/wayfare/internal/services/extensions";
 import type {Installed} from "../../bindings/wayfare/internal/store/themes";
-import {extensionRows, isNewer, matchesSearch, TOOL_ID, updateOf} from './extensions';
+import {ExtensionFilter, extensionRows, isNewer, matchesSearch, narrowed, TOOL_ID, updateOf} from './extensions';
 
 const entry = (id: string, version = '1.0.0', type = Type.TypeTheme) =>
     ({id, type, name: id.toUpperCase(), publisher: 'Jane', description: 'About it.', version, minAppVersion: '1.0.0', mode: 'dark', tags: ['purple'], iconAddress: `https://x/${id}`, needs: ''}) as Listed;
@@ -46,6 +46,24 @@ describe('isNewer', () => {
         expect(isNewer('2.0.0', '1.9.9')).toBe(true);
         expect(isNewer('1.2.0', '1.10.0')).toBe(false);
         expect(isNewer('1.0.1', '1.0.1')).toBe(false);
+    });
+});
+
+describe('narrowed', () => {
+    const rows = extensionRows([entry('nord'), entry('dracula')], [theme('mine')], true);
+    const shown = (filter: ExtensionFilter, search = '') => {
+        const {installed, available} = narrowed(rows, filter, search);
+        return [ids(installed), ids(available)];
+    };
+    it('keeps what is installed, or one kind of extension', () => {
+        expect(shown(ExtensionFilter.All)).toEqual([[TOOL_ID, 'mine'], ['nord', 'dracula']]);
+        expect(shown(ExtensionFilter.Installed)).toEqual([[TOOL_ID, 'mine'], []]);
+        expect(shown(ExtensionFilter.Themes)).toEqual([['mine'], ['nord', 'dracula']]);
+        expect(shown(ExtensionFilter.Tools)).toEqual([[TOOL_ID], []]);
+    });
+    it('searches within what the filter keeps', () => {
+        expect(shown(ExtensionFilter.Themes, 'nord')).toEqual([[], ['nord']]);
+        expect(shown(ExtensionFilter.Installed, 'nord')).toEqual([[], []]);
     });
 });
 

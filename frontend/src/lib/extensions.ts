@@ -69,13 +69,36 @@ const toolRow: ExtensionRow = {
     id: TOOL_ID, type: Type.TypeTool, name: 'Command line tool', about: 'Runs a saved collection in a terminal or a CI pipeline.', icon: '', tags: ['terminal', 'ci'],
 };
 
-/** Every extension, in two parts: those on this computer, and the others. */
-export function extensionRows(entries: Listed[], themes: Installed[], toolInstalled: boolean): {installed: ExtensionRow[]; available: ExtensionRow[]} {
+/** The list in two parts: what is on this computer, and the others. */
+export type ExtensionRows = {installed: ExtensionRow[]; available: ExtensionRow[]};
+
+/** Every extension, in its two parts. */
+export function extensionRows(entries: Listed[], themes: Installed[], toolInstalled: boolean): ExtensionRows {
     const toolEntry = entries.find((entry) => entry.id === TOOL_ID && entry.type === Type.TypeTool);
     const tool = toolEntry ? entryRow(toolEntry) : toolRow;
     const others = entries.filter((entry) => entry.type === Type.TypeTheme && !themes.some((theme) => theme.id === entry.id)).map(entryRow);
     const own = themes.map((theme) => installedRow(theme, entries));
     return toolInstalled ? {installed: [tool, ...own], available: others} : {installed: own, available: [tool, ...others]};
+}
+
+/** What the list shows. */
+export enum ExtensionFilter {
+    All = 'All',
+    Installed = 'Installed',
+    Themes = 'Themes',
+    Tools = 'Tools',
+}
+
+const typeOf: Partial<Record<ExtensionFilter, Type>> = {[ExtensionFilter.Themes]: Type.TypeTheme, [ExtensionFilter.Tools]: Type.TypeTool};
+
+/** The rows that a filter and a search leave, in the same two parts. */
+export function narrowed(rows: ExtensionRows, filter: ExtensionFilter, search: string): ExtensionRows {
+    const type = typeOf[filter];
+    const keeps = (row: ExtensionRow) => (!type || row.type === type) && matchesSearch(row, search);
+    return {
+        installed: rows.installed.filter(keeps),
+        available: filter === ExtensionFilter.Installed ? [] : rows.available.filter(keeps),
+    };
 }
 
 /** Does a row hold every word of a search, in its name, line, tags or kind? */
