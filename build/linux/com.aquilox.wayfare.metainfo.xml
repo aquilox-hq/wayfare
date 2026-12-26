@@ -10,7 +10,7 @@
   <name>Wayfare</name>
   <summary>Send and test API requests</summary>
   <developer id="com.aquilox">
-    <name>Aquilox</name>
+    <name>Amit Chaudhary</name>
   </developer>
 
   <description>
@@ -28,8 +28,13 @@
 
   <launchable type="desktop-id">com.aquilox.wayfare.desktop</launchable>
 
-  <!-- Flathub needs at least one <screenshot> here. Its image must be linked at
-       a tag or a commit, not at a branch. -->
+  <!-- linked at a tag, as Flathub refuses a link to a branch -->
+  <screenshots>
+    <screenshot type="default">
+      <caption>A request, its timing and its response</caption>
+      <image>https://raw.githubusercontent.com/aquilox-hq/wayfare/v1.0.0/docs/screenshot.png</image>
+    </screenshot>
+  </screenshots>
 
   <url type="homepage">https://wayfare.aquilox.com</url>
   <url type="bugtracker">https://github.com/aquilox-hq/wayfare/issues</url>
@@ -48,6 +53,6 @@
   <content_rating type="oars-1.1"/>
 
   <releases>
-    <release version="1.0.0-beta.3" date="2026-12-26"/>
+    <release version="1.0.0" date="2026-12-26"/>
   </releases>
 </component>

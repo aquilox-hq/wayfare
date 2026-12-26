@@ -23,7 +23,7 @@ Load testing and MCP support are planned, not built yet.
 
 ## Install
 
-Download the build for your system from the repository's Releases page. These are beta builds: your files are kept from one version to the next. They are **not signed**, so your system will warn you.
+Download the build for your system from the repository's Releases page. Your files are kept from one version to the next. The builds are **not signed**, so your system will warn you.
 
 | System | Download | To install |
 |---|---|---|
