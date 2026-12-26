@@ -1,15 +1,11 @@
-The third beta of Wayfare 1.0, a desktop API client for macOS, Windows and Linux.
+Wayfare 1.0, a desktop API client for macOS, Windows and Linux.
 
-Your files from the earlier betas and alphas open as they are. It still has rough edges; please report them (see the end).
+Your files from the betas open as they are. If something does not work, please report it (see the end).
 
-## New since 1.0.0-beta.2
+## New since 1.0.0-beta.3
 
-- **The command line tool is no longer part of the app.** Install it when you want it, in Settings → Extensions, which downloads it from here and sets up your terminal. If beta.2 installed it for you, it stays, and the same page can update or uninstall it.
-- **Easier commands:** give a collection by its name, such as `wayfare-cli run "My Shop" --env Staging`, or as a file that Wayfare or Postman exported. Flags may come after it.
-- **Reports:** every run writes one. `-o report.xml` or `-o report.json` says where.
-- **More flags:** `--quiet`, `--verbose`, `--retries` and `--no-redirects`.
-- **Changed flags:** `--env-file`, `--junit` and `--json` of beta.2 are gone. Use `--env` and `-o` in their place, in your pipelines too.
-- **A shorter [guide](../../blob/main/docs/cli.md)**, with a part on big collections.
+- **A new ID on Linux:** the app is now `com.aquilox.wayfare`. If you pinned Wayfare to your dock or panel and it no longer opens from there, pin it again.
+- **Ready to be a Flatpak:** in one, Settings → Extensions leads to the download of `wayfare-cli`, as a Flatpak cannot install it.
 
 ## What's in it
 
@@ -50,10 +46,9 @@ These builds are **not signed**, so your system will warn you the first time. Th
 - PDF Preview has not been checked on Windows or Linux. If it shows nothing, use Save body, and tell us.
 - A script an imported collection brings can change an environment, such as a base URL. Read it first; the Tests tab lists what it changed.
 - Scripts that use `wa.*` do not run in Postman.
-- On Linux, the app has a new ID, `com.aquilox.wayfare`. If you pinned Wayfare to your dock or panel and it no longer opens from there, pin it again.
 - An AppImage run on its own is not added to your applications, so Linux shows its ID (`com.aquilox.wayfare`) and a generic icon. Use the `.deb` or `.rpm` to avoid that.
 - If you install `wayfare-cli` from Settings → Extensions, it goes in a folder of yours: `~/.local/bin`, or `%LocalAppData%\Programs\wayfare-cli` on Windows. Deleting the app does not delete it, so press Uninstall in Settings → Extensions first.
-- There is no automatic update yet: watch the repository's releases for the next beta.
+- There is no automatic update yet: watch the repository's releases for the next version.
 
 ## Report a problem
 
