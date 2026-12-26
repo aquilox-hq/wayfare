@@ -5,12 +5,12 @@ import {CommandLineToolPage} from "./CommandLineToolPage";
 import {loadTool, setToolError, toolError} from "./extensions";
 import {ToolPill} from "./ToolPill";
 
-/** Extensions: the list of them, and the page of the one opened. When pointed at, it starts at the list. */
+/** Extensions: the list of them, and the page of the one opened. It starts at the list each time it is shown. */
 export function ExtensionsPanel(props: {shown: boolean; pointed: boolean}) {
     let row!: HTMLButtonElement;
     let back!: HTMLButtonElement;
-    // the command line tool is the only one, so its page is open or none is; the one last looked at stays
-    const [opened, setOpened] = createSignal<boolean>((last) => !props.pointed && (last ?? false));
+    // the command line tool is the only one, so its page is open or none is
+    const [opened, setOpened] = createSignal(false);
     // until the row is opened, or it would blink again on coming back to the list
     const [blinking, setBlinking] = createSignal<boolean>(() => props.pointed);
 
@@ -18,7 +18,10 @@ export function ExtensionsPanel(props: {shown: boolean; pointed: boolean}) {
     // an error has been read by the time it is left; one that comes while it is hidden waits to be
     createEffect(() => props.shown, (shown) => {
         if (shown) void loadTool();
-        else setToolError('');
+        else {
+            setToolError('');
+            setOpened(false);
+        }
     });
 
     // what was pressed is gone, so the focus goes to its counterpart on the other page
