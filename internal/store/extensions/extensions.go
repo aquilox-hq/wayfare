@@ -130,6 +130,66 @@ func (s Store) Install(version string, program []byte) error {
 	return errors.Join(err, s.write(n))
 }
 
+// Backup is the path that Replace would give the file in the program's place: its
+// own with .old after it, or .old-2 and so on if that is taken, so that no earlier
+// backup is written over.
+func (s Store) Backup() (string, error) {
+	for n := 1; ; n++ {
+		name := s.Program + ".old"
+		if n > 1 {
+			name += fmt.Sprintf("-%d", n)
+		}
+		if _, err := os.Lstat(name); errors.Is(err, fs.ErrNotExist) {
+			return name, nil
+		} else if err != nil {
+			return "", err
+		}
+	}
+}
+
+// Replace is Install for when a file that the app did not write is in the
+// program's place. That file is the user's, so it is renamed to Backup, never
+// deleted, and it gets its place back if the program could not be written.
+func (s Store) Replace(version string, program []byte) error {
+	if _, err := s.Installed(); !errors.Is(err, ErrForeign) {
+		if err != nil {
+			return err
+		}
+		return s.Install(version, program)
+	}
+	backup, err := s.Backup()
+	if err != nil {
+		return err
+	}
+	if err := os.Rename(s.Program, backup); err != nil {
+		return fmt.Errorf("could not rename the file in its place: %w", err)
+	}
+	err = s.Install(version, program)
+	// Install can also fail after it wrote the program, as it changes the PATH.
+	if _, missing := os.Lstat(s.Program); err != nil && errors.Is(missing, fs.ErrNotExist) {
+		return errors.Join(err, os.Rename(backup, s.Program))
+	}
+	return err
+}
+
+// DeleteForeign deletes a file in the program's place that the app did not write.
+// It is the user's, so they must have been asked. The app's own program is left to
+// Remove, which also undoes the rest of its install.
+func (s Store) DeleteForeign() error {
+	_, err := s.Installed()
+	if err == nil {
+		return errors.New("the file in its place is not another one any more; look at it again")
+	}
+	if !errors.Is(err, ErrForeign) {
+		return err
+	}
+	// Remove takes a file, a link (not what it leads to) or an empty folder.
+	if err := os.Remove(s.Program); err != nil {
+		return fmt.Errorf("could not delete the file: %w", err)
+	}
+	return nil
+}
+
 // setPath puts the program's folder on the user's PATH, and notes what it
 // changed.
 func (s Store) setPath(n *note) error {

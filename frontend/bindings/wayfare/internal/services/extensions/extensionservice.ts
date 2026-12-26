@@ -25,6 +25,14 @@ export function Catalogue(): $CancellablePromise<$models.Listed[] | null> {
 }
 
 /**
+ * DeleteForeign deletes the file in the tool's place for good, when the state is
+ * Foreign. The user must have been asked.
+ */
+export function DeleteForeign(): $CancellablePromise<$models.Status> {
+    return $Call.ByID(3868375773);
+}
+
+/**
  * Install downloads the command line tool of the app's own version and puts it
  * in its place, over an earlier one. Cancelling the call stops the download,
  * and leaves what was there; it then returns nothing, and no error, as the
@@ -40,6 +48,15 @@ export function Install(): $CancellablePromise<$models.Status> {
  */
 export function Remove(): $CancellablePromise<$models.Status> {
     return $Call.ByID(1394053956);
+}
+
+/**
+ * Replace is Install for when the state is Foreign: the file in the tool's place is
+ * renamed to the status's Backup, once the tool is downloaded and checked. The user
+ * must have been asked.
+ */
+export function Replace(): $CancellablePromise<$models.Status> {
+    return $Call.ByID(250841548);
 }
 
 /**

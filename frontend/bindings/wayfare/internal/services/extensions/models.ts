@@ -72,7 +72,7 @@ export enum State {
 
     /**
      * Foreign is a file in the tool's place that the app did not install, and so
-     * leaves alone.
+     * leaves alone, unless the user asks to replace or delete it.
      */
     Foreign = "foreign",
 
@@ -135,4 +135,10 @@ export interface Status {
      * PATH was not taken out. Remove does so.
      */
     "leftovers": boolean;
+
+    /**
+     * Backup is the name that Replace would give the file in the tool's place, when
+     * the state is Foreign. It is empty if there is no tool to put there.
+     */
+    "backup": string;
 }
