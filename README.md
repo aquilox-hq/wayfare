@@ -49,7 +49,9 @@ Everything stays on your computer, in a `wayfare` folder:
 
 - macOS: `~/Library/Application Support/wayfare`
 - Windows: `%AppData%\wayfare`
-- Linux: `~/.config/wayfare`
+- Linux: `~/.config/wayfare`, or `~/.var/app/com.aquilox.wayfare/config/wayfare` for the Flatpak
+
+The Flatpak does not see the files of a `.deb`, `.rpm` or AppImage. To bring them along, close the app and copy the first Linux folder to the second.
 
 **Environment values are stored as plain text**, API keys included. Typed bearer tokens, Basic passwords, API key values and OAuth 2.0 client secrets are not written to saved requests; `{{variables}}` are. A folder or collection can set the sign-in its requests inherit. History leaves them out too, with headers such as `Authorization`, but keeps URLs and request bodies as you typed them.
 

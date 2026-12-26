@@ -8,6 +8,7 @@ import {cancelInstall, installTool, removeTool, setToolError, tool, toolError, T
 import {ToolPill} from "./ToolPill";
 
 const GUIDE = 'https://github.com/aquilox-hq/wayfare/blob/main/docs/cli.md';
+const RELEASES = 'https://github.com/aquilox-hq/wayfare/releases';
 const CHECK = 'wayfare-cli --version';
 
 /** The page of the command line tool: what it is, how it is, and what can be done with it. */
@@ -30,6 +31,7 @@ export function CommandLineToolPage(props: {shown: boolean}) {
 
     const install = () => void keepingFocus(installTool);
     const openGuide = () => void Browser.OpenURL(GUIDE).catch((error: unknown) => setToolError(failedWith('Could not open the guide.', error)));
+    const openReleases = () => void Browser.OpenURL(RELEASES).catch((error: unknown) => setToolError(failedWith('Could not open the Releases page.', error)));
     const is = (...states: ToolState[]) => {
         const now = tool();
         return now !== undefined && states.includes(now.state);
@@ -61,6 +63,9 @@ export function CommandLineToolPage(props: {shown: boolean}) {
                                 <Button size="sm" variant="outline" onClick={() => void keepingFocus(removeTool)}>Clean up</Button>
                             </Show>
                         </Match>
+                        <Match when={is(ToolState.Sandboxed)}>
+                            <Button size="sm" variant="outline" onClick={openReleases}>Open Releases page</Button>
+                        </Match>
                         <Match when={idle() && inPlace()}>
                             <Show when={is(ToolState.Outdated)}>
                                 <Button size="sm" variant="primary" onClick={install}>Update</Button>
@@ -91,6 +96,9 @@ export function CommandLineToolPage(props: {shown: boolean}) {
                     </Match>
                     <Match when={is(ToolState.Unavailable)}>
                         <Text as="p" tone="muted">This build of Wayfare has no download for it. A released version has one for most systems.</Text>
+                    </Match>
+                    <Match when={is(ToolState.Sandboxed)}>
+                        <Text as="p" tone="muted">Wayfare runs as a Flatpak here, so it cannot install programs for your terminal. Download wayfare-cli from the Releases page and unpack it.</Text>
                     </Match>
                 </Choose>
             </Show>
@@ -134,7 +142,7 @@ export function CommandLineToolPage(props: {shown: boolean}) {
                     </Show>
                     <Text as="dt" tone="muted">License</Text>
                     <dd>GPL-3.0-or-later</dd>
-                    <Show when={tool()}>
+                    <Show when={tool()?.path}>
                         <Text as="dt" tone="muted">Location</Text>
                         <Text as="dd" variant="code" select class="break-all">{tool()!.path}</Text>
                     </Show>

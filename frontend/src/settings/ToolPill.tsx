@@ -15,6 +15,7 @@ export function ToolPill() {
             <Match when={is(ToolState.Outdated)}><Pill variant="accent">Update available</Pill></Match>
             <Match when={is(ToolState.Foreign)}><Pill variant="warning">Another file in its place</Pill></Match>
             <Match when={is(ToolState.Unavailable)}><Pill>Not available</Pill></Match>
+            <Match when={is(ToolState.Sandboxed)}><Pill>Separate download</Pill></Match>
         </Choose>
     );
 }

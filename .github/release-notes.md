@@ -50,7 +50,8 @@ These builds are **not signed**, so your system will warn you the first time. Th
 - PDF Preview has not been checked on Windows or Linux. If it shows nothing, use Save body, and tell us.
 - A script an imported collection brings can change an environment, such as a base URL. Read it first; the Tests tab lists what it changed.
 - Scripts that use `wa.*` do not run in Postman.
-- An AppImage run on its own is not added to your applications, so Linux shows its ID (`com.wayfare.app`) and a generic icon. Use the `.deb` or `.rpm` to avoid that.
+- On Linux, the app has a new ID, `com.aquilox.wayfare`. If you pinned Wayfare to your dock or panel and it no longer opens from there, pin it again.
+- An AppImage run on its own is not added to your applications, so Linux shows its ID (`com.aquilox.wayfare`) and a generic icon. Use the `.deb` or `.rpm` to avoid that.
 - If you install `wayfare-cli` from Settings → Extensions, it goes in a folder of yours: `~/.local/bin`, or `%LocalAppData%\Programs\wayfare-cli` on Windows. Deleting the app does not delete it, so press Uninstall in Settings → Extensions first.
 - There is no automatic update yet: watch the repository's releases for the next beta.
 

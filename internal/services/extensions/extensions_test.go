@@ -177,6 +177,18 @@ func TestSaysWhenThereIsNothingToInstall(t *testing.T) {
 	}
 }
 
+func TestInstallsNothingFromASandbox(t *testing.T) {
+	s := service(t, "v1", "one")
+	s.sandboxed = true
+	state(t, s, Sandboxed, "")
+	if _, err := s.Install(t.Context()); err == nil {
+		t.Error("an app in a sandbox installed something")
+	}
+	if _, err := os.Stat(s.store.Program); !errors.Is(err, os.ErrNotExist) {
+		t.Errorf("the tool's file: %v", err)
+	}
+}
+
 func TestTheProfileIsOfTheUsersShell(t *testing.T) {
 	home := t.TempDir()
 	for _, c := range []struct{ goos, shell, want string }{

@@ -20,7 +20,7 @@ wayfare-cli --version
 
 You can update or uninstall it on the same page.
 
-Without the app, download the file for your system from the [Releases page](https://github.com/aquilox-hq/wayfare/releases) and unpack it. It needs nothing else installed. If macOS refuses to open it, run `xattr -d com.apple.quarantine wayfare-cli` once.
+Without the app, or if the app is a Flatpak, which cannot install it, download the file for your system from the [Releases page](https://github.com/aquilox-hq/wayfare/releases) and unpack it. It needs nothing else installed. If macOS refuses to open it, run `xattr -d com.apple.quarantine wayfare-cli` once.
 
 ## Run a collection
 
@@ -43,6 +43,8 @@ My Shop   3 requests
 2 passed, 1 failed. 3 of 4 tests passed. 0.0 s
 Report: /tmp/wayfare-cli-my-shop-1234567890.json
 ```
+
+The command does not find the collections of a Flatpak app by name. Give the collection's [folder](#use-it-in-a-pipeline) instead.
 
 In place of a name, you can give a folder or a file:
 
@@ -107,6 +109,7 @@ Use `.xml` for JUnit, which most CI servers can show, or `.json` for a program o
    | macOS | `~/Library/Application Support/wayfare/collections` |
    | Windows | `%AppData%\wayfare\collections` |
    | Linux | `~/.config/wayfare/collections` |
+   | Linux, as a Flatpak | `~/.var/app/com.aquilox.wayfare/config/wayfare/collections` |
 
 2. **Look for secrets in it** before you commit. A URL, a header or a body is saved as you typed it. An environment's file, in the `environments` folder beside `collections`, holds all its values as plain text, secrets too.
 3. **Add your secret** to your CI server's settings. In the examples, it is called `API_PASSWORD`.
