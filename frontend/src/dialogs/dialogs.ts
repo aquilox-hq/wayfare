@@ -19,6 +19,8 @@ export type RequestQuestion =
     | {kind: 'newFolder'; collection: string}
     /** Restart into an update, though something would be lost, as `message` says. */
     | {kind: 'restart'; message: string}
+    /** Quit, though something would be lost, as `message` says. */
+    | {kind: 'quit'; message: string}
     /** How a collection or a folder signs in, by its path. */
     | {kind: 'signIn'; path: string; name: string}
     /** A folder, by its path (collection/folder) and its name. */

@@ -1,16 +1,14 @@
 // Updates of the app. Go looks for them, downloads them and restarts into them;
-// this holds how far that is, for the status bar and About. Imports store.ts and
-// runner.ts, which never import this back.
+// this holds how far that is, for the status bar and About.
 import {Browser, Events} from "@wailsio/runtime";
 import {createSignal} from "solid-js";
 import {UpdatesStatus} from "../../bindings/events";
 import {Obstacle} from "../../bindings/wayfare/internal/core/updates";
 import {State, type Status, UpdateService} from "../../bindings/wayfare/internal/services/updates";
-import {failed, openDialog} from "../dialogs/dialogs";
+import {failed} from "../dialogs/dialogs";
 import {RELEASES} from "../lib/links";
-import {looksForUpdates, restartLoses, UpdateAction} from "../lib/updates";
-import {holdsWork, state} from "../request/store";
-import {Phase, runners} from "../runner/runner";
+import {looksForUpdates, UpdateAction} from "../lib/updates";
+import {askLeave, letGo} from "../shell/leaving";
 
 export {Obstacle, State as UpdateState};
 
@@ -38,20 +36,13 @@ export async function loadUpdates() {
 }
 
 /** Restart into the version that was downloaded. */
-export const restartIntoUpdate = async () => { await UpdateService.Restart(); };
-
-/** Restart, asking first if that would lose something. */
-function askRestart() {
-    const message = restartLoses(state.open.filter(holdsWork).length, runners.open.some((r) => r.phase === Phase.Running));
-    if (message) openDialog({kind: 'restart', message});
-    else restartIntoUpdate().catch(failed('Could not restart'));
-}
+export const restartIntoUpdate = () => letGo(() => UpdateService.Restart());
 
 const actions: Record<UpdateAction, () => void> = {
     [UpdateAction.Check]: () => void UpdateService.Check().catch(failed('Could not check for updates')),
     [UpdateAction.Download]: () => void UpdateService.Download().catch(failed('Could not download the update')),
     [UpdateAction.Cancel]: () => void UpdateService.Cancel().catch(failed('Could not cancel the download')),
-    [UpdateAction.Restart]: askRestart,
+    [UpdateAction.Restart]: () => void askLeave('restart', restartIntoUpdate).catch(failed('Could not restart')),
     [UpdateAction.Releases]: () => void Browser.OpenURL(RELEASES).catch(failed('Could not open the page')),
 };
 

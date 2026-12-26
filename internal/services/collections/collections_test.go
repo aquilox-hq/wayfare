@@ -9,6 +9,7 @@ import (
 	"wayfare/internal/services/history"
 	"wayfare/internal/services/runs"
 	historylog "wayfare/internal/store/history"
+	runlog "wayfare/internal/store/runs"
 	"wayfare/internal/store/storage"
 )
 
@@ -81,9 +82,40 @@ func TestARenameIsUndoneIfTheRunsCannotFollow(t *testing.T) {
 	if entries(t, s, "First") != 1 || entries(t, s, "Second") != 0 {
 		t.Error("the history did not stay with the collection")
 	}
+}
 
-	// and a delete that cannot clear the runs leaves the collection
+func TestACollectionThatCannotBeDeletedKeepsItsHistoryAndRuns(t *testing.T) {
+	runsDir := filepath.Join(t.TempDir(), "runs")
+	s := kept(t, runsDir)
+	if _, err := (runlog.Store{Dir: runsDir}).Add("First", runlog.Run{}); err != nil {
+		t.Fatal(err)
+	}
+	// a collection that is not there cannot be deleted, on any system
+	if err := os.RemoveAll(filepath.Join(s.store.Dir, "First")); err != nil {
+		t.Fatal(err)
+	}
 	if err := s.DeleteCollection("First"); err == nil {
 		t.Error("the delete went through")
+	}
+	ran, err := s.runs.Runs("First")
+	if err != nil {
+		t.Fatal(err)
+	}
+	if entries(t, s, "First") != 1 || len(ran) != 1 {
+		t.Errorf("%d entries and %d runs are left", entries(t, s, "First"), len(ran))
+	}
+}
+
+func TestADeleteSaysThatTheRunsCouldNotBeCleared(t *testing.T) {
+	runsDir := filepath.Join(t.TempDir(), "runs")
+	if err := os.WriteFile(runsDir, nil, 0o600); err != nil {
+		t.Fatal(err)
+	}
+	s := kept(t, runsDir)
+	if err := s.DeleteCollection("First"); err == nil {
+		t.Error("nothing was said")
+	}
+	if entries(t, s, "First") != 0 {
+		t.Error("the history was not cleared")
 	}
 }

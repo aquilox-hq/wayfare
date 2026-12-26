@@ -20,6 +20,7 @@ declare module "@wailsio/runtime" {
         interface CustomEvents {
             "console:entry": requests$0.ConsoleEntry;
             "run:step": runs$0.RunStep;
+            "session:closing": void;
             "updates:status": updates$0.Status;
         }
     }

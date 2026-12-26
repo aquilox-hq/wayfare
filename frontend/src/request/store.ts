@@ -218,6 +218,22 @@ export function resetTabs() {
     });
 }
 
+/**
+ * Open the saved requests of the last time the app was open, and show the one at `active`.
+ * What the user has opened or begun meanwhile stays, and stays shown.
+ */
+export function restoreTabs(saved: Saved[], active: number) {
+    if (!saved.length) return;
+    setState((s) => {
+        const begun = s.open.filter((request) => !isSpare(request));
+        // one the user has already opened again keeps its tab
+        const restored = saved.map((one) => begun.find((request) => request.path === one.path) ?? opened(one));
+        s.open.splice(0, s.open.length, ...restored, ...begun.filter((request) => !restored.includes(request)));
+        // the tab that was shown may have been an empty one, which is gone
+        if (!s.open.some((request) => request.id === s.activeId)) s.activeId = (restored[active] ?? restored[0]).id;
+    });
+}
+
 /** What an empty request writes to its file. */
 export const emptyFile = () => toFile(newRequest());
 
