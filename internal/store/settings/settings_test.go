@@ -6,6 +6,7 @@ import (
 	"testing"
 
 	"wayfare/internal/core/themes"
+	"wayfare/internal/core/updates"
 )
 
 func TestSettingsDefaultsBeforeFirstSave(t *testing.T) {
@@ -22,7 +23,7 @@ func TestSettingsDefaultsBeforeFirstSave(t *testing.T) {
 
 func TestSettingsSurviveARestart(t *testing.T) {
 	path := filepath.Join(t.TempDir(), "wayfare", "settings.json")
-	want := Settings{Theme: ThemeLight, DarkPalette: "nord", LightPalette: "paper", FollowRedirects: false, Retries: 3}
+	want := Settings{Theme: ThemeLight, DarkPalette: "nord", LightPalette: "paper", UpdateChannel: updates.Beta, FollowRedirects: false, Retries: 3}
 
 	if err := (Store{Path: path}).Save(want); err != nil {
 		t.Fatal(err)
@@ -39,12 +40,14 @@ func TestSettingsSurviveARestart(t *testing.T) {
 func TestSettingsRejectAPaletteOfTheOtherLightness(t *testing.T) {
 	store := Store{Path: filepath.Join(t.TempDir(), "settings.json")}
 
-	for _, wrong := range []Settings{
-		{Theme: ThemeDark, DarkPalette: themes.PaletteLight, LightPalette: themes.PaletteLight},
-		{Theme: ThemeDark, DarkPalette: themes.PaletteDark, LightPalette: themes.PaletteDark},
-		{Theme: ThemeDark, DarkPalette: "../neon", LightPalette: themes.PaletteLight},
+	for _, wrong := range []struct{ dark, light themes.Palette }{
+		{themes.PaletteLight, themes.PaletteLight},
+		{themes.PaletteDark, themes.PaletteDark},
+		{"../neon", themes.PaletteLight},
 	} {
-		if err := store.Save(wrong); err == nil {
+		settings := Defaults()
+		settings.DarkPalette, settings.LightPalette = wrong.dark, wrong.light
+		if err := store.Save(settings); err == nil {
 			t.Errorf("saving %+v succeeded", wrong)
 		}
 	}
@@ -74,6 +77,15 @@ func TestSettingsRejectUnknownTheme(t *testing.T) {
 	}
 }
 
+func TestSettingsRejectAnUnknownUpdateChannel(t *testing.T) {
+	settings := Defaults()
+	settings.UpdateChannel = "alpha"
+
+	if err := (Store{Path: filepath.Join(t.TempDir(), "settings.json")}).Save(settings); err == nil {
+		t.Fatal("saving the alpha channel succeeded")
+	}
+}
+
 func TestSettingsRejectTooManyRetries(t *testing.T) {
 	store := Store{Path: filepath.Join(t.TempDir(), "settings.json")}
 	settings := Defaults()
@@ -93,7 +105,7 @@ func TestSettingsKeepTheDefaultsAnOldFileLacks(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	if !got.VerifyTLS || got.Timeout != 30 || got.DarkPalette != themes.PaletteDark || got.LightPalette != themes.PaletteLight {
+	if !got.VerifyTLS || got.Timeout != 30 || got.DarkPalette != themes.PaletteDark || got.LightPalette != themes.PaletteLight || got.UpdateChannel != updates.Stable {
 		t.Fatalf("got %+v", got)
 	}
 }

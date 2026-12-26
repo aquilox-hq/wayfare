@@ -38,10 +38,19 @@ const (
 	staged = "wails-update-"
 )
 
-// manifest is the file that names the newest version. GitHub leads this address
-// to the newest full release, never to a draft or a pre-release. It is a variable
-// so that a build made for a test can be given another (-ldflags -X).
-var manifest = "https://github.com/aquilox-hq/wayfare/releases/latest/download/update.json"
+// maxList is the most that is read of the list of releases, in bytes.
+const maxList = 8 << 20
+
+// These are variables so that a build made for a test can be given others
+// (-ldflags -X).
+var (
+	// manifest is the file that names the newest full release. GitHub leads this
+	// address there, never to a draft or a pre-release.
+	manifest = "https://github.com/aquilox-hq/wayfare/releases/latest/download/" + updates.Manifest
+	// releases is the list of the newest releases, in which a beta is found, as
+	// no address leads to one. GitHub answers it 60 times an hour for a network.
+	releases = "https://api.github.com/repos/aquilox-hq/wayfare/releases?per_page=20"
+)
 
 func init() {
 	application.RegisterEvent[Status](StatusEvent)
@@ -79,6 +88,8 @@ type Status struct {
 type UpdateService struct {
 	// automatic says whether the user wants the app to look by itself.
 	automatic func() bool
+	// channel is which versions the user wants to be offered.
+	channel func() updates.Channel
 	// obstacle finds what stops the app from replacing itself.
 	obstacle func() (updates.Obstacle, error)
 	version  string // It is empty if the app was not built for a release.
@@ -95,14 +106,16 @@ type UpdateService struct {
 }
 
 // New makes the service. automatic says whether to look for a new version as the
-// app starts, and once a day.
-func New(automatic func() bool) (*UpdateService, error) {
+// app starts, and once a day, and channel which versions to offer. Both are asked
+// at each check, as the user can change them.
+func New(automatic func() bool, channel func() updates.Channel) (*UpdateService, error) {
 	release, err := extensions.Current()
 	if err != nil {
 		return nil, err
 	}
 	return &UpdateService{
 		automatic: automatic,
+		channel:   channel,
 		obstacle:  func() (updates.Obstacle, error) { return updates.Find(release.Tag != "") },
 		version:   strings.TrimPrefix(release.Tag, "v"),
 		status:    Status{State: Idle},
@@ -113,7 +126,7 @@ func New(automatic func() bool) (*UpdateService, error) {
 // ServiceStartup sets up the updater, and starts to look for new versions.
 func (s *UpdateService) ServiceStartup(ctx context.Context, _ application.ServiceOptions) error {
 	app := application.Get()
-	if err := s.setUp(app.Updater, manifest, updates.PublicKey); err != nil {
+	if err := s.setUp(app.Updater, manifest, releases, updates.PublicKey); err != nil {
 		return err
 	}
 	if s.updater == nil {
@@ -130,7 +143,7 @@ func (s *UpdateService) ServiceStartup(ctx context.Context, _ application.Servic
 
 // setUp gives the updater its source and the key, unless this copy of the app
 // gets its updates in another way, or not at all.
-func (s *UpdateService) setUp(u *updater.Updater, address string, key []byte) error {
+func (s *UpdateService) setUp(u *updater.Updater, manifest, releases string, key []byte) error {
 	obstacle, err := s.obstacle()
 	if err != nil {
 		return err
@@ -139,11 +152,11 @@ func (s *UpdateService) setUp(u *updater.Updater, address string, key []byte) er
 	if obstacle == updates.NotRelease || obstacle == updates.Flatpak {
 		return nil
 	}
-	provider, err := endpoint.New(endpoint.Config{URL: address, HTTPClient: fetch.Client(fetch.MaxSilence)})
+	provider, err := readFrom(manifest)
 	if err != nil {
 		return err
 	}
-	s.source = &source{Provider: provider}
+	s.source = &source{Provider: provider, releases: releases, channel: s.channel}
 	if err := u.Init(updater.Config{
 		CurrentVersion: s.version,
 		Providers:      []updater.Provider{s.source},
@@ -336,19 +349,52 @@ func (s *UpdateService) change(edit func(*Status)) {
 	}
 }
 
-// source is where versions come from. It keeps what the updater does not tell:
+// readFrom reads versions from the manifest at an address.
+func readFrom(manifest string) (*endpoint.Provider, error) {
+	return endpoint.New(endpoint.Config{URL: manifest, HTTPClient: fetch.Client(fetch.MaxSilence)})
+}
+
+// source is where versions come from: the newest full release, or on the beta
+// channel the newest of the list of releases. It keeps what the updater does not tell:
 // the error of a failed check as it was, and whether a file arrived whole, so
 // that what failed after it was its signature or its content.
 type source struct {
-	updater.Provider
-	failure error
-	arrived bool
+	updater.Provider // It reads the newest full release, and downloads any version.
+	releases         string
+	channel          func() updates.Channel
+	failure          error
+	arrived          bool
 }
 
 func (s *source) Check(ctx context.Context, req updater.CheckRequest) (*updater.Release, error) {
-	release, err := s.Provider.Check(ctx, req)
+	release, err := s.newest(ctx, req)
 	s.failure = err
 	return release, err
+}
+
+// newest is the newest version of the user's channel, or nil if the app is not
+// older.
+func (s *source) newest(ctx context.Context, req updater.CheckRequest) (*updater.Release, error) {
+	if s.channel() != updates.Beta {
+		return s.Provider.Check(ctx, req)
+	}
+	list, err := fetch.Get(ctx, s.releases, maxList)
+	if errors.Is(err, fetch.ErrNotThere) {
+		// It is most likely GitHub's limit, which other apps on the network use up too.
+		return nil, errors.New("GitHub did not give the list of versions. Try again in an hour")
+	}
+	if err != nil {
+		return nil, err
+	}
+	address, err := updates.Newest(list)
+	if err != nil || address == "" {
+		return nil, err
+	}
+	provider, err := readFrom(address)
+	if err != nil {
+		return nil, err
+	}
+	return provider.Check(ctx, req)
 }
 
 func (s *source) Download(ctx context.Context, r *updater.Release, to io.Writer, progress func(written, total int64)) error {

@@ -46,6 +46,7 @@ type release struct {
 	file    []byte
 	signed  []byte // signed is what the signature is of; it is the file, but in a forged one.
 	key     ed25519.PrivateKey
+	beta    string        // beta is the version of a pre-release beside it, if there is one.
 	hold    chan struct{} // hold keeps the end of the file back until it is closed, if it is set.
 }
 
@@ -63,12 +64,30 @@ func (r *release) ServeHTTP(w http.ResponseWriter, req *http.Request) {
 		_, _ = w.Write(r.file[len(r.file)/2:])
 		return
 	}
+	version := r.version
+	switch req.URL.Path {
+	case "/releases":
+		if r.beta == "" {
+			http.Error(w, "rate limit exceeded", http.StatusForbidden)
+			return
+		}
+		list := []map[string]any{}
+		for tag, path := range map[string]string{"v" + r.version: "/update.json", "v" + r.beta: "/beta/update.json"} {
+			list = append(list, map[string]any{"tag_name": tag, "assets": []map[string]any{
+				{"name": updates.Manifest, "browser_download_url": "http://" + req.Host + path},
+			}})
+		}
+		_ = json.NewEncoder(w).Encode(list)
+		return
+	case "/beta/update.json":
+		version = r.beta
+	}
 	sum := sha512.Sum512(r.signed)
 	signature, _ := r.key.Sign(nil, sum[:], &ed25519.Options{Hash: crypto.SHA512})
 	_ = json.NewEncoder(w).Encode(map[string]any{
-		"schemaVersion": 1, "version": r.version,
+		"schemaVersion": 1, "version": version,
 		"artifacts": []map[string]any{{
-			"url": "app.zip", "platform": runtime.GOOS, "arch": runtime.GOARCH, "size": len(r.file),
+			"url": "/app.zip", "platform": runtime.GOOS, "arch": runtime.GOARCH, "size": len(r.file),
 			"signatureAlgo": "ed25519ph", "signature": base64.StdEncoding.EncodeToString(signature),
 		}},
 	})
@@ -110,6 +129,7 @@ func started(t *testing.T, r *release, obstacle updates.Obstacle) (*UpdateServic
 	s := &UpdateService{
 		version:  "1.0.0",
 		status:   Status{State: Idle},
+		channel:  func() updates.Channel { return updates.Stable },
 		obstacle: func() (updates.Obstacle, error) { return obstacle, nil },
 		emit: func(status Status) {
 			mu.Lock()
@@ -119,7 +139,7 @@ func started(t *testing.T, r *release, obstacle updates.Obstacle) (*UpdateServic
 			}
 		},
 	}
-	if err := s.setUp(updater.New(&host{progress: s.progress}), server.URL+"/update.json", public); err != nil {
+	if err := s.setUp(updater.New(&host{progress: s.progress}), server.URL+"/update.json", server.URL+"/releases", public); err != nil {
 		t.Fatal(err)
 	}
 	t.Cleanup(func() {
@@ -180,6 +200,35 @@ func TestSaysThatThisIsTheNewestVersion(t *testing.T) {
 	}
 }
 
+func TestOnlyTheBetaChannelOffersABeta(t *testing.T) {
+	s, _ := started(t, &release{version: "1.1.0", beta: "1.2.0-beta.1"}, "")
+	channel := updates.Stable
+	s.source.channel = func() updates.Channel { return channel }
+	for _, c := range []struct {
+		channel updates.Channel
+		want    string
+	}{{updates.Stable, "1.1.0"}, {updates.Beta, "1.2.0-beta.1"}, {updates.Stable, "1.1.0"}, {updates.Beta, "1.2.0-beta.1"}} {
+		channel = c.channel
+		s.Check(t.Context())
+		if got := s.Status(); got.State != Available || got.Version != c.want {
+			t.Errorf("%s: got %+v, want %s", c.channel, got, c.want)
+		}
+	}
+	s.Download()
+	if got := s.Status(); got.State != Ready {
+		t.Errorf("after the download: %+v", got)
+	}
+}
+
+func TestSaysThatGitHubGaveNoList(t *testing.T) {
+	s, _ := started(t, &release{version: "1.1.0"}, "")
+	s.source.channel = func() updates.Channel { return updates.Beta }
+	s.Check(t.Context())
+	if got := s.Status(); got.State != CheckFailed || !strings.Contains(got.Problem, "did not give the list") {
+		t.Errorf("got %+v", got)
+	}
+}
+
 func TestRefusesAVersionThatIsNotSigned(t *testing.T) {
 	s, _ := started(t, &release{version: "1.1.0", signed: []byte("another file")}, "")
 	s.Check(t.Context())
@@ -220,8 +269,9 @@ func TestOnlyACheckThatWasAskedForSaysThatItFailed(t *testing.T) {
 	server := httptest.NewServer(nil)
 	server.Close()
 	s := &UpdateService{version: "1.0.0", status: Status{State: Idle}, emit: func(Status) {},
+		channel:  func() updates.Channel { return updates.Stable },
 		obstacle: func() (updates.Obstacle, error) { return "", nil }}
-	if err := s.setUp(updater.New(&host{progress: s.progress}), server.URL, nil); err != nil {
+	if err := s.setUp(updater.New(&host{progress: s.progress}), server.URL, server.URL, nil); err != nil {
 		t.Fatal(err)
 	}
 	s.check(t.Context(), false)

@@ -1,7 +1,7 @@
 import {describe, expect, it} from 'vitest';
 import {Obstacle} from '../../bindings/wayfare/internal/core/updates';
 import {State, type Status} from '../../bindings/wayfare/internal/services/updates';
-import {looksForUpdates, UpdateAction, updateView} from './updates';
+import {holdsVersion, looksForUpdates, UpdateAction, updateView} from './updates';
 
 const status = (change: Partial<Status>): Status => ({state: State.Idle, obstacle: Obstacle.$zero, version: '', percent: 0, problem: '', ...change});
 
@@ -41,6 +41,11 @@ describe('updateView', () => {
         const view = updateView(status({state: State.Available, version: '1.2.0', obstacle: Obstacle.Translocated}));
         expect(view.note).toContain('Applications folder');
         expect(view.button).toBeUndefined();
+    });
+
+    it('holds a version from the download until the restart', () => {
+        const holding = Object.values(State).filter((state) => holdsVersion(status({state})));
+        expect(holding).toEqual([State.Downloading, State.Ready]);
     });
 
     it('offers nothing where the app never updates itself', () => {

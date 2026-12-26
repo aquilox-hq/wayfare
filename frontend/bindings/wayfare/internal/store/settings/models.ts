@@ -4,6 +4,9 @@
 // eslint-disable-next-line @typescript-eslint/ban-ts-comment
 // @ts-ignore: Unused imports
 import * as themes$0 from "../../core/themes/models.js";
+// eslint-disable-next-line @typescript-eslint/ban-ts-comment
+// @ts-ignore: Unused imports
+import * as updates$0 from "../../core/updates/models.js";
 
 /**
  * Settings is everything the user can change in the Settings dialog.
@@ -58,6 +61,11 @@ export interface Settings {
      * CheckForUpdates looks for a new version as the app starts, and once a day.
      */
     "checkForUpdates": boolean;
+
+    /**
+     * UpdateChannel is which versions are offered: full releases, or betas too.
+     */
+    "updateChannel": updates$0.Channel;
 
     /**
      * Collection is the one the sidebar shows. If it is empty, or gone, the
