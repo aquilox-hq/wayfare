@@ -17,7 +17,7 @@ A desktop API client for macOS, Windows and Linux, built with Go and [Wails v3](
 - Look back at what you sent, and see each send as it went on the wire in the console.
 - Paste a cURL command, or copy a request as one.
 - Import Postman, OpenAPI 3, Bruno and Wayfare collections, and export to Postman or Wayfare, with environments.
-- Do most things from the keyboard, with a command palette (⌘K or Ctrl K), in a dark or a light theme, each in Wayfare's colours, PyCharm's, Apple Music's or Spotify's.
+- Do most things from the keyboard, with a command palette (⌘K or Ctrl K), in a dark or a light theme, each in Wayfare's colours, PyCharm's, Apple Music's or Spotify's, or in a [theme](docs/themes.md) that you install or make.
 
 - Open again with the saved requests you had open in tabs.
 - Update itself: a button in the status bar says when there is a new version, downloads it when you ask and restarts into it (on macOS, Windows and with the AppImage).

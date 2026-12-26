@@ -23,6 +23,7 @@ Read the ones a task touches before starting. Where they disagree, this file win
 | `docs/frontend-skills.md` | how to write the frontend | before frontend work |
 | `DESIGN.md` | the design system: tokens, components, layout sizes | before UI work (the parts the screen touches) |
 | `docs/cli.md` | the user's guide to `wayfare-cli`, kept short: how to use it, never how it works inside, which is in `docs/architecture/` | before changing the command |
+| `docs/themes.md` | the guide for people who use or make a theme: the file, its colours, adding one to the catalogue | before changing the theme format or `extensions/` |
 | `docs/architecture/` | a short book on how the parts connect, following a request from the Send button to the server and back | when new to the project |
 
 Roadmap: https://claude.ai/artifact/26P2cErfQH5LNCp7ZsVQkr
@@ -111,6 +112,7 @@ cd frontend && npm install <package>   # frontend dependency (ask first)
 
 ```
 main.go                     embeds the built frontend and calls internal/app (the only Go file in the root)
+extensions/                 the catalogue: every extension that can be installed, a folder each (`theme/<id>/`, `tool/<id>/`), and `index.json`, generated from their manifests
 cmd/wayfare-cli/            the command that runs a collection without the app; only calls internal/cli
 internal/app/               app and window setup; makes the services and registers them
 internal/cli/               the command's flags, its run and what it prints; plain Go, no Wails imports
@@ -123,14 +125,17 @@ internal/services/          the services the frontend calls, one package for eac
   collections/              the collection service: saved requests, folders and collections, their export (Wayfare, Postman) and import (Wayfare, Postman, OpenAPI, Bruno, and Postman environments)
   history/                  the history service
   bodies/                   the body service: draws a picture or PDF response from its kept file (the asset server's `/bodies/` route), reads, indents, filters and saves it, and lets go of a body no tab shows
-  extensions/               the extension service: installs and removes `wayfare-cli`, and says how it is
+  extensions/               the extension service: lists the catalogue, installs and removes `wayfare-cli`, and says how it is
+  themes/                   the theme service: lists, installs and removes themes, from the catalogue or a file
   updates/                  the update service: looks for a new version of the app, downloads it and restarts into it, through Wails' updater, and pushes how far it is (`updates:status`)
   runs/                     the run service: runs a list of requests (a Normal test), pushes each step as an event, keeps and exports the runs
 internal/core/              the logic, the middle of the app; plain Go, no Wails imports
   engine/                   sends HTTP requests, times them, and records each request as it went on the wire (`wire.go`: a hop for it and each redirect)
   cookies/                  the cookie jars, one for each collection, in memory only
   bodytools/                works on a response's body as a stream: says what kind it is (text, data, a picture or a PDF), lays it out in hex, indents JSON, cuts a page at a whole character, picks values by a JSONPath
-  fetch/                    the HTTP client that downloads the app's own files: no limit in all, but it gives up on a silent server
+  catalogue/                what an extension says of itself (its manifest) and the checks every type shares, which Wayfare it needs, and reading the catalogue from GitHub
+  themes/                   reads and checks a theme's file, and knows the palettes that come with the app
+  fetch/                    the HTTP client that downloads the app's own files: no time limit in all, but it gives up on a silent server
   updates/                  why this copy of the app cannot replace itself, if it cannot, and the public key that a new version is checked with
   extensions/               the parts installed apart from the app: the files of its release and their fingerprints (`release.json`, empty but in a release), and downloading, checking and unpacking one
   sending/                  sends one request with its scripts, variables and cookies: the one way a request goes out, alone or in a run
@@ -145,11 +150,12 @@ internal/formats/           other tools' formats, read and written; plain Go, no
   postman/                  Postman collections (v2.1) and environments
   envtransfer/              environments written and read in Wayfare's and Postman's formats
 internal/store/             what is kept on disk; plain Go, no Wails imports
-  appfolders/               where the app keeps its files (settings, open tabs, collections, environments, history, runs) under wayfare/ in the user's config folder
+  appfolders/               where the app keeps its files (settings, open tabs, collections, environments, history, runs, themes) under wayfare/ in the user's config folder
   settings/                 the settings (theme and the palette of each, animations, timing chart, redirects, retries, connection reuse, cookies, timeout, TLS verification, collection, environment), a JSON file in the user's config folder, with their defaults and checks
   diskfile/                 the app's folders, only the user's to read, files written whole (one per collection for history and runs), and file names made from the user's words
   session/                  which saved requests were open in tabs, a JSON file (`session.json`)
   extensions/               the installed command line tool, the note of what the app wrote (`extensions.json`), and the user's PATH (the registry on Windows, a line in the shell's file elsewhere)
+  themes/                   the installed themes, a folder each (`theme.json` and the icon)
   storage/                  saved requests, one YAML file each, and what each sends (`outgoing.go`)
   environment/              environments, one YAML file each
   history/                  what has been sent, a JSON file for each collection
@@ -163,11 +169,11 @@ frontend/
     index.tsx               renders the app
     App.tsx                 the screen's layout
     load.ts                 createLoad: data asked of Go for what is showing, newest answer only
-    lib/                    pure helpers: url, rows, json, envJson, markup, pretty, format, tree, platform, errors, savedPath, progressGrid, variables, find, search, window, console, tests, system, updates, leaving (no Solid imports), each tested in a .test.ts beside it; links, the app's website and its pages on GitHub; and method, the HTTP methods (`Method`), which the requests and the design system share
+    lib/                    pure helpers: url, rows, json, envJson, markup, pretty, format, tree, platform, errors, savedPath, progressGrid, variables, find, search, window, console, tests, system, updates, leaving, palettes, extensions (no Solid imports), each tested in a .test.ts beside it; links, the app's website and its pages on GitHub; and method, the HTTP methods (`Method`), which the requests and the design system share
     design-system/          the design system; index.ts is its only entry point
       escape.ts             onEscape: Escape closes the newest open popup, wherever the focus is
       tokens/               tokens.json (the source), one CSS file per concern (spacing, radius, sizes, layers, motion, typography), and the status colour map
-      theme/                a file of colours for each palette (dark.css, light.css, pycharm-dark.css, pycharm-light.css, apple-music-dark.css, apple-music-light.css, spotify-dark.css, spotify-light.css), globals.css (Tailwind, its theme of the tokens, the base styles)
+      theme/                a file of colours for each palette (dark.css, light.css, pycharm-dark.css, pycharm-light.css, apple-music-dark.css, apple-music-light.css, spotify-dark.css, spotify-light.css), themeRule.ts (the same for an installed theme, as a style rule; tested), globals.css (Tailwind, its theme of the tokens, the base styles)
       primitives/           Text, Separator, Divided: the plain pieces the components are made of
       icons/                Icon (every icon) and Logo
       components/           one folder per component: Name.tsx, Name.types.ts (its props and variants), Name.styles.ts (its class maps), index.ts
@@ -193,7 +199,7 @@ frontend/
     environments/           environments.ts (the environments, and the one in use), and the Environments dialog
     console/                console.ts (the sends the console holds, and whether its panel is open), ConsoleDrawer (where the panel sits, kept while closed, and its fade), the panel and its rows
     runner/                 runner.ts (the runner tabs: their setup, and the run going); results.ts (reading a run's results: what failed, why, and where a variable came from); keptRuns.ts (the runs kept on disk: cleared, and written as a report); the runner's pages
-    settings/               settings.ts (the user's settings, loaded from and saved by Go), extensions.ts (the command line tool: installing, updating and removing it, which goes on with the dialog closed), and the Settings dialog, whose Extensions section is a list (`ExtensionsPanel`) and a page for each extension (`CommandLineToolPage`)
+    settings/               settings.ts (the user's settings, loaded from and saved by Go), extensions.ts (the command line tool: installing, updating and removing it, which goes on with the dialog closed), themes.ts (the installed themes and their stylesheet), themeActions.ts (installing, using and removing one), catalogue.ts (what can be installed), and the Settings dialog, whose Extensions section is a list (`ExtensionsPanel`) and a page for each extension (`CommandLineToolPage`, `ThemePage`) or for installing from a file (`ThemeFilePage`)
     updates/                updates.ts (how an update is, as Go pushes it, and what can be done with it), its button in the status bar, and how it is in About (`UpdateStatus`)
     dialogs/                dialogs.ts (which request is being given a name; Settings, and the setting it opens at; notices, `failed`), and the request dialogs
     shell/                  the window's frame and what spans every feature:
@@ -254,6 +260,14 @@ A runner tab (Run Folder, Run Collection) sends the checked requests in order, e
 
 `.github/scripts/cli.sh` builds it: `smoke` runs the collection in `cmd/wayfare-cli/testdata` with it against a local server, as every push does, and `package <version>` packs it for each system, as a release tag does, all on the Linux runner. `release.yml` packs it before the app is built, and each app is built with the name and SHA-256 of these files (`internal/core/extensions/release.json`), so that it can tell the right download from any other; the file is empty in the repository, and must stay so. `ExtensionService` then installs it for the user from Settings → Extensions, at `~/.local/bin/wayfare-cli` or, on Windows, in `%LocalAppData%\Programs\wayfare-cli`: it downloads the file of the app's own version from GitHub, only when asked, refuses one with another fingerprint, and notes in `wayfare/extensions.json` what it wrote. A file in that place that is not in the note is the user's: it is never written over or deleted. The first install also puts the folder on the user's PATH, and removal takes it out: on Windows in the registry, elsewhere by a marked line at the end of the shell's own file (`~/.zshrc`, bash's or fish's; `store/extensions/profile.go`), which Settings names beforehand. The file is looked for where the user keeps it: fish's under `XDG_CONFIG_HOME`, and zsh's under `ZDOTDIR`, which zsh itself is asked for when Extensions is first opened, as it is mostly set in `~/.zshenv`. A line the user wrote or changed is left alone, an update adds nothing, and the line stays while `~/.local/bin` holds other programs. When the tool is gone but the note says that the PATH was changed (`Store.Leftovers`), Settings offers Clean up, which is the same removal. If the file cannot be changed, Settings gives the line to run. A Flatpak reaches none of these folders, so there (`Sandboxed`) Settings only opens the Releases page. `--version` prints the tag, set as it is built, so it is no copy for `version.sh`.
 
+### Extensions and themes
+
+The catalogue is the folder `extensions/` of the repository, which the app reads from `main` on GitHub (`catalogue.Address`), so a new theme needs no release. It is asked for when Extensions is first shown, and not before. **The paths in it cannot move once a release reads them**, and a change that older apps could not read goes in a new file beside `index.json`. That file is written by `go test ./internal/core/catalogue -update`, and the same test, without the flag, fails when it is out of date or a manifest breaks a rule. An entry of an unknown type or tool is left out of the list. Each manifest has a `minAppVersion`: an older Wayfare lists the extension but does not install or use it. Only the three numbers count, so a beta is as new as its release, and a build that is not a release takes everything.
+
+A theme is a JSON file (`docs/themes.md` has its format), kept as it was given in `wayfare/themes/<id>/`, where the user may also put one by hand. It is untrusted: its id and its hex colours are all that reaches a style rule, so it can hold no CSS, and text that cannot be read on its grounds is refused, as the user could not find the way back. Go checks it each time it is read. The screen (`themeRule`) works out the colours it leaves out. Settings keep a theme's id as `darkPalette` or `lightPalette`, and one that is gone or cannot be used is drawn as Wayfare's own, never as an error, so that a deleted folder does not reset the settings. An icon at an address, which only a file from outside the catalogue may have, is downloaded once by Go as the theme is installed: the screen never asks that server.
+
+The catalogue only describes the command line tool. What is downloaded, and its fingerprint, are built into the app (see "Command line"), so a change to the catalogue never changes what runs on a computer.
+
 ### Updates
 
 The app looks for a new version 5 seconds after it starts and then once a day, unless the user turns that off (`checkForUpdates`, a switch in About), and at once from Check for updates in About. It reads one file, `update.json`, from the newest full release on GitHub (never a draft or a pre-release), sending its version and system and nothing else. Nothing is downloaded, and the app is not restarted, until the user asks. A failed check is shown only to a user who asked for it.
@@ -308,7 +322,7 @@ Solid 2 breaks with 1.x, and it is not React. Before writing a component, read `
 
 ### State
 
-- Shared state lives in `request/store.ts` (open requests, a Solid store), `settings/settings.ts` (the user's settings) and the feature modules (`environments.ts`, `history.ts`, `extensions.ts`, `updates.ts`, `runner.ts`, `keptRuns.ts`, `collections.ts`, `cookies.ts`, `dialogs.ts`, `console.ts`), and changes only through their exported actions. A new feature with shared state gets its own folder and module like these. A module that imports `store.ts` (`saving.ts`, `reloading.ts`, `keeping.ts`, `editing.ts`, `cookies.ts`, `curl.ts`, `collectionFiles.ts`, `runner.ts`, `updates.ts`, and in `shell/` `leaving.ts`, `menus.ts`, `commands.ts`, `shortcuts.ts`, `tabStrip.ts`) is never imported back by it, so the store exists before their module-level effects run.
+- Shared state lives in `request/store.ts` (open requests, a Solid store), `settings/settings.ts` (the user's settings) and the feature modules (`environments.ts`, `history.ts`, `extensions.ts`, `themes.ts`, `themeActions.ts`, `catalogue.ts`, `updates.ts`, `runner.ts`, `keptRuns.ts`, `collections.ts`, `cookies.ts`, `dialogs.ts`, `console.ts`), and changes only through their exported actions. A new feature with shared state gets its own folder and module like these. A module that imports `store.ts` (`saving.ts`, `reloading.ts`, `keeping.ts`, `editing.ts`, `cookies.ts`, `curl.ts`, `collectionFiles.ts`, `runner.ts`, `updates.ts`, and in `shell/` `leaving.ts`, `menus.ts`, `commands.ts`, `shortcuts.ts`, `tabStrip.ts`) is never imported back by it, so the store exists before their module-level effects run.
 - Local UI state (selected section, search text) is a signal in the component that owns it.
 - Anything that must survive a restart (collections, environments, history, settings) is stored by Go on disk, never in `localStorage`.
 - Do not add a state-management library.
@@ -326,7 +340,7 @@ The full tokens and component guidelines are in `DESIGN.md`.
 
 - Use the token utilities (`bg-surface`, `text-muted`, `border-border`, `p-4`, `rounded-md`, `type-body`); never hardcode a hex value or font stack. Tailwind's default colours and text sizes are switched off.
 - Arbitrary values (`h-[26px]`) only for the layout sizes listed under "Layout" in `DESIGN.md`, never for colour, type or radius. A size used in more than one place becomes a token or a component prop.
-- Use the components in `design-system/`; `design-system/index.ts` lists them all. Reuse before building new. A feature imports from `design-system` itself, never from a file inside it, except `tokens/motion`, which `settings.ts` needs without the components.
+- Use the components in `design-system/`; `design-system/index.ts` lists them all. Reuse before building new. A feature imports from `design-system` itself, never from a file inside it, except `tokens/motion` and `theme/themeRule`, which `settings.ts` and `themes.ts` need without the components.
 - **Features arrange; the design system looks.** A feature's component sets only layout classes (flex, gap, padding, size, overflow, position, truncation, alignment). Colour, type, borders, radius, backgrounds, shadows and opacity come from a design-system component or a class it exports (`textLook`, `listRow`, `stripTab`). `src/styles.test.ts` fails on a feature file that sets a look; when one is missing, add a component or a prop to the design system.
 - A pattern used by several screens becomes a design-system component, not a copied class string.
 - Tokens are set in `design-system/tokens/*.css` and, for colours, `design-system/theme/dark.css` and `light.css`, and reach Tailwind through `design-system/theme/globals.css`. Keep them, `tokens/tokens.json` and `DESIGN.md` in step: `tokens/tokens.test.ts` fails until they agree.
