@@ -8,6 +8,7 @@ import (
 	"runtime"
 
 	"github.com/wailsapp/wails/v3/pkg/application"
+	"github.com/wailsapp/wails/v3/pkg/updater"
 
 	"wayfare/internal/core/cookies"
 	"wayfare/internal/services/bodies"
@@ -18,12 +19,17 @@ import (
 	"wayfare/internal/services/requests"
 	"wayfare/internal/services/runs"
 	"wayfare/internal/services/settings"
+	"wayfare/internal/services/updates"
 	"wayfare/internal/store/appfolders"
 )
 
 // Run sets up the services and the window, and runs the app until it is closed.
 // assets is the built frontend, which main embeds.
 func Run(assets fs.FS) error {
+	// To install an update, the app starts a second copy of itself, which swaps the
+	// files and exits here. It comes first, as that copy needs nothing else.
+	updater.HandleHelperMode()
+
 	configDir, err := os.UserConfigDir()
 	if err != nil {
 		return err
@@ -43,6 +49,14 @@ func Run(assets fs.FS) error {
 		return err
 	}
 
+	updateService, err := updates.New(func() bool {
+		saved, _ := settingsService.Load() // It gives the defaults with an error.
+		return saved.CheckForUpdates
+	})
+	if err != nil {
+		return err
+	}
+
 	app := application.New(application.Options{
 		Name:        "Wayfare",
 		Description: "Desktop API client",
@@ -54,6 +68,7 @@ func Run(assets fs.FS) error {
 			application.NewService(collectionService),
 			application.NewService(historyService),
 			application.NewService(extensionService),
+			application.NewService(updateService),
 			// a picture or a PDF is drawn from its file, at bodies.Route
 			application.NewServiceWithOptions(bodyService, application.ServiceOptions{Route: bodies.Route}),
 		},
