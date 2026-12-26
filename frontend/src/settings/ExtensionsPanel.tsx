@@ -20,6 +20,7 @@ const rowId = (type: ExtensionType, id: string) => `extension-${type}-${id}`;
 export function ExtensionsPanel(props: {shown: boolean; pointed: boolean}) {
     let back: HTMLButtonElement | undefined;
     let fromFile: HTMLButtonElement | undefined;
+    let field: HTMLInputElement | undefined;
     const [opened, setOpened] = createSignal('');
     const [search, setSearch] = createSignal('');
     const [filter, setFilter] = createSignal(ExtensionFilter.All);
@@ -68,11 +69,19 @@ export function ExtensionsPanel(props: {shown: boolean; pointed: boolean}) {
         <Show
             when={onPage()}
             fallback={
-                <div class="flex flex-col gap-3">
+                <div class="flex flex-col gap-2">
+                    <div class="flex items-center justify-between gap-2">
+                        <Text as="h2" variant="subtitle">Browse extensions</Text>
+                        <Button ref={(el: HTMLButtonElement) => { fromFile = el; }} variant="link" class="flex-none" aria-label="Install from file" title="Install from file" onClick={() => open(FILE)}>
+                            <Icon name={IconName.FileUp} size="sm"/>
+                            From file
+                        </Button>
+                    </div>
                     <div class="flex items-center gap-2">
                         <div class="relative min-w-0 flex-1" data-autofocus={props.pointed ? '' : undefined}>
                             <Icon name={IconName.Search} size="sm" tone="muted" quiet class="pointer-events-none absolute inset-y-0 left-2.5 my-auto"/>
                             <Input
+                                ref={(el: HTMLInputElement) => { field = el; }}
                                 search
                                 iconRoom
                                 type="search"
@@ -82,9 +91,8 @@ export function ExtensionsPanel(props: {shown: boolean; pointed: boolean}) {
                                 onInput={(e) => setSearch(e.currentTarget.value)}
                             />
                         </div>
-                        <Button ref={(el: HTMLButtonElement) => { fromFile = el; }} size="icon" variant="ghost" class="flex-none" aria-label="Install from file" title="Install from file" onClick={() => open(FILE)}>
-                            <Icon name={IconName.FileUp}/>
-                        </Button>
+                        {/* the list follows the typing, so this only goes to the field */}
+                        <Button size="sm" variant="outline" class="flex-none" onClick={() => field?.focus()}>Search</Button>
                     </div>
                     <Segmented name="extension-filter" label="Show" value={filter()} options={Object.values(ExtensionFilter)} onChange={setFilter}/>
                     <Show when={toolError()}><ErrorText>{toolError()}</ErrorText></Show>
