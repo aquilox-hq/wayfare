@@ -2,16 +2,18 @@ A beta of Wayfare 1.1, a desktop API client for macOS, Windows and Linux.
 
 Your files from the earlier betas open as they are. If something does not work, please report it (see the end).
 
-## New since 1.0.0-beta.3
+## New since 1.1.0-beta.1
 
-- **Updates from inside the app:** when there is a new version, a button in the status bar downloads it and restarts into it, on macOS, Windows and with the AppImage. Only files signed by Wayfare are installed. Earlier versions cannot do this, so install this one by hand. This beta will offer you 1.1.0 when it is out.
-- **Your tabs come back:** the saved requests you had open open again at the next start. New requests and unsaved changes do not.
-- **Quitting asks first** if you would lose unsaved work, a typed token, password or key, or a test run in progress.
-- **One window:** opening Wayfare again shows the window that is already open.
-- **About** shows your system's version, copies the details for a bug report, and links to the website, the release notes and the source code.
-- **Settings and Environments** no longer open where you left them: Settings opens at Appearance, and Environments at the one in use.
-- **Safer deletes:** a collection that could not be deleted keeps its history and test history.
-- **A new ID on Linux:** the app is now `com.aquilox.wayfare`. If you pinned Wayfare to your dock or panel and it no longer opens from there, pin it again.
+If you have 1.1.0-beta.1, install this one by hand: that version is offered only full releases.
+
+- **Beta updates:** Settings → About now lets you choose an update channel. Stable, the default, offers full releases only. Choose Beta to be offered the next betas too. Leaving Beta never installs an older version.
+- **Themes to install:** Settings → Extensions lists themes and tools. Search or filter the list, then open one to install, update or uninstall it. An installed theme also appears in Settings → Appearance.
+- **Your own themes:** install a theme from a file. The [guide](../../blob/main/docs/themes.md) shows how to make one.
+- **PyCharm, Apple Music and Spotify are now themes to install.** Only Wayfare Dark and Wayfare Light come with the app. If you used one of the others, you see Wayfare's colours until you install it from Settings → Extensions.
+- **A file in the command line tool's place:** if you already have your own `wayfare-cli` there, Settings → Extensions offers to replace it, which keeps yours under another name, or to delete it. Both ask first.
+- **About** has a simpler layout. Copy details is gone; select the version and platform to copy them.
+
+Coming from 1.0.0-beta.3 or earlier? See also [what was new in 1.1.0-beta.1](../../releases/tag/v1.1.0-beta.1).
 
 ## What's in it
 
@@ -26,7 +28,7 @@ Your files from the earlier betas open as they are. If something does not work, 
 - **History:** what you sent, for each collection, ready to open again.
 - **cURL:** paste a command into the URL bar, or copy any request as one.
 - **Keyboard:** a command palette (⌘K or Ctrl K) that runs commands and finds requests and tabs, and ⌘/Ctrl T, W, S and Enter.
-- **Settings:** theme and palette, timing chart, redirects, retries, timeout, TLS verification and cookies.
+- **Settings:** dark and light themes, with more to install, timing chart, redirects, retries, timeout, TLS verification and cookies.
 
 ## Downloads
 
@@ -54,7 +56,7 @@ These builds are **not signed**, so your system will warn you the first time. Th
 - Scripts that use `wa.*` do not run in Postman.
 - An AppImage run on its own is not added to your applications, so Linux shows its ID (`com.aquilox.wayfare`) and a generic icon. Use the `.deb` or `.rpm` to avoid that.
 - If you install `wayfare-cli` from Settings → Extensions, it goes in a folder of yours: `~/.local/bin`, or `%LocalAppData%\Programs\wayfare-cli` on Windows. Deleting the app does not delete it, so press Uninstall in Settings → Extensions first.
-- Wayfare looks for a new version on GitHub as it starts and once a day. You can turn this off in Settings → About. The `.deb` and `.rpm` say when there is one, but you install it yourself.
+- Wayfare looks for a new version on GitHub as it starts and once a day. You can turn this off in Settings → About. It also reads the list of extensions from GitHub when you open Settings → Extensions. The `.deb` and `.rpm` say when there is one, but you install it yourself.
 
 ## Report a problem
 
