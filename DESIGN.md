@@ -15,7 +15,7 @@ This system was built from scratch for this project's screen designs, not conver
 
 Colors are organized by role, not by hue, so a screen is built from what each color *means* (`surface`, `accent`, `method-get`) rather than a specific hex. Every theme shares the same token names; only the values differ.
 
-The dark and the light theme can each be drawn in one of four palettes (sets of colours), eight in all. Wayfare's own, `dark` and `light`, are warm, with the burnt orange accent. PyCharm's, `pycharm-dark` and `pycharm-light`, take the colours of JetBrains' New UI: cool blue-greys, with a darker editor beside lighter tool windows, and its blue accent. Apple Music's, `apple-music-dark` and `apple-music-light`, take the colours of Apple's Music app: neutral system greys and its red accent. Spotify's, `spotify-dark` and `spotify-light`, are near-black panels on black with its green accent, and a light of Wayfare's own in that manner, as Spotify has none. The roles stay the same in each, so a screen built from tokens works in all eight.
+Two palettes (sets of colours) come with the app, Wayfare's own: `dark` and `light`, warm, with the burnt orange accent. Every other theme is an extension that the user installs, a JSON file with the same roles (`docs/themes.md`); those in the catalogue are in `extensions/theme/`. The roles stay the same in each, so a screen built from tokens works in all of them. Check a new screen in a theme that is far from Wayfare's own too: PyCharm Dark has a `surface` much lighter than its `well`, and Spotify Dark a black `ground`.
 
 - **Grounds:** `ground` → `surface` → `raised` is the back-to-front stack — page background, then panels, then cards and menus on top of those. The work area has two tones in every theme: `pane`, a tint of the sidebar's `surface`, for the request side (selected tab, URL row, request editor), and `well` for the response: darker than `pane` in the dark themes, white in the light.
 - **Borders:** `border` for ordinary hairlines, `border-strong` for inputs and anything that needs to read clearly against its surface.
@@ -93,7 +93,7 @@ The logo is a mark (an arc over a dot: a reduced ping) and the wordmark WAYFARE 
 
 The system is ported to Tailwind v4 and SolidJS, in `frontend/src/design-system/`.
 
-- `tokens/tokens.json` is the source of the values. `tokens/*.css` sets them, one file per concern (`spacing`, `radius`, `sizes`, `layers`, `motion`, `typography`); a file in `theme/` for each palette, named by its id in `tokens.json` (`dark.css`, `pycharm-light.css`…), sets its colours; `theme/globals.css` exposes them all to Tailwind. Change them, and this file's tables, together: `tokens.test.ts` fails until they agree
+- `tokens/tokens.json` is the source of the values. `tokens/*.css` sets them, one file per concern (`spacing`, `radius`, `sizes`, `layers`, `motion`, `typography`); a file in `theme/` for each palette, named by its id in `tokens.json` (`dark.css`, `light.css`), sets its colours; `theme/globals.css` exposes them all to Tailwind. Change them, and this file's tables, together: `tokens.test.ts` fails until they agree
 - Colours: `bg-ground`, `bg-pane`, `bg-field`, `bg-field-soft`, `bg-well`, `bg-well-soft`, `bg-surface`, `bg-raised`, `bg-selected`, `text-foreground` (token `text`), `text-muted`, `text-faint`, `border-border`, `border-border-strong`, `text-accent`, `bg-accent-wash`, `text-success`, `text-method-get` and so on. Tailwind's default palette is switched off
 - Type: `type-display`, `type-title`, `type-subtitle`, `type-body`, `type-body-strong`, `type-small`, `type-label`, `type-label-sm`, `type-code`, `type-code-sm`, `type-code-dense`, `type-menu`, `type-menu-code`
 - Spacing: Tailwind's 4px steps match the scale (`p-4` is `--space-4`). Whole steps only, and `0.5` (2px) for a nudge; no `1.5` or `2.5`
@@ -106,11 +106,11 @@ The system is ported to Tailwind v4 and SolidJS, in `frontend/src/design-system/
   - `theme/`: the two themes' colours and `globals.css`
   - `primitives/`: `Text` (and `textLook`), `Separator`, `Divided`
   - `icons/`: `Icon`, `Logo`
-  - `components/`, a folder each, holding `Name.tsx`, `Name.types.ts` (props and variants), `Name.styles.ts` (the maps of classes, when it has some) and `index.ts`: `Bar`, `BarButton`, `BodyPreview`, `Breadcrumb`, `Button`, `CaptionButton`, `Card`, `Checkbox`, `Code`, `CodeEditor`, `ContextMenu`, `CountChip`, `Disclosure`, `DropLine`, `DropZone`, `Dropdown`, `EmptyState`, `ErrorText`, `Floating`, `Highlight`, `Hint`, `HtmlPreview`, `IconBadge`, `Input` (and `Field`), `Kbd`, `ListRow` (the `listRow` look, and `ListRowButton`), `Loading` (and `LoadingBar`), `MethodDropdown`, `MethodTag`, `Modal` (and `ModalActions`), `Panel`, `Pill`, `ReadOnlyTable`, `RowAction`, `Segmented`, `Splitter`, `Stat`, `StatusBadge`, `StatusDot`, `StatusIcon`, `StatusText`, `Switch`, `Table` (and its parts, `CellButton` and `rowMark`), `Tabs`, `TabStrip` (`stripTab`, `StripButton`), `TextButton`, `ThemeCards`, `Track` (and `TrackFill`, `TrackSegment`), `UrlField`, `VariableInput`, `VariableList` (and `createSuggestions`)
+  - `components/`, a folder each, holding `Name.tsx`, `Name.types.ts` (props and variants), `Name.styles.ts` (the maps of classes, when it has some) and `index.ts`: `Bar`, `BarButton`, `BodyPreview`, `Breadcrumb`, `Button`, `CaptionButton`, `Card`, `Checkbox`, `Code`, `CodeEditor`, `ContextMenu`, `CountChip`, `Disclosure`, `DropLine`, `DropZone`, `Dropdown`, `EmptyState`, `ErrorText`, `Floating`, `Highlight`, `Hint`, `HtmlPreview`, `IconBadge`, `Input` (and `Field`), `Kbd`, `ListRow` (the `listRow` look, and `ListRowButton`), `Loading` (and `LoadingBar`), `MethodDropdown`, `MethodTag`, `Modal` (and `ModalActions`), `Panel`, `Pill`, `ReadOnlyTable`, `RowAction`, `Screenshot`, `Segmented`, `Splitter`, `Stat`, `StatusBadge`, `StatusDot`, `StatusIcon`, `StatusText`, `Switch`, `Table` (and its parts, `CellButton` and `rowMark`), `Tabs`, `TabStrip` (`stripTab`, `StripButton`), `TextButton`, `ThemeCards` (and `ThemePreview`), `Track` (and `TrackFill`, `TrackSegment`), `UrlField`, `VariableInput`, `VariableList` (and `createSuggestions`)
 - **Features arrange; the design system looks.** A feature's component sets only layout: flex and grid, gaps, padding and margins, sizes, overflow, position, truncation, alignment. Colour, type, borders, radius, backgrounds, shadows and opacity come from a design-system component (`Text`, `Card`, `Bar`…) or a class it exports (`textLook`, `listRow`, `stripTab`). `src/styles.test.ts` reads every feature `.tsx` and fails on a class that sets a look. When a look is missing, add a component or a prop here, with its section below, rather than writing the classes in a feature
 - HTTP methods: the `Method` enum (`lib/method.ts`, also offered by the design system), not strings; their colours are `MethodTag`'s (`methodColor`)
 - Tab panels: give each the id from `panelId(name, tab.id)`
-- Theme: `data-theme` on `<html>` names the palette in use, one of the ids in `tokens.json` (`"dark"`, `"pycharm-light"`, `"apple-music-dark"`…). The Theme setting (System, Dark or Light; dark by default) picks the dark or the light theme, System following the computer, and the `darkPalette` and `lightPalette` settings say which palette each is drawn in (Wayfare's by default)
+- Theme: `data-theme` on `<html>` names the palette in use, one of the ids in `tokens.json` (`"dark"` or `"light"`) or that of an installed theme, whose colours `theme/themeRule.ts` writes as a rule. A theme may leave out colours, and those are made of its others: when a token is added, say there how, or it is taken from Wayfare's palette of the same mode, and add its name to Go's list (`internal/core/themes`). The Theme setting (System, Dark or Light; dark by default) picks the dark or the light theme, System following the computer, and the `darkPalette` and `lightPalette` settings say which palette each is drawn in (Wayfare's by default)
 - Text selection is off for UI chrome (labels, tabs, buttons, the sidebar). Inputs, `pre` and `code` stay selectable; add `select-text` to any other text a developer would copy.
 
 ## Tokens
@@ -179,96 +179,6 @@ A colour is used whole or as one of these tokens, never with an opacity of its o
 | `--timing-tls` | #b394e8 | #7650b8 | TLS handshake bar. |
 | `--timing-waiting` | #6fc383 | #2e8a4e | Waiting for the first byte. |
 | `--timing-download` | #6ca9ee | #2f6fb3 | Downloading the body. |
-
-### Color · PyCharm palettes
-
-The two PyCharm palettes give each role the value below, from JetBrains' New UI palette: `#1e1f22` for the editor and `#2b2d30` for tool windows in the dark, `#ffffff` and `#f7f8fa` in the light, and `#3574f0` as the accent in both. Three dark tones are Wayfare's own steps between the palette's greys, as the roles need more tones than it has: `well` and `field`, a shade under the editor, `well-soft`, between the editor and the tool windows, and `raised`, a shade over the tool windows. The other colours, `success-wash`, `warning-wash`, `danger-wash`, `danger-tint`, `row-hover`, `method-get`, `method-post`, `method-put`, `method-patch`, `method-delete`, `timing-dns`, `timing-tcp`, `timing-tls`, `timing-waiting`, `timing-download`, are as in Dark and Light, so a method or a timing phase keeps its colour, and each wash and tint is made from the theme's own status colour as in the tables above.
-
-| token | PyCharm dark | PyCharm light |
-| --- | --- | --- |
-| `ground` | #1e1f22 | #f7f8fa |
-| `pane` | #1e1f22 | #ffffff |
-| `well` | #191a1c | #ffffff |
-| `well-soft` | #242629 | #ffffff |
-| `field` | #191a1c | #ffffff |
-| `field-soft` | #1e1f22 | #ffffff |
-| `surface` | #2b2d30 | #f7f8fa |
-| `raised` | #303235 | #ffffff |
-| `selected` | #43454a | #dfe1e5 |
-| `selected-hover` | #4e5157 | #c9ccd6 |
-| `border` | #393b40 | #ebecf0 |
-| `border-strong` | #4e5157 | #c9ccd6 |
-| `text` | #dfe1e5 | #27282e |
-| `text-muted` | #9da0a8 | #6c707e |
-| `text-faint` | #6f737a | #818594 |
-| `scrim` | rgb(0 0 0 / 0.55) | rgb(39 40 46 / 0.3) |
-| `accent` | #3574f0 | #3574f0 |
-| `accent-wash` | #25324d | #edf3ff |
-| `accent-ink` | #ffffff | #ffffff |
-| `success` | #5fad65 | #1f7536 |
-| `warning` | #e08855 | #b85516 |
-| `danger` | #e37774 | #cc3645 |
-| `info` | #6b9bfa | #315fbd |
-
-### Color · Apple Music palettes
-
-The two Apple Music palettes take the colours of Apple's Music app on the Mac: `#1c1c1e` for the content and `#2c2c2e` for the sidebar in the dark, `#ffffff` and `#f2f2f7` in the light, and Apple Music's red, `#fa2d48`, as the accent in both. Text, borders and fills are Apple's system greys; the status colours are Apple's own, in the light their higher-contrast forms so that they read on white. As with PyCharm, `well`, `well-soft`, `field` and `raised` in the dark are Wayfare's own steps between the greys; in the light, `text-faint` is a step darker than Apple's tertiary grey, so it reads on the sidebar, and `ground` is the white of the content, so that a field on it stands apart from the grey bars. Its accent is a red close to `danger`, so here more than anywhere a status keeps its words. The other colours (`success-wash`, `warning-wash`, `danger-wash`, `danger-tint`, `row-hover`, `method-get`, `method-post`, `method-put`, `method-patch`, `method-delete`, `timing-dns`, `timing-tcp`, `timing-tls`, `timing-waiting`, `timing-download`) are as in Dark and Light.
-
-| token | Apple Music dark | Apple Music light |
-| --- | --- | --- |
-| `ground` | #1c1c1e | #ffffff |
-| `pane` | #1c1c1e | #ffffff |
-| `well` | #171719 | #ffffff |
-| `well-soft` | #242426 | #ffffff |
-| `field` | #171719 | #ffffff |
-| `field-soft` | #1c1c1e | #ffffff |
-| `surface` | #2c2c2e | #f2f2f7 |
-| `raised` | #323234 | #ffffff |
-| `selected` | #3a3a3c | #e5e5ea |
-| `selected-hover` | #48484a | #d1d1d6 |
-| `border` | #38383a | #e0e0e5 |
-| `border-strong` | #48484a | #c6c6c8 |
-| `text` | #f5f5f7 | #1d1d1f |
-| `text-muted` | #98989d | #6e6e73 |
-| `text-faint` | #636366 | #77777c |
-| `scrim` | rgb(0 0 0 / 0.55) | rgb(29 29 31 / 0.3) |
-| `accent` | #fa2d48 | #fa2d48 |
-| `accent-wash` | #3d1f24 | #ffeaed |
-| `accent-ink` | #ffffff | #ffffff |
-| `success` | #30d158 | #248a3d |
-| `warning` | #ff9f0a | #c93400 |
-| `danger` | #ff453a | #d70015 |
-| `info` | #409cff | #0040dd |
-
-### Color · Spotify palettes
-
-Spotify Dark takes the colours of Spotify's app: black (`#000000`) between the panels, `#121212` for the sidebar and bars, `#181818` for the content, lighter `#1f1f1f` fields as Spotify's search box has, and Spotify's green, `#1ed760`, as the accent, with black on it. Spotify has no light mode, so Spotify Light is Wayfare's own in its manner: white content, `#f3f3f3` bars, `#121212` text, and a deeper green, `#16803c`, with white on it, as Spotify's green on white could not be read (about 1.9:1). In both, `success` is a green close to the accent, so a status keeps its words. The other colours (`success-wash`, `warning-wash`, `danger-wash`, `danger-tint`, `row-hover`, `method-get`, `method-post`, `method-put`, `method-patch`, `method-delete`, `timing-dns`, `timing-tcp`, `timing-tls`, `timing-waiting`, `timing-download`) are as in Dark and Light.
-
-| token | Spotify dark | Spotify light |
-| --- | --- | --- |
-| `ground` | #000000 | #ffffff |
-| `pane` | #181818 | #ffffff |
-| `well` | #121212 | #ffffff |
-| `well-soft` | #121212 | #ffffff |
-| `field` | #1f1f1f | #ffffff |
-| `field-soft` | #1f1f1f | #ffffff |
-| `surface` | #121212 | #f3f3f3 |
-| `raised` | #282828 | #ffffff |
-| `selected` | #333333 | #e8e8e8 |
-| `selected-hover` | #3e3e3e | #dedede |
-| `border` | #292929 | #e5e5e5 |
-| `border-strong` | #3e3e3e | #cfcfcf |
-| `text` | #f5f5f5 | #121212 |
-| `text-muted` | #b3b3b3 | #6a6a6a |
-| `text-faint` | #7c7c7c | #7c7c7c |
-| `scrim` | rgb(0 0 0 / 0.7) | rgb(18 18 18 / 0.3) |
-| `accent` | #1ed760 | #16803c |
-| `accent-wash` | #14301e | #e3f5e9 |
-| `accent-ink` | #000000 | #ffffff |
-| `success` | #1ed760 | #107a35 |
-| `warning` | #ffa42b | #b35900 |
-| `danger` | #f3727f | #c4162a |
-| `info` | #3d91f4 | #1e5fc2 |
 
 ### Type
 
@@ -532,9 +442,9 @@ A short task over the app that doesn't need the screen behind it, such as Settin
 
 - Centred, 460px wide, `pane` background (a tint of the sidebar's colour), `radius-lg`, over a `scrim`.
 - The `lg` size is 760px wide with its content edge to edge, for a dialog with a sidebar, such as Settings: 160px of vertical tabs (Appearance and Requests at the top, Extensions, Shortcuts and About at the foot), then a scrolling panel, 480px high so that it does not jump between tabs. Each tab has its section's 14px icon before its label, and so has each group's heading in Shortcuts. Settings starts at Appearance each time it opens, and Extensions at its list, unless it is opened at one setting or at Shortcuts. Environments starts at the environment in use, unless it is opened at a set of variables that scripts keep.
-- Extensions in Settings is a list, then a page for the one opened, in the same panel. A row is a `ListRow` `item`: a neutral `IconBadge`, the name over what it does in `small`, a `Pill` that says how it is (Installed, Update available, Not installed), and a chevron. The page starts with a ghost button back to the list, then a header: a `lg` badge, the name in `subtitle` with the pill beside it, one line on what it does, and its buttons at the right, Install or Update the `primary` one. Under it are Overview, Usage and Information (a `dl`: publisher, version, download, license, location), each with a `label` heading and ruled off by a hairline. The focus goes to the back button on opening, and to the row on going back. "Install extensions" in the command palette opens the list, pointing at its row (`Highlight`) with the focus on it.
+- Extensions in Settings is a list, then a page for the one opened, in the same panel. Over the list are its title, "Browse extensions", in `subtitle`, with a `link` button at the right, "From file", after its icon (`FileUp`); a `search` field with an `sm` `outline` button, "Search", which goes to the field, as the list follows the typing; then a `Segmented` that keeps All, Installed, Themes or Tools; under them, Installed and Available, each with a `label` heading. A row is a `ListRow` `item`: an `IconBadge` with the extension's own icon, or the icon of its type, the name over one line in `small` (what it does, or "Dark theme · Publisher"), a `Pill` when there is something to say (In use, Installed, Update available, Needs Wayfare 1.3.0, Cannot be used), and a chevron. The page starts with a ghost button back to the list, then a header: a `lg` badge, the name in `subtitle` with the pill beside it, one line on what it is, and its buttons at the right, the next step the `primary` one (Install, Update, Use theme). Uninstall asks in the same place. Under it is what the extension is, for a theme a `ThemePreview` beside its description and any `Screenshot`, then Information (a `dl`), with a `label` heading and ruled off by a hairline. The focus goes to the back button on opening, and to the row on going back. "Install extensions" in the command palette opens the list with the focus in the search.
 - About in Settings is the logo (`Logo large`) over one line on what the app is, then three parts, each under a hairline. First a `dl`: version, platform and license. Then how an update is, in `body-strong` (`success` with a check when up to date, a spinner while it checks, a bar while it downloads, or an error), with one `md` button at the right for the next step (`outline` to check, cancel or open the Releases page, `primary` to update or restart), and under it why the app cannot update itself, with the command to copy; below that, the switch for checking automatically. Last the links (Website, Release notes, Source code, Report a problem), each a `ListRow` `item` with an arrow at its right, which open in the browser.
-- In a dialog with a sidebar (`sidebar`: Settings, Environments), the header and the sidebar are on `surface` and the work area on `well-soft`, so it reads apart from its frame. Where a palette's `surface` is much lighter than its `well`, as in PyCharm's and Apple Music's dark, `well-soft` lies between the two; elsewhere it is the same as `well`.
+- In a dialog with a sidebar (`sidebar`: Settings, Environments), the header and the sidebar are on `surface` and the work area on `well-soft`, so it reads apart from its frame. Where a palette's `surface` is much lighter than its `well`, as in the PyCharm Dark and Apple Music Dark themes, `well-soft` lies between the two; elsewhere it is the same as `well`.
 - The `xl` size is 1040px wide (less in a narrow window), content edge to edge, for a table whose names need the room, such as Test history.
 - The `full` size fills the window but for a 32px margin, for reading something large, such as a response body. Its content runs edge to edge.
 - A 36px header with the title in `body-strong` and a close button that fills its right corner, 40px wide; Escape and a click on the scrim also close it.
@@ -579,6 +489,10 @@ A small icon button that acts on its row: remove a header or a variable, close a
 - 20px square, `radius-sm`, a 14px icon in `text-faint`; under the pointer, `text` on `selected`.
 - `reveal="hover"` (the default) hides it until its row, the nearest `group`, is under the pointer or has the focus, or the button itself has it, so a list stays calm. `reveal="always"` keeps it there, as on the selected tab.
 - Its `label` is said by a screen reader and is its tooltip, unless a `title` says more ("Close (⌘ W)").
+
+### Screenshot
+
+A picture of an extension at work, on its page: as wide as its place, with a `border` edge and `radius-md`. One that cannot be loaded is left out.
 
 ### Segmented
 
@@ -710,10 +624,12 @@ A strip of a pane ruled off by a hairline: the top bar, the status bar, a toolba
 
 The Theme setting: System, Dark and Light, each a 150×95px miniature of Wayfare's window (`radius-md`, a `border` edge) with its name under it, 12px apart. The drawing holds the logo mark, saved requests in their method colours, the URL field and `accent` Send button, then the request beside its response. It is a sketch: a few large shapes, not every part of the window. Each drawing is in its own theme's colours, in the palette chosen for it (`darkPalette`, `lightPalette`), whichever is in use; System is dark on the left half and light on the right.
 
-- `below` puts something under a card in place of its name, outside its label so that clicking it does not pick the card; the name is then only read out. Settings puts a 28px `ghost` `Dropdown` there, under Dark and Light, picking the palette each is drawn in (Wayfare, PyCharm, Apple Music or Spotify, as Wayfare Dark, PyCharm Dark and so on, and the same for Light). System keeps its name.
+- `below` puts something under a card in place of its name, outside its label so that clicking it does not pick the card; the name is then only read out. Settings puts a 28px `ghost` `Dropdown` there, under Dark and Light, picking the palette each is drawn in (Wayfare's own, then the installed themes of that mode), and ending with More themes, which goes to Extensions. System keeps its name.
 
 - The chosen card has a 2px `accent` outline, 2px off it, and its name is `body-strong` in `text`; the others are `text-muted`.
 - Native radio buttons: the arrow keys move and choose. Keyboard focus adds an `accent-wash` ring around the outline.
+
+`ThemePreview` is one of these miniatures on its own, for the page of a theme, in the `palette` it is given.
 
 ### Separator and Divided
 
@@ -727,6 +643,7 @@ An icon on a tile of its tone's wash: what a thing is, or how something went.
 - Square (`radius-md`) for what a thing is: a runner's folder or collection (`md`, 36px). `round` for how something went: a run's outcome (`md`), a failed send (`lg`, 40px).
 - `tone` is `neutral` (`muted` on `selected`), `success`, `warning` or `danger`, each on its own wash.
 - The icon is its child; its meaning is said in words beside it.
+- `picture` is the address of the thing's own icon, such as an extension's, which fills the tile. The child is shown while there is none, or when it cannot be loaded.
 
 ### Kbd
 

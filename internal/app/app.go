@@ -13,6 +13,7 @@ import (
 	"github.com/wailsapp/wails/v3/pkg/updater"
 
 	"wayfare/internal/core/cookies"
+	release "wayfare/internal/core/extensions"
 	"wayfare/internal/services/bodies"
 	"wayfare/internal/services/collections"
 	"wayfare/internal/services/environments"
@@ -22,6 +23,7 @@ import (
 	"wayfare/internal/services/runs"
 	"wayfare/internal/services/session"
 	"wayfare/internal/services/settings"
+	"wayfare/internal/services/themes"
 	"wayfare/internal/services/updates"
 	"wayfare/internal/store/appfolders"
 )
@@ -60,6 +62,12 @@ func Run(assets fs.FS) error {
 		return err
 	}
 
+	current, err := release.Current()
+	if err != nil {
+		return err
+	}
+	themeService := themes.New(folders.Themes, current.Tag)
+
 	updateService, err := updates.New(func() bool {
 		saved, _ := settingsService.Load() // It gives the defaults with an error.
 		return saved.CheckForUpdates
@@ -95,6 +103,7 @@ func Run(assets fs.FS) error {
 			application.NewService(collectionService),
 			application.NewService(historyService),
 			application.NewService(extensionService),
+			application.NewService(themeService),
 			application.NewService(updateService),
 			// a picture or a PDF is drawn from its file, at bodies.Route
 			application.NewServiceWithOptions(bodyService, application.ServiceOptions{Route: bodies.Route}),

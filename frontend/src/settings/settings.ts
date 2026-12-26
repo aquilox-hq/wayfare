@@ -2,10 +2,13 @@
 // and applies them.
 import {createSignal} from "solid-js";
 import {SettingsService} from "../../bindings/wayfare/internal/services/settings";
-import {Palette, Theme, type Settings} from "../../bindings/wayfare/internal/store/settings";
+import {Palette} from "../../bindings/wayfare/internal/core/themes";
+import {Theme, type Settings} from "../../bindings/wayfare/internal/store/settings";
 import {setMotion} from "../design-system/tokens/motion";
+import {paletteToDraw} from "../lib/palettes";
+import {installedNow, readThemes, themes} from "./themes";
 
-export {Palette, Theme};
+export {Theme};
 
 const systemDark = window.matchMedia('(prefers-color-scheme: dark)');
 
@@ -20,8 +23,8 @@ export {settings, dark, settingsError};
 function apply(next: Settings) {
     saved = next;
     const isDark = next.theme === Theme.ThemeSystem ? systemDark.matches : next.theme === Theme.ThemeDark;
-    // theme/<palette>.css colours the window by this attribute
-    document.documentElement.dataset.theme = isDark ? next.darkPalette : next.lightPalette;
+    // theme/<palette>.css, or the rule of an installed theme, colours the window by this attribute
+    document.documentElement.dataset.theme = paletteToDraw(isDark, isDark ? next.darkPalette : next.lightPalette, installedNow());
     setMotion(next.animations);
     show(next);
     setDark(isDark);
@@ -29,9 +32,22 @@ function apply(next: Settings) {
 
 systemDark.addEventListener('change', () => apply(saved));
 
+/** The palette that the dark or the light theme is drawn in. */
+export const palette = (dark: boolean) => paletteToDraw(dark, dark ? settings().darkPalette : settings().lightPalette, themes());
+
+/** Read the installed themes again, and draw the window in what is there now. */
+export async function loadThemes() {
+    await readThemes();
+    apply(saved);
+}
+
 export async function loadSettings() {
+    // the themes first, or the window would be drawn in Wayfare's own colours for a moment
+    const reading = readThemes();
     try {
-        apply(await SettingsService.Load());
+        const loaded = await SettingsService.Load();
+        await reading;
+        apply(loaded);
     } catch (error) {
         setError(`Settings could not be loaded. ${error}`);
     }

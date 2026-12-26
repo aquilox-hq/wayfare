@@ -34,6 +34,9 @@ var (
 	PostmanEnvironment = Kind{Label: "Postman environment", Extension: ".json"}
 )
 
+// ThemeFile is a theme, as the catalogue and other publishers give it.
+var ThemeFile = Kind{Label: "Wayfare theme", Extension: ".json"}
+
 // PickToOpen asks the user for a file of a kind to read. It returns "" if none
 // was chosen.
 func PickToOpen(title string, kind Kind) (string, error) {

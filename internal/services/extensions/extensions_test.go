@@ -242,3 +242,49 @@ func TestSaysHowTheToolGetsOnThePath(t *testing.T) {
 	}
 	says("nothing to add", "", "")
 }
+
+func TestReplacesAFileOnlyWhenAsked(t *testing.T) {
+	s := service(t, "v1", "one")
+	if err := os.MkdirAll(filepath.Dir(s.store.Program), 0o755); err != nil {
+		t.Fatal(err)
+	}
+	if err := os.WriteFile(s.store.Program, []byte("mine"), 0o755); err != nil {
+		t.Fatal(err)
+	}
+	if got, err := s.Status(); err != nil || got.State != Foreign || got.Backup != program+".old" {
+		t.Errorf("got %+v, %v", got, err)
+	}
+	if _, err := s.Install(t.Context()); !errors.Is(err, store.ErrForeign) {
+		t.Errorf("Install: got %v", err)
+	}
+
+	// A download that fails leaves the user's file in its place.
+	good := s.downloads
+	s.downloads += "/gone"
+	if _, err := s.Replace(t.Context()); err == nil {
+		t.Error("no error from a download that is gone")
+	}
+	state(t, s, Foreign, "")
+
+	s.downloads = good
+	if got, err := s.Replace(t.Context()); err != nil || got.State != Installed || got.Backup != "" {
+		t.Errorf("Replace: got %+v, %v", got, err)
+	}
+	if data, err := os.ReadFile(s.store.Program + ".old"); err != nil || string(data) != "mine" {
+		t.Errorf("the user's file: got %q, %v", data, err)
+	}
+}
+
+func TestOffersNoReplaceWithoutATool(t *testing.T) {
+	s := service(t, "v1", "one")
+	s.release = release.Release{}
+	if err := os.MkdirAll(filepath.Dir(s.store.Program), 0o755); err != nil {
+		t.Fatal(err)
+	}
+	if err := os.WriteFile(s.store.Program, []byte("mine"), 0o755); err != nil {
+		t.Fatal(err)
+	}
+	if got, err := s.Status(); err != nil || got.State != Foreign || got.Backup != "" {
+		t.Errorf("got %+v, %v", got, err)
+	}
+}

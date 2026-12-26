@@ -8,7 +8,7 @@ export type ThemeCardsProps = {
     label: string;
     value: ThemeChoice;
     onChange: (value: ThemeChoice) => void;
-    /** The palette (a `data-theme`, such as `pycharm-dark`) the Dark card is drawn in, and System's left half. */
+    /** The palette (a `data-theme`: `dark`, or the id of an installed theme) the Dark card is drawn in, and System's left half. */
     darkPalette: string;
     /** The palette the Light card is drawn in, and System's right half. */
     lightPalette: string;

@@ -179,3 +179,95 @@ func TestThePathOfWindows(t *testing.T) {
 		t.Errorf("left %q", left)
 	}
 }
+
+// foreign puts a file of the user's in the program's place.
+func foreign(t *testing.T, s Store, text string) {
+	t.Helper()
+	if err := os.MkdirAll(filepath.Dir(s.Program), 0o755); err != nil {
+		t.Fatal(err)
+	}
+	if err := os.WriteFile(s.Program, []byte(text), 0o755); err != nil {
+		t.Fatal(err)
+	}
+}
+
+func holds(t *testing.T, path, want string) {
+	t.Helper()
+	if got, err := os.ReadFile(path); err != nil || string(got) != want {
+		t.Errorf("%s: got %q, %v, want %q", filepath.Base(path), got, err, want)
+	}
+}
+
+func TestReplaceKeepsEachFileOfTheUsers(t *testing.T) {
+	s := newStore(t)
+	for i, backup := range []string{".old", ".old-2"} {
+		text := "mine" + backup
+		foreign(t, s, text)
+		if name, err := s.Backup(); err != nil || name != s.Program+backup {
+			t.Errorf("got %s, %v", name, err)
+		}
+		if err := s.Replace("v1", []byte("program")); err != nil {
+			t.Fatal(err)
+		}
+		installed(t, s, "v1")
+		holds(t, s.Program+backup, text)
+		if i == 1 {
+			holds(t, s.Program+".old", "mine.old")
+		}
+	}
+	// With nothing of the user's in the way, it only installs.
+	if err := s.Replace("v2", []byte("program 2")); err != nil {
+		t.Fatal(err)
+	}
+	installed(t, s, "v2")
+	if name, _ := s.Backup(); name != s.Program+".old-3" {
+		t.Errorf("the app's own program was kept: next is %s", name)
+	}
+}
+
+func TestReplaceGivesTheFileBackWhenItFails(t *testing.T) {
+	s := newStore(t)
+	foreign(t, s, "mine")
+	// The note cannot be written, so the program is not either.
+	if err := os.Mkdir(filepath.Dir(s.Note), 0o500); err != nil {
+		t.Fatal(err)
+	}
+	if err := s.Replace("v1", []byte("program")); err == nil {
+		t.Fatal("no error")
+	}
+	holds(t, s.Program, "mine")
+	if _, err := os.Lstat(s.Program + ".old"); !errors.Is(err, os.ErrNotExist) {
+		t.Errorf("the backup is still there: %v", err)
+	}
+}
+
+func TestDeletesOnlyAFileThatIsNotTheApps(t *testing.T) {
+	s := newStore(t)
+	if err := s.DeleteForeign(); err == nil {
+		t.Error("no error with nothing there")
+	}
+	// Of a link, only the link goes.
+	target := filepath.Join(t.TempDir(), "mine")
+	if err := os.WriteFile(target, []byte("mine"), 0o600); err != nil {
+		t.Fatal(err)
+	}
+	if err := os.MkdirAll(filepath.Dir(s.Program), 0o755); err != nil {
+		t.Fatal(err)
+	}
+	if err := os.Symlink(target, s.Program); err != nil {
+		t.Fatal(err)
+	}
+	if err := s.DeleteForeign(); err != nil {
+		t.Fatal(err)
+	}
+	holds(t, target, "mine")
+	installed(t, s, "")
+
+	if err := s.Install("v1", []byte("program")); err != nil {
+		t.Fatal(err)
+	}
+	if err := s.DeleteForeign(); err == nil {
+		t.Error("the app's own program was deleted")
+	}
+	installed(t, s, "v1")
+}

@@ -9,9 +9,9 @@ import (
 	"io/fs"
 	"os"
 	"path/filepath"
-	"slices"
 
 	"wayfare/internal/core/engine"
+	"wayfare/internal/core/themes"
 	"wayfare/internal/store/diskfile"
 )
 
@@ -28,36 +28,13 @@ const (
 	ThemeLight  Theme = "light"
 )
 
-// Palette is the set of colours a dark or a light theme is drawn in: Wayfare's
-// own, PyCharm's, Apple Music's or Spotify's. Its value names the stylesheet that
-// holds them.
-type Palette string
-
-// The palettes, four for each theme.
-const (
-	PaletteDark            Palette = "dark"
-	PalettePyCharmDark     Palette = "pycharm-dark"
-	PaletteAppleMusicDark  Palette = "apple-music-dark"
-	PaletteSpotifyDark     Palette = "spotify-dark"
-	PaletteLight           Palette = "light"
-	PalettePyCharmLight    Palette = "pycharm-light"
-	PaletteAppleMusicLight Palette = "apple-music-light"
-	PaletteSpotifyLight    Palette = "spotify-light"
-)
-
-// darkPalettes and lightPalettes are the palettes each theme may be drawn in.
-var (
-	darkPalettes  = []Palette{PaletteDark, PalettePyCharmDark, PaletteAppleMusicDark, PaletteSpotifyDark}
-	lightPalettes = []Palette{PaletteLight, PalettePyCharmLight, PaletteAppleMusicLight, PaletteSpotifyLight}
-)
-
 // Settings is everything the user can change in the Settings dialog.
 type Settings struct {
 	Theme Theme `json:"theme"`
 	// DarkPalette colours the dark theme, and LightPalette the light one,
-	// whether picked or followed from the system.
-	DarkPalette  Palette `json:"darkPalette"`
-	LightPalette Palette `json:"lightPalette"`
+	// whether picked or followed from the system. Each may be an installed theme.
+	DarkPalette  themes.Palette `json:"darkPalette"`
+	LightPalette themes.Palette `json:"lightPalette"`
 	// Animations are the app's short fades and movements.
 	Animations bool `json:"animations"`
 	// ShowTiming draws the timing chart above a response's body.
@@ -85,7 +62,7 @@ type Settings struct {
 
 // Defaults are the settings before the user changes any.
 func Defaults() Settings {
-	return Settings{Theme: ThemeDark, DarkPalette: PaletteDark, LightPalette: PaletteLight, Animations: true, ShowTiming: true, FollowRedirects: true, Cookies: true, CheckForUpdates: true, Timeout: 30, VerifyTLS: true}
+	return Settings{Theme: ThemeDark, DarkPalette: themes.PaletteDark, LightPalette: themes.PaletteLight, Animations: true, ShowTiming: true, FollowRedirects: true, Cookies: true, CheckForUpdates: true, Timeout: 30, VerifyTLS: true}
 }
 
 // Store keeps the settings in a JSON file, at Path. Settings have no version:
@@ -138,17 +115,17 @@ func (s Store) Save(settings Settings) error {
 	return nil
 }
 
-// validate refuses a theme or palette it does not know, and numbers out of range.
+// validate refuses a theme it does not know, a palette of the other mode, and numbers out of range.
 func (s Settings) validate() error {
 	switch s.Theme {
 	case ThemeSystem, ThemeDark, ThemeLight:
 	default:
 		return fmt.Errorf("unknown theme %q", s.Theme)
 	}
-	if !slices.Contains(darkPalettes, s.DarkPalette) {
+	if !s.DarkPalette.Fits(themes.Dark) {
 		return fmt.Errorf("unknown dark palette %q", s.DarkPalette)
 	}
-	if !slices.Contains(lightPalettes, s.LightPalette) {
+	if !s.LightPalette.Fits(themes.Light) {
 		return fmt.Errorf("unknown light palette %q", s.LightPalette)
 	}
 	if s.Retries < 0 || s.Retries > engine.MaxRetries {

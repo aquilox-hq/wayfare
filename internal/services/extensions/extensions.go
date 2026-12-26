@@ -1,5 +1,5 @@
-// Package extensions is the service that installs and removes the parts of Wayfare
-// that not everyone needs. The command line tool is the only one.
+// Package extensions is the service that lists the extensions of the catalogue, and
+// installs and removes the command line tool. Themes have a service of their own.
 package extensions
 
 import (
@@ -12,6 +12,7 @@ import (
 	"strings"
 	"sync"
 
+	"wayfare/internal/core/catalogue"
 	release "wayfare/internal/core/extensions"
 	"wayfare/internal/core/updates"
 	store "wayfare/internal/store/extensions"
@@ -34,7 +35,7 @@ const (
 	Installed State = "installed" // It is of the app's own version.
 	Outdated  State = "outdated"  // It is of another version of the app, and can be updated.
 	// Foreign is a file in the tool's place that the app did not install, and so
-	// leaves alone.
+	// leaves alone, unless the user asks to replace or delete it.
 	Foreign State = "foreign"
 	// Unavailable means that this app was not built for a release, or the release
 	// has no file for this system.
@@ -67,9 +68,13 @@ type Status struct {
 	// Leftovers says that the tool is gone, but that what the app added to the
 	// PATH was not taken out. Remove does so.
 	Leftovers bool `json:"leftovers"`
+	// Backup is the name that Replace would give the file in the tool's place, when
+	// the state is Foreign. It is empty if there is no tool to put there.
+	Backup string `json:"backup"`
 }
 
-// ExtensionService installs and removes the command line tool.
+// ExtensionService lists the catalogue, and installs and removes the command line
+// tool.
 type ExtensionService struct {
 	// findProfile finds the store's Profile the first time that the status is
 	// asked, not as the app starts, as it may have to ask the user's shell.
@@ -77,6 +82,7 @@ type ExtensionService struct {
 
 	store     store.Store
 	release   release.Release
+	catalogue catalogue.Client
 	downloads string
 	home      string
 	sandboxed bool       // It says that the app runs as a Flatpak.
@@ -113,7 +119,7 @@ func New(note string) (*ExtensionService, error) {
 			// can be false when it is there. A second line then does no harm.
 			OnPath: slices.Contains(filepath.SplitList(os.Getenv("PATH")), filepath.Dir(path)),
 		},
-		release: current, downloads: downloads, home: home,
+		release: current, catalogue: catalogue.Client{Address: catalogue.Address()}, downloads: downloads, home: home,
 		findProfile: func() store.Profile { return userProfile(runtime.GOOS, os.Getenv("SHELL"), home) },
 	}, nil
 }
@@ -149,6 +155,13 @@ func (s *ExtensionService) status() (Status, error) {
 	switch {
 	case err != nil:
 		status.State = Foreign
+		if available {
+			backup, err := s.store.Backup()
+			if err != nil {
+				return Status{}, err
+			}
+			status.Backup = filepath.Base(backup)
+		}
 	case version == "" && !available:
 		status.State = Unavailable
 	case version == "":
@@ -165,7 +178,8 @@ func (s *ExtensionService) status() (Status, error) {
 // addPath says how the tool's folder gets on the PATH of the user's shell.
 func (s *ExtensionService) addPath(status *Status) {
 	profile := s.store.Profile
-	if profile.File == "" || status.State == Foreign || status.State == Unavailable {
+	nothingToInstall := status.State == Unavailable || (status.State == Foreign && status.Backup == "")
+	if profile.File == "" || nothingToInstall {
 		return
 	}
 	// A file that cannot be read is as one without the line: the user is given
@@ -174,7 +188,7 @@ func (s *ExtensionService) addPath(status *Status) {
 	has = has && err == nil
 	file := s.shown(profile.File)
 	switch {
-	case status.State == Absent:
+	case status.State == Absent, status.State == Foreign:
 		if !has && !s.store.OnPath {
 			status.PathFile = file
 		}
@@ -190,6 +204,17 @@ func (s *ExtensionService) addPath(status *Status) {
 // and leaves what was there; it then returns nothing, and no error, as the
 // frontend has stopped listening and an error would be logged as a failure.
 func (s *ExtensionService) Install(ctx context.Context) (Status, error) {
+	return s.install(ctx, false)
+}
+
+// Replace is Install for when the state is Foreign: the file in the tool's place is
+// renamed to the status's Backup, once the tool is downloaded and checked. The user
+// must have been asked.
+func (s *ExtensionService) Replace(ctx context.Context) (Status, error) {
+	return s.install(ctx, true)
+}
+
+func (s *ExtensionService) install(ctx context.Context, replace bool) (Status, error) {
 	if s.sandboxed {
 		return Status{}, errors.New("a Flatpak cannot install the command line tool")
 	}
@@ -197,7 +222,7 @@ func (s *ExtensionService) Install(ctx context.Context) (Status, error) {
 	if !available {
 		return Status{}, errors.New("this version of Wayfare has no command line tool to download")
 	}
-	if err := s.begin(); err != nil {
+	if err := s.begin(replace); err != nil {
 		return Status{}, err
 	}
 	defer s.end()
@@ -214,21 +239,25 @@ func (s *ExtensionService) Install(ctx context.Context) (Status, error) {
 	}
 	s.mu.Lock()
 	defer s.mu.Unlock()
-	if err := s.store.Install(s.release.Tag, tool); err != nil {
+	write := s.store.Install
+	if replace {
+		write = s.store.Replace
+	}
+	if err := write(s.release.Tag, tool); err != nil {
 		return Status{}, err
 	}
 	return s.status()
 }
 
 // begin marks the start of an Install. It looks for a file that is in the way
-// first, so that it does not cost a download.
-func (s *ExtensionService) begin() error {
+// first, so that it does not cost a download, unless that file is to be replaced.
+func (s *ExtensionService) begin(replace bool) error {
 	s.mu.Lock()
 	defer s.mu.Unlock()
 	if s.installing {
 		return errInstalling
 	}
-	if _, err := s.store.Installed(); err != nil {
+	if _, err := s.store.Installed(); err != nil && (!replace || !errors.Is(err, store.ErrForeign)) {
 		return err
 	}
 	s.installing = true
@@ -239,6 +268,20 @@ func (s *ExtensionService) end() {
 	s.mu.Lock()
 	defer s.mu.Unlock()
 	s.installing = false
+}
+
+// DeleteForeign deletes the file in the tool's place for good, when the state is
+// Foreign. The user must have been asked.
+func (s *ExtensionService) DeleteForeign() (Status, error) {
+	s.mu.Lock()
+	defer s.mu.Unlock()
+	if s.installing {
+		return Status{}, errInstalling
+	}
+	if err := s.store.DeleteForeign(); err != nil {
+		return Status{}, err
+	}
+	return s.status()
 }
 
 // Remove deletes the command line tool, if the app installed it, and what an

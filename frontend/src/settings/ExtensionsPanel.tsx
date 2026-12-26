@@ -1,75 +1,166 @@
-import {createEffect, createSignal, Show} from "solid-js";
-import {Button, ErrorText, Highlight, Icon, IconBadge, IconName, ListRowButton, Text} from "../design-system";
-import {SettingId} from "../dialogs/dialogs";
+import {createEffect, createMemo, createSignal, For, Match, Show, Switch as Choose} from "solid-js";
+import {Button, EmptyState, ErrorText, Icon, IconBadge, IconName, Input, ListRowButton, Loading, Segmented, Text} from "../design-system";
+import {ExtensionFilter, type ExtensionRow, extensionRows, ExtensionType, narrowed} from "../lib/extensions";
+import {catalogueError, entries, loadCatalogue} from "./catalogue";
 import {CommandLineToolPage} from "./CommandLineToolPage";
-import {loadTool, setToolError, toolError} from "./extensions";
+import {loadTool, setToolError, tool, toolError, ToolState} from "./extensions";
+import {loadThemes} from "./settings";
+import {setThemeError} from "./themeActions";
+import {ThemeFilePage} from "./ThemeFilePage";
+import {ThemePage} from "./ThemePage";
+import {ThemePill} from "./ThemePill";
+import {themes, themesError} from "./themes";
 import {ToolPill} from "./ToolPill";
+
+// what is open in place of the list: an extension, by its row's id, or installing from a file
+const FILE = 'file';
+const rowId = (type: ExtensionType, id: string) => `extension-${type}-${id}`;
 
 /** Extensions: the list of them, and the page of the one opened. It starts at the list each time it is shown. */
 export function ExtensionsPanel(props: {shown: boolean; pointed: boolean}) {
-    let row!: HTMLButtonElement;
-    let back!: HTMLButtonElement;
-    // the command line tool is the only one, so its page is open or none is
-    const [opened, setOpened] = createSignal(false);
-    // until the row is opened, or it would blink again on coming back to the list
-    const [blinking, setBlinking] = createSignal<boolean>(() => props.pointed);
+    let back: HTMLButtonElement | undefined;
+    let fromFile: HTMLButtonElement | undefined;
+    let field: HTMLInputElement | undefined;
+    const [opened, setOpened] = createSignal('');
+    const [search, setSearch] = createSignal('');
+    const [filter, setFilter] = createSignal(ExtensionFilter.All);
 
-    // looked at each time it is shown, as its file can be deleted outside the app
+    // looked at each time it is shown, as files can be deleted outside the app
     // an error has been read by the time it is left; one that comes while it is hidden waits to be
     createEffect(() => props.shown, (shown) => {
-        if (shown) void loadTool();
-        else {
+        if (shown) {
+            void loadTool();
+            void loadThemes();
+            void loadCatalogue();
+        } else {
             setToolError('');
-            setOpened(false);
+            setThemeError('');
+            setOpened('');
+            setSearch('');
+            setFilter(ExtensionFilter.All);
         }
     });
 
+    const toolInstalled = () => [ToolState.Installed, ToolState.Outdated, ToolState.Foreign].includes(tool()?.state as ToolState);
+    const rows = createMemo(() => extensionRows(entries() ?? [], themes(), toolInstalled()));
+    const found = createMemo(() => narrowed(rows(), filter(), search()));
+    const nothing = () => !found().installed.length && !found().available.length;
+    // the catalogue adds nothing to what is installed, so how loading it went is not said there
+    const withoutCatalogue = () => filter() === ExtensionFilter.Installed;
+    const openedRow = () => [...rows().installed, ...rows().available].find((row) => rowId(row.type, row.id) === opened());
+
+    // the list is back when what was open is gone, as a theme uninstalled that is not in the catalogue
+    const onPage = () => opened() === FILE || openedRow() !== undefined;
+
     // what was pressed is gone, so the focus goes to its counterpart on the other page
-    const open = () => {
-        setOpened(true);
-        setBlinking(false);
-        requestAnimationFrame(() => back.focus());
+    const open = (page: string) => {
+        setThemeError('');
+        setOpened(page);
+        requestAnimationFrame(() => back?.focus());
     };
     const close = () => {
-        setOpened(false);
-        requestAnimationFrame(() => row.focus());
+        const page = opened();
+        setThemeError('');
+        setOpened('');
+        requestAnimationFrame(() => (document.getElementById(page) ?? fromFile)?.focus());
     };
 
     return (
         <Show
-            when={opened()}
+            when={onPage()}
             fallback={
-                <div class="flex flex-col gap-3">
-                    <Text as="p" variant="small" tone="muted">Parts of Wayfare that you install only if you need them.</Text>
-                    {/* out by the row's own padding, so that its tile lines up with the text above */}
-                    <ul class="-mx-3">
-                        <li>
-                            <Highlight id={SettingId.Extensions} on={blinking()} data-autofocus={blinking() ? '' : undefined}>
-                                <ListRowButton ref={row} size="item" class="flex items-center gap-3" onClick={open}>
-                                    <IconBadge tone="neutral" size="md"><Icon name={IconName.Terminal} size="lg"/></IconBadge>
-                                    <span class="flex min-w-0 flex-1 flex-col">
-                                        <Text tone="default">Command line tool</Text>
-                                        <Text variant="small" tone="muted">Runs a saved collection in a terminal or a CI pipeline.</Text>
-                                    </span>
-                                    <ToolPill/>
-                                    <Icon name={IconName.CaretRight} size="xs" class="flex-none"/>
-                                </ListRowButton>
-                            </Highlight>
-                        </li>
-                    </ul>
-                    <Show when={toolError()}>
-                        <ErrorText>{toolError()}</ErrorText>
-                    </Show>
+                <div class="flex flex-col gap-2">
+                    <div class="flex items-center justify-between gap-2">
+                        <Text as="h2" variant="subtitle">Browse extensions</Text>
+                        <Button ref={(el: HTMLButtonElement) => { fromFile = el; }} variant="link" class="flex-none" aria-label="Install from file" title="Install from file" onClick={() => open(FILE)}>
+                            <Icon name={IconName.FileUp} size="sm"/>
+                            From file
+                        </Button>
+                    </div>
+                    <div class="flex items-center gap-2">
+                        <div class="relative min-w-0 flex-1" data-autofocus={props.pointed ? '' : undefined}>
+                            <Icon name={IconName.Search} size="sm" tone="muted" quiet class="pointer-events-none absolute inset-y-0 left-2.5 my-auto"/>
+                            <Input
+                                ref={(el: HTMLInputElement) => { field = el; }}
+                                search
+                                iconRoom
+                                type="search"
+                                placeholder="Search extensions"
+                                aria-label="Search extensions"
+                                value={search()}
+                                onInput={(e) => setSearch(e.currentTarget.value)}
+                            />
+                        </div>
+                        {/* the list follows the typing, so this only goes to the field */}
+                        <Button size="sm" variant="outline" class="flex-none" onClick={() => field?.focus()}>Search</Button>
+                    </div>
+                    <Segmented name="extension-filter" label="Show" value={filter()} options={Object.values(ExtensionFilter)} onChange={setFilter}/>
+                    <Show when={toolError()}><ErrorText>{toolError()}</ErrorText></Show>
+                    <Show when={themesError()}><ErrorText>{themesError()}</ErrorText></Show>
+                    <Rows title="Installed" rows={found().installed} onOpen={open}/>
+                    <Rows title="Available" rows={found().available} onOpen={open}/>
+                    <Choose>
+                        <Match when={!withoutCatalogue() && catalogueError()}>
+                            <div class="flex items-center gap-3">
+                                <ErrorText class="min-w-0 flex-1">{catalogueError()}</ErrorText>
+                                <Button size="sm" variant="outline" class="flex-none" onClick={() => void loadCatalogue()}>Try again</Button>
+                            </div>
+                        </Match>
+                        <Match when={!withoutCatalogue() && !entries()}><Loading>Loading the list of extensions…</Loading></Match>
+                        <Match when={nothing() && !search().trim()}><EmptyState>No extensions are installed.</EmptyState></Match>
+                        <Match when={nothing()}><EmptyState>No extension matches “{search().trim()}”.</EmptyState></Match>
+                    </Choose>
                 </div>
             }
         >
             <div class="flex flex-col items-start gap-3">
-                <Button ref={back} size="sm" variant="ghost" class="-ml-2" onClick={close}>
+                <Button ref={(el: HTMLButtonElement) => { back = el; }} size="sm" variant="ghost" class="-ml-2" onClick={close}>
                     <Icon name={IconName.CaretLeft} size="xs"/>
                     Extensions
                 </Button>
-                <CommandLineToolPage shown={props.shown}/>
+                <Choose>
+                    <Match when={opened() === FILE}>
+                        <ThemeFilePage onInstalled={(id) => open(rowId(ExtensionType.TypeTheme, id))}/>
+                    </Match>
+                    <Match when={openedRow()?.type === ExtensionType.TypeTool}>
+                        <CommandLineToolPage shown={props.shown}/>
+                    </Match>
+                    <Match when={openedRow()}>
+                        {(row) => <ThemePage row={row()} shown={props.shown} onGone={close}/>}
+                    </Match>
+                </Choose>
             </div>
+        </Show>
+    );
+}
+
+/** A part of the list under its heading, left out when it is empty. */
+function Rows(props: {title: string; rows: ExtensionRow[]; onOpen: (page: string) => void}) {
+    return (
+        <Show when={props.rows.length}>
+            <section class="flex flex-col gap-1" aria-label={props.title}>
+                <Text as="h3" variant="label" tone="muted">{props.title}</Text>
+                {/* out by the row's own padding, so that its tile lines up with the text above */}
+                <ul class="-mx-3">
+                    <For each={props.rows} keyed={(row) => rowId(row.type, row.id)}>
+                        {(row) => (
+                            <li>
+                                <ListRowButton id={rowId(row().type, row().id)} size="item" class="flex items-center gap-3" onClick={() => props.onOpen(rowId(row().type, row().id))}>
+                                    <IconBadge tone="neutral" size="md" picture={row().icon}>
+                                        <Icon name={row().type === ExtensionType.TypeTool ? IconName.Terminal : IconName.Palette} size="lg"/>
+                                    </IconBadge>
+                                    <span class="flex min-w-0 flex-1 flex-col">
+                                        <Text tone="default" class="truncate">{row().name}</Text>
+                                        <Text variant="small" tone="muted" class="truncate">{row().about}</Text>
+                                    </span>
+                                    <Show when={row().type === ExtensionType.TypeTool} fallback={<ThemePill row={row()}/>}><ToolPill/></Show>
+                                    <Icon name={IconName.CaretRight} size="xs" class="flex-none"/>
+                                </ListRowButton>
+                            </li>
+                        )}
+                    </For>
+                </ul>
+            </section>
         </Show>
     );
 }

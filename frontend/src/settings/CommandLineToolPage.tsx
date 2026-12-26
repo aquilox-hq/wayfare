@@ -1,19 +1,27 @@
 import {Browser} from "@wailsio/runtime";
-import {Match, Show, Switch as Choose} from "solid-js";
-import type {JSX} from "@solidjs/web";
-import {Bar, Button, ErrorText, Icon, IconBadge, IconName, Text} from "../design-system";
+import {createSignal, Match, Show, Switch as Choose} from "solid-js";
+import {Button, ErrorText, Icon, IconBadge, IconName, Text} from "../design-system";
 import {failedWith} from "../lib/errors";
 import {formatSize} from "../lib/format";
 import {CLI_GUIDE, RELEASES} from "../lib/links";
-import {cancelInstall, installTool, removeTool, setToolError, tool, toolError, ToolState, ToolWork, toolWork} from "./extensions";
+import {cancelInstall, deleteFileInPlace, installTool, removeTool, replaceTool, setToolError, tool, toolError, ToolState, ToolWork, toolWork} from "./extensions";
 import {Command} from "./Command";
+import {PageSection} from "./PageSection";
 import {ToolPill} from "./ToolPill";
 
 const CHECK = 'wayfare-cli --version';
 
+/** What the page asks about a file in the tool's place that Wayfare did not install. */
+enum Asking {
+    Nothing = 'nothing',
+    Replace = 'replace',
+    Delete = 'delete',
+}
+
 /** The page of the command line tool: what it is, how it is, and what can be done with it. */
 export function CommandLineToolPage(props: {shown: boolean}) {
     let actions!: HTMLDivElement;
+    const [asking, setAsking] = createSignal(Asking.Nothing);
 
     /**
      * Do something that puts another button in place of the one pressed, and
@@ -30,6 +38,11 @@ export function CommandLineToolPage(props: {shown: boolean}) {
     };
 
     const install = () => void keepingFocus(installTool);
+    const ask = (what: Asking) => void keepingFocus(async () => { setAsking(what); });
+    const answer = (work: () => Promise<void>) => {
+        setAsking(Asking.Nothing);
+        void keepingFocus(work);
+    };
     const openGuide = () => void Browser.OpenURL(CLI_GUIDE).catch((error: unknown) => setToolError(failedWith('Could not open the guide.', error)));
     const openReleases = () => void Browser.OpenURL(RELEASES).catch((error: unknown) => setToolError(failedWith('Could not open the Releases page.', error)));
     const is = (...states: ToolState[]) => {
@@ -63,6 +76,27 @@ export function CommandLineToolPage(props: {shown: boolean}) {
                                 <Button size="sm" variant="outline" onClick={() => void keepingFocus(removeTool)}>Clean up</Button>
                             </Show>
                         </Match>
+                        <Match when={idle() && is(ToolState.Foreign)}>
+                            <Show
+                                when={asking() !== Asking.Nothing}
+                                fallback={
+                                    <>
+                                        <Show when={tool()?.backup}>
+                                            <Button size="sm" variant="primary" onClick={() => ask(Asking.Replace)}>Replace</Button>
+                                        </Show>
+                                        <Button size="sm" variant="outline" onClick={() => ask(Asking.Delete)}>Delete file</Button>
+                                    </>
+                                }
+                            >
+                                <Button size="sm" onClick={() => ask(Asking.Nothing)}>Cancel</Button>
+                                <Show
+                                    when={asking() === Asking.Delete}
+                                    fallback={<Button size="sm" variant="primary" onClick={() => answer(replaceTool)}>Replace it</Button>}
+                                >
+                                    <Button size="sm" variant="danger" onClick={() => answer(deleteFileInPlace)}>Delete it</Button>
+                                </Show>
+                            </Show>
+                        </Match>
                         <Match when={is(ToolState.Sandboxed)}>
                             <Button size="sm" variant="outline" onClick={openReleases}>Open Releases page</Button>
                         </Match>
@@ -92,7 +126,18 @@ export function CommandLineToolPage(props: {shown: boolean}) {
                         <Text as="p" tone="muted">Version {tool()!.version} is installed. Update it to {tool()!.latest}, the version of this app.</Text>
                     </Match>
                     <Match when={is(ToolState.Foreign)}>
-                        <Text as="p" tone="warning">There is a file in its place that Wayfare did not install, so it is left alone. To install the tool, move that file away.</Text>
+                        <div class="flex flex-col gap-2">
+                            <Text as="p" tone="warning" class="break-words">There is already a file at {tool()!.path} that Wayfare did not install.</Text>
+                            <Text as="p" tone="muted" role="status">
+                                <Choose fallback="You can keep using it, or delete it. This build of Wayfare has no download to put in its place.">
+                                    <Match when={asking() === Asking.Delete}>The file is deleted for good, and nothing is put in its place. Delete it?</Match>
+                                    <Match when={asking() === Asking.Replace}>Your file is kept beside it as {tool()!.backup}. Replace it?</Match>
+                                    <Match when={tool()!.backup}>
+                                        {`Replace keeps your file under another name, downloads ${formatSize(tool()!.size)} from GitHub${tool()!.pathFile && `, and adds a line to ${tool()!.pathFile} so that a terminal finds the tool`}.`}
+                                    </Match>
+                                </Choose>
+                            </Text>
+                        </div>
                     </Match>
                     <Match when={is(ToolState.Unavailable)}>
                         <Text as="p" tone="muted">This build of Wayfare has no download for it. A released version has one for most systems.</Text>
@@ -112,7 +157,7 @@ export function CommandLineToolPage(props: {shown: boolean}) {
                 </div>
             </Show>
 
-            <Section title="Overview">
+            <PageSection title="Overview">
                 <p>wayfare-cli runs a saved collection, or one folder of it, without opening the app.</p>
                 <Text as="ul" tone="muted" class="flex list-disc flex-col gap-1 pl-5">
                     <li>Runs your requests with their scripts and tests, in the order the app does.</li>
@@ -121,14 +166,14 @@ export function CommandLineToolPage(props: {shown: boolean}) {
                     <li>Uses the default settings, not yours, so that every computer gets the same result.</li>
                     <li>Takes secrets as variables, as a token typed in a tab is never saved.</li>
                 </Text>
-            </Section>
+            </PageSection>
 
-            <Section title="Usage">
+            <PageSection title="Usage">
                 <Text as="p" tone="muted">Once it is installed, open a new terminal and check that it works:</Text>
                 <Command onError={setToolError} line={CHECK} copyLabel="Copy the command"/>
-            </Section>
+            </PageSection>
 
-            <Section title="Information">
+            <PageSection title="Information">
                 <dl class="grid grid-cols-[80px_1fr] gap-y-2">
                     <Text as="dt" tone="muted">Publisher</Text>
                     <dd>Wayfare</dd>
@@ -153,17 +198,7 @@ export function CommandLineToolPage(props: {shown: boolean}) {
                     <Text as="dt" tone="muted">Guide</Text>
                     <dd><Button variant="link" onClick={openGuide}>Read it on GitHub</Button></dd>
                 </dl>
-            </Section>
+            </PageSection>
         </div>
-    );
-}
-
-/** A part of the page, under its heading. */
-function Section(props: {title: string; children: JSX.Element}) {
-    return (
-        <Bar as="section" edge="top" class="flex flex-col gap-2 pt-4">
-            <Text as="h4" variant="label" tone="muted">{props.title}</Text>
-            {props.children}
-        </Bar>
     );
 }

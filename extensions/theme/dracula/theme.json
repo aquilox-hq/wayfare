@@ -1,0 +1,36 @@
+{
+  "type": "theme",
+  "version": 1,
+  "id": "dracula",
+  "name": "Dracula",
+  "minAppVersion": "1.1.0",
+  "tags": [
+    "purple",
+    "pastel"
+  ],
+  "icon": "icon.png",
+  "meta": {
+    "publisher": "Wayfare",
+    "version": "1.0.0",
+    "description": "The colours of Dracula: soft pastels on a blue-grey, with a purple accent.",
+    "license": "MIT",
+    "homepage": "https://draculatheme.com",
+    "released": "2026-12-26"
+  },
+  "mode": "dark",
+  "colors": {
+    "ground": "#282a36",
+    "surface": "#21222c",
+    "raised": "#343746",
+    "selected": "#44475a",
+    "border": "#3a3c4e",
+    "text": "#f8f8f2",
+    "text-muted": "#b6b9cc",
+    "accent": "#bd93f9",
+    "accent-ink": "#1e1f29",
+    "success": "#50fa7b",
+    "warning": "#ffb86c",
+    "danger": "#ff6e6e",
+    "info": "#8be9fd"
+  }
+}

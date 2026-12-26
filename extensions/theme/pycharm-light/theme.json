@@ -1,0 +1,45 @@
+{
+  "type": "theme",
+  "version": 1,
+  "id": "pycharm-light",
+  "name": "PyCharm Light",
+  "minAppVersion": "1.1.0",
+  "tags": [
+    "jetbrains",
+    "blue"
+  ],
+  "icon": "icon.png",
+  "meta": {
+    "publisher": "Wayfare",
+    "version": "1.0.0",
+    "description": "White and pale greys in the manner of JetBrains' New UI, with its blue accent.",
+    "license": "GPL-3.0-or-later",
+    "released": "2026-12-26"
+  },
+  "mode": "light",
+  "colors": {
+    "ground": "#f7f8fa",
+    "pane": "#ffffff",
+    "well": "#ffffff",
+    "well-soft": "#ffffff",
+    "field": "#ffffff",
+    "field-soft": "#ffffff",
+    "surface": "#f7f8fa",
+    "raised": "#ffffff",
+    "selected": "#dfe1e5",
+    "selected-hover": "#c9ccd6",
+    "border": "#ebecf0",
+    "border-strong": "#c9ccd6",
+    "text": "#27282e",
+    "text-muted": "#6c707e",
+    "text-faint": "#818594",
+    "scrim": "#27282e4c",
+    "accent": "#3574f0",
+    "accent-wash": "#edf3ff",
+    "accent-ink": "#ffffff",
+    "success": "#1f7536",
+    "warning": "#b85516",
+    "danger": "#cc3645",
+    "info": "#315fbd"
+  }
+}

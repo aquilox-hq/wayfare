@@ -1,0 +1,152 @@
+{
+  "version": 1,
+  "extensions": [
+    {
+      "id": "apple-music-dark",
+      "type": "theme",
+      "tags": [
+        "apple",
+        "red"
+      ],
+      "name": "Apple Music Dark",
+      "publisher": "Wayfare",
+      "description": "Neutral greys in the manner of Apple's Music app, with its red accent.",
+      "version": "1.0.0",
+      "minAppVersion": "1.1.0",
+      "mode": "dark",
+      "icon": "icon.png"
+    },
+    {
+      "id": "apple-music-light",
+      "type": "theme",
+      "tags": [
+        "apple",
+        "red"
+      ],
+      "name": "Apple Music Light",
+      "publisher": "Wayfare",
+      "description": "White and system greys in the manner of Apple's Music app, with its red accent.",
+      "version": "1.0.0",
+      "minAppVersion": "1.1.0",
+      "mode": "light",
+      "icon": "icon.png"
+    },
+    {
+      "id": "dracula",
+      "type": "theme",
+      "tags": [
+        "purple",
+        "pastel"
+      ],
+      "name": "Dracula",
+      "publisher": "Wayfare",
+      "description": "The colours of Dracula: soft pastels on a blue-grey, with a purple accent.",
+      "version": "1.0.0",
+      "minAppVersion": "1.1.0",
+      "mode": "dark",
+      "icon": "icon.png"
+    },
+    {
+      "id": "nord",
+      "type": "theme",
+      "tags": [
+        "blue",
+        "arctic"
+      ],
+      "name": "Nord",
+      "publisher": "Wayfare",
+      "description": "The colours of Nord: cool, quiet blues.",
+      "version": "1.0.0",
+      "minAppVersion": "1.1.0",
+      "mode": "dark",
+      "icon": "icon.png"
+    },
+    {
+      "id": "pycharm-dark",
+      "type": "theme",
+      "tags": [
+        "jetbrains",
+        "blue"
+      ],
+      "name": "PyCharm Dark",
+      "publisher": "Wayfare",
+      "description": "Cool blue-greys in the manner of JetBrains' New UI, with its blue accent.",
+      "version": "1.0.0",
+      "minAppVersion": "1.1.0",
+      "mode": "dark",
+      "icon": "icon.png"
+    },
+    {
+      "id": "pycharm-light",
+      "type": "theme",
+      "tags": [
+        "jetbrains",
+        "blue"
+      ],
+      "name": "PyCharm Light",
+      "publisher": "Wayfare",
+      "description": "White and pale greys in the manner of JetBrains' New UI, with its blue accent.",
+      "version": "1.0.0",
+      "minAppVersion": "1.1.0",
+      "mode": "light",
+      "icon": "icon.png"
+    },
+    {
+      "id": "solarized-light",
+      "type": "theme",
+      "tags": [
+        "warm",
+        "cream"
+      ],
+      "name": "Solarized Light",
+      "publisher": "Wayfare",
+      "description": "The colours of Solarized: ink on warm paper, with a blue accent.",
+      "version": "1.0.0",
+      "minAppVersion": "1.1.0",
+      "mode": "light",
+      "icon": "icon.png"
+    },
+    {
+      "id": "spotify-dark",
+      "type": "theme",
+      "tags": [
+        "black",
+        "green"
+      ],
+      "name": "Spotify Dark",
+      "publisher": "Wayfare",
+      "description": "Near-black panels on black in the manner of Spotify's app, with its green accent.",
+      "version": "1.0.0",
+      "minAppVersion": "1.1.0",
+      "mode": "dark",
+      "icon": "icon.png"
+    },
+    {
+      "id": "spotify-light",
+      "type": "theme",
+      "tags": [
+        "white",
+        "green"
+      ],
+      "name": "Spotify Light",
+      "publisher": "Wayfare",
+      "description": "Wayfare's own light theme in the manner of Spotify, which has none, with a deeper green.",
+      "version": "1.0.0",
+      "minAppVersion": "1.1.0",
+      "mode": "light",
+      "icon": "icon.png"
+    },
+    {
+      "id": "wayfare-cli",
+      "type": "tool",
+      "tags": [
+        "terminal",
+        "ci"
+      ],
+      "name": "Command line tool",
+      "publisher": "Wayfare",
+      "description": "Runs a saved collection in a terminal or a CI pipeline.",
+      "minAppVersion": "1.1.0"
+    }
+  ]
+}

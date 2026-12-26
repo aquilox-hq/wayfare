@@ -13,6 +13,8 @@ export enum ToolWork {
     None = 'none',
     Installing = 'installing',
     Removing = 'removing',
+    /** Deleting a file in its place, which is not the tool. */
+    Deleting = 'deleting',
 }
 
 const [tool, setTool] = createSignal<Status | undefined>(undefined);
@@ -55,6 +57,19 @@ export async function installTool() {
     if (working) return;
     download = ExtensionService.Install();
     await change(ToolWork.Installing, download, 'Could not finish installing the command line tool.');
+}
+
+/** Install the tool where there is a file of the user's, which keeps its content under the status's `backup` name. */
+export async function replaceTool() {
+    if (working) return;
+    download = ExtensionService.Replace();
+    await change(ToolWork.Installing, download, 'Could not finish replacing the file with the command line tool.');
+}
+
+/** Delete the file of the user's that is in the tool's place, for good. */
+export async function deleteFileInPlace() {
+    if (working) return;
+    await change(ToolWork.Deleting, ExtensionService.DeleteForeign(), 'Could not delete the file.');
 }
 
 /** Stop a download; what was installed before stays. */
