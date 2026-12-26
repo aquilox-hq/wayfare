@@ -83,10 +83,9 @@ export function extensionRows(entries: Listed[], themes: Installed[], toolInstal
 
 /** What the list shows. */
 export enum ExtensionFilter {
-    All = 'All',
-    Installed = 'Installed',
-    Themes = 'Themes',
     Tools = 'Tools',
+    Themes = 'Themes',
+    Installed = 'Installed',
 }
 
 const typeOf: Partial<Record<ExtensionFilter, Type>> = {[ExtensionFilter.Themes]: Type.TypeTheme, [ExtensionFilter.Tools]: Type.TypeTool};
