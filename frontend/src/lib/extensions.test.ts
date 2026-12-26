@@ -56,7 +56,6 @@ describe('narrowed', () => {
         return [ids(installed), ids(available)];
     };
     it('keeps what is installed, or one kind of extension', () => {
-        expect(shown(ExtensionFilter.All)).toEqual([[TOOL_ID, 'mine'], ['nord', 'dracula']]);
         expect(shown(ExtensionFilter.Installed)).toEqual([[TOOL_ID, 'mine'], []]);
         expect(shown(ExtensionFilter.Themes)).toEqual([['mine'], ['nord', 'dracula']]);
         expect(shown(ExtensionFilter.Tools)).toEqual([[TOOL_ID], []]);

@@ -23,18 +23,18 @@ func service(t *testing.T) *ThemeService {
 
 func TestInstallsAThemeOfTheCatalogue(t *testing.T) {
 	s := service(t)
-	opened, err := s.Open(t.Context(), "nord")
-	if err != nil || opened.Theme.Name != "Nord" {
+	opened, err := s.Open(t.Context(), "pycharm-dark")
+	if err != nil || opened.Theme.Name != "PyCharm Dark" {
 		t.Fatalf("got %+v, %v", opened, err)
 	}
 	if list, _ := s.List(); len(list) != 0 {
 		t.Error("opening a theme installed it")
 	}
-	installed, err := s.Install(t.Context(), "nord")
-	if err != nil || installed.ID != "nord" || !strings.HasPrefix(installed.Icon, "data:image/png") {
+	installed, err := s.Install(t.Context(), "pycharm-dark")
+	if err != nil || installed.ID != "pycharm-dark" || !strings.HasPrefix(installed.Icon, "data:image/png") {
 		t.Fatalf("got %+v, %v", installed, err)
 	}
-	if err := s.Remove("nord"); err != nil {
+	if err := s.Remove("pycharm-dark"); err != nil {
 		t.Fatal(err)
 	}
 	if list, err := s.List(); err != nil || len(list) != 0 {

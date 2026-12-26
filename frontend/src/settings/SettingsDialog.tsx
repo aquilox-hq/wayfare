@@ -2,6 +2,7 @@ import {createSignal, Show} from "solid-js";
 import type {JSX} from "@solidjs/web";
 import {Bar, Divided, Dropdown, ErrorText, Highlight, IconName, Modal, panelId, Switch, Tabs, Text, ThemeCards, type ThemeChoice} from "../design-system";
 import {SettingId} from "../dialogs/dialogs";
+import {ExtensionFilter} from "../lib/extensions";
 import {formatLimit} from "../lib/format";
 import {paletteChoices} from "../lib/palettes";
 import {changeSettings, palette, settings, settingsError, Theme} from "./settings";
@@ -84,7 +85,10 @@ export function SettingsDialog(props: {open: boolean; setting?: SettingId; short
     // Worked out again each time Settings opens or closes, so the section last looked at is not kept.
     const [section, setSection] = createSignal<Section>(() => (props.shortcuts ? Section.Shortcuts : props.setting ? sectionOf[props.setting] : Section.Appearance));
 
+    const [extensionFilter, setExtensionFilter] = createSignal(ExtensionFilter.Tools);
+
     const moreThemes = () => {
+        setExtensionFilter(ExtensionFilter.Themes);
         setSection(Section.Extensions);
         // the dropdown that was pressed is hidden now, so the focus goes to the tab of what is shown
         requestAnimationFrame(() => document.querySelector<HTMLElement>(`[role="tab"][aria-controls="${panelId(TABS, Section.Extensions)}"]`)?.focus());
@@ -224,7 +228,7 @@ export function SettingsDialog(props: {open: boolean; setting?: SettingId; short
                     </Divided>
 
                     <div id={panelId(TABS, Section.Extensions)} role="tabpanel" aria-label={Section.Extensions} hidden={section() !== Section.Extensions}>
-                        <ExtensionsPanel shown={props.open && section() === Section.Extensions} pointed={props.setting === SettingId.Extensions}/>
+                        <ExtensionsPanel shown={props.open && section() === Section.Extensions} pointed={props.setting === SettingId.Extensions} filter={extensionFilter()} onFilter={setExtensionFilter}/>
                     </div>
 
                     <div id={panelId(TABS, Section.Shortcuts)} role="tabpanel" aria-label={Section.Shortcuts} hidden={section() !== Section.Shortcuts}>
