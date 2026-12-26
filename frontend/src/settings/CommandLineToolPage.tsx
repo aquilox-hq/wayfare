@@ -4,11 +4,10 @@ import type {JSX} from "@solidjs/web";
 import {Bar, Button, Card, ErrorText, Icon, IconBadge, IconName, Text} from "../design-system";
 import {failedWith} from "../lib/errors";
 import {formatSize} from "../lib/format";
+import {CLI_GUIDE, RELEASES} from "../lib/links";
 import {cancelInstall, installTool, removeTool, setToolError, tool, toolError, ToolState, ToolWork, toolWork} from "./extensions";
 import {ToolPill} from "./ToolPill";
 
-const GUIDE = 'https://github.com/aquilox-hq/wayfare/blob/main/docs/cli.md';
-const RELEASES = 'https://github.com/aquilox-hq/wayfare/releases';
 const CHECK = 'wayfare-cli --version';
 
 /** The page of the command line tool: what it is, how it is, and what can be done with it. */
@@ -30,7 +29,7 @@ export function CommandLineToolPage(props: {shown: boolean}) {
     };
 
     const install = () => void keepingFocus(installTool);
-    const openGuide = () => void Browser.OpenURL(GUIDE).catch((error: unknown) => setToolError(failedWith('Could not open the guide.', error)));
+    const openGuide = () => void Browser.OpenURL(CLI_GUIDE).catch((error: unknown) => setToolError(failedWith('Could not open the guide.', error)));
     const openReleases = () => void Browser.OpenURL(RELEASES).catch((error: unknown) => setToolError(failedWith('Could not open the Releases page.', error)));
     const is = (...states: ToolState[]) => {
         const now = tool();
