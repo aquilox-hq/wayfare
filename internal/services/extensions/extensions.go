@@ -119,7 +119,7 @@ func New(note string) (*ExtensionService, error) {
 			// can be false when it is there. A second line then does no harm.
 			OnPath: slices.Contains(filepath.SplitList(os.Getenv("PATH")), filepath.Dir(path)),
 		},
-		release: current, catalogue: catalogue.Client{Address: catalogue.Address}, downloads: downloads, home: home,
+		release: current, catalogue: catalogue.Client{Address: catalogue.Address()}, downloads: downloads, home: home,
 		findProfile: func() store.Profile { return userProfile(runtime.GOOS, os.Getenv("SHELL"), home) },
 	}, nil
 }

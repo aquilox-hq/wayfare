@@ -32,17 +32,11 @@ export enum Palette {
     $zero = "",
 
     /**
-     * The palettes that come with Wayfare, four for each mode. Each value names the
-     * stylesheet that holds its colours.
+     * The palettes that come with Wayfare, one for each mode. Each value names the
+     * stylesheet that holds its colours. Every other theme is an extension.
      */
     PaletteDark = "dark",
-    PalettePyCharmDark = "pycharm-dark",
-    PaletteAppleMusicDark = "apple-music-dark",
-    PaletteSpotifyDark = "spotify-dark",
     PaletteLight = "light",
-    PalettePyCharmLight = "pycharm-light",
-    PaletteAppleMusicLight = "apple-music-light",
-    PaletteSpotifyLight = "spotify-light",
 };
 
 /**

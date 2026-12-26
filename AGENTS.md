@@ -173,7 +173,7 @@ frontend/
     design-system/          the design system; index.ts is its only entry point
       escape.ts             onEscape: Escape closes the newest open popup, wherever the focus is
       tokens/               tokens.json (the source), one CSS file per concern (spacing, radius, sizes, layers, motion, typography), and the status colour map
-      theme/                a file of colours for each palette (dark.css, light.css, pycharm-dark.css, pycharm-light.css, apple-music-dark.css, apple-music-light.css, spotify-dark.css, spotify-light.css), themeRule.ts (the same for an installed theme, as a style rule; tested), globals.css (Tailwind, its theme of the tokens, the base styles)
+      theme/                a file of colours for each palette that comes with the app (dark.css, light.css), themeRule.ts (the same for an installed theme, as a style rule; tested), globals.css (Tailwind, its theme of the tokens, the base styles)
       primitives/           Text, Separator, Divided: the plain pieces the components are made of
       icons/                Icon (every icon) and Logo
       components/           one folder per component: Name.tsx, Name.types.ts (its props and variants), Name.styles.ts (its class maps), index.ts
@@ -262,7 +262,7 @@ A runner tab (Run Folder, Run Collection) sends the checked requests in order, e
 
 ### Extensions and themes
 
-The catalogue is the folder `extensions/` of the repository, which the app reads from `main` on GitHub (`catalogue.Address`), so a new theme needs no release. It is asked for when Extensions is first shown, and not before. **The paths in it cannot move once a release reads them**, and a change that older apps could not read goes in a new file beside `index.json`. That file is written by `go test ./internal/core/catalogue -update`, and the same test, without the flag, fails when it is out of date or a manifest breaks a rule. An entry of an unknown type or tool is left out of the list. Each manifest has a `minAppVersion`: an older Wayfare lists the extension but does not install or use it. Only the three numbers count, so a beta is as new as its release, and a build that is not a release takes everything.
+The catalogue is the folder `extensions/` of the repository, which the app reads from `main` on GitHub (`catalogue.Address`), so a new theme needs no release. Under `wails3 dev` it reads the project's own folder instead, which Vite serves, so that an extension can be tried before it is published. Only Wayfare Dark and Wayfare Light come with the app; every other theme is in the catalogue. It is asked for when Extensions is first shown, and not before. **The paths in it cannot move once a release reads them**, and a change that older apps could not read goes in a new file beside `index.json`. That file is written by `go test ./internal/core/catalogue -update`, and the same test, without the flag, fails when it is out of date or a manifest breaks a rule. An entry of an unknown type or tool is left out of the list. Each manifest has a `minAppVersion`: an older Wayfare lists the extension but does not install or use it. Only the three numbers count, so a beta is as new as its release, and a build that is not a release takes everything.
 
 A theme is a JSON file (`docs/themes.md` has its format), kept as it was given in `wayfare/themes/<id>/`, where the user may also put one by hand. It is untrusted: its id and its hex colours are all that reaches a style rule, so it can hold no CSS, and text that cannot be read on its grounds is refused, as the user could not find the way back. Go checks it each time it is read. The screen (`themeRule`) works out the colours it leaves out. Settings keep a theme's id as `darkPalette` or `lightPalette`, and one that is gone or cannot be used is drawn as Wayfare's own, never as an error, so that a deleted folder does not reset the settings. An icon at an address, which only a file from outside the catalogue may have, is downloaded once by Go as the theme is installed: the screen never asks that server.
 
@@ -401,7 +401,7 @@ For a UI change, look at it before calling it done:
 
 1. Run `wails3 dev` and open the screen you changed.
 2. Try it with the keyboard alone, and check that focus is visible and lands somewhere sensible.
-3. Switch the theme in Settings (⌘/Ctrl ,) → Appearance → Theme, and check it in Dark and in Light, each in every palette (Wayfare, PyCharm, Apple Music and Spotify, the dropdown under its card).
+3. Switch the theme in Settings (⌘/Ctrl ,) → Appearance → Theme, and check it in Dark and in Light, in Wayfare's own colours and in an installed theme or two far from them, such as PyCharm Dark and Spotify Dark (the dropdown under its card). `wails3 dev` lists the themes of the project's own `extensions/`.
 4. Shrink the window to its 960×600 minimum and check that nothing overlaps or is cut off.
 5. Check the dev console for Solid warnings.
 

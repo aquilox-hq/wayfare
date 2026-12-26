@@ -1,0 +1,45 @@
+{
+  "type": "theme",
+  "version": 1,
+  "id": "apple-music-dark",
+  "name": "Apple Music Dark",
+  "minAppVersion": "1.1.0",
+  "tags": [
+    "apple",
+    "red"
+  ],
+  "icon": "icon.png",
+  "meta": {
+    "publisher": "Wayfare",
+    "version": "1.0.0",
+    "description": "Neutral greys in the manner of Apple's Music app, with its red accent.",
+    "license": "GPL-3.0-or-later",
+    "released": "2026-12-26"
+  },
+  "mode": "dark",
+  "colors": {
+    "ground": "#1c1c1e",
+    "pane": "#1c1c1e",
+    "well": "#171719",
+    "well-soft": "#242426",
+    "field": "#171719",
+    "field-soft": "#1c1c1e",
+    "surface": "#2c2c2e",
+    "raised": "#323234",
+    "selected": "#3a3a3c",
+    "selected-hover": "#48484a",
+    "border": "#38383a",
+    "border-strong": "#48484a",
+    "text": "#f5f5f7",
+    "text-muted": "#98989d",
+    "text-faint": "#636366",
+    "scrim": "#0000008c",
+    "accent": "#fa2d48",
+    "accent-wash": "#3d1f24",
+    "accent-ink": "#ffffff",
+    "success": "#30d158",
+    "warning": "#ff9f0a",
+    "danger": "#ff453a",
+    "info": "#409cff"
+  }
+}

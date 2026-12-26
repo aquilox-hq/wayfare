@@ -9,9 +9,9 @@ import (
 	"wayfare/internal/core/fetch"
 )
 
-// Address is where the catalogue is: the folder extensions/ of Wayfare's
+// published is where the catalogue is: the folder extensions/ of Wayfare's
 // repository, as GitHub serves it.
-const Address = "https://raw.githubusercontent.com/aquilox-hq/wayfare/main/extensions"
+const published = "https://raw.githubusercontent.com/aquilox-hq/wayfare/main/extensions"
 
 // indexName is the entry file, which lists every extension.
 const indexName = "index.json"
@@ -76,6 +76,9 @@ type Client struct {
 // the others.
 func (c Client) Entries(ctx context.Context) ([]Entry, error) {
 	data, err := fetch.Get(ctx, c.Address+"/"+indexName, maxIndex)
+	if errors.Is(err, fetch.ErrNotThere) {
+		return nil, errors.New("it is not available right now; try again later")
+	}
 	if err != nil {
 		return nil, err
 	}

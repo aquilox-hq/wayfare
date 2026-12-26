@@ -1,0 +1,45 @@
+{
+  "type": "theme",
+  "version": 1,
+  "id": "pycharm-dark",
+  "name": "PyCharm Dark",
+  "minAppVersion": "1.1.0",
+  "tags": [
+    "jetbrains",
+    "blue"
+  ],
+  "icon": "icon.png",
+  "meta": {
+    "publisher": "Wayfare",
+    "version": "1.0.0",
+    "description": "Cool blue-greys in the manner of JetBrains' New UI, with its blue accent.",
+    "license": "GPL-3.0-or-later",
+    "released": "2026-12-26"
+  },
+  "mode": "dark",
+  "colors": {
+    "ground": "#1e1f22",
+    "pane": "#1e1f22",
+    "well": "#191a1c",
+    "well-soft": "#242629",
+    "field": "#191a1c",
+    "field-soft": "#1e1f22",
+    "surface": "#2b2d30",
+    "raised": "#303235",
+    "selected": "#43454a",
+    "selected-hover": "#4e5157",
+    "border": "#393b40",
+    "border-strong": "#4e5157",
+    "text": "#dfe1e5",
+    "text-muted": "#9da0a8",
+    "text-faint": "#6f737a",
+    "scrim": "#0000008c",
+    "accent": "#3574f0",
+    "accent-wash": "#25324d",
+    "accent-ink": "#ffffff",
+    "success": "#5fad65",
+    "warning": "#e08855",
+    "danger": "#e37774",
+    "info": "#6b9bfa"
+  }
+}

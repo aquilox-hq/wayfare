@@ -34,7 +34,7 @@ func TestRefusesAThemeThatBreaksARule(t *testing.T) {
 		"not JSON":               {`{`, ``},
 		"a tool":                 {`"type": "theme"`, `"type": "tool"`},
 		"a newer format":         {`"version": 1,`, `"version": 2,`},
-		"a built-in id":          {`"id": "dracula"`, `"id": "pycharm-dark"`},
+		"a built-in id":          {`"id": "dracula"`, `"id": "light"`},
 		"no publisher":           {`"publisher": "Jane Doe", `, ``},
 		"no mode":                {`"mode": "dark",`, ``},
 		"another mode":           {`"mode": "dark"`, `"mode": "dim"`},
@@ -117,7 +117,7 @@ func TestPalettesFitTheirMode(t *testing.T) {
 	}{
 		{PaletteDark, Dark, true},
 		{PaletteDark, Light, false},
-		{PaletteSpotifyLight, Dark, false},
+		{PaletteLight, Dark, false},
 		{"dracula", Dark, true}, // Installed, or it was.
 		{"", Dark, false},
 		{"../x", Dark, false},

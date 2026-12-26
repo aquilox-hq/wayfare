@@ -1,0 +1,45 @@
+{
+  "type": "theme",
+  "version": 1,
+  "id": "spotify-light",
+  "name": "Spotify Light",
+  "minAppVersion": "1.1.0",
+  "tags": [
+    "white",
+    "green"
+  ],
+  "icon": "icon.png",
+  "meta": {
+    "publisher": "Wayfare",
+    "version": "1.0.0",
+    "description": "Wayfare's own light theme in the manner of Spotify, which has none, with a deeper green.",
+    "license": "GPL-3.0-or-later",
+    "released": "2026-12-26"
+  },
+  "mode": "light",
+  "colors": {
+    "ground": "#ffffff",
+    "pane": "#ffffff",
+    "well": "#ffffff",
+    "well-soft": "#ffffff",
+    "field": "#ffffff",
+    "field-soft": "#ffffff",
+    "surface": "#f3f3f3",
+    "raised": "#ffffff",
+    "selected": "#e8e8e8",
+    "selected-hover": "#dedede",
+    "border": "#e5e5e5",
+    "border-strong": "#cfcfcf",
+    "text": "#121212",
+    "text-muted": "#6a6a6a",
+    "text-faint": "#7c7c7c",
+    "scrim": "#1212124c",
+    "accent": "#16803c",
+    "accent-wash": "#e3f5e9",
+    "accent-ink": "#ffffff",
+    "success": "#107a35",
+    "warning": "#b35900",
+    "danger": "#c4162a",
+    "info": "#1e5fc2"
+  }
+}

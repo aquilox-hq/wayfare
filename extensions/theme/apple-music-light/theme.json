@@ -1,0 +1,45 @@
+{
+  "type": "theme",
+  "version": 1,
+  "id": "apple-music-light",
+  "name": "Apple Music Light",
+  "minAppVersion": "1.1.0",
+  "tags": [
+    "apple",
+    "red"
+  ],
+  "icon": "icon.png",
+  "meta": {
+    "publisher": "Wayfare",
+    "version": "1.0.0",
+    "description": "White and system greys in the manner of Apple's Music app, with its red accent.",
+    "license": "GPL-3.0-or-later",
+    "released": "2026-12-26"
+  },
+  "mode": "light",
+  "colors": {
+    "ground": "#ffffff",
+    "pane": "#ffffff",
+    "well": "#ffffff",
+    "well-soft": "#ffffff",
+    "field": "#ffffff",
+    "field-soft": "#ffffff",
+    "surface": "#f2f2f7",
+    "raised": "#ffffff",
+    "selected": "#e5e5ea",
+    "selected-hover": "#d1d1d6",
+    "border": "#e0e0e5",
+    "border-strong": "#c6c6c8",
+    "text": "#1d1d1f",
+    "text-muted": "#6e6e73",
+    "text-faint": "#77777c",
+    "scrim": "#1d1d1f4c",
+    "accent": "#fa2d48",
+    "accent-wash": "#ffeaed",
+    "accent-ink": "#ffffff",
+    "success": "#248a3d",
+    "warning": "#c93400",
+    "danger": "#d70015",
+    "info": "#0040dd"
+  }
+}

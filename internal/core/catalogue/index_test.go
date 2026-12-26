@@ -151,7 +151,7 @@ func TestEntriesSayWhatWentWrong(t *testing.T) {
 	down.Close()
 	for says, client := range map[string]catalogue.Client{
 		"could not reach":            {Address: down.URL},
-		"404":                        serve(t, 404, ""),
+		"not available right now":    serve(t, 404, ""),
 		"cannot be read":             serve(t, 200, "<html>"),
 		"another version of Wayfare": serve(t, 200, `{"version": 2}`),
 		"larger than expected":       serve(t, 200, strings.Repeat(" ", 3<<20)),

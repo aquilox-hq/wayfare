@@ -25,7 +25,7 @@ type ThemeService struct {
 // New makes the service. dir is the folder of the themes, and app the version of
 // the app, or empty if it is not a release.
 func New(dir, app string) *ThemeService {
-	return &ThemeService{catalogue: catalogue.Client{Address: catalogue.Address}, store: store.Store{Dir: dir, App: app}}
+	return &ThemeService{catalogue: catalogue.Client{Address: catalogue.Address()}, store: store.Store{Dir: dir, App: app}}
 }
 
 // Opened is a theme of the catalogue, as its page shows it.

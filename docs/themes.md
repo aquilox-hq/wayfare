@@ -112,6 +112,7 @@ The catalogue is the folder `extensions/` of this repository.
 
 1. Put the theme in `extensions/theme/<id>/theme.json`, with its icon and images beside it. The folder has the name of the `id`.
 2. Run `go test ./internal/core/catalogue -update`. It checks the theme and writes `extensions/index.json`, the list that the app reads. Never edit that file by hand.
-3. Open a pull request. Say where the colours come from, if they are not your own, and check that their license allows it.
+3. Try it in the app: `wails3 dev` lists what is in this folder, not what is on GitHub.
+4. Open a pull request. Say where the colours come from, if they are not your own, and check that their license allows it.
 
 Once it is merged, the theme is in everyone's list within minutes. No release of Wayfare is needed. A theme that is taken out of the catalogue stays on the computers that have it.

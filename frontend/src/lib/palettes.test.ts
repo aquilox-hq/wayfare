@@ -7,9 +7,9 @@ const installed = (id: string, name: string, mode: Mode, problem = '') => ({id, 
 const dracula = installed('dracula', 'Dracula', Mode.Dark);
 
 describe('paletteChoices', () => {
-    it('lists the installed themes of the mode after the built-in ones', () => {
+    it('lists the installed themes of the mode after Wayfare\'s own', () => {
         const themes = [dracula, installed('paper', 'Paper', Mode.Light), installed('old', 'Old', Mode.Dark, 'it needs Wayfare 9.0.0 or later')];
-        expect(Object.keys(paletteChoices(true, themes))).toEqual(['Wayfare Dark', 'PyCharm Dark', 'Apple Music Dark', 'Spotify Dark', 'Dracula']);
+        expect(Object.keys(paletteChoices(true, themes))).toEqual(['Wayfare Dark', 'Dracula']);
         expect(Object.keys(paletteChoices(false, themes)).at(-1)).toBe('Paper');
     });
 
@@ -25,7 +25,7 @@ describe('paletteChoices', () => {
 describe('paletteToDraw', () => {
     it('draws the one chosen', () => {
         expect(paletteToDraw(true, paletteOf(dracula), [dracula])).toBe('dracula');
-        expect(paletteToDraw(false, Palette.PaletteSpotifyLight, [])).toBe(Palette.PaletteSpotifyLight);
+        expect(paletteToDraw(false, Palette.PaletteLight, [])).toBe(Palette.PaletteLight);
     });
 
     it('draws Wayfare\'s own for a theme that is gone or of the other mode', () => {

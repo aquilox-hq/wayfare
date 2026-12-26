@@ -80,6 +80,9 @@ func (h *heard) Close() error {
 // ErrTooLarge is the error of a download that is larger than was asked for.
 var ErrTooLarge = errors.New("the download is larger than expected")
 
+// ErrNotThere is the error of a download that the server answered, but did not give.
+var ErrNotThere = errors.New("the download is not there")
+
 // Get downloads a file of at most most bytes. No more than that is read.
 func Get(ctx context.Context, address string, most int64) ([]byte, error) {
 	req, err := http.NewRequestWithContext(ctx, http.MethodGet, address, nil)
@@ -97,7 +100,7 @@ func Get(ctx context.Context, address string, most int64) ([]byte, error) {
 	}
 	defer res.Body.Close()
 	if res.StatusCode != http.StatusOK {
-		return nil, fmt.Errorf("the download is not there: the server answered %s", res.Status)
+		return nil, fmt.Errorf("%w: the server answered %s", ErrNotThere, res.Status)
 	}
 	data, err := io.ReadAll(io.LimitReader(res.Body, most+1))
 	if err != nil {

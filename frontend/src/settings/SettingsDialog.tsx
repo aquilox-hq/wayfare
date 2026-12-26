@@ -46,7 +46,7 @@ const themeNames: Record<ThemeChoice, Theme> = {System: Theme.ThemeSystem, Dark:
 const names = Object.keys(themeNames) as ThemeChoice[];
 
 /** The picker of the palette the Dark or the Light card is drawn in, under it in place of its name. */
-function PalettePicker(props: {dark: boolean}) {
+function PalettePicker(props: {dark: boolean; onMore: () => void}) {
     const palettes = () => paletteChoices(props.dark, themes());
     return (
         <Dropdown
@@ -56,6 +56,7 @@ function PalettePicker(props: {dark: boolean}) {
             value={Object.keys(palettes()).find((name) => palettes()[name] === palette(props.dark))!}
             options={Object.keys(palettes()).map((value) => ({value}))}
             onChange={(name) => changeSettings(props.dark ? {darkPalette: palettes()[name]} : {lightPalette: palettes()[name]})}
+            action={{label: 'More themes', icon: IconName.Blocks, run: props.onMore}}
         />
     );
 }
@@ -82,6 +83,12 @@ function Setting(props: {id: SettingId; pointed?: SettingId; children: JSX.Eleme
 export function SettingsDialog(props: {open: boolean; setting?: SettingId; shortcuts?: boolean; onClose: () => void}) {
     // Worked out again each time Settings opens or closes, so the section last looked at is not kept.
     const [section, setSection] = createSignal<Section>(() => (props.shortcuts ? Section.Shortcuts : props.setting ? sectionOf[props.setting] : Section.Appearance));
+
+    const moreThemes = () => {
+        setSection(Section.Extensions);
+        // the dropdown that was pressed is hidden now, so the focus goes to the tab of what is shown
+        requestAnimationFrame(() => document.querySelector<HTMLElement>(`[role="tab"][aria-controls="${panelId(TABS, Section.Extensions)}"]`)?.focus());
+    };
 
     return (
         <Modal title="Settings" icon={IconName.Settings} size="lg" sidebar open={props.open} onClose={props.onClose}>
@@ -115,7 +122,7 @@ export function SettingsDialog(props: {open: boolean; setting?: SettingId; short
                                     darkPalette={palette(true)}
                                     lightPalette={palette(false)}
                                     // System has no picker: it follows the other two
-                                    below={(choice) => (choice === 'System' ? undefined : <PalettePicker dark={choice === 'Dark'}/>)}
+                                    below={(choice) => (choice === 'System' ? undefined : <PalettePicker dark={choice === 'Dark'} onMore={moreThemes}/>)}
                                 />
                             </div>
                         </Setting>
