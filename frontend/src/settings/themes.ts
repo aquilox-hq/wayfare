@@ -2,6 +2,7 @@
 // puts their colours in a stylesheet of their own.
 import {createSignal} from "solid-js";
 import {ThemeService} from "../../bindings/wayfare/internal/services/themes";
+import type {Theme} from "../../bindings/wayfare/internal/core/themes";
 import type {Installed} from "../../bindings/wayfare/internal/store/themes";
 import {themeRule} from "../design-system/theme/themeRule";
 import {failedWith} from "../lib/errors";
@@ -15,7 +16,17 @@ export {themes, themesError};
 export const installedNow = () => current;
 
 const sheet = document.createElement('style');
-document.head.append(sheet);
+// apart from the others, as a theme that is only looked at is not one to use
+const previewSheet = document.createElement('style');
+document.head.append(sheet, previewSheet);
+
+/** The `data-theme` of the theme being looked at. No theme can have it as its ID, which holds no ~. */
+export const PREVIEW = '~preview';
+
+/** Give the preview the colours of a theme, installed or not. */
+export function previewTheme(theme: Theme) {
+    previewSheet.textContent = themeRule({...theme, id: PREVIEW});
+}
 
 /** Read the themes again, as their folders can change outside the app. */
 export async function readThemes() {

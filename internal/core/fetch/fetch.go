@@ -8,6 +8,7 @@ import (
 	"fmt"
 	"io"
 	"net/http"
+	"net/url"
 	"time"
 )
 
@@ -87,7 +88,12 @@ func Get(ctx context.Context, address string, most int64) ([]byte, error) {
 	}
 	res, err := Client(MaxSilence).Do(req)
 	if err != nil {
-		return nil, fmt.Errorf("could not reach the download: %w", err)
+		// The address in the error means nothing to the user.
+		var failed *url.Error
+		if errors.As(err, &failed) {
+			err = failed.Err
+		}
+		return nil, fmt.Errorf("could not reach the server: %w", err)
 	}
 	defer res.Body.Close()
 	if res.StatusCode != http.StatusOK {

@@ -21,6 +21,9 @@ const builtIn: Record<Mode.Dark | Mode.Light, Record<string, Palette>> = {
 
 const modeOf = (dark: boolean) => (dark ? Mode.Dark : Mode.Light);
 
+/** Wayfare's own palette of a mode. */
+export const builtInPalette = (dark: boolean) => Object.values(builtIn[modeOf(dark)])[0];
+
 /** The palette of an installed theme, which is known by its ID. */
 export const paletteOf = (theme: {id: string}) => theme.id as Palette;
 
@@ -36,6 +39,5 @@ export function paletteChoices(dark: boolean, installed: Installed[]): Record<st
 
 /** The palette to draw: the one chosen, or Wayfare's own when that is a theme that is gone or cannot be used. */
 export function paletteToDraw(dark: boolean, chosen: Palette, installed: Installed[]): Palette {
-    const palettes = Object.values(paletteChoices(dark, installed));
-    return palettes.includes(chosen) ? chosen : palettes[0];
+    return Object.values(paletteChoices(dark, installed)).includes(chosen) ? chosen : builtInPalette(dark);
 }

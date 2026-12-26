@@ -1,0 +1,58 @@
+import {describe, expect, it} from 'vitest';
+import {Type} from "../../bindings/wayfare/internal/core/catalogue";
+import type {Listed} from "../../bindings/wayfare/internal/services/extensions";
+import type {Installed} from "../../bindings/wayfare/internal/store/themes";
+import {extensionRows, isNewer, matchesSearch, TOOL_ID, updateOf} from './extensions';
+
+const entry = (id: string, version = '1.0.0', type = Type.TypeTheme) =>
+    ({id, type, name: id.toUpperCase(), publisher: 'Jane', description: 'About it.', version, minAppVersion: '1.0.0', mode: 'dark', tags: ['purple'], iconAddress: `https://x/${id}`, needs: ''}) as Listed;
+const theme = (id: string, version = '1.0.0', problem = '') =>
+    ({id, icon: 'data:', path: '', problem, theme: problem ? {meta: {version: ''}, tags: null} : {id, name: id.toUpperCase(), mode: 'light', tags: [], meta: {publisher: 'Me', version}}}) as unknown as Installed;
+const ids = (rows: {id: string}[]) => rows.map((row) => row.id);
+
+describe('extensionRows', () => {
+    it('parts what is installed from what is not', () => {
+        const rows = extensionRows([entry('nord'), entry('dracula'), entry(TOOL_ID, '', Type.TypeTool)], [theme('nord'), theme('mine')], false);
+        expect(ids(rows.installed)).toEqual(['nord', 'mine']);
+        expect(ids(rows.available)).toEqual([TOOL_ID, 'dracula']);
+        expect(rows.available[0].about).toBe('About it.');
+        expect(rows.available[1].about).toBe('Dark theme · Jane');
+    });
+
+    it('has the command line tool without the catalogue', () => {
+        expect(ids(extensionRows([], [], false).available)).toEqual([TOOL_ID]);
+        expect(ids(extensionRows([], [], true).installed)).toEqual([TOOL_ID]);
+    });
+
+    it('names a theme that cannot be read by its folder', () => {
+        expect(extensionRows([], [theme('broken', '', 'it is not a theme file')], true).installed[1].name).toBe('broken');
+    });
+});
+
+describe('updateOf', () => {
+    const row = (latest: string, own: string) => extensionRows([entry('nord', latest)], [theme('nord', own)], true).installed[1];
+    it('gives a newer version of the catalogue, never an older one', () => {
+        expect(updateOf(row('1.10.0', '1.9.0'))).toBe('1.10.0');
+        expect(updateOf(row('1.0.0', '1.0.0'))).toBe('');
+        expect(updateOf(row('1.0.0', '2.0.0'))).toBe('');
+    });
+    it('gives none for a theme that is not in the catalogue', () => {
+        expect(updateOf(extensionRows([], [theme('nord')], true).installed[1])).toBe('');
+    });
+});
+
+describe('isNewer', () => {
+    it('compares numbers, from the first', () => {
+        expect(isNewer('2.0.0', '1.9.9')).toBe(true);
+        expect(isNewer('1.2.0', '1.10.0')).toBe(false);
+        expect(isNewer('1.0.1', '1.0.1')).toBe(false);
+    });
+});
+
+describe('matchesSearch', () => {
+    const [nord] = extensionRows([entry('nord')], [], true).available;
+    it('looks for each word in the name, line, tags and kind, in any case', () => {
+        for (const search of ['', 'NORD', 'purple', 'theme jane', ' dark ']) expect(matchesSearch(nord, search), search).toBe(true);
+        expect(matchesSearch(nord, 'nord light')).toBe(false);
+    });
+});

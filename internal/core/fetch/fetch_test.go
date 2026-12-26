@@ -5,6 +5,7 @@ import (
 	"io"
 	"net/http"
 	"net/http/httptest"
+	"strings"
 	"testing"
 	"time"
 )
@@ -53,5 +54,14 @@ func TestGetTakesNoMoreThanItsLimit(t *testing.T) {
 	}
 	if data, err := Get(t.Context(), server.URL, 4); !errors.Is(err, ErrTooLarge) || data != nil {
 		t.Errorf("got %q, %v", data, err)
+	}
+}
+
+func TestGetLeavesTheAddressOutOfItsError(t *testing.T) {
+	server := httptest.NewServer(nil)
+	address := server.URL
+	server.Close()
+	if _, err := Get(t.Context(), address+"/index.json", 5); err == nil || strings.Contains(err.Error(), "index.json") {
+		t.Errorf("got %v", err)
 	}
 }

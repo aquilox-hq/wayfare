@@ -165,7 +165,7 @@ const preferences = (): Command[] => {
             group: 'Settings',
             icon: IconName.Blocks,
             label: 'Install extensions',
-            also: 'command line tool wayfare-cli terminal ci pipeline update uninstall remove',
+            also: 'themes colours command line tool wayfare-cli terminal ci pipeline update uninstall remove',
             run: () => openSettings(SettingId.Extensions),
         },
     ];

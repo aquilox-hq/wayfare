@@ -1,12 +1,12 @@
 import {Browser} from "@wailsio/runtime";
 import {Match, Show, Switch as Choose} from "solid-js";
-import type {JSX} from "@solidjs/web";
-import {Bar, Button, ErrorText, Icon, IconBadge, IconName, Text} from "../design-system";
+import {Button, ErrorText, Icon, IconBadge, IconName, Text} from "../design-system";
 import {failedWith} from "../lib/errors";
 import {formatSize} from "../lib/format";
 import {CLI_GUIDE, RELEASES} from "../lib/links";
 import {cancelInstall, installTool, removeTool, setToolError, tool, toolError, ToolState, ToolWork, toolWork} from "./extensions";
 import {Command} from "./Command";
+import {PageSection} from "./PageSection";
 import {ToolPill} from "./ToolPill";
 
 const CHECK = 'wayfare-cli --version';
@@ -112,7 +112,7 @@ export function CommandLineToolPage(props: {shown: boolean}) {
                 </div>
             </Show>
 
-            <Section title="Overview">
+            <PageSection title="Overview">
                 <p>wayfare-cli runs a saved collection, or one folder of it, without opening the app.</p>
                 <Text as="ul" tone="muted" class="flex list-disc flex-col gap-1 pl-5">
                     <li>Runs your requests with their scripts and tests, in the order the app does.</li>
@@ -121,14 +121,14 @@ export function CommandLineToolPage(props: {shown: boolean}) {
                     <li>Uses the default settings, not yours, so that every computer gets the same result.</li>
                     <li>Takes secrets as variables, as a token typed in a tab is never saved.</li>
                 </Text>
-            </Section>
+            </PageSection>
 
-            <Section title="Usage">
+            <PageSection title="Usage">
                 <Text as="p" tone="muted">Once it is installed, open a new terminal and check that it works:</Text>
                 <Command onError={setToolError} line={CHECK} copyLabel="Copy the command"/>
-            </Section>
+            </PageSection>
 
-            <Section title="Information">
+            <PageSection title="Information">
                 <dl class="grid grid-cols-[80px_1fr] gap-y-2">
                     <Text as="dt" tone="muted">Publisher</Text>
                     <dd>Wayfare</dd>
@@ -153,17 +153,7 @@ export function CommandLineToolPage(props: {shown: boolean}) {
                     <Text as="dt" tone="muted">Guide</Text>
                     <dd><Button variant="link" onClick={openGuide}>Read it on GitHub</Button></dd>
                 </dl>
-            </Section>
+            </PageSection>
         </div>
-    );
-}
-
-/** A part of the page, under its heading. */
-function Section(props: {title: string; children: JSX.Element}) {
-    return (
-        <Bar as="section" edge="top" class="flex flex-col gap-2 pt-4">
-            <Text as="h4" variant="label" tone="muted">{props.title}</Text>
-            {props.children}
-        </Bar>
     );
 }

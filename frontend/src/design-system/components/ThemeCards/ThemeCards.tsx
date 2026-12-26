@@ -59,6 +59,15 @@ function Preview(props: {theme: string; class?: string}) {
     );
 }
 
+/** One miniature on its own, 150×95px, such as on the page of a theme. `palette` is a `data-theme`. */
+export function ThemePreview(props: {palette: string}) {
+    return (
+        <span class="relative block h-23.75 w-37.5 flex-none overflow-hidden rounded-md border border-border" aria-hidden="true">
+            <Preview theme={props.palette}/>
+        </span>
+    );
+}
+
 /**
  * Picks the theme from a preview of each. Native radio buttons, so the arrow keys
  * move between them. What `below` gives takes the place of the card's name, outside
