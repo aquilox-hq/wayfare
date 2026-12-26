@@ -44,6 +44,8 @@ jobs:
     name: Draft the release
     needs: build
     runs-on: ubuntu-24.04
+    # holds UPDATE_KEY, the private key, and waits for the owner's approval
+    environment: release
     permissions:
       contents: write
     steps:
@@ -55,6 +57,17 @@ jobs:
           pattern: wayfare-*
           path: dist
           merge-multiple: true
+      - uses: actions/setup-go@v7
+        with:
+          go-version: '1.26.x'
+      # an installed app reads update.json, and takes only the files signed in it
+      - name: Sign the files for the app's updates
+        env:
+          UPDATE_KEY: ${{ secrets.UPDATE_KEY }}
+        run: |
+          # the version that the app is built with
+          CGO_ENABLED=0 go install "github.com/wailsapp/wails/v3/cmd/wails3@$(go list -m -f '{{.Version}}' github.com/wailsapp/wails/v3)"
+          PATH="$(go env GOPATH)/bin:$PATH" .github/scripts/update.sh "$GITHUB_REF_NAME"
       - env:
           GH_TOKEN: ${{ github.token }}
         # a version with a suffix (v1.1.0-beta.1) is a pre-release; v1.0.0 is not
