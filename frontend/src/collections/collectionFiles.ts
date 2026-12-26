@@ -92,10 +92,14 @@ export async function renameCollection(collection: string, name: string) {
 }
 
 export async function removeCollection(collection: string) {
-    await CollectionService.DeleteCollection(collection);
-    forgetFiles((p) => p.startsWith(`${collection}/`));
-    await loadCollections();
-    historyChanged(); // one that stays, being the last, has the same name
+    try {
+        await CollectionService.DeleteCollection(collection);
+        forgetFiles((p) => p.startsWith(`${collection}/`));
+    } finally {
+        // after a failure too, as some or all of its files may be gone
+        await loadCollections();
+        historyChanged(); // one that stays, being the last, has the same name
+    }
 }
 
 /** Write a collection to a file the user picks. False if none was chosen. Throws if it failed. */

@@ -63,10 +63,11 @@ Ask the user, and wait for a yes, before:
 - CodeMirror 6 for code editing (JSON, JavaScript, markup), used only through the design system's `CodeEditor`
 - `go.yaml.in/yaml/v3` for the saved request files
 - `golang.org/x/net/publicsuffix` for the cookie jars
+- `github.com/godbus/dbus/v5`, which Wails brings, to see whether Linux has a session bus
 - `golang.org/x/sys` for the user's PATH in the Windows registry
 - `github.com/dop251/goja` for the scripts of a request (pure Go JavaScript, no cgo)
 - npm (`frontend/package-lock.json`)
-- Vitest for the frontend's tests: the pure helpers in `src/lib/`, `request/saved.ts`, `request/follow.ts`, `request/outgoing.ts` (its cases, `internal/store/storage/testdata/outgoing.json`, are shared with Go's `storage.Outgoing`, which works out what is sent, so the screen says the same), `response/bodyView.ts`, `runner/results.ts`, and the design system's tokens and `CodeEditor/lines.ts` and `escape.ts`, each with a `.test.ts` beside it
+- Vitest for the frontend's tests: the pure helpers in `src/lib/`, `request/saved.ts`, `request/follow.ts`, `request/session.ts`, `request/keeping.ts`, `request/outgoing.ts` (its cases, `internal/store/storage/testdata/outgoing.json`, are shared with Go's `storage.Outgoing`, which works out what is sent, so the screen says the same), `response/bodyView.ts`, `runner/results.ts`, and the design system's tokens and `CodeEditor/lines.ts` and `escape.ts`, each with a `.test.ts` beside it
 - Linters: golangci-lint for Go (`.golangci.yml`), Biome for the frontend (`frontend/biome.json`). Fix what they find; where a finding is wrong, suppress that one line with a comment that says why (`// biome-ignore lint/…: reason`), never a whole rule. Biome's formatter is off: keep the style of the file you are in (4 spaces, double quotes on imports, single quotes elsewhere).
 
 `frontend/.npmrc` asks for releases at least 7 days old. npm ignores that setting, so check the publish date (`npm view <pkg> time`) before installing.
@@ -115,6 +116,7 @@ internal/app/               app and window setup; makes the services and registe
 internal/cli/               the command's flags, its run and what it prints; plain Go, no Wails imports
 internal/services/          the services the frontend calls, one package for each; plain Go with Wails only for events and dialogs
   files/                    the system's file pickers, which every service opens through, and reading and writing the files they chose
+  session/                  the session service: keeps the open tabs for the next start, and holds the app open while quitting would lose something (`session:closing`)
   settings/                 the settings service, which loads and saves them through internal/store/settings
   requests/                 the request service: sends a request through `core/sending`, and keeps the variables its scripts set; curl commands, the Scripts tab's import from and export to a Postman collection, and each send reported to the console (`console:entry`)
   environments/             the environment service; the files an import brings are added through it
@@ -143,9 +145,10 @@ internal/formats/           other tools' formats, read and written; plain Go, no
   postman/                  Postman collections (v2.1) and environments
   envtransfer/              environments written and read in Wayfare's and Postman's formats
 internal/store/             what is kept on disk; plain Go, no Wails imports
-  appfolders/               where the app keeps its files (settings, collections, environments, history, runs) under wayfare/ in the user's config folder
+  appfolders/               where the app keeps its files (settings, open tabs, collections, environments, history, runs) under wayfare/ in the user's config folder
   settings/                 the settings (theme and the palette of each, animations, timing chart, redirects, retries, connection reuse, cookies, timeout, TLS verification, collection, environment), a JSON file in the user's config folder, with their defaults and checks
   diskfile/                 the app's folders, only the user's to read, files written whole (one per collection for history and runs), and file names made from the user's words
+  session/                  which saved requests were open in tabs, a JSON file (`session.json`)
   extensions/               the installed command line tool, the note of what the app wrote (`extensions.json`), and the user's PATH (the registry on Windows, a line in the shell's file elsewhere)
   storage/                  saved requests, one YAML file each, and what each sends (`outgoing.go`)
   environment/              environments, one YAML file each
@@ -160,7 +163,7 @@ frontend/
     index.tsx               renders the app
     App.tsx                 the screen's layout
     load.ts                 createLoad: data asked of Go for what is showing, newest answer only
-    lib/                    pure helpers: url, rows, json, envJson, markup, pretty, format, tree, platform, errors, savedPath, progressGrid, variables, find, search, window, console, tests, system, updates (no Solid imports), each tested in a .test.ts beside it; links, the app's website and its pages on GitHub; and method, the HTTP methods (`Method`), which the requests and the design system share
+    lib/                    pure helpers: url, rows, json, envJson, markup, pretty, format, tree, platform, errors, savedPath, progressGrid, variables, find, search, window, console, tests, system, updates, leaving (no Solid imports), each tested in a .test.ts beside it; links, the app's website and its pages on GitHub; and method, the HTTP methods (`Method`), which the requests and the design system share
     design-system/          the design system; index.ts is its only entry point
       escape.ts             onEscape: Escape closes the newest open popup, wherever the focus is
       tokens/               tokens.json (the source), one CSS file per concern (spacing, radius, sizes, layers, motion, typography), and the status colour map
@@ -172,6 +175,8 @@ frontend/
     request/                the open requests and the request editor
       store.ts              open requests (the tabs) and the actions on them: opening, closing, sending
       saving.ts             writing tabs to their files, the questions before closing, tabs following moved, renamed and deleted files
+      session.ts            which tabs open again at the start: the rules alone (tested)
+      keeping.ts            which saved requests are open, written to disk as that changes, and opened again at the start (tested)
       follow.ts             what a tab does when its file is changed or deleted outside the app: the rules alone (tested)
       reloading.ts          the saved requests read again as the window gets the focus, and the tabs following their files
       editing.ts            changing what is in the active request: its fields, key/value tables and scripts
@@ -194,6 +199,7 @@ frontend/
     shell/                  the window's frame and what spans every feature:
       menus.ts              what each right-click menu offers
       commands.ts           what the command palette offers
+      leaving.ts            quitting, and restarting into an update: the list of tabs is kept, and the user asked if something would be lost
       shortcuts.ts          every keyboard shortcut: the window-wide ones run from here, and Settings lists them all
       tabStrip.ts           the order of the tab strip, where request and runner tabs mix
       *.tsx                 the top bar, the tab strip (RequestTabs), the status bar, the command palette and the window controls
@@ -224,6 +230,16 @@ The files may change outside the app, as by a `git pull`, so they are listed aga
 
 Import and Export are dialogs, each with a format picked in a dropdown, never guessed from the file. Export writes Wayfare's own JSON (`internal/formats/wayfare`: the collection with every environment, Secret values left out, so the notice says the rest is in it) or a Postman Collection v2.1. Import reads Wayfare's, a Postman collection, a Postman environment (which Postman keeps apart), an OpenAPI 3 file or a Bruno collection (OpenCollection YAML, Bruno's Share, Single File), from a file picked in Go or one dropped on the dialog, which the webview reads and sends as text (the window takes no file drops itself, so only `DropZone` accepts one). An imported file is untrusted: the paths of files to upload are never taken from it, and a token, password or key only if it is made of `{{names}}`. Bruno's scripts use its own API, so they are left out. An OpenAPI 3 file (its own reader) becomes a request for each path and method, in folders by first tag, at `{{baseUrl}}`, with a new environment of the collection's name holding the server and the empty values its sign-ins name; nothing outside the file is read (`$ref` only within it), and examples are bounded. The environments an import brings are added under free names and never put to use: the notice names them. A pasted curl command gives what it signs in with, which is the user's own (`--user` becomes Basic auth), but never a file.
 
+### Open tabs and quitting
+
+The saved requests that were open in tabs open again at the next start, after a crash too, as their files hold them. The screen writes their paths to `wayfare/session.json` (with a `version`) at most once a second while they change. What is not saved is never written there: a new request, or changes to a saved one, are gone when the app closes. Responses and runner tabs are not kept either. At the start (`request/session.ts`), a tab whose file is gone does not open; one whose file cannot be read, as with a merge conflict, does not open either, but stays in `session.json` for the next start. A session file that cannot be read is set aside as `session-unreadable.json` (or `-2`, if there is one), never written over: until that is done, `SessionService.Save` writes nothing. A write that fails is tried again at the next change, and as the app quits.
+
+So quitting asks when something would be lost: unsaved work, a typed secret, a run in progress, or the list of tabs if it could not be written. The screen tells Go so beforehand (`SessionService.Hold`), as Go must answer at once: while it is held, closing the window or quitting is refused, and `session:closing` has the screen say at once that it heard (`Heard`), write the tabs and ask. A screen that has not said so 5 seconds later is stuck, so the next try to quit goes through without asking. Nothing else holds the app, so a computer can shut down. Restarting into an update goes the same way (`shell/leaving.ts`).
+
+Only one copy of the app runs, as two would write over each other's files: a second one shows the window of the first and exits. `wails3 dev` counts as a copy too, so it does not start beside an installed Wayfare that is open. On Linux the copies find each other on the session's D-Bus; with none, each copy just runs (`canFindOtherCopy`).
+
+What the user deletes (a request, folder, collection or environment) is deleted for good, after a question. A folder that holds files other than requests stays with them, and only its requests go. A collection's history and runs are cleared only once its requests are deleted.
+
 ### History
 
 Every send is recorded in `wayfare/history/<collection>.json` (with a `version`), the newest 200, with variables unfilled. Nobody chose to keep these, so `internal/store/history` takes out typed tokens, a password in the URL, and the values of headers, query parameters and form fields whose names hold a secret word (`Authorization`, `Cookie`, `X-Api-Key`, `access_token`, `password`); `{{names}}` stay. Responses are not kept, only status and time.
@@ -242,7 +258,7 @@ A runner tab (Run Folder, Run Collection) sends the checked requests in order, e
 
 The app looks for a new version 5 seconds after it starts and then once a day, unless the user turns that off (`checkForUpdates`, a switch in About), and at once from Check for updates in About. It reads one file, `update.json`, from the newest full release on GitHub (never a draft or a pre-release), sending its version and system and nothing else. Nothing is downloaded, and the app is not restarted, until the user asks. A failed check is shown only to a user who asked for it.
 
-The work is done by Wails' updater (`pkg/updater`, without its window): it unpacks the new version beside the app, and as the app quits a second copy of the program (`updater.HandleHelperMode`, the first line of `app.Run`) swaps the two and opens the new one, or puts the old one back if the new one is damaged. `internal/services/updates` drives it and pushes each change as `updates:status`, which the status bar's button and About both show, so a download goes on when Settings is closed. A version that was downloaded but not restarted into is deleted as the app quits. Restarting asks first when a tab holds unsaved work or a run is going, as nothing keeps the open tabs.
+The work is done by Wails' updater (`pkg/updater`, without its window): it unpacks the new version beside the app, and as the app quits a second copy of the program (`updater.HandleHelperMode`, the first line of `app.Run`) swaps the two and opens the new one, or puts the old one back if the new one is damaged. `internal/services/updates` drives it and pushes each change as `updates:status`, which the status bar's button and About both show, so a download goes on when Settings is closed. A version that was downloaded but not restarted into is deleted as the app quits. Restarting asks first if something would be lost (see "Open tabs and quitting").
 
 **Only a file signed with Wayfare's private key is installed.** The app holds the public key (`internal/core/updates/update.key.pub`). The private one is never in the repository: it is the secret `UPDATE_KEY` of the `release` environment on GitHub, with a copy kept by the owner. If it is lost, no installed app can update itself again. `.github/scripts/update.sh`, run by `release.yml`, signs the macOS zip, the Windows zip and the AppImage, writes `update.json` and checks it against the public key. The macOS zip must hold no `._` files, which `ditto` makes of the Mac's file attributes: the updater would unpack them into the app and break its signature.
 
@@ -292,7 +308,7 @@ Solid 2 breaks with 1.x, and it is not React. Before writing a component, read `
 
 ### State
 
-- Shared state lives in `request/store.ts` (open requests, a Solid store), `settings/settings.ts` (the user's settings) and the feature modules (`environments.ts`, `history.ts`, `extensions.ts`, `updates.ts`, `runner.ts`, `keptRuns.ts`, `collections.ts`, `cookies.ts`, `dialogs.ts`, `console.ts`), and changes only through their exported actions. A new feature with shared state gets its own folder and module like these. A module that imports `store.ts` (`saving.ts`, `reloading.ts`, `editing.ts`, `cookies.ts`, `curl.ts`, `collectionFiles.ts`, `runner.ts`, `updates.ts`, and in `shell/` `menus.ts`, `commands.ts`, `shortcuts.ts`, `tabStrip.ts`) is never imported back by it, so the store exists before their module-level effects run.
+- Shared state lives in `request/store.ts` (open requests, a Solid store), `settings/settings.ts` (the user's settings) and the feature modules (`environments.ts`, `history.ts`, `extensions.ts`, `updates.ts`, `runner.ts`, `keptRuns.ts`, `collections.ts`, `cookies.ts`, `dialogs.ts`, `console.ts`), and changes only through their exported actions. A new feature with shared state gets its own folder and module like these. A module that imports `store.ts` (`saving.ts`, `reloading.ts`, `keeping.ts`, `editing.ts`, `cookies.ts`, `curl.ts`, `collectionFiles.ts`, `runner.ts`, `updates.ts`, and in `shell/` `leaving.ts`, `menus.ts`, `commands.ts`, `shortcuts.ts`, `tabStrip.ts`) is never imported back by it, so the store exists before their module-level effects run.
 - Local UI state (selected section, search text) is a signal in the component that owns it.
 - Anything that must survive a restart (collections, environments, history, settings) is stored by Go on disk, never in `localStorage`.
 - Do not add a state-management library.

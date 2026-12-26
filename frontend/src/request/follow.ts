@@ -1,6 +1,7 @@
 // What an open tab does when its file is changed or deleted outside the app, as
 // by a git pull. Only the rules are here; reloading.ts carries them out.
 import type {Request as FileRequest} from "../../bindings/wayfare/internal/store/storage";
+import {placeText, requestPlace} from "../lib/savedPath";
 import {serverOf} from "../lib/url";
 import {keptSecret} from "../lib/variables";
 import {AuthType, type OpenRequest, type SignInValues} from "./request";
@@ -30,7 +31,7 @@ const secretFields: Partial<Record<AuthType, SecretField>> = {
 };
 
 /** The field that holds a secret typed in the tab, which is in no file; undefined if it has none. */
-function typedSecret(request: SignInValues): SecretField | undefined {
+export function typedSecret(request: SignInValues): SecretField | undefined {
     const field = secretFields[request.auth];
     return field && request[field] !== '' && keptSecret(request[field]) === '' ? field : undefined;
 }
@@ -54,6 +55,16 @@ export function taken(request: FileFields, saved: FileRequest): FileFields {
 }
 
 /**
+ * Whether the file at `path` could not be read, given what Go says of the files it
+ * could not: "path: why", for one with a merge conflict, or for the folder it is in.
+ */
+export function cannotRead(path: string, problems: string[]): boolean {
+    const {collection, folder} = requestPlace(path);
+    const places = [path, collection, placeText({collection, folder})];
+    return problems.some((problem) => places.some((place) => problem.startsWith(`${place}: `)));
+}
+
+/**
  * What a saved tab does about its file, given what the newest listing has at its
  * path, if anything, and the files that could not be read.
  */
@@ -61,8 +72,7 @@ export function follow(tab: OpenRequest, saved: FileRequest | undefined, problem
     const edited = snapshot(tab) !== tab.snapshot;
     const secret = typedSecret(tab);
     if (!saved) {
-        // Go lists a file that it cannot read, such as one with a merge conflict, as "path: why"
-        if (problems.some((problem) => problem.startsWith(`${tab.path}: `))) return Follow.Nothing;
+        if (tab.path && cannotRead(tab.path, problems)) return Follow.Nothing;
         return edited || secret ? Follow.Unsave : Follow.Close;
     }
     if (contentOf(saved) === tab.onDisk) return Follow.Nothing;

@@ -1,5 +1,4 @@
-// What the app says about an update: beside the version in About, and before a
-// restart that would lose something.
+// What the app says about an update, beside the version in About.
 import {Obstacle} from "../../bindings/wayfare/internal/core/updates";
 import {State, type Status} from "../../bindings/wayfare/internal/services/updates";
 import {errorSentence} from "./errors";
@@ -74,13 +73,4 @@ export function updateView(status: Status): UpdateView {
         default:
             return {button: check};
     }
-}
-
-/** What a restart would lose, or '' if nothing. */
-export function restartLoses(unsaved: number, running: boolean): string {
-    const lost: string[] = [];
-    if (unsaved === 1) lost.push('1 tab has unsaved changes. Restarting discards them.');
-    if (unsaved > 1) lost.push(`${unsaved} tabs have unsaved changes. Restarting discards them.`);
-    if (running) lost.push('A test run is in progress. Restarting stops it.');
-    return lost.join(' ');
 }

@@ -77,22 +77,19 @@ func (s *CollectionService) moveKept(from, to string) error {
 }
 
 // DeleteCollection removes a collection's requests, and the collection if that
-// empties it. Its history and runs are cleared first. If they cannot be
-// cleared, the collection stays, as a later collection of the same name would
-// receive them.
+// empties it. Its history and runs are cleared after that, so that a collection
+// that could not be deleted keeps them.
 func (s *CollectionService) DeleteCollection(collection string) error {
 	s.mu.Lock()
 	defer s.mu.Unlock()
-	if err := s.history.Drop(collection); err != nil {
-		return fmt.Errorf("clear the history: %w", err)
-	}
-	if err := s.runs.Drop(collection); err != nil {
-		return fmt.Errorf("clear the runs: %w", err)
-	}
 	if err := s.store.DeleteCollection(collection); err != nil {
 		return err
 	}
 	s.cookies.Drop(collection)
+	// Said, as a later collection of the same name would receive what is left.
+	if err := errors.Join(s.history.Drop(collection), s.runs.Drop(collection)); err != nil {
+		return fmt.Errorf("the collection was deleted, but its history or runs could not be cleared: %w", err)
+	}
 	return nil
 }
 

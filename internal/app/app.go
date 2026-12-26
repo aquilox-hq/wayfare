@@ -6,8 +6,10 @@ import (
 	"io/fs"
 	"os"
 	"runtime"
+	"sync/atomic"
 
 	"github.com/wailsapp/wails/v3/pkg/application"
+	"github.com/wailsapp/wails/v3/pkg/events"
 	"github.com/wailsapp/wails/v3/pkg/updater"
 
 	"wayfare/internal/core/cookies"
@@ -18,10 +20,18 @@ import (
 	"wayfare/internal/services/history"
 	"wayfare/internal/services/requests"
 	"wayfare/internal/services/runs"
+	"wayfare/internal/services/session"
 	"wayfare/internal/services/settings"
 	"wayfare/internal/services/updates"
 	"wayfare/internal/store/appfolders"
 )
+
+// linuxID is the name the desktop file is installed under (build/linux), which is
+// how a Linux desktop finds the window's name and icon. A Flatpak must have this
+// same ID, as it may own no name on the bus that does not start with it. macOS and
+// Windows keep the ID in build/config.yml, which Flathub would refuse: it ends in
+// ".app".
+const linuxID = "com.aquilox.wayfare"
 
 // Run sets up the services and the window, and runs the app until it is closed.
 // assets is the built frontend, which main embeds.
@@ -36,6 +46,7 @@ func Run(assets fs.FS) error {
 	}
 	folders := appfolders.In(configDir)
 	jars := &cookies.Jars{}
+	sessionService := session.New(folders.Session)
 	settingsService := settings.New(folders.Settings)
 	historyService := history.New(folders.History)
 	environmentService := environments.New(folders.Environments)
@@ -57,11 +68,27 @@ func Run(assets fs.FS) error {
 		return err
 	}
 
+	// set once the window is made; a second copy may start before that
+	var showWindow atomic.Pointer[func()]
+	// Two copies would write over each other's files. A second one shows the window of
+	// the first, and exits.
+	var singleInstance *application.SingleInstanceOptions
+	if canFindOtherCopy() {
+		singleInstance = &application.SingleInstanceOptions{
+			UniqueID: linuxID,
+			OnSecondInstanceLaunch: func(application.SecondInstanceData) {
+				if show := showWindow.Load(); show != nil {
+					(*show)()
+				}
+			},
+		}
+	}
 	app := application.New(application.Options{
 		Name:        "Wayfare",
 		Description: "Desktop API client",
 		Services: []application.Service{
 			application.NewService(settingsService),
+			application.NewService(sessionService),
 			application.NewService(requestService),
 			application.NewService(runService),
 			application.NewService(environmentService),
@@ -75,12 +102,10 @@ func Run(assets fs.FS) error {
 		Assets: application.AssetOptions{
 			Handler: application.AssetFileServerFS(assets),
 		},
-		// The desktop file is installed under this name (build/linux), which is how
-		// a Linux desktop finds the window's name and icon. A Flatpak must have this
-		// same ID, as it may own no other name on the bus. macOS and Windows keep
-		// the ID in build/config.yml, which Flathub would refuse: it ends in ".app".
+		SingleInstance: singleInstance,
+		ShouldQuit:     sessionService.MayQuit,
 		Linux: application.LinuxOptions{
-			ApplicationID: "com.aquilox.wayfare",
+			ApplicationID: linuxID,
 		},
 		Mac: application.MacOptions{
 			ApplicationShouldTerminateAfterLastWindowClosed: true,
@@ -107,7 +132,7 @@ func Run(assets fs.FS) error {
 	// On other systems there is no frame: the top bar is the title bar, and it
 	// draws the window's buttons. On Linux, this also gives the edges that
 	// resize the window.
-	app.Window.NewWithOptions(application.WebviewWindowOptions{
+	window := app.Window.NewWithOptions(application.WebviewWindowOptions{
 		Title:     "Wayfare",
 		Frameless: runtime.GOOS != "darwin",
 		Width:     1280,
@@ -121,6 +146,20 @@ func Run(assets fs.FS) error {
 		BackgroundColour: application.NewRGB(19, 18, 17),
 		URL:              "/",
 	})
+
+	// Closing the window quits the app, but only once the window is gone: too late
+	// to ask, so it is asked here as well as in ShouldQuit.
+	window.RegisterHook(events.Common.WindowClosing, func(event *application.WindowEvent) {
+		if !sessionService.MayQuit() {
+			event.Cancel()
+		}
+	})
+	show := func() {
+		window.UnMinimise()
+		window.Show()
+		window.Focus()
+	}
+	showWindow.Store(&show)
 
 	return app.Run()
 }

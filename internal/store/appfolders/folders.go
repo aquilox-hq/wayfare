@@ -14,6 +14,7 @@ type Folders struct {
 	Environments string
 	History      string
 	Runs         string
+	Session      string // Session is the file that says which tabs were open.
 	Extensions   string // Extensions is the file that says which were installed.
 }
 
@@ -26,6 +27,7 @@ func In(configDir string) Folders {
 		Environments: filepath.Join(root, "environments"),
 		History:      filepath.Join(root, "history"),
 		Runs:         filepath.Join(root, "runs"),
+		Session:      filepath.Join(root, "session.json"),
 		Extensions:   filepath.Join(root, "extensions.json"),
 	}
 }

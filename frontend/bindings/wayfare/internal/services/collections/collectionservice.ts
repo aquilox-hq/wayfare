@@ -49,9 +49,8 @@ export function Delete(path: string): $CancellablePromise<void> {
 
 /**
  * DeleteCollection removes a collection's requests, and the collection if that
- * empties it. Its history and runs are cleared first. If they cannot be
- * cleared, the collection stays, as a later collection of the same name would
- * receive them.
+ * empties it. Its history and runs are cleared after that, so that a collection
+ * that could not be deleted keeps them.
  */
 export function DeleteCollection(collection: string): $CancellablePromise<void> {
     return $Call.ByID(3553554451, collection);
