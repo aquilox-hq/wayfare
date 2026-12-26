@@ -4,6 +4,7 @@ import {clearRuns} from "../runner/keptRuns";
 import {createCollection, createFolder, remove, removeCollection, removeFolder, renameCollection, renameFolder, switchCollection} from "../collections/collectionFiles";
 import {Modal} from "../design-system";
 import {MenuIcon} from "../shell/menus";
+import {restartIntoUpdate} from "../updates/updates";
 import {closeDialog, dialog, type Question, type RequestQuestion} from "./dialogs";
 import {focusFolderRow} from "../collections/Sidebar";
 import {CloseQuestion} from "./CloseQuestion";
@@ -29,6 +30,7 @@ const titles: Record<Exclude<RequestQuestion['kind'], 'notice'>, string> = {
     deleteFolder: 'Delete folder',
     clearHistory: 'Clear history',
     clearRuns: 'Clear test history',
+    restart: 'Restart to update',
 };
 
 /** The question asked, if it is of this kind; each part of the dialog reads its own. */
@@ -51,6 +53,7 @@ export function RequestDialog() {
     const deletingCollection = asked('deleteCollection');
     const clearing = asked('clearHistory');
     const clearingRuns = asked('clearRuns');
+    const restarting = asked('restart');
     const notice = asked('notice');
     const closing = asked('close');
     const title = () => { const q = dialog(); return q?.kind === 'notice' ? q.title : titles[q?.kind ?? 'save']; };
@@ -109,6 +112,9 @@ export function RequestDialog() {
                 </Match>
                 <Match when={deletingCollection()}>
                     {(question) => <ConfirmDelete message={deleteCollectionMessage(question().name)} run={() => removeCollection(question().name)}/>}
+                </Match>
+                <Match when={restarting()}>
+                    {(question) => <ConfirmDelete message={question().message} action="Restart" run={restartIntoUpdate}/>}
                 </Match>
                 <Match when={clearing()}>
                     {(question) => (

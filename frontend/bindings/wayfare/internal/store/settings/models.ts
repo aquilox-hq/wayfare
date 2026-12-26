@@ -75,6 +75,11 @@ export interface Settings {
     "cookies": boolean;
 
     /**
+     * CheckForUpdates looks for a new version as the app starts, and once a day.
+     */
+    "checkForUpdates": boolean;
+
+    /**
      * Collection is the one the sidebar shows. If it is empty, or gone, the
      * first one is shown.
      */

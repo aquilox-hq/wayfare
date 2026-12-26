@@ -18,3 +18,8 @@ export const ConsoleEntry = "console:entry";
  */
 export const RunStep = "run:step";
 
+/**
+ * Name of the custom event "updates:status".
+ */
+export const UpdatesStatus = "updates:status";
+

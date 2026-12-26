@@ -123,7 +123,11 @@ jobs:
           test -f bin/wayfare.app/Contents/Resources/Assets.car || { echo "::error::The app has no Assets.car, so macOS would show the flat icon."; exit 1; }
           test "$(lipo -archs bin/wayfare.app/Contents/MacOS/wayfare)" = arm64 || { echo "::error::The app is not built for Apple silicon alone."; exit 1; }
           mkdir dist
-          ditto -c -k --keepParent bin/wayfare.app "dist/wayfare-$GITHUB_REF_NAME-macos-arm64.zip"
+          # without the Mac's own file attributes: ditto keeps them as ._ files, which the
+          # updater would unpack into the app, and so break its signature
+          zip="dist/wayfare-$GITHUB_REF_NAME-macos-arm64.zip"
+          ditto -c -k --norsrc --noextattr --noqtn --keepParent bin/wayfare.app "$zip"
+          if unzip -Z1 "$zip" | grep -E '(^|/)\._'; then echo "::error::The zip holds ._ files, so an update to it would fail."; exit 1; fi
       - name: Package for Windows
         if: github.ref_type == 'tag' && runner.os == 'Windows'
         run: |

@@ -7,6 +7,7 @@ import {justSaved} from "../request/saving";
 import {active, holdsWork} from "../request/store";
 import {CookieDialog} from "../dialogs/CookieDialog";
 import {CONSOLE_BUTTON, consoleOpen, consoleToggleLabel, toggleConsole} from "../console/console";
+import {UpdateButton} from "../updates/UpdateButton";
 import {Key} from "./shortcuts";
 import {Scripted} from "../environments/ScriptedVariables";
 
@@ -67,6 +68,7 @@ export function StatusBar() {
                         )}
                     </Show>
                 </span>
+                <UpdateButton/>
                 <BarButton
                     id={CONSOLE_BUTTON}
                     class="flex items-center gap-1"

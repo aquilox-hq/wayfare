@@ -73,6 +73,8 @@ type Settings struct {
 	ReuseConnections bool `json:"reuseConnections"`
 	// Cookies keeps the cookies servers set and sends them back.
 	Cookies bool `json:"cookies"`
+	// CheckForUpdates looks for a new version as the app starts, and once a day.
+	CheckForUpdates bool `json:"checkForUpdates"`
 	// Collection is the one the sidebar shows. If it is empty, or gone, the
 	// first one is shown.
 	Collection string `json:"collection"`
@@ -83,7 +85,7 @@ type Settings struct {
 
 // Defaults are the settings before the user changes any.
 func Defaults() Settings {
-	return Settings{Theme: ThemeDark, DarkPalette: PaletteDark, LightPalette: PaletteLight, Animations: true, ShowTiming: true, FollowRedirects: true, Cookies: true, Timeout: 30, VerifyTLS: true}
+	return Settings{Theme: ThemeDark, DarkPalette: PaletteDark, LightPalette: PaletteLight, Animations: true, ShowTiming: true, FollowRedirects: true, Cookies: true, CheckForUpdates: true, Timeout: 30, VerifyTLS: true}
 }
 
 // Store keeps the settings in a JSON file, at Path. Settings have no version:

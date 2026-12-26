@@ -13,6 +13,7 @@ import (
 	"sync"
 
 	release "wayfare/internal/core/extensions"
+	"wayfare/internal/core/updates"
 	store "wayfare/internal/store/extensions"
 )
 
@@ -20,8 +21,6 @@ const (
 	program = "wayfare-cli"
 	// downloads is where each release has its files, under its tag.
 	downloads = "https://github.com/aquilox-hq/wayfare/releases/download"
-	// flatpakInfo is a file that Flatpak puts in the sandbox of every app.
-	flatpakInfo = "/.flatpak-info"
 )
 
 var errInstalling = errors.New("the command line tool is being installed; wait for it to end")
@@ -105,9 +104,8 @@ func New(note string) (*ExtensionService, error) {
 		}
 		path = filepath.Join(local, "Programs", program, program+".exe")
 	}
-	_, err = os.Stat(flatpakInfo)
 	return &ExtensionService{
-		sandboxed: err == nil,
+		sandboxed: updates.InFlatpak(),
 		store: store.Store{
 			Note:    note,
 			Program: path,

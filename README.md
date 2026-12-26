@@ -19,6 +19,8 @@ A desktop API client for macOS, Windows and Linux, built with Go and [Wails v3](
 - Import Postman, OpenAPI 3, Bruno and Wayfare collections, and export to Postman or Wayfare, with environments.
 - Do most things from the keyboard, with a command palette (⌘K or Ctrl K), in a dark or a light theme, each in Wayfare's colours, PyCharm's, Apple Music's or Spotify's.
 
+- Update itself: a button in the status bar says when there is a new version, downloads it when you ask and restarts into it (on macOS, Windows and with the AppImage).
+
 Load testing and MCP support are planned, not built yet.
 
 ## Install
