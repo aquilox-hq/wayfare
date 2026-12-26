@@ -12,6 +12,7 @@ import (
 
 	"wayfare/internal/core/engine"
 	"wayfare/internal/core/themes"
+	"wayfare/internal/core/updates"
 	"wayfare/internal/store/diskfile"
 )
 
@@ -52,6 +53,8 @@ type Settings struct {
 	Cookies bool `json:"cookies"`
 	// CheckForUpdates looks for a new version as the app starts, and once a day.
 	CheckForUpdates bool `json:"checkForUpdates"`
+	// UpdateChannel is which versions are offered: full releases, or betas too.
+	UpdateChannel updates.Channel `json:"updateChannel"`
 	// Collection is the one the sidebar shows. If it is empty, or gone, the
 	// first one is shown.
 	Collection string `json:"collection"`
@@ -62,7 +65,7 @@ type Settings struct {
 
 // Defaults are the settings before the user changes any.
 func Defaults() Settings {
-	return Settings{Theme: ThemeDark, DarkPalette: themes.PaletteDark, LightPalette: themes.PaletteLight, Animations: true, ShowTiming: true, FollowRedirects: true, Cookies: true, CheckForUpdates: true, Timeout: 30, VerifyTLS: true}
+	return Settings{Theme: ThemeDark, DarkPalette: themes.PaletteDark, LightPalette: themes.PaletteLight, Animations: true, ShowTiming: true, FollowRedirects: true, Cookies: true, CheckForUpdates: true, UpdateChannel: updates.Stable, Timeout: 30, VerifyTLS: true}
 }
 
 // Store keeps the settings in a JSON file, at Path. Settings have no version:
@@ -115,7 +118,8 @@ func (s Store) Save(settings Settings) error {
 	return nil
 }
 
-// validate refuses a theme it does not know, a palette of the other mode, and numbers out of range.
+// validate refuses a theme it does not know, a palette of the other
+// mode, a channel it does not know, and numbers out of range.
 func (s Settings) validate() error {
 	switch s.Theme {
 	case ThemeSystem, ThemeDark, ThemeLight:
@@ -127,6 +131,9 @@ func (s Settings) validate() error {
 	}
 	if !s.LightPalette.Fits(themes.Light) {
 		return fmt.Errorf("unknown light palette %q", s.LightPalette)
+	}
+	if s.UpdateChannel != updates.Stable && s.UpdateChannel != updates.Beta {
+		return fmt.Errorf("unknown update channel %q", s.UpdateChannel)
 	}
 	if s.Retries < 0 || s.Retries > engine.MaxRetries {
 		return fmt.Errorf("retries must be from 0 to %d", engine.MaxRetries)

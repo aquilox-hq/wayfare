@@ -3,17 +3,18 @@
 import {createSignal} from "solid-js";
 import {SettingsService} from "../../bindings/wayfare/internal/services/settings";
 import {Palette} from "../../bindings/wayfare/internal/core/themes";
+import {Channel} from "../../bindings/wayfare/internal/core/updates";
 import {Theme, type Settings} from "../../bindings/wayfare/internal/store/settings";
 import {setMotion} from "../design-system/tokens/motion";
 import {paletteToDraw} from "../lib/palettes";
 import {installedNow, readThemes, themes} from "./themes";
 
-export {Theme};
+export {Channel, Theme};
 
 const systemDark = window.matchMedia('(prefers-color-scheme: dark)');
 
 // What Go starts with, until the saved settings arrive.
-let saved: Settings = {theme: Theme.ThemeDark, darkPalette: Palette.PaletteDark, lightPalette: Palette.PaletteLight, animations: true, showTiming: true, followRedirects: true, retries: 0, reuseConnections: false, cookies: true, checkForUpdates: true, timeout: 30, verifyTls: true, collection: '', environment: ''}; // readable at once, unlike the signal
+let saved: Settings = {theme: Theme.ThemeDark, darkPalette: Palette.PaletteDark, lightPalette: Palette.PaletteLight, animations: true, showTiming: true, followRedirects: true, retries: 0, reuseConnections: false, cookies: true, checkForUpdates: true, updateChannel: Channel.Stable, timeout: 30, verifyTls: true, collection: '', environment: ''}; // readable at once, unlike the signal
 
 const [settings, show] = createSignal<Settings>(saved);
 const [dark, setDark] = createSignal(true);
@@ -53,10 +54,15 @@ export async function loadSettings() {
     }
 }
 
-export function changeSettings(change: Partial<Settings>) {
+/** Change some settings and save them. It resolves to whether they were saved. */
+export async function changeSettings(change: Partial<Settings>): Promise<boolean> {
     apply({...saved, ...change});
-    SettingsService.Save(saved).then(
-        () => setError(''),
-        (error) => setError(`Settings could not be saved. ${error}`),
-    );
+    try {
+        await SettingsService.Save(saved);
+        setError('');
+        return true;
+    } catch (error) {
+        setError(`Settings could not be saved. ${error}`);
+        return false;
+    }
 }

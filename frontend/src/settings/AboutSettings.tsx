@@ -1,14 +1,18 @@
 import {Browser, System} from "@wailsio/runtime";
 import {createSignal, For, onSettled, Show} from "solid-js";
-import {Bar, ErrorText, Icon, IconName, ListRowButton, Logo, Switch, Text} from "../design-system";
+import {Bar, ErrorText, Icon, IconName, ListRowButton, Logo, Segmented, Switch, Text} from "../design-system";
 import {failedWith} from "../lib/errors";
 import {RELEASES, REPORT_PROBLEM, SOURCE, WEBSITE} from "../lib/links";
 import {systemText} from "../lib/system";
-import {getsUpdates} from "../updates/updates";
+import {changeChannel, channelLocked, getsUpdates} from "../updates/updates";
 import {UpdateStatus} from "../updates/UpdateStatus";
-import {changeSettings, settings} from "./settings";
+import {Channel, changeSettings, settings} from "./settings";
 
 const UNKNOWN = '—';
+
+const channels = {Stable: Channel.Stable, Beta: Channel.Beta};
+type ChannelName = keyof typeof channels;
+const channelNames = Object.keys(channels) as ChannelName[];
 
 const links = [
     {label: 'Website', url: WEBSITE},
@@ -55,6 +59,23 @@ export function AboutSettings() {
             <Bar edge="top" class="flex flex-col gap-2 pt-4">
                 <UpdateStatus/>
                 <Show when={getsUpdates()}>
+                    <div class="flex items-center justify-between gap-6">
+                        <span class="flex flex-col">
+                            Update channel
+                            <Text variant="small" tone="muted">Beta gets new versions earlier, and they may have more faults.</Text>
+                        </span>
+                        <div class="flex-none">
+                            <Segmented
+                                name="update-channel"
+                                label="Update channel"
+                                value={channelNames.find((name) => channels[name] === settings().updateChannel)!}
+                                options={channelNames}
+                                grouped
+                                disabled={channelLocked()}
+                                onChange={(name) => void changeChannel(channels[name])}
+                            />
+                        </div>
+                    </div>
                     <label class="flex items-center justify-between gap-6">
                         <span class="flex flex-col">
                             Check for updates automatically

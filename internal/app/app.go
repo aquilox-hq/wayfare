@@ -14,6 +14,7 @@ import (
 
 	"wayfare/internal/core/cookies"
 	release "wayfare/internal/core/extensions"
+	channels "wayfare/internal/core/updates"
 	"wayfare/internal/services/bodies"
 	"wayfare/internal/services/collections"
 	"wayfare/internal/services/environments"
@@ -71,6 +72,9 @@ func Run(assets fs.FS) error {
 	updateService, err := updates.New(func() bool {
 		saved, _ := settingsService.Load() // It gives the defaults with an error.
 		return saved.CheckForUpdates
+	}, func() channels.Channel {
+		saved, _ := settingsService.Load()
+		return saved.UpdateChannel
 	})
 	if err != nil {
 		return err

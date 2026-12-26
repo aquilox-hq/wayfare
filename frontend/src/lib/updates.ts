@@ -27,6 +27,9 @@ export type UpdateView = {
 /** Whether this copy of the app ever looks for updates by itself. */
 export const looksForUpdates = (status: Status) => status.obstacle !== Obstacle.NotRelease && status.obstacle !== Obstacle.Flatpak;
 
+/** Whether a version is being downloaded or waits for a restart, so that no other can be looked for. */
+export const holdsVersion = (status: Status) => status.state === State.Downloading || status.state === State.Ready;
+
 /** Why the app cannot replace itself with a version, and how to install it by hand. */
 function byHand(obstacle: Obstacle, version: string): Pick<UpdateView, 'note' | 'command'> {
     const system = (kind: string) => `Installed as a system package. Download the ${kind} file, then run:`;

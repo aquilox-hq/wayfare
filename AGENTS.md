@@ -136,7 +136,7 @@ internal/core/              the logic, the middle of the app; plain Go, no Wails
   catalogue/                what an extension says of itself (its manifest) and the checks every type shares, which Wayfare it needs, and reading the catalogue from GitHub
   themes/                   reads and checks a theme's file, and knows the palettes that come with the app
   fetch/                    the HTTP client that downloads the app's own files: no time limit in all, but it gives up on a silent server
-  updates/                  why this copy of the app cannot replace itself, if it cannot, and the public key that a new version is checked with
+  updates/                  why this copy of the app cannot replace itself, if it cannot, the channels and the newest version in GitHub's list of releases, and the public key that a new version is checked with
   extensions/               the parts installed apart from the app: the files of its release and their fingerprints (`release.json`, empty but in a release), and downloading, checking and unpacking one
   sending/                  sends one request with its scripts, variables and cookies: the one way a request goes out, alone or in a run
   runner/                   sends a plan of requests in order (delay, iterations, pause, stop) and checks it before it starts
@@ -151,7 +151,7 @@ internal/formats/           other tools' formats, read and written; plain Go, no
   envtransfer/              environments written and read in Wayfare's and Postman's formats
 internal/store/             what is kept on disk; plain Go, no Wails imports
   appfolders/               where the app keeps its files (settings, open tabs, collections, environments, history, runs, themes) under wayfare/ in the user's config folder
-  settings/                 the settings (theme and the palette of each, animations, timing chart, redirects, retries, connection reuse, cookies, timeout, TLS verification, collection, environment), a JSON file in the user's config folder, with their defaults and checks
+  settings/                 the settings (theme and the palette of each, animations, timing chart, redirects, retries, connection reuse, cookies, timeout, TLS verification, checking for updates and their channel, collection, environment), a JSON file in the user's config folder, with their defaults and checks
   diskfile/                 the app's folders, only the user's to read, files written whole (one per collection for history and runs), and file names made from the user's words
   session/                  which saved requests were open in tabs, a JSON file (`session.json`)
   extensions/               the installed command line tool, the note of what the app wrote (`extensions.json`), and the user's PATH (the registry on Windows, a line in the shell's file elsewhere)
@@ -270,7 +270,9 @@ The catalogue only describes the command line tool. What is downloaded, and its 
 
 ### Updates
 
-The app looks for a new version 5 seconds after it starts and then once a day, unless the user turns that off (`checkForUpdates`, a switch in About), and at once from Check for updates in About. It reads one file, `update.json`, from the newest full release on GitHub (never a draft or a pre-release), sending its version and system and nothing else. Nothing is downloaded, and the app is not restarted, until the user asks. A failed check is shown only to a user who asked for it.
+The app looks for a new version 5 seconds after it starts and then once a day, unless the user turns that off (`checkForUpdates`, a switch in About), and at once from Check for updates in About. It reads one file, `update.json`, from a release on GitHub, sending its version and system and nothing else. Nothing is downloaded, and the app is not restarted, until the user asks. A failed check is shown only to a user who asked for it.
+
+Which release that is follows the channel the user picks in About (`updateChannel`). Stable, the default, reads the newest full release, at an address that GitHub keeps for it. Beta offers the newest version of either kind, so a full release reaches a beta user too. No address leads to the newest beta, so the app asks GitHub's API for the list of releases and compares their tags (`updates.Newest`): `v1.2.0` and `v1.2.0-beta.1` count, any other suffix does not, nor does a draft or a release with no `update.json`. The API answers 60 times an hour for one network, and the check says so when it is refused; Stable never asks it. Changing the channel looks again at once, and it cannot be changed while a version is downloading or waits for a restart. An older version is never installed, so leaving Beta keeps the beta until a newer full release.
 
 The work is done by Wails' updater (`pkg/updater`, without its window): it unpacks the new version beside the app, and as the app quits a second copy of the program (`updater.HandleHelperMode`, the first line of `app.Run`) swaps the two and opens the new one, or puts the old one back if the new one is damaged. `internal/services/updates` drives it and pushes each change as `updates:status`, which the status bar's button and About both show, so a download goes on when Settings is closed. A version that was downloaded but not restarted into is deleted as the app quits. Restarting asks first if something would be lost (see "Open tabs and quitting").
 
