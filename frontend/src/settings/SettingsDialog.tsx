@@ -27,6 +27,7 @@ const sectionOf: Record<SettingId, Section> = {
     [SettingId.Timeout]: Section.Requests,
     [SettingId.VerifyTls]: Section.Requests,
     [SettingId.Extensions]: Section.Extensions,
+    [SettingId.Updates]: Section.About,
 };
 
 const sectionIcons: Record<Section, IconName> = {

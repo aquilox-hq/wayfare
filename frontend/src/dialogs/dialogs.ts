@@ -17,6 +17,8 @@ export type RequestQuestion =
     /** Nothing to decide: what an export or an import did. */
     | {kind: 'notice'; title: string; message: string; notes: string[]}
     | {kind: 'newFolder'; collection: string}
+    /** Restart into an update, though something would be lost, as `message` says. */
+    | {kind: 'restart'; message: string}
     /** How a collection or a folder signs in, by its path. */
     | {kind: 'signIn'; path: string; name: string}
     /** A folder, by its path (collection/folder) and its name. */
@@ -53,6 +55,7 @@ export enum SettingId {
     Timeout = 'setting-timeout',
     VerifyTls = 'setting-verify-tls',
     Extensions = 'setting-extensions',
+    Updates = 'setting-updates',
 }
 
 // null while Settings is closed

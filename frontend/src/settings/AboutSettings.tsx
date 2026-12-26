@@ -1,9 +1,12 @@
 import {Browser, Clipboard, System} from "@wailsio/runtime";
 import {createSignal, For, onSettled, Show} from "solid-js";
-import {Bar, Button, ErrorText, Logo, Text} from "../design-system";
+import {Bar, Button, ErrorText, Logo, Switch, Text} from "../design-system";
 import {failedWith} from "../lib/errors";
 import {RELEASES, REPORT_PROBLEM, SOURCE, WEBSITE} from "../lib/links";
 import {systemText} from "../lib/system";
+import {getsUpdates} from "../updates/updates";
+import {VersionStatus} from "../updates/VersionStatus";
+import {changeSettings, settings} from "./settings";
 
 const UNKNOWN = '—';
 
@@ -51,7 +54,7 @@ export function AboutSettings() {
             </Show>
             <Bar as="dl" edge="top" class="grid grid-cols-[80px_1fr] gap-y-2 pt-4">
                 <Text as="dt" tone="muted">Version</Text>
-                <Text as="dd" variant="code" select>{__APP_VERSION__}</Text>
+                <dd class="min-w-0"><VersionStatus/></dd>
                 <Text as="dt" tone="muted">Platform</Text>
                 <Text as="dd" variant="code" select>{platform()}</Text>
                 <Text as="dt" tone="muted">License</Text>
@@ -63,6 +66,17 @@ export function AboutSettings() {
                     </For>
                 </dd>
             </Bar>
+            <Show when={getsUpdates()}>
+                <Bar edge="top" class="pt-4">
+                    <label class="flex items-center justify-between gap-4">
+                        <span class="flex flex-col">
+                            Check for updates automatically
+                            <Text variant="small" tone="muted">When Wayfare starts, and once a day while it stays open. Nothing is downloaded until you ask for it.</Text>
+                        </span>
+                        <Switch class="flex-none" checked={settings().checkForUpdates} onChange={(e) => changeSettings({checkForUpdates: e.currentTarget.checked})}/>
+                    </label>
+                </Bar>
+            </Show>
         </div>
     );
 }

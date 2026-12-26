@@ -1,11 +1,12 @@
-import {Browser, Clipboard} from "@wailsio/runtime";
+import {Browser} from "@wailsio/runtime";
 import {Match, Show, Switch as Choose} from "solid-js";
 import type {JSX} from "@solidjs/web";
-import {Bar, Button, Card, ErrorText, Icon, IconBadge, IconName, Text} from "../design-system";
+import {Bar, Button, ErrorText, Icon, IconBadge, IconName, Text} from "../design-system";
 import {failedWith} from "../lib/errors";
 import {formatSize} from "../lib/format";
 import {CLI_GUIDE, RELEASES} from "../lib/links";
 import {cancelInstall, installTool, removeTool, setToolError, tool, toolError, ToolState, ToolWork, toolWork} from "./extensions";
+import {Command} from "./Command";
 import {ToolPill} from "./ToolPill";
 
 const CHECK = 'wayfare-cli --version';
@@ -107,7 +108,7 @@ export function CommandLineToolPage(props: {shown: boolean}) {
             <Show when={idle() && tool()?.pathLine}>
                 <div class="flex flex-col gap-2">
                     <Text as="p" tone="muted">To use it by its name, run this once in a terminal, then open a new one:</Text>
-                    <Command line={tool()!.pathLine} copyLabel="Copy the line for the terminal"/>
+                    <Command onError={setToolError} line={tool()!.pathLine} copyLabel="Copy the line for the terminal"/>
                 </div>
             </Show>
 
@@ -124,7 +125,7 @@ export function CommandLineToolPage(props: {shown: boolean}) {
 
             <Section title="Usage">
                 <Text as="p" tone="muted">Once it is installed, open a new terminal and check that it works:</Text>
-                <Command line={CHECK} copyLabel="Copy the command"/>
+                <Command onError={setToolError} line={CHECK} copyLabel="Copy the command"/>
             </Section>
 
             <Section title="Information">
@@ -164,16 +165,5 @@ function Section(props: {title: string; children: JSX.Element}) {
             <Text as="h4" variant="label" tone="muted">{props.title}</Text>
             {props.children}
         </Bar>
-    );
-}
-
-/** A command to run in a terminal, with a button that copies it. */
-function Command(props: {line: string; copyLabel: string}) {
-    const copy = () => void Clipboard.SetText(props.line).catch((error: unknown) => setToolError(failedWith('Could not copy.', error)));
-    return (
-        <Card surface="field" class="flex w-full items-center gap-3 p-2 pl-3">
-            <Text as="code" variant="code-sm" select class="min-w-0 flex-1 break-all">{props.line}</Text>
-            <Button size="sm" variant="outline" class="flex-none" aria-label={props.copyLabel} onClick={copy}>Copy</Button>
-        </Card>
     );
 }
