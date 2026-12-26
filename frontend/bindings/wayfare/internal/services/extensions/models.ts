@@ -38,6 +38,12 @@ export enum State {
      * has no file for this system.
      */
     Unavailable = "unavailable",
+
+    /**
+     * Sandboxed means that the app runs as a Flatpak. The user's own folders are
+     * out of its reach, so the user has to install the tool by hand.
+     */
+    Sandboxed = "sandboxed",
 };
 
 /**
@@ -63,6 +69,7 @@ export interface Status {
 
     /**
      * Path is where the tool is, or would be.
+     * It is empty in a sandbox.
      */
     "path": string;
 

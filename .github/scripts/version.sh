@@ -14,7 +14,7 @@
 # Windows manifest, and adds an iOS folder.
 #
 # Each system takes the version in its own form:
-#   full      config.yml, Linux package, Windows text fields   1.2.0-beta.1
+#   full      config.yml, Linux files, Windows text fields     1.2.0-beta.1
 #   numbers   macOS bundle (integers only)                      1.2.0
 #   windows   Windows fixed version, manifests (four numbers)   1.2.0.0
 set -euo pipefail
@@ -26,6 +26,7 @@ cd "$(dirname "$0")/../.."
 places=(
     'build/config.yml|full|^  version: "'
     'build/linux/nfpm/nfpm.yaml|full|^version: "'
+    'build/linux/com.aquilox.wayfare.metainfo.xml|full|<release version="'
     'build/darwin/Info.plist|numbers|<key>CFBundleShortVersionString</key>\s*<string>'
     'build/darwin/Info.plist|numbers|<key>CFBundleVersion</key>\s*<string>'
     'build/darwin/Info.dev.plist|numbers|<key>CFBundleShortVersionString</key>\s*<string>'
@@ -100,6 +101,10 @@ set_version() {
         PATTERN=$pattern VALUE=$(form "$1" "$kind") \
             perl -0pi -e 's/($ENV{PATTERN})[^"<]*/$1$ENV{VALUE}/mg' "$file"
     done
+    # the store listing also says when the version came out; the day it is set
+    # is close enough, and is never in the future, which Flathub refuses
+    DATE=$(date -u +%F) perl -pi -e 's/(<release version="[^"]*" date=")[^"]*/$1$ENV{DATE}/' \
+        build/linux/com.aquilox.wayfare.metainfo.xml
     check
 }
 

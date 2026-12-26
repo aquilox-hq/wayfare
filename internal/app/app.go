@@ -61,9 +61,11 @@ func Run(assets fs.FS) error {
 			Handler: application.AssetFileServerFS(assets),
 		},
 		// The desktop file is installed under this name (build/linux), which is how
-		// a Linux desktop finds the window's name and icon.
+		// a Linux desktop finds the window's name and icon. A Flatpak must have this
+		// same ID, as it may own no other name on the bus. macOS and Windows keep
+		// the ID in build/config.yml, which Flathub would refuse: it ends in ".app".
 		Linux: application.LinuxOptions{
-			ApplicationID: "com.wayfare.app",
+			ApplicationID: "com.aquilox.wayfare",
 		},
 		Mac: application.MacOptions{
 			ApplicationShouldTerminateAfterLastWindowClosed: true,

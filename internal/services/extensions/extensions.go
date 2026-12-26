@@ -20,6 +20,8 @@ const (
 	program = "wayfare-cli"
 	// downloads is where each release has its files, under its tag.
 	downloads = "https://github.com/aquilox-hq/wayfare/releases/download"
+	// flatpakInfo is a file that Flatpak puts in the sandbox of every app.
+	flatpakInfo = "/.flatpak-info"
 )
 
 var errInstalling = errors.New("the command line tool is being installed; wait for it to end")
@@ -38,6 +40,9 @@ const (
 	// Unavailable means that this app was not built for a release, or the release
 	// has no file for this system.
 	Unavailable State = "unavailable"
+	// Sandboxed means that the app runs as a Flatpak. The user's own folders are
+	// out of its reach, so the user has to install the tool by hand.
+	Sandboxed State = "sandboxed"
 )
 
 // Status is how a tool is now.
@@ -50,6 +55,7 @@ type Status struct {
 	// Size is that of the download, in bytes.
 	Size int64 `json:"size"`
 	// Path is where the tool is, or would be.
+	// It is empty in a sandbox.
 	Path string `json:"path"`
 	// PathFile is the shell's file that puts the tool's folder on the PATH, such as
 	// ~/.zshrc. Before an install, it is the one that Install will add a line to.
@@ -74,6 +80,7 @@ type ExtensionService struct {
 	release   release.Release
 	downloads string
 	home      string
+	sandboxed bool       // It says that the app runs as a Flatpak.
 	mu        sync.Mutex // It guards the files and installing, and is not held during a download.
 	// installing is set from the start of an Install to its end, so that nothing
 	// else changes the tool meanwhile.
@@ -98,7 +105,9 @@ func New(note string) (*ExtensionService, error) {
 		}
 		path = filepath.Join(local, "Programs", program, program+".exe")
 	}
+	_, err = os.Stat(flatpakInfo)
 	return &ExtensionService{
+		sandboxed: err == nil,
 		store: store.Store{
 			Note:    note,
 			Program: path,
@@ -120,6 +129,9 @@ func (s *ExtensionService) Status() (Status, error) {
 }
 
 func (s *ExtensionService) status() (Status, error) {
+	if s.sandboxed {
+		return Status{State: Sandboxed}, nil
+	}
 	if s.findProfile != nil {
 		s.store.Profile = s.findProfile()
 		s.findProfile = nil
@@ -180,6 +192,9 @@ func (s *ExtensionService) addPath(status *Status) {
 // and leaves what was there; it then returns nothing, and no error, as the
 // frontend has stopped listening and an error would be logged as a failure.
 func (s *ExtensionService) Install(ctx context.Context) (Status, error) {
+	if s.sandboxed {
+		return Status{}, errors.New("a Flatpak cannot install the command line tool")
+	}
 	file, available := s.release.For(runtime.GOOS, runtime.GOARCH)
 	if !available {
 		return Status{}, errors.New("this version of Wayfare has no command line tool to download")

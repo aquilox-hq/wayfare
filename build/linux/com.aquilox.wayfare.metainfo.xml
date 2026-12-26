@@ -1,0 +1,53 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!-- What a software centre, such as Flathub, says about the app. Its version
+     and date are written by .github/scripts/version.sh, which expects one
+     <release> alone. -->
+<component type="desktop-application">
+  <id>com.aquilox.wayfare</id>
+  <metadata_license>CC0-1.0</metadata_license>
+  <project_license>GPL-3.0-or-later</project_license>
+
+  <name>Wayfare</name>
+  <summary>Send and test API requests</summary>
+  <developer id="com.aquilox">
+    <name>Aquilox</name>
+  </developer>
+
+  <description>
+    <p>Wayfare is an API client that keeps your work on your computer. Send HTTP requests, look closely at what comes back, and save them in collections.</p>
+    <ul>
+      <li>See the status, size, timing, headers, cookies and body of each response</li>
+      <li>Save requests in collections and folders, one YAML file each</li>
+      <li>Fill variables from environments, with secret values hidden on screen</li>
+      <li>Write scripts that run before a request and test its response</li>
+      <li>Run a folder or a whole collection in order, and export the results as JSON or JUnit</li>
+      <li>Import from Postman, OpenAPI 3 and Bruno, and paste cURL commands</li>
+    </ul>
+    <p>Environment values are stored as plain text, API keys included.</p>
+  </description>
+
+  <launchable type="desktop-id">com.aquilox.wayfare.desktop</launchable>
+
+  <!-- Flathub needs at least one <screenshot> here. Its image must be linked at
+       a tag or a commit, not at a branch. -->
+
+  <url type="homepage">https://wayfare.aquilox.com</url>
+  <url type="bugtracker">https://github.com/aquilox-hq/wayfare/issues</url>
+  <url type="vcs-browser">https://github.com/aquilox-hq/wayfare</url>
+
+  <branding>
+    <color type="primary" scheme_preference="light">#f8e8de</color>
+    <color type="primary" scheme_preference="dark">#2b1c11</color>
+  </branding>
+
+  <supports>
+    <control>pointing</control>
+    <control>keyboard</control>
+  </supports>
+
+  <content_rating type="oars-1.1"/>
+
+  <releases>
+    <release version="1.0.0-beta.3" date="2026-12-26"/>
+  </releases>
+</component>

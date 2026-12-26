@@ -21,7 +21,7 @@ contents:
   - src: "./build/appicon.png"
     dst: "/usr/share/icons/hicolor/128x128/apps/wayfare.png"
   - src: "./build/linux/wayfare.desktop"
-    dst: "/usr/share/applications/com.wayfare.app.desktop"
+    dst: "/usr/share/applications/com.aquilox.wayfare.desktop"
 
 # Default dependencies for the GTK4 + WebKitGTK 6.0 stack (Ubuntu 24.04+ / Debian 13+)
 depends:
