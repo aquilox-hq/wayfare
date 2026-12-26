@@ -80,7 +80,9 @@ export function ExtensionsPanel(props: {shown: boolean; pointed: boolean}) {
                                 onInput={(e) => setSearch(e.currentTarget.value)}
                             />
                         </div>
-                        <Button ref={(el: HTMLButtonElement) => { fromFile = el; }} size="sm" variant="outline" class="flex-none" onClick={() => open(FILE)}>Install from file…</Button>
+                        <Button ref={(el: HTMLButtonElement) => { fromFile = el; }} size="icon" variant="ghost" class="flex-none" aria-label="Install from file" title="Install from file" onClick={() => open(FILE)}>
+                            <Icon name={IconName.FileUp}/>
+                        </Button>
                     </div>
                     <Show when={toolError()}><ErrorText>{toolError()}</ErrorText></Show>
                     <Show when={themesError()}><ErrorText>{themesError()}</ErrorText></Show>

@@ -6,7 +6,7 @@ A theme gives Wayfare its colours. This guide is for people who use themes and f
 
 Open Settings (⌘/Ctrl ,) → Extensions. The list shows the themes of Wayfare's catalogue. Open one and press Install, then Use theme.
 
-To install a theme that you were given as a file, press Install from file and drop its `theme.json`.
+To install a theme that you were given as a file, press the file button beside the search (Install from file) and drop its `theme.json`.
 
 An installed theme is also in Settings → Appearance, in the list under the Dark or the Light card. Uninstall it on its page in Extensions. Wayfare's own colours then take its place.
 
