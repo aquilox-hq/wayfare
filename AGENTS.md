@@ -194,7 +194,7 @@ frontend/
     console/                console.ts (the sends the console holds, and whether its panel is open), ConsoleDrawer (where the panel sits, kept while closed, and its fade), the panel and its rows
     runner/                 runner.ts (the runner tabs: their setup, and the run going); results.ts (reading a run's results: what failed, why, and where a variable came from); keptRuns.ts (the runs kept on disk: cleared, and written as a report); the runner's pages
     settings/               settings.ts (the user's settings, loaded from and saved by Go), extensions.ts (the command line tool: installing, updating and removing it, which goes on with the dialog closed), and the Settings dialog, whose Extensions section is a list (`ExtensionsPanel`) and a page for each extension (`CommandLineToolPage`)
-    updates/                updates.ts (how an update is, as Go pushes it, and what can be done with it), its button in the status bar, and what About shows beside the version
+    updates/                updates.ts (how an update is, as Go pushes it, and what can be done with it), its button in the status bar, and how it is in About (`UpdateStatus`)
     dialogs/                dialogs.ts (which request is being given a name; Settings, and the setting it opens at; notices, `failed`), and the request dialogs
     shell/                  the window's frame and what spans every feature:
       menus.ts              what each right-click menu offers

@@ -7,15 +7,15 @@ const status = (change: Partial<Status>): Status => ({state: State.Idle, obstacl
 
 describe('updateView', () => {
     it('offers a check until there is a new version, then the version', () => {
-        expect(updateView(status({}))).toEqual({button: {label: 'Check for updates', action: UpdateAction.Check}});
+        expect(updateView(status({}))).toEqual({text: 'Updates', button: {label: 'Check for updates', action: UpdateAction.Check}});
         expect(updateView(status({state: State.Latest})).text).toBe('Wayfare is up to date.');
         expect(updateView(status({state: State.Available, version: '1.2.0'}))).toEqual({
             text: '1.2.0 is available.', button: {label: 'Update', action: UpdateAction.Download},
         });
     });
 
-    it('has a label but nothing to do while it checks', () => {
-        expect(updateView(status({state: State.Checking})).button).toEqual({label: 'Checking…'});
+    it('says that it checks, with nothing to do meanwhile', () => {
+        expect(updateView(status({state: State.Checking}))).toEqual({text: 'Checking for updates…', button: {label: 'Check for updates'}});
     });
 
     it('gives the way to stop a download, and to restart after it', () => {
