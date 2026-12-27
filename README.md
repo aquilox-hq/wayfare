@@ -56,7 +56,7 @@ Everything stays on your computer, in a `wayfare` folder:
 
 The Flatpak does not see the files of a `.deb`, `.rpm` or AppImage. To bring them along, close the app and copy the first Linux folder to the second.
 
-**Environment values are stored as plain text**, API keys included. Typed bearer tokens, Basic passwords, API key values and OAuth 2.0 client secrets are not written to saved requests; `{{variables}}` are. A folder or collection can set the sign-in its requests inherit. History leaves them out too, with headers such as `Authorization`, but keeps URLs and request bodies as you typed them.
+**Mark a variable as Secret to have its value encrypted on disk.** Other environment values are stored as plain text. The key is `secrets.key` in the same folder: back it up with your environments, as Secret values cannot be read without it, and do not share it. Encryption protects an environment file that is shared or copied alone, not from someone who can read the whole folder. Typed bearer tokens, Basic passwords, API key values and OAuth 2.0 client secrets are not written to saved requests; `{{variables}}` are. A folder or collection can set the sign-in its requests inherit. History leaves them out too, with headers such as `Authorization`, but keeps URLs and request bodies as you typed them.
 
 ## Develop
 

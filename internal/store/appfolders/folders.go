@@ -12,6 +12,7 @@ type Folders struct {
 	// Environments sit beside the collections, not inside them: people put
 	// collections in Git, and environments hold keys.
 	Environments string
+	SecretsKey   string // SecretsKey is the file with the key that encrypts the environments' Secret values.
 	History      string
 	Runs         string
 	Session      string // Session is the file that says which tabs were open.
@@ -26,6 +27,7 @@ func In(configDir string) Folders {
 		Settings:     filepath.Join(root, "settings.json"),
 		Collections:  filepath.Join(root, "collections"),
 		Environments: filepath.Join(root, "environments"),
+		SecretsKey:   filepath.Join(root, "secrets.key"),
 		History:      filepath.Join(root, "history"),
 		Runs:         filepath.Join(root, "runs"),
 		Session:      filepath.Join(root, "session.json"),

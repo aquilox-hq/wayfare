@@ -5,12 +5,14 @@ import {Button, Checkbox, Icon, IconName, Input, Pill, RowAction, Table, TableCe
 // as in Params: the cell is the field
 
 const BLANK: Variable = {key: '', value: '', off: false, secret: false};
+const CANNOT_DECRYPT = 'Type it again';
 
 /**
  * Variables that are edited in place, in a closed table, and added with a button.
  * With `include`, each row has a box that switches it off.
  * With `typed`, each row also says whether it is a Default or a Secret variable (a secret
- * is hidden until its eye is clicked).
+ * is hidden until its eye is clicked). A Secret that could not be decrypted (`locked`) says
+ * so in place of its value, and stays Secret until a new one is typed.
  */
 export function VariableTable(props: {rows: Variable[]; onChange: (rows: Variable[]) => void; include?: boolean; typed?: boolean}) {
     // the rows whose secret value is showing
@@ -72,7 +74,8 @@ export function VariableTable(props: {rows: Variable[]; onChange: (rows: Variabl
                                                 aria-label={field === 'key' ? 'Variable name' : 'Variable value'}
                                                 spellcheck="false"
                                                 value={row()[field]}
-                                                onInput={(e) => change(index, {[field]: e.currentTarget.value})}
+                                                placeholder={field === 'value' && row().locked ? CANNOT_DECRYPT : undefined}
+                                                onInput={(e) => change(index, field === 'key' ? {key: e.currentTarget.value} : {value: e.currentTarget.value, locked: undefined})}
                                             />
                                             <Show when={field === 'value' && row().secret}>
                                                 <RowAction
@@ -92,7 +95,7 @@ export function VariableTable(props: {rows: Variable[]; onChange: (rows: Variabl
                                     <Pill
                                         variant={row().secret ? 'warning' : 'muted'}
                                         label={`Type: ${row().secret ? 'Secret' : 'Default'}. Click to change`}
-                                        onClick={() => change(index, {secret: !row().secret})}
+                                        onClick={row().locked ? undefined : () => change(index, {secret: !row().secret})}
                                     >
                                         {row().secret ? 'Secret' : 'Default'}
                                     </Pill>

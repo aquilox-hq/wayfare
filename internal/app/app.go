@@ -52,7 +52,7 @@ func Run(assets fs.FS) error {
 	sessionService := session.New(folders.Session)
 	settingsService := settings.New(folders.Settings)
 	historyService := history.New(folders.History)
-	environmentService := environments.New(folders.Environments)
+	environmentService := environments.New(folders.Environments, folders.SecretsKey)
 	bodyService := bodies.New()
 	requestService := requests.New(jars, environmentService, bodyService, requests.EmitConsole)
 	runService := runs.New(requestService, folders.Runs)

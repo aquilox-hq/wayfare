@@ -66,3 +66,13 @@ func TestWriteYAMLStaysInsideTheFolder(t *testing.T) {
 		t.Error("wrote outside the folder")
 	}
 }
+
+func TestReadYAMLReadsTheOlderVersionsItIsGiven(t *testing.T) {
+	var got note
+	if err := ReadYAML([]byte("version: 1\ntext: hi\n"), 2, &got, 1); err != nil || got.Text != "hi" {
+		t.Errorf("got %+v, %v", got, err)
+	}
+	if err := ReadYAML([]byte("version: 3\n"), 2, &got, 1); err == nil {
+		t.Error("read a later version")
+	}
+}

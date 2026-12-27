@@ -12,7 +12,7 @@ export interface Environment {
     /**
      * Protected marks an environment to be careful with, such as production:
      * the screen warns while it is in use. It does not stop a send. A file
-     * without it reads as before, so the version stays the same.
+     * without it is not protected.
      */
     "protected": boolean;
     "variables": Variable[] | null;
@@ -24,6 +24,11 @@ export interface Environment {
 export interface Listing {
     "environments": Environment[] | null;
     "problems": string[] | null;
+
+    /**
+     * Plain are the files whose Secret values could not be encrypted, and why.
+     */
+    "plain": string[] | null;
 }
 
 /**
@@ -35,7 +40,15 @@ export interface Variable {
     "off": boolean;
 
     /**
-     * Secret hides the value on screen and keeps it out of an export.
+     * Secret hides the value on screen, keeps it out of an export, and has it
+     * encrypted in the file.
      */
     "secret": boolean;
+
+    /**
+     * Locked is the encrypted value, as the file holds it. Outside this package
+     * it is set only when it could not be decrypted, as with a file from another
+     * computer: Value is then empty, and a save writes Locked back as it was.
+     */
+    "locked"?: string;
 }

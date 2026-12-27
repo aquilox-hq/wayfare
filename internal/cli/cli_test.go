@@ -18,6 +18,7 @@ import (
 	"wayfare/internal/formats/wayfare"
 	"wayfare/internal/store/appfolders"
 	"wayfare/internal/store/environment"
+	"wayfare/internal/store/secrets"
 	"wayfare/internal/store/storage"
 )
 
@@ -550,6 +551,38 @@ func TestFindsAnEnvironmentOfTheAppByItsName(t *testing.T) {
 		t.Errorf("exit code %d, sent %v", code, *got)
 	}
 	has(t, problems, "no environment of that name")
+}
+
+func TestDecryptsTheSecretsOfTheAppAndNamesTheOnesItCannot(t *testing.T) {
+	app := appOf(t)
+	server, got := recorder(t, 200)
+	dir := collection(t, server, map[string]string{"a.yaml": "name: A\nmethod: GET\nurl: SERVER/{{token}}\n"})
+	store := environment.Store{Dir: app.Environments, Key: secrets.Key{File: app.SecretsKey}}
+	env, err := store.Add(environment.Environment{Name: "Staging", Variables: []environment.Variable{{Key: "token", Value: "hidden", Secret: true}}})
+	if err != nil {
+		t.Fatal(err)
+	}
+	file := filepath.Join(app.Environments, env.ID+".yaml")
+	for _, asked := range []string{"Staging", file} {
+		if code, _, problems := execute(t, "run", dir, "-e", asked); code != exitPassed || problems != "" {
+			t.Errorf("%s: exit code %d: %s", asked, code, problems)
+		}
+	}
+	// As on a CI server, which has the file but not the key.
+	if err := os.Remove(app.SecretsKey); err != nil {
+		t.Fatal(err)
+	}
+	code, _, problems := execute(t, "run", dir, "-e", file)
+	if code != exitFailed {
+		t.Errorf("exit code %d", code)
+	}
+	has(t, problems, "the Secret value of token cannot be decrypted")
+	if code, _, problems := execute(t, "run", dir, "-e", file, "--var", "token=given"); code != exitPassed || problems != "" {
+		t.Errorf("exit code %d: %s", code, problems)
+	}
+	if strings.Join(*got, ",") != "/hidden,/hidden,/given" {
+		t.Errorf("sent %v", *got)
+	}
 }
 
 func TestWithoutAnOutputTheReportIsTemporary(t *testing.T) {

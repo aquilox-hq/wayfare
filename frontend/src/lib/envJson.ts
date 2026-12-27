@@ -40,7 +40,11 @@ export function fromJson(text: string, before: Variable[]): Edited {
         }
         const was = old.get(key.trim());
         const kept = was?.secret && value === SECRET_MARK;
-        variables.push({key, value: kept ? was.value : String(value), off: was?.off ?? false, secret: was?.secret ?? false});
+        variables.push({
+            key, value: kept ? was.value : String(value), off: was?.off ?? false, secret: was?.secret ?? false,
+            // a value that could not be decrypted is kept too, as its encrypted text
+            ...(kept && was.locked ? {locked: was.locked} : {}),
+        });
     }
     return {variables};
 }

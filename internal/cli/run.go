@@ -45,6 +45,10 @@ func run(ctx context.Context, c choices, stdout, stderr io.Writer) (int, error) 
 	for _, warning := range warnings(from.notes) {
 		fmt.Fprintln(stderr, "Warning:", plain(warning))
 	}
+	for _, name := range env.LockedNames() {
+		// Only a warning, as the requests that are sent may not use it.
+		fmt.Fprintf(stderr, "Warning: the Secret value of %s cannot be decrypted on this computer. Set it with --var-env.\n", plain(name))
+	}
 	plan := runner.Plan{Iterations: c.iterations, Delay: c.delay, StopOnFailure: c.bail}
 	for _, s := range saved {
 		signIn := library.SignInFor(s.Request, path.Dir(s.Path))

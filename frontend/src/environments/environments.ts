@@ -57,7 +57,7 @@ export const isProtected = (id: string) => environments().some((e) => e.id === i
 
 /** The names that have a value just now. */
 export const variableNames = () =>
-    new Set((activeEnvironment()?.variables ?? []).filter((v) => !v.off && v.key.trim()).map((v) => v.key.trim()));
+    new Set((activeEnvironment()?.variables ?? []).filter((v) => !v.off && !v.locked && v.key.trim()).map((v) => v.key.trim()));
 
 // shown in the Environments dialog, as environmentError; dialogs.ts's failed opens a notice instead
 const showError = (what: string) => (error: unknown) => setError(failedWith(what, error));
@@ -67,7 +67,11 @@ export async function loadEnvironments() {
         const listing = await EnvironmentService.List();
         show(listing.environments ?? []);
         const problems = listing.problems ?? [];
-        setError(problems.length ? `Could not read ${problems.join('; ')}` : '');
+        const plain = listing.plain ?? [];
+        setError([
+            problems.length ? `Could not read ${problems.join('; ')}` : '',
+            plain.length ? `Could not encrypt the Secret values of ${plain.join('; ')}` : '',
+        ].filter(Boolean).join('. '));
     } catch (error) {
         showError('Environments could not be loaded.')(error);
     }

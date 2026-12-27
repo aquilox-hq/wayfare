@@ -82,6 +82,8 @@ export API_PASSWORD='…'
 wayfare-cli run "My Shop" --env Staging --var-env password=API_PASSWORD
 ```
 
+A variable marked Secret is encrypted in its environment, and only the computer where you saved it can decrypt it. The command does so there; anywhere else, such as on a CI server, give its value with `--var-env`.
+
 A token, password or key that you type in a request is never saved, so the command does not have it. Write a variable such as `{{token}}` in that field instead, and save the request.
 
 If your API gives you a token when you log in, keep it for the next requests in the login's Tests script:
@@ -111,7 +113,7 @@ Use `.xml` for JUnit, which most CI servers can show, or `.json` for a program o
    | Linux | `~/.config/wayfare/collections` |
    | Linux, as a Flatpak | `~/.var/app/com.aquilox.wayfare/config/wayfare/collections` |
 
-2. **Look for secrets in it** before you commit. A URL, a header or a body is saved as you typed it. An environment's file, in the `environments` folder beside `collections`, holds all its values as plain text, secrets too.
+2. **Look for secrets in it** before you commit. A URL, a header or a body is saved as you typed it. An environment's file, in the `environments` folder beside `collections`, holds its values as plain text, apart from those marked Secret, which are encrypted. Never copy `secrets.key`, the file beside that folder: it decrypts them.
 3. **Add your secret** to your CI server's settings. In the examples, it is called `API_PASSWORD`.
 4. **Add the job** below, with your own address.
 
@@ -226,6 +228,7 @@ The command ends with one of these exit codes:
 | `a folder inside a folder is not read; is this one collection?` | You gave the folder that holds all your collections. Give one of those inside it. |
 | `could not read the whole collection: …` | The file that it names is broken, such as by a merge conflict. |
 | `Variable has no value: {{…}}` | Set it with `--env`, `--var` or `--var-env`. If a login sets it, check that the login runs first. |
+| `the Secret value of … cannot be decrypted on this computer` | It was encrypted on another computer. Give it with `--var-env`. |
 | `the environment variable is not set, or is empty` | Set it in your shell or your CI server. On GitHub, pull requests from forks do not get secrets. |
 | `Could not be tried: the address is not valid` | Check the request's URL, and the values of the variables in it. |
 | `Could not be tried: a file to send is not there` | Put the file at the path that the request has, or choose it again in the app. |
