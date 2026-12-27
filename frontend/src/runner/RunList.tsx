@@ -1,5 +1,5 @@
-import {createSignal, For, onSettled, Show} from "solid-js";
-import {Checkbox, Divided, DropLine, Icon, IconName, listRow, MethodTag, Pill, Text} from "../design-system";
+import {createEffect, createSignal, For, Show} from "solid-js";
+import {Checkbox, Divided, DropLine, Icon, IconName, listRow, MethodTag, onEscape, Pill, Text} from "../design-system";
 import {plural} from "../lib/format";
 import {checkRow, moveRow, type RunCheck, type Runner} from "./runner";
 
@@ -83,16 +83,8 @@ export function RunList(props: {runner: Runner; check?: RunCheck}) {
         if (keepFocus) requestAnimationFrame(() => rows()[to]?.querySelector('input')?.focus());
     };
 
-    onSettled(() => {
-        const cancel = (e: KeyboardEvent) => {
-            if (e.key !== 'Escape' || !drag()) return;
-            e.preventDefault();
-            e.stopPropagation();
-            end(false);
-        };
-        document.addEventListener('keydown', cancel, true);
-        return () => document.removeEventListener('keydown', cancel, true);
-    });
+    // Escape cancels the drag
+    createEffect(() => !!drag(), (dragging) => (dragging ? onEscape(() => end(false)) : undefined));
 
     return (
         <div class="relative">

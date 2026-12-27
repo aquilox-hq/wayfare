@@ -6,6 +6,7 @@ import {formatSize} from "../lib/format";
 import {CLI_GUIDE, RELEASES} from "../lib/links";
 import {cancelInstall, deleteFileInPlace, installTool, removeTool, replaceTool, setToolError, tool, toolError, ToolState, ToolWork, toolWork} from "./extensions";
 import {Command} from "./Command";
+import {createKeepingFocus} from "./keepFocus";
 import {PageSection} from "./PageSection";
 import {ToolPill} from "./ToolPill";
 
@@ -23,19 +24,7 @@ export function CommandLineToolPage(props: {shown: boolean}) {
     let actions!: HTMLDivElement;
     const [asking, setAsking] = createSignal(Asking.Nothing);
 
-    /**
-     * Do something that puts another button in place of the one pressed, and
-     * then give the focus to the new one, if it was not moved meanwhile.
-     */
-    const keepingFocus = async (work: () => Promise<void>) => {
-        const refocus = () => requestAnimationFrame(() => {
-            if (props.shown && document.activeElement === document.body) actions.querySelector('button')?.focus();
-        });
-        const done = work();
-        refocus();
-        await done;
-        refocus();
-    };
+    const keepingFocus = createKeepingFocus(() => props.shown, () => actions);
 
     const install = () => void keepingFocus(installTool);
     const ask = (what: Asking) => void keepingFocus(async () => { setAsking(what); });

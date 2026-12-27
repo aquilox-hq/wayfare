@@ -1,6 +1,6 @@
 import {createSignal, Match, Show, Switch} from "solid-js";
-import {Icon, IconName} from "../../icons/Icon";
 import {Text} from "../../primitives/Text";
+import {LoadingCover} from "../Loading";
 import type {BodyPreviewProps} from "./BodyPreview.types";
 
 /**
@@ -34,10 +34,7 @@ export function BodyPreview(props: BodyPreviewProps) {
                 </Match>
             </Switch>
             <Show when={loaded() !== props.src && failed() !== props.src}>
-                <div class="absolute inset-0 flex items-center justify-center gap-2 bg-well text-faint" role="status">
-                    <Icon name={IconName.Spinner} class="animate-spin motion-reduce:animate-none"/>
-                    Loading preview…
-                </div>
+                <LoadingCover>Loading preview…</LoadingCover>
             </Show>
         </div>
     );

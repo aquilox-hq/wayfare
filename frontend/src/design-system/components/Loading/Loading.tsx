@@ -14,6 +14,16 @@ export function Loading(props: LoadingProps) {
     );
 }
 
+/** What covers a preview until it has loaded: a spinner and what is being loaded, in the middle of a `relative` pane. */
+export function LoadingCover(props: LoadingProps) {
+    return (
+        <div class={['absolute inset-0 flex items-center justify-center gap-2 bg-well text-faint', props.class]} role="status">
+            <Icon name={IconName.Spinner} class="animate-spin motion-reduce:animate-none"/>
+            {props.children}
+        </div>
+    );
+}
+
 /**
  * A line along the top of a pane while it waits, for work whose length is not
  * known, such as a send. Words beside it say the same, so it is hidden from

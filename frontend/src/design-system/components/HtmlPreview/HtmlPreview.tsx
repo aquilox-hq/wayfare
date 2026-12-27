@@ -3,9 +3,9 @@
 // from the server that answered, unless the user asks for the page's images
 // from other servers too: loading them tells those servers the page was opened.
 import {createEffect, createMemo, createSignal, Show} from "solid-js";
-import {Icon, IconName} from "../../icons/Icon";
 import {Text} from "../../primitives/Text";
 import {Button} from "../Button";
+import {LoadingCover} from "../Loading";
 import type {HtmlPreviewProps} from "./HtmlPreview.types";
 import {SCHEME} from "./HtmlPreview.styles";
 
@@ -104,10 +104,7 @@ export function HtmlPreview(props: HtmlPreviewProps) {
                 <iframe class="block size-full border-0" style={{background: 'white'}} title="Response preview" sandbox="" srcdoc={page()} onLoad={() => setLoaded(page())}/>
                 {/* over the frame, which would otherwise show the page before its styles */}
                 <Show when={loaded() !== page()}>
-                    <div class="absolute inset-0 flex items-center justify-center gap-2 bg-well text-faint" role="status">
-                        <Icon name={IconName.Spinner} class="animate-spin motion-reduce:animate-none"/>
-                        Loading preview…
-                    </div>
+                    <LoadingCover>Loading preview…</LoadingCover>
                 </Show>
             </div>
         </div>
