@@ -1,12 +1,13 @@
 import {Browser, System} from "@wailsio/runtime";
 import {createSignal, For, onSettled, Show} from "solid-js";
-import {Bar, ErrorText, Icon, IconName, ListRowButton, Logo, Segmented, Switch, Text} from "../design-system";
+import {Bar, ErrorText, Icon, IconName, ListRowButton, Logo, Segmented, Text} from "../design-system";
 import {failedWith} from "../lib/errors";
 import {RELEASES, REPORT_PROBLEM, SOURCE, WEBSITE} from "../lib/links";
 import {systemText} from "../lib/system";
 import {changeChannel, channelLocked, getsUpdates} from "../updates/updates";
 import {UpdateStatus} from "../updates/UpdateStatus";
 import {Channel, changeSettings, settings} from "./settings";
+import {SwitchSetting} from "./SwitchSetting";
 
 const UNKNOWN = '—';
 
@@ -76,13 +77,12 @@ export function AboutSettings() {
                             />
                         </div>
                     </div>
-                    <label class="flex items-center justify-between gap-6">
-                        <span class="flex flex-col">
-                            Check for updates automatically
-                            <Text variant="small" tone="muted">When Wayfare starts, and once a day while it stays open. Nothing is downloaded until you ask for it.</Text>
-                        </span>
-                        <Switch class="flex-none" checked={settings().checkForUpdates} onChange={(e) => changeSettings({checkForUpdates: e.currentTarget.checked})}/>
-                    </label>
+                    <SwitchSetting
+                        label="Check for updates automatically"
+                        hint="When Wayfare starts, and once a day while it stays open. Nothing is downloaded until you ask for it."
+                        on={settings().checkForUpdates}
+                        onChange={(checkForUpdates) => changeSettings({checkForUpdates})}
+                    />
                 </Show>
             </Bar>
             <Bar edge="top" class="flex flex-col gap-2 pt-2">
