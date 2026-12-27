@@ -154,7 +154,7 @@ internal/store/             what is kept on disk; plain Go, no Wails imports
   settings/                 the settings (theme and the palette of each, animations, timing chart, redirects, retries, connection reuse, cookies, timeout, TLS verification, checking for updates and their channel, collection, environment), a JSON file in the user's config folder, with their defaults and checks
   diskfile/                 the app's folders, only the user's to read, files written whole (one per collection for history and runs), and file names made from the user's words
   session/                  which saved requests were open in tabs, a JSON file (`session.json`)
-  extensions/               the installed command line tool, the note of what the app wrote (`extensions.json`), and the user's PATH (the registry on Windows, a line in the shell's file elsewhere)
+  extensions/               the installed command line tool, the note of what the app wrote (`extensions.json`), and the user's PATH (the registry on Windows, a line in the shell's file elsewhere, which `shell.go` finds)
   themes/                   the installed themes, a folder each (`theme.json` and the icon)
   storage/                  saved requests, one YAML file each, and what each sends (`outgoing.go`)
   environment/              environments, one YAML file each

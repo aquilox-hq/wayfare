@@ -24,7 +24,10 @@ func TestANewTerminalFindsTheTool(t *testing.T) {
 				t.Skip("it is not installed")
 			}
 			s := service(t, "v1", "#!/bin/sh\necho it runs\n")
-			s.store.Profile = profileOf(runtime.GOOS, shell, s.home)
+			// where the user of this computer keeps them does not matter here
+			t.Setenv("ZDOTDIR", "")
+			t.Setenv("XDG_CONFIG_HOME", "")
+			s.store.Profile = store.UserProfile(runtime.GOOS, shell, s.home)
 			// so that a shell that has a file of the user's is tried, not a new one
 			if err := os.MkdirAll(filepath.Dir(s.store.Profile.File), 0o755); err != nil {
 				t.Fatal(err)
@@ -67,13 +70,13 @@ func TestFindsTheFolderOfZsh(t *testing.T) {
 		t.Fatal(err)
 	}
 	s := service(t, "v1", "#!/bin/sh\necho it runs\n")
-	if got := userProfile(runtime.GOOS, shell, s.home); got.File != filepath.Join(s.home, ".zshrc") {
+	if got := store.UserProfile(runtime.GOOS, shell, s.home); got.File != filepath.Join(s.home, ".zshrc") {
 		t.Errorf("without ZDOTDIR: got %q", got.File)
 	}
 	if err := os.WriteFile(filepath.Join(s.home, ".zshenv"), []byte("echo hello\nZDOTDIR=\"$HOME/my zsh\"\n"), 0o600); err != nil {
 		t.Fatal(err)
 	}
-	s.findProfile = func() store.Profile { return userProfile(runtime.GOOS, shell, s.home) }
+	s.findProfile = func() store.Profile { return store.UserProfile(runtime.GOOS, shell, s.home) }
 	want := filepath.Join(s.home, "my zsh", ".zshrc")
 	if got, err := s.Status(); err != nil || s.store.Profile.File != want || got.PathFile != "~/my zsh/.zshrc" {
 		t.Fatalf("got %+v, %v, and the file %q", got, err, s.store.Profile.File)
@@ -98,14 +101,6 @@ func TestFindsTheFolderOfZsh(t *testing.T) {
 	}
 	if out, found := inNewTerminal(t, shell, s.home); !found {
 		t.Errorf("not found after the line was run: %s", out)
-	}
-}
-
-func TestFindsTheFolderOfFish(t *testing.T) {
-	dir := t.TempDir()
-	t.Setenv("XDG_CONFIG_HOME", dir)
-	if got := userProfile("linux", "/usr/bin/fish", "/home/amy"); got.File != filepath.Join(dir, "fish", "config.fish") {
-		t.Errorf("got %q", got.File)
 	}
 }
 
