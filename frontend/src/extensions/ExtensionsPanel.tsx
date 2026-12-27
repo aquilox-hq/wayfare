@@ -3,8 +3,8 @@ import {Button, EmptyState, ErrorText, Icon, IconBadge, IconName, Input, ListRow
 import {ExtensionFilter, type ExtensionRow, extensionRows, ExtensionType, narrowed} from "../lib/extensions";
 import {catalogueError, entries, loadCatalogue} from "./catalogue";
 import {CommandLineToolPage} from "./CommandLineToolPage";
-import {loadTool, setToolError, tool, toolError, ToolState} from "./extensions";
-import {loadThemes} from "./settings";
+import {loadTool, setToolError, tool, toolError, ToolState} from "./tool";
+import {loadThemes} from "../settings/settings";
 import {setThemeError} from "./themeActions";
 import {ThemeFilePage} from "./ThemeFilePage";
 import {ThemePage} from "./ThemePage";

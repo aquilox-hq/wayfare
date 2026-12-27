@@ -7,7 +7,7 @@ import {Channel} from "../../bindings/wayfare/internal/core/updates";
 import {Theme, type Settings} from "../../bindings/wayfare/internal/store/settings";
 import {setMotion} from "../design-system/tokens/motion";
 import {paletteToDraw} from "../lib/palettes";
-import {installedNow, readThemes, themes} from "./themes";
+import {installedNow, readThemes, themes} from "../extensions/themes";
 
 export {Channel, Theme};
 

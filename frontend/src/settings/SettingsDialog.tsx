@@ -6,10 +6,10 @@ import {ExtensionFilter} from "../lib/extensions";
 import {formatLimit} from "../lib/format";
 import {paletteChoices} from "../lib/palettes";
 import {changeSettings, palette, settings, settingsError, Theme} from "./settings";
-import {themes} from "./themes";
+import {themes} from "../extensions/themes";
 import {AboutSettings} from "./AboutSettings";
 import {ShortcutSettings} from "./ShortcutSettings";
-import {ExtensionsPanel} from "./ExtensionsPanel";
+import {ExtensionsPanel} from "../extensions/ExtensionsPanel";
 
 enum Section {
     Appearance = 'Appearance',

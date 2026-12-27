@@ -1,7 +1,7 @@
 import {createSignal, Show} from "solid-js";
 import {Button, ErrorText, Icon, IconName, StatusIcon, Text} from "../design-system";
 import {UpdateAction, updateView} from "../lib/updates";
-import {Command} from "../settings/Command";
+import {Command} from "../extensions/Command";
 import {DownloadBar} from "./DownloadBar";
 import {runUpdateAction, update, UpdateState} from "./updates";
 
