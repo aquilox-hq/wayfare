@@ -1,6 +1,6 @@
 import {createEffect, createSignal, flush, For, onSettled, Show} from "solid-js";
 import type {JSX} from "@solidjs/web";
-import {Bar, Icon, IconName, MethodTag, RowAction, slideFrom, StatusDot, STRIP_TAB_BUTTON, StripButton, type StripMark, stripTab, tabKey} from "../design-system";
+import {Bar, Icon, IconName, MethodTag, onEscape, RowAction, slideFrom, StatusDot, STRIP_TAB_BUTTON, StripButton, type StripMark, stripTab, tabKey} from "../design-system";
 import {isRenameKey, Key, tabMoveStep} from "./shortcuts";
 import {Menu} from "./menus";
 import {closeRunner, Phase, runnerTitle} from "../runner/runner";
@@ -200,25 +200,18 @@ export function RequestTabs() {
         requestAnimationFrame(() => setSettling(false));
     };
 
+    // Escape cancels the drag
+    createEffect(() => !!drag(), (dragging) => (dragging ? onEscape(() => end(false)) : undefined));
+
     onSettled(() => {
-        const cancel = (e: KeyboardEvent) => {
-            if (e.key !== 'Escape' || !drag()) return;
-            e.preventDefault();
-            e.stopPropagation();
-            end(false);
-        };
         // Caught before the tab's own click, which would show the tab dropped.
         const afterDrag = (e: MouseEvent) => {
             if (!dragged) return;
             dragged = false;
             e.stopPropagation();
         };
-        document.addEventListener('keydown', cancel, true);
         strip.addEventListener('click', afterDrag, true);
-        return () => {
-            document.removeEventListener('keydown', cancel, true);
-            strip.removeEventListener('click', afterDrag, true);
-        };
+        return () => strip.removeEventListener('click', afterDrag, true);
     });
 
     // Keeps the selected tab in view when there are more tabs than fit. The tabs are watched

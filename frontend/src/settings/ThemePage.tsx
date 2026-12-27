@@ -7,6 +7,7 @@ import {errorSentence, failedWith} from "../lib/errors";
 import {type ExtensionRow, updateOf} from "../lib/extensions";
 import {createLoad} from "../load";
 import {outdateCatalogue} from "./catalogue";
+import {createKeepingFocus} from "./keepFocus";
 import {PageSection} from "./PageSection";
 import {ThemePill} from "./ThemePill";
 import {installTheme, removeTheme, setThemeError, themeBusy, themeError, themeInUse, useTheme} from "./themeActions";
@@ -36,16 +37,7 @@ export function ThemePage(props: {row: ExtensionRow; shown: boolean; onGone: () 
     const needs = () => props.row.entry?.needs ?? '';
     const description = () => theme()?.meta.description || props.row.entry?.description;
 
-    /** Do something that takes the button pressed away, then focus the one in its place, if the focus was not moved. */
-    const keepingFocus = async (work: () => unknown) => {
-        const refocus = () => requestAnimationFrame(() => {
-            if (props.shown && document.activeElement === document.body) actions.querySelector('button')?.focus();
-        });
-        const done = work();
-        refocus();
-        await done;
-        refocus();
-    };
+    const keepingFocus = createKeepingFocus(() => props.shown, () => actions);
     const install = () => void keepingFocus(() => installTheme(props.row.id));
     const uninstall = () => void keepingFocus(async () => {
         // One that is not in the catalogue has no row once it is gone, so its props are read
