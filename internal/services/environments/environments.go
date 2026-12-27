@@ -7,6 +7,7 @@ import (
 	"sync"
 
 	"wayfare/internal/store/environment"
+	"wayfare/internal/store/secrets"
 )
 
 // EnvironmentService keeps the user's environments.
@@ -15,16 +16,24 @@ type EnvironmentService struct {
 	mu    sync.Mutex // Calls arrive at the same time, and names must not collide.
 }
 
-// New makes the service, keeping environments in a folder.
-func New(dir string) *EnvironmentService {
-	return &EnvironmentService{store: environment.Store{Dir: dir}}
+// New makes the service, keeping environments in a folder, and their Secret
+// values encrypted with the key in keyFile.
+func New(dir, keyFile string) *EnvironmentService {
+	return &EnvironmentService{store: environment.Store{Dir: dir, Key: secrets.Key{File: keyFile}}}
 }
 
-// List returns every environment.
+// List returns every environment. The screen asks for it at the start, so it
+// first encrypts the Secret values that an earlier version left as plain text.
 func (s *EnvironmentService) List() (environment.Listing, error) {
 	s.mu.Lock()
 	defer s.mu.Unlock()
-	return s.store.List()
+	plain, err := s.store.EncryptPlain()
+	if err != nil {
+		return environment.Listing{}, err
+	}
+	list, err := s.store.List()
+	list.Plain = plain
+	return list, err
 }
 
 // Create makes an empty environment.

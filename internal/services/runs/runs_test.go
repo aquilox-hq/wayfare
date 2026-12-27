@@ -32,7 +32,7 @@ func scripted(t *testing.T) (s *requests.RequestService, env environment.Environ
 		_, _ = w.Write([]byte(`{"token":"from-server"}`))
 	}))
 	t.Cleanup(server.Close)
-	envs := environments.New(t.TempDir())
+	envs := environments.New(t.TempDir(), "")
 	env, err := envs.Create("Local")
 	if err != nil {
 		t.Fatal(err)
@@ -95,7 +95,7 @@ func TestRunsAPlanAndPushesItsSteps(t *testing.T) {
 }
 
 func TestARunIsCheckedBeforeItStarts(t *testing.T) {
-	s := &RunService{requests: requests.New(nil, environments.New(""), nil, nil), emit: func(RunStep) { t.Error("pushed a step") }}
+	s := &RunService{requests: requests.New(nil, environments.New("", ""), nil, nil), emit: func(RunStep) { t.Error("pushed a step") }}
 	if _, err := s.start(context.Background(), 1, "", runner.Plan{Iterations: 1}, RunOptions{}); err == nil {
 		t.Error("ran an empty plan")
 	}
@@ -123,7 +123,7 @@ func heldRun(t *testing.T) (s *RunService, release chan struct{}, ended chan run
 		}
 	}))
 	t.Cleanup(server.Close)
-	envs := environments.New(t.TempDir())
+	envs := environments.New(t.TempDir(), "")
 	env, err := envs.Create("Local")
 	if err != nil {
 		t.Fatal(err)

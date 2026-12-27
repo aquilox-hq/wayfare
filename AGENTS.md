@@ -150,14 +150,15 @@ internal/formats/           other tools' formats, read and written; plain Go, no
   postman/                  Postman collections (v2.1) and environments
   envtransfer/              environments written and read in Wayfare's and Postman's formats
 internal/store/             what is kept on disk; plain Go, no Wails imports
-  appfolders/               where the app keeps its files (settings, open tabs, collections, environments, history, runs, themes) under wayfare/ in the user's config folder
+  appfolders/               where the app keeps its files (settings, open tabs, collections, environments and the key of their secrets, history, runs, themes) under wayfare/ in the user's config folder
   settings/                 the settings (theme and the palette of each, animations, timing chart, redirects, retries, connection reuse, cookies, timeout, TLS verification, checking for updates and their channel, collection, environment), a JSON file in the user's config folder, with their defaults and checks
   diskfile/                 the app's folders, only the user's to read, files written whole (one per collection for history and runs), and file names made from the user's words
   session/                  which saved requests were open in tabs, a JSON file (`session.json`)
   extensions/               the installed command line tool, the note of what the app wrote (`extensions.json`), and the user's PATH (the registry on Windows, a line in the shell's file elsewhere, which `shell.go` finds)
   themes/                   the installed themes, a folder each (`theme.json` and the icon)
   storage/                  saved requests, one YAML file each, and what each sends (`outgoing.go`)
-  environment/              environments, one YAML file each
+  environment/              environments, one YAML file each, their Secret values encrypted
+  secrets/                  encrypts and decrypts a value (AES-256-GCM) with the key in `wayfare/secrets.key`
   history/                  what has been sent, a JSON file for each collection
   bodies/                   the whole body of each response on screen, a file in a private temporary folder
   runs/                     the runs kept, summaries only, a JSON file for each collection, and their JSON and JUnit reports
@@ -296,6 +297,8 @@ An environment is a set of variables, a YAML file with a `version` under `wayfar
 A script's `wa.environment.set` is written to the active environment's file, so an imported script can change a variable such as a base URL: the Tests tab always lists the variables a script changed. Collection and global variables set by scripts have no file and last until the app closes; the Environments dialog lists them, editable, with a Clear variables button in the footer.
 
 Environments are shared by every collection. The Environments dialog edits an environment's variables in a table, or as one JSON object of names and values (Edit JSON, `lib/envJson.ts`, tested: a Secret value shows as a marker that keeps it, and off and Secret stay as they were); files come and go through the Import and Export dialogs (`internal/formats/envtransfer` reads and writes the environment formats). A variable can be a Secret: its value is hidden on screen until the eye is clicked, and an export leaves it out, but every other value is in it, so say so. What is read is untrusted, and a wrong format is refused by name, never guessed. The Environments dialog can duplicate an environment, and marks the one in use with an Active pill. An imported one is not put to use until the user chooses it.
+
+Secret values are encrypted in the file (`encrypted` in place of `value`), in every environment. Only `internal/store/environment` knows: it encrypts as it writes and decrypts as it reads, so the rest of the app and `wayfare-cli` work with plain values. The key is random, made when the first Secret is saved, in `wayfare/secrets.key`, which only the user can read. So an environment's file that is shared or copied alone gives no secret away; whoever has the key's file too, such as a program the user runs, can read them. A damaged key is never replaced. A value that cannot be decrypted, as on another computer, counts as having no value: its row says so, `wayfare-cli` names it, and a save keeps its encrypted text (`Variable.Locked`) until a new value is typed. Files of version 1, and Secret values typed into a file by hand, hold plain text: listing the environments, which the app does as it starts, encrypts them (`EncryptPlain`), and `wayfare-cli` only reads them. A token typed in a request is still never written, as those files are shared.
 
 An environment can be protected (`protected` in its file, a switch in the dialog), for one to be careful with, such as production. While it is in use, Send is red and names it ("Send to Production"), a red line runs under the title bar and the environment picker shows a shield; a runner tab's run buttons are red by the environment that run uses, which may be another. It is a warning only: nothing is stopped or asked. A duplicate keeps it, and exports and imports do not carry it.
 

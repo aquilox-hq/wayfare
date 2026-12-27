@@ -175,10 +175,13 @@ export function EnvironmentDialog(props: {open: boolean; onClose: () => void}) {
                                                 </label>
                                                 <Separator/>
                                             </section>
+                                            <Show when={environment().variables?.some((v) => v.locked)}>
+                                                <ErrorText>A Secret value could not be decrypted on this computer. Type it again.</ErrorText>
+                                            </Show>
                                             {/* while JSON is edited, its own note stands in */}
                                             <Show when={json() === null}>
                                                 <Hint class="mt-3">
-                                                    Secret values are excluded from exports.
+                                                    Secret values are encrypted on this computer and excluded from exports.
                                                 </Hint>
                                             </Show>
                                         </div>

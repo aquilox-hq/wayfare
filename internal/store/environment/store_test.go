@@ -3,8 +3,20 @@ package environment
 import (
 	"os"
 	"path/filepath"
+	"regexp"
+	"strings"
 	"testing"
+
+	"wayfare/internal/store/secrets"
 )
+
+var encryptedText = regexp.MustCompile(`encrypted: (\S+)`)
+
+func newStore(t *testing.T) Store {
+	t.Helper()
+	dir := t.TempDir()
+	return Store{Dir: filepath.Join(dir, "environments"), Key: secrets.Key{File: filepath.Join(dir, "secrets.key")}}
+}
 
 func TestKeepsEnvironments(t *testing.T) {
 	s := Store{Dir: filepath.Join(t.TempDir(), "environments")}
@@ -88,7 +100,7 @@ func TestAddFindsAFreeName(t *testing.T) {
 // The file format is the user's: this is what an environment looks like on
 // disk, and a change to it needs a new version and a migration.
 func TestWritesTheFileFormat(t *testing.T) {
-	s := Store{Dir: filepath.Join(t.TempDir(), "environments")}
+	s := newStore(t)
 	e, err := s.Create("Staging")
 	if err != nil {
 		t.Fatal(err)
@@ -102,15 +114,24 @@ func TestWritesTheFileFormat(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	want := `version: 1
+	// Each save encrypts with a new nonce, so the text itself cannot be foretold.
+	text := encryptedText.FindSubmatch(got)
+	if text == nil {
+		t.Fatalf("nothing is encrypted in\n%s", got)
+	}
+	if value, err := s.Key.Decrypt(string(text[1])); err != nil || value != "x" {
+		t.Errorf("encrypted %q, %v", value, err)
+	}
+	got = encryptedText.ReplaceAll(got, []byte("encrypted: TEXT"))
+	want := `version: 2
 name: Staging
 protected: true
 variables:
   - key: host
     value: a
   - key: token
-    value: x
     secret: true
+    encrypted: TEXT
   - key: "off"
     disabled: true
 `
@@ -153,5 +174,108 @@ func TestUnsetRemovesEveryVariableOfAName(t *testing.T) {
 	e.Unset("token")
 	if len(e.Variables) != 1 || e.Variables[0].Key != "base" {
 		t.Errorf("got %+v", e.Variables)
+	}
+}
+
+func TestEncryptsWhatAnEarlierVersionLeftPlain(t *testing.T) {
+	s := newStore(t)
+	const plain = "version: 1\nname: Old\nvariables:\n  - key: host\n    value: a\n  - key: token\n    value: hidden\n    secret: true\n"
+	const open = "version: 1\nname: Open\nvariables:\n  - key: host\n    value: a\n"
+	if err := os.Mkdir(s.Dir, 0o700); err != nil {
+		t.Fatal(err)
+	}
+	read := func(name string) string {
+		data, err := os.ReadFile(filepath.Join(s.Dir, name))
+		if err != nil {
+			t.Fatal(err)
+		}
+		return string(data)
+	}
+	for name, text := range map[string]string{"old.yaml": plain, "open.yaml": open, "broken.yaml": "version: ["} {
+		if err := os.WriteFile(filepath.Join(s.Dir, name), []byte(text), 0o600); err != nil {
+			t.Fatal(err)
+		}
+	}
+	if failed, err := s.EncryptPlain(); err != nil || len(failed) != 0 {
+		t.Fatalf("failed: %v, %v", failed, err)
+	}
+	once := read("old.yaml")
+	if strings.Contains(once, "hidden") || !strings.Contains(once, "encrypted: ") || !strings.Contains(once, "version: 2") {
+		t.Errorf("got\n%s", once)
+	}
+	if read("open.yaml") != open || read("broken.yaml") != "version: [" {
+		t.Error("it wrote a file that has nothing to encrypt")
+	}
+	if got, err := s.Get("old"); err != nil || got.Values()["token"] != "hidden" || got.Values()["host"] != "a" {
+		t.Errorf("got %+v, %v", got, err)
+	}
+	if _, err := s.EncryptPlain(); err != nil || read("old.yaml") != once {
+		t.Errorf("it wrote an encrypted file again: %v", err)
+	}
+}
+
+func TestAFailedEncryptionLeavesTheFile(t *testing.T) {
+	s := newStore(t)
+	const plain = "version: 1\nname: Old\nvariables:\n  - key: token\n    value: hidden\n    secret: true\n"
+	if err := os.Mkdir(s.Dir, 0o700); err != nil {
+		t.Fatal(err)
+	}
+	for name, text := range map[string]string{filepath.Join(s.Dir, "old.yaml"): plain, s.Key.File: "damaged"} {
+		if err := os.WriteFile(name, []byte(text), 0o600); err != nil {
+			t.Fatal(err)
+		}
+	}
+	failed, err := s.EncryptPlain()
+	if err != nil || len(failed) != 1 || !strings.HasPrefix(failed[0], "old.yaml: ") {
+		t.Errorf("failed: %v, %v", failed, err)
+	}
+	if got, _ := os.ReadFile(filepath.Join(s.Dir, "old.yaml")); string(got) != plain {
+		t.Errorf("got\n%s", got)
+	}
+}
+
+func TestAValueThatCannotBeDecryptedIsKept(t *testing.T) {
+	s := newStore(t)
+	e, err := s.Add(Environment{Name: "Staging", Variables: []Variable{
+		{Key: "token", Value: "first"}, {Key: "token", Value: "hidden", Secret: true}, {Key: "host", Value: "a"},
+	}})
+	if err != nil {
+		t.Fatal(err)
+	}
+	other := s
+	other.Key.File = filepath.Join(t.TempDir(), "secrets.key")
+	locked, err := other.Get(e.ID)
+	if err != nil {
+		t.Fatal(err)
+	}
+	// The earlier "token" must not stand in for it.
+	if values := locked.Values(); len(values) != 1 || values["host"] != "a" || strings.Join(locked.LockedNames(), ",") != "token" {
+		t.Errorf("got %v, locked %v", values, locked.LockedNames())
+	}
+
+	// A save on the other computer loses nothing.
+	locked.Name = "Renamed"
+	if err := other.Save(locked); err != nil {
+		t.Fatal(err)
+	}
+	if got, err := s.Get(e.ID); err != nil || got.Name != "Renamed" || got.Values()["token"] != "hidden" {
+		t.Errorf("got %+v, %v", got, err)
+	}
+
+	// A value that is typed, or set by a script, replaces it.
+	locked.Set("token", "new")
+	if err := other.Save(locked); err != nil {
+		t.Fatal(err)
+	}
+	if got, err := other.Get(e.ID); err != nil || got.Values()["token"] != "new" || got.LockedNames() != nil {
+		t.Errorf("got %+v, %v", got, err)
+	}
+}
+
+func TestSaveLeavesTheVariablesItWasGiven(t *testing.T) {
+	s := newStore(t)
+	e, err := s.Add(Environment{Name: "Staging", Variables: []Variable{{Key: "token", Value: "x", Secret: true}}})
+	if err != nil || e.Variables[0].Value != "x" || e.Variables[0].Locked != "" {
+		t.Errorf("got %+v, %v", e, err)
 	}
 }

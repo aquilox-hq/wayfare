@@ -18,7 +18,7 @@ import (
 // reporting is a service whose console entries are collected.
 func reporting() (*RequestService, *[]ConsoleEntry) {
 	entries := &[]ConsoleEntry{}
-	s := New(nil, environments.New(""), nil, func(e ConsoleEntry) { *entries = append(*entries, e) })
+	s := New(nil, environments.New("", ""), nil, func(e ConsoleEntry) { *entries = append(*entries, e) })
 	return s, entries
 }
 
@@ -84,7 +84,7 @@ func TestReportsNothingWhenCancelled(t *testing.T) {
 	server := httptest.NewServer(http.HandlerFunc(func(http.ResponseWriter, *http.Request) { <-release }))
 	defer server.Close()
 	defer close(release) // runs before the server closes
-	s := New(nil, environments.New(""), nil, func(ConsoleEntry) { t.Error("reported a cancelled send") })
+	s := New(nil, environments.New("", ""), nil, func(ConsoleEntry) { t.Error("reported a cancelled send") })
 
 	ctx, cancel := context.WithCancel(context.Background())
 	time.AfterFunc(20*time.Millisecond, cancel)

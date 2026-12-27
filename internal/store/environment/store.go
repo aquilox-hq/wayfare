@@ -12,12 +12,16 @@ import (
 	"strings"
 
 	"wayfare/internal/store/diskfile"
+	"wayfare/internal/store/secrets"
 )
 
 const (
 	// version is written in every file, so that a later format can be told apart.
-	version   = 1
-	extension = ".yaml"
+	version = 2
+	// plainVersion is the format before Secret values were encrypted, and is
+	// otherwise the same.
+	plainVersion = 1
+	extension    = ".yaml"
 )
 
 // Variable is a name and the value that stands for it.
@@ -25,8 +29,13 @@ type Variable struct {
 	Key   string `json:"key" yaml:"key"`
 	Value string `json:"value" yaml:"value,omitempty"`
 	Off   bool   `json:"off" yaml:"disabled,omitempty"`
-	// Secret hides the value on screen and keeps it out of an export.
+	// Secret hides the value on screen, keeps it out of an export, and has it
+	// encrypted in the file.
 	Secret bool `json:"secret" yaml:"secret,omitempty"`
+	// Locked is the encrypted value, as the file holds it. Outside this package
+	// it is set only when it could not be decrypted, as with a file from another
+	// computer: Value is then empty, and a save writes Locked back as it was.
+	Locked string `json:"locked,omitempty" yaml:"encrypted,omitempty"`
 }
 
 // Environment is one set of variables. Its ID is its file name, which stays
@@ -36,21 +45,38 @@ type Environment struct {
 	Name string `json:"name" yaml:"name"`
 	// Protected marks an environment to be careful with, such as production:
 	// the screen warns while it is in use. It does not stop a send. A file
-	// without it reads as before, so the version stays the same.
+	// without it is not protected.
 	Protected bool       `json:"protected" yaml:"protected,omitempty"`
 	Variables []Variable `json:"variables" yaml:"variables,omitempty"`
 }
 
 // Values are the variables that are on, by name. Of two with the same name,
-// the later one wins.
+// the later one wins. One that could not be decrypted is left out, so that it
+// counts as having no value.
 func (e Environment) Values() map[string]string {
 	values := map[string]string{}
 	for _, v := range e.Variables {
-		if key := strings.TrimSpace(v.Key); key != "" && !v.Off {
+		key := strings.TrimSpace(v.Key)
+		switch {
+		case key == "" || v.Off:
+		case v.Locked != "":
+			delete(values, key)
+		default:
 			values[key] = v.Value
 		}
 	}
 	return values
+}
+
+// LockedNames are the variables that are on and could not be decrypted.
+func (e Environment) LockedNames() []string {
+	var names []string
+	for _, v := range e.Variables {
+		if v.Locked != "" && !v.Off {
+			names = append(names, strings.TrimSpace(v.Key))
+		}
+	}
+	return names
 }
 
 // named says whether a variable has a name, as Values reads it.
@@ -65,7 +91,7 @@ func (e *Environment) Set(name, value string) {
 	// Values), so it is the one that is changed.
 	for i := len(e.Variables) - 1; i >= 0; i-- {
 		if named(name)(e.Variables[i]) {
-			e.Variables[i].Value, e.Variables[i].Off = value, false
+			e.Variables[i].Value, e.Variables[i].Off, e.Variables[i].Locked = value, false, ""
 			return
 		}
 	}
@@ -86,12 +112,15 @@ type file struct {
 type Listing struct {
 	Environments []Environment `json:"environments"`
 	Problems     []string      `json:"problems"`
+	// Plain are the files whose Secret values could not be encrypted, and why.
+	Plain []string `json:"plain"`
 }
 
 // Store keeps the environments in a folder. They hold keys and passwords, so
-// only the user can read them.
+// only the user can read them, and Secret values are encrypted with Key.
 type Store struct {
 	Dir string
+	Key secrets.Key
 }
 
 func (s Store) open() (*os.Root, error) {
@@ -104,24 +133,20 @@ func (s Store) open() (*os.Root, error) {
 
 // List returns the environments in the order of their names.
 func (s Store) List() (Listing, error) {
-	list := Listing{Environments: []Environment{}, Problems: []string{}}
+	list := Listing{Environments: []Environment{}, Problems: []string{}, Plain: []string{}}
 	root, err := s.open()
 	if err != nil {
 		return list, err
 	}
 	defer root.Close()
-	entries, err := fs.ReadDir(root.FS(), ".")
+	ids, err := idsIn(root)
 	if err != nil {
-		return list, fmt.Errorf("read the environments folder: %w", err)
+		return list, err
 	}
-	for _, entry := range entries {
-		id, ok := strings.CutSuffix(entry.Name(), extension)
-		if !ok || entry.IsDir() || strings.HasPrefix(id, ".") {
-			continue
-		}
-		e, err := load(root, id)
+	for _, id := range ids {
+		e, err := s.load(root, id)
 		if err != nil {
-			list.Problems = append(list.Problems, fmt.Sprintf("%s: %v", entry.Name(), err))
+			list.Problems = append(list.Problems, fmt.Sprintf("%s: %v", id+extension, err))
 			continue
 		}
 		list.Environments = append(list.Environments, e)
@@ -131,6 +156,58 @@ func (s Store) List() (Listing, error) {
 	})
 	return list, nil
 }
+
+// idsIn gives the ID of every environment in the folder.
+func idsIn(root *os.Root) ([]string, error) {
+	entries, err := fs.ReadDir(root.FS(), ".")
+	if err != nil {
+		return nil, fmt.Errorf("read the environments folder: %w", err)
+	}
+	var ids []string
+	for _, entry := range entries {
+		id, ok := strings.CutSuffix(entry.Name(), extension)
+		if ok && !entry.IsDir() && !strings.HasPrefix(id, ".") {
+			ids = append(ids, id)
+		}
+	}
+	return ids, nil
+}
+
+// EncryptPlain encrypts the Secret values that files still hold as plain text:
+// those written in the format before, or by hand. It returns the files where
+// that failed, and why. A file that cannot be read is left to List, which
+// reports it.
+func (s Store) EncryptPlain() ([]string, error) {
+	failed := []string{}
+	root, err := s.open()
+	if err != nil {
+		return failed, err
+	}
+	defer root.Close()
+	ids, err := idsIn(root)
+	if err != nil {
+		return failed, err
+	}
+	for _, id := range ids {
+		data, err := root.ReadFile(id + extension)
+		if err != nil {
+			continue
+		}
+		e, err := decode(data)
+		if err != nil || !slices.ContainsFunc(e.Variables, isPlain) {
+			continue
+		}
+		e.ID = id
+		if err := s.write(root, e); err != nil {
+			failed = append(failed, fmt.Sprintf("%s: %v", id+extension, err))
+		}
+	}
+	return failed, nil
+}
+
+// isPlain says whether a variable, as its file holds it, is a Secret with its
+// value as plain text.
+func isPlain(v Variable) bool { return v.Secret && v.Value != "" }
 
 // Get returns one environment. An empty ID, or the ID of an environment that
 // is gone, gives an environment with no variables.
@@ -143,7 +220,7 @@ func (s Store) Get(id string) (Environment, error) {
 		return Environment{}, err
 	}
 	defer root.Close()
-	e, err := load(root, id)
+	e, err := s.load(root, id)
 	if errors.Is(err, fs.ErrNotExist) {
 		return Environment{}, nil
 	}
@@ -170,7 +247,7 @@ func (s Store) Create(name string) (Environment, error) {
 		return Environment{}, err
 	}
 	e := Environment{ID: id, Name: name, Variables: []Variable{}}
-	return e, write(root, e)
+	return e, s.write(root, e)
 }
 
 // Add saves an environment that came from elsewhere. If its name is taken, or
@@ -217,7 +294,7 @@ func (s Store) Save(e Environment) error {
 	if e.Name, err = s.freeName(e.Name, e.ID); err != nil {
 		return err
 	}
-	return write(root, e)
+	return s.write(root, e)
 }
 
 // Delete removes an environment.
@@ -251,18 +328,20 @@ func (s Store) freeName(name, own string) (string, error) {
 	return name, nil
 }
 
-func load(root *os.Root, id string) (Environment, error) {
+func (s Store) load(root *os.Root, id string) (Environment, error) {
 	data, err := root.ReadFile(id + extension)
 	if err != nil {
 		return Environment{}, err
 	}
 	e, err := decode(data)
 	e.ID = id
+	e.decrypt(s.Key)
 	return e, err
 }
 
-// ReadFile reads the environment in one file, wherever it is.
-func ReadFile(name string) (Environment, error) {
+// ReadFile reads the environment in one file, wherever it is, decrypting its
+// Secret values with a key.
+func ReadFile(name string, key secrets.Key) (Environment, error) {
 	data, err := os.ReadFile(name)
 	if err != nil {
 		return Environment{}, err
@@ -271,12 +350,15 @@ func ReadFile(name string) (Environment, error) {
 	if err != nil {
 		return Environment{}, fmt.Errorf("%s: %w", name, err)
 	}
+	e.decrypt(key)
 	return e, nil
 }
 
+// decode gives an environment as its file holds it, with the Secret values
+// still encrypted.
 func decode(data []byte) (Environment, error) {
 	var f file
-	if err := diskfile.ReadYAML(data, version, &f); err != nil {
+	if err := diskfile.ReadYAML(data, version, &f, plainVersion); err != nil {
 		return Environment{}, err
 	}
 	if f.Variables == nil {
@@ -285,8 +367,53 @@ func decode(data []byte) (Environment, error) {
 	return f.Environment, nil
 }
 
+// decrypt gives each variable its value. One that cannot be decrypted keeps the
+// encrypted text in Locked, so that the rest of the environment can be used and a
+// save loses nothing.
+func (e *Environment) decrypt(key secrets.Key) {
+	for i := range e.Variables {
+		v := &e.Variables[i]
+		if v.Locked == "" {
+			continue
+		}
+		if v.Value != "" { // Typed into the file by hand, to replace the encrypted one.
+			v.Locked = ""
+			continue
+		}
+		if value, err := key.Decrypt(v.Locked); err == nil {
+			v.Value, v.Locked = value, ""
+		}
+	}
+}
+
+// encrypted gives the variables as a file holds them. The ones it is given are
+// not changed, as the caller goes on using them.
+func encrypted(variables []Variable, key secrets.Key) ([]Variable, error) {
+	out := slices.Clone(variables)
+	for i := range out {
+		v := &out[i]
+		if v.Value != "" {
+			v.Locked = "" // A new value replaces one that could not be decrypted.
+		}
+		if !isPlain(*v) {
+			continue
+		}
+		text, err := key.Encrypt(v.Value)
+		if err != nil {
+			return nil, fmt.Errorf("encrypt the Secret values: %w", err)
+		}
+		v.Value, v.Locked = "", text
+	}
+	return out, nil
+}
+
 // write replaces the file in one step, so that a crash cannot leave half a
 // file.
-func write(root *os.Root, e Environment) error {
+func (s Store) write(root *os.Root, e Environment) error {
+	variables, err := encrypted(e.Variables, s.Key)
+	if err != nil {
+		return err
+	}
+	e.Variables = variables
 	return diskfile.WriteYAML(root, e.ID+extension, "environment", file{version, e})
 }

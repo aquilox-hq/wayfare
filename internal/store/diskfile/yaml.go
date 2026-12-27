@@ -4,6 +4,7 @@ import (
 	"bytes"
 	"fmt"
 	"os"
+	"slices"
 
 	"go.yaml.in/yaml/v3"
 )
@@ -18,9 +19,10 @@ func checkVersion(what string, got, want int) error {
 	return nil
 }
 
-// ReadYAML decodes a file that holds a "version" into v. A file of another
-// version is refused, as v may not read its format.
-func ReadYAML(data []byte, version int, v any) error {
+// ReadYAML decodes a file that holds a "version" into v. older are the earlier
+// versions that v can read too. A file of any other version is refused, as v may
+// not read its format.
+func ReadYAML(data []byte, version int, v any, older ...int) error {
 	// The version is read on its own first, so that a file of another format
 	// is refused because of its version, not because of a field that fails to
 	// decode.
@@ -30,8 +32,10 @@ func ReadYAML(data []byte, version int, v any) error {
 	if err := yaml.Unmarshal(data, &head); err != nil {
 		return err
 	}
-	if err := checkVersion("the file", head.Version, version); err != nil {
-		return err
+	if !slices.Contains(older, head.Version) {
+		if err := checkVersion("the file", head.Version, version); err != nil {
+			return err
+		}
 	}
 	return yaml.Unmarshal(data, v)
 }

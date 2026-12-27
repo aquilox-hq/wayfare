@@ -15,6 +15,7 @@ import (
 	"wayfare/internal/formats/wayfare"
 	"wayfare/internal/store/appfolders"
 	"wayfare/internal/store/environment"
+	"wayfare/internal/store/secrets"
 	"wayfare/internal/store/storage"
 )
 
@@ -82,6 +83,12 @@ func appFolder(in func(appfolders.Folders) string) string {
 		return ""
 	}
 	return in(appfolders.In(config))
+}
+
+// secretsKey is the app's key, which decrypts the Secret values of its
+// environments. On another computer, such as a CI server, there is none.
+func secretsKey() secrets.Key {
+	return secrets.Key{File: appFolder(func(app appfolders.Folders) string { return app.SecretsKey })}
 }
 
 // exported reads a collection that the app or Postman exported as one file.
@@ -179,7 +186,7 @@ func findEnvironment(asked string, exported []environment.Environment) (environm
 	dir := appFolder(func(app appfolders.Folders) string { return app.Environments })
 	// Looked for first, as List makes the folder if there is none.
 	if _, err := os.Stat(dir); err == nil {
-		listing, err := environment.Store{Dir: dir}.List()
+		listing, err := environment.Store{Dir: dir, Key: secretsKey()}.List()
 		if err != nil {
 			return environment.Environment{}, fmt.Errorf("could not read the app's environments: %w", err)
 		}
@@ -200,7 +207,7 @@ func findEnvironment(asked string, exported []environment.Environment) (environm
 // environmentFile reads an environment's own file, or one that Postman exported.
 func environmentFile(name string) (environment.Environment, error) {
 	if !strings.EqualFold(filepath.Ext(name), ".json") {
-		return environment.ReadFile(name)
+		return environment.ReadFile(name, secretsKey())
 	}
 	data, err := os.ReadFile(name)
 	if err != nil {

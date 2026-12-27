@@ -30,7 +30,7 @@ func TestCancellingIsNotAFailure(t *testing.T) {
 	ctx, cancel := context.WithCancel(context.Background())
 	time.AfterFunc(20*time.Millisecond, cancel)
 
-	if _, err := New(nil, environments.New(""), nil, nil).send(ctx, "", "", engine.Request{URL: server.URL}, sending.Scripts{}); err != nil {
+	if _, err := New(nil, environments.New("", ""), nil, nil).send(ctx, "", "", engine.Request{URL: server.URL}, sending.Scripts{}); err != nil {
 		t.Error(err)
 	}
 }
@@ -50,7 +50,7 @@ func TestSendsAnEnvironmentsVariables(t *testing.T) {
 	if err := store.Save(local); err != nil {
 		t.Fatal(err)
 	}
-	s := New(nil, environments.New(store.Dir), nil, nil)
+	s := New(nil, environments.New(store.Dir, ""), nil, nil)
 	request := engine.Request{URL: "{{base}}/users", Token: "{{token}}"}
 
 	if _, err := s.send(context.Background(), "", local.ID, request, sending.Scripts{}); err != nil || got != "/users Bearer abc" {
@@ -82,7 +82,7 @@ func scripted(t *testing.T) (s *RequestService, env environment.Environment, ser
 	if err := store.Save(env); err != nil {
 		t.Fatal(err)
 	}
-	return New(nil, environments.New(store.Dir), nil, nil), env, server, asked
+	return New(nil, environments.New(store.Dir, ""), nil, nil), env, server, asked
 }
 
 func TestBeforeScriptFillsInVariables(t *testing.T) {
@@ -136,7 +136,7 @@ func TestAfterScriptReadsTheResponseAndSavesAToken(t *testing.T) {
 func TestSendsAtOnceKeepEveryEnvironmentChange(t *testing.T) {
 	server := httptest.NewServer(http.HandlerFunc(func(http.ResponseWriter, *http.Request) {}))
 	defer server.Close()
-	envs := environments.New(t.TempDir())
+	envs := environments.New(t.TempDir(), "")
 	env, err := envs.Create("Local")
 	if err != nil {
 		t.Fatal(err)
@@ -325,7 +325,7 @@ func TestListsAndClearsScriptVariables(t *testing.T) {
 }
 
 func TestEditsScriptVariables(t *testing.T) {
-	s := New(nil, environments.New(""), nil, nil)
+	s := New(nil, environments.New("", ""), nil, nil)
 	edited := []ScriptVariable{{"b", "2"}, {" a ", "1"}, {"", "no name"}, {"b", "3"}}
 	if err := s.SetScriptVariables(script.ScopeCollection, "c", edited); err != nil {
 		t.Fatal(err)
@@ -385,7 +385,7 @@ func TestAScriptReadsTheWholeOfALargeBody(t *testing.T) {
 	}))
 	defer server.Close()
 	kept := bodies.New(t.TempDir())
-	s := New(nil, environments.New(""), kept, nil)
+	s := New(nil, environments.New("", ""), kept, nil)
 
 	sent, err := s.send(context.Background(), "c", "", engine.Request{Method: "GET", URL: server.URL},
 		sending.Scripts{Tests: `wa.test('the end of the body', () => wa.expect(wa.response.json().last).to.equal(true));`})
@@ -408,7 +408,7 @@ func TestSendsATabsRequestWithItsTypedSecretAndScripts(t *testing.T) {
 		http.Redirect(w, r, "/elsewhere", http.StatusFound)
 	}))
 	defer server.Close()
-	s := New(nil, environments.New(""), nil, nil)
+	s := New(nil, environments.New("", ""), nil, nil)
 	request := storage.Request{
 		Method: "POST", URL: server.URL + "/{{id}}", Body: storage.Body{Type: storage.BodyJSON, Text: "{}"},
 		Auth: storage.AuthBearer, Bearer: storage.Bearer{Token: "typed"},

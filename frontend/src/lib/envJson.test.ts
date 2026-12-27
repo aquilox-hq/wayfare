@@ -22,6 +22,12 @@ describe('environment as JSON', () => {
         ]});
     });
 
+    it('keeps a Secret value that could not be decrypted, until a new one is given', () => {
+        const locked = [{key: 'token', value: '', off: false, secret: true, locked: 'QUJD'}];
+        expect(fromJson(toJson(locked), locked)).toEqual({variables: locked});
+        expect(fromJson('{"token": "new"}', locked)).toEqual({variables: [{key: 'token', value: 'new', off: false, secret: true}]});
+    });
+
     it('adds, removes and changes, taking numbers as text', () => {
         expect(fromJson('{"token": "new", "port": 8080}', before)).toEqual({variables: [
             {key: 'token', value: 'new', off: false, secret: true},

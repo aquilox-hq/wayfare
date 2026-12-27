@@ -36,7 +36,8 @@ export function Duplicate(id: string): $CancellablePromise<environment$0.Environ
 }
 
 /**
- * List returns every environment.
+ * List returns every environment. The screen asks for it at the start, so it
+ * first encrypts the Secret values that an earlier version left as plain text.
  */
 export function List(): $CancellablePromise<environment$0.Listing> {
     return $Call.ByID(1334728108);
