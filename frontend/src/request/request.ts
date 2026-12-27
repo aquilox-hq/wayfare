@@ -74,6 +74,8 @@ export type OpenRequest = SignInValues & {
     onDisk?: string;
     /** The file holds something else now, which the tab has not taken; see follow.ts. */
     fileChanged?: boolean;
+    /** A secret was saved for it, but cannot be decrypted on this computer. */
+    secretLocked?: boolean;
     method: Method;
     url: string;
     params: Row[];

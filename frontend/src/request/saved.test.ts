@@ -2,7 +2,7 @@ import {describe, expect, it} from 'vitest';
 import {Method} from '../lib/method';
 import {withBlank} from '../lib/rows';
 import {AuthType, BodyType, ClientIn, KeyIn, RawFormat} from './request';
-import {fromFile, snapshot, toFile} from './saved';
+import {fromFile, snapshot, toFile, toSave} from './saved';
 import type {OpenRequest} from './request';
 
 const request: OpenRequest = {
@@ -84,9 +84,21 @@ describe('fromFile', () => {
     });
 });
 
+describe('toSave', () => {
+    it('holds the typed secret of the chosen type alone, for Go to keep', () => {
+        const saved = toSave({...request, auth: AuthType.Bearer});
+        expect(saved.bearer.token).toBe('tok-secret');
+        expect(saved.basic.password).toBe('');
+    });
+});
+
 describe('snapshot', () => {
-    it('is the same for a new name or token, and differs for what is saved', () => {
-        expect(snapshot({...request, name: 'Other', token: 'other'})).toBe(snapshot(request));
+    it('is the same for a new name, and differs for what is saved, a typed secret included', () => {
+        expect(snapshot({...request, name: 'Other'})).toBe(snapshot(request));
+        const bearer = {...request, auth: AuthType.Bearer};
+        expect(snapshot({...bearer, token: 'other'})).not.toBe(snapshot(bearer));
+        // of a way to sign in that is not the chosen one
+        expect(snapshot({...bearer, password: 'other'})).toBe(snapshot(bearer));
         expect(snapshot({...request, body: ''})).not.toBe(snapshot(request));
         expect(snapshot({...request, tests: ''})).not.toBe(snapshot(request));
     });

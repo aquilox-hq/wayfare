@@ -5,20 +5,21 @@ import {Events} from "@wailsio/runtime";
 import {createEffect, createRoot, untrack} from "solid-js";
 import type {Library, Saved} from "../../bindings/wayfare/internal/store/storage";
 import {library, loadCollections} from "../collections/collections";
-import {follow, Follow, taken} from "./follow";
+import {follow, Follow} from "./follow";
 import type {OpenRequest} from "./request";
-import {contentOf, snapshot} from "./saved";
+import {contentOf, fromFile, snapshot} from "./saved";
 import {close, placeOf, state, update} from "./store";
 
 const inLibrary = (listing: Library, path?: string) => listing.requests?.find((saved) => saved.path === path);
 
 /** Put what a file holds in its tab. */
 function take(tab: OpenRequest, saved: Saved) {
-    const next = taken(tab, saved.request);
+    const next = fromFile(saved.request);
     update(tab.id, (r) => {
         Object.assign(r, next);
         r.snapshot = snapshot(next);
         r.onDisk = contentOf(saved.request);
+        r.secretLocked = saved.secretLocked;
         r.fileChanged = false;
         r.saveError = undefined;
     });

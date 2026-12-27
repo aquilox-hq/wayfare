@@ -118,8 +118,8 @@ func textType(b Body) string {
 }
 
 // MissingSecret says what a sign-in has no secret for, to follow the name of
-// the request, or returns "" if nothing is missing. A typed secret is never
-// saved, so a request read from its file may lack one.
+// the request, or returns "" if nothing is missing. A request's file
+// never holds a typed secret, so one read from it may lack it.
 func MissingSecret(s SignIn) string {
 	switch {
 	case s.Auth == AuthBearer && strings.TrimSpace(s.Bearer.Token) == "":

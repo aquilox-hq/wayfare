@@ -5,6 +5,7 @@ import {AuthFields} from "./AuthFields";
 import {setSignIn} from "./editing";
 import {directoryOf, parentSignIn} from "./inherit";
 import {AuthType} from "./request";
+import {SecretKeeping} from "./SecretField";
 import {active} from "./store";
 
 /** What the active request takes from around it, and from where. */
@@ -19,7 +20,7 @@ function inherited() {
 export function AuthPanel() {
     return (
         <>
-            <AuthFields value={active()} types={Object.values(AuthType)} owner={`tab ${active().id}`} onChange={setSignIn}/>
+            <AuthFields value={active()} types={Object.values(AuthType)} owner={`tab ${active().id}`} keeping={active().secretLocked ? SecretKeeping.Locked : SecretKeeping.Encrypted} onChange={setSignIn}/>
             <Show when={active().auth === AuthType.Inherit}>
                 <Hint>{inherited()}</Hint>
             </Show>

@@ -88,14 +88,14 @@ function signIn(request: SignInValues, secret: (value: string) => string): file.
 /** A sign-in as a file holds it, without a typed secret. */
 export const toSignIn = (request: SignInValues) => signIn(request, keptSecret);
 
-/** A sign-in with its typed secret, only to be sent: what goes into a file is toSignIn's. */
-export const signInToSend = (request: SignInValues) => signIn(request, (typed) => typed);
+/** A sign-in with its typed secret, which Go sends, or keeps encrypted apart from the request's file. */
+export const signInWithSecret = (request: SignInValues) => signIn(request, (typed) => typed);
 
 /** The fields of a tab that are written in its file. */
 export type FileFields = SignInValues & Pick<OpenRequest,
     'name' | 'method' | 'url' | 'params' | 'headers' | 'body' | 'bodyType' | 'rawFormat' | 'form' | 'multipart' | 'file' | 'pre' | 'tests'>;
 
-/** What saving a tab writes. A typed token, password or key is left out: secrets never go into files. */
+/** What a request's file holds. A typed token, password or key is left out: secrets never go into these files. */
 export const toFile = (request: FileFields): file.Request => ({
     name: request.name,
     method: request.method,
@@ -115,6 +115,9 @@ export const toFile = (request: FileFields): file.Request => ({
     pre: request.pre,
     tests: request.tests,
 });
+
+/** What saving a tab gives Go: what its file will hold, and a typed secret, which Go keeps apart from it. */
+export const toSave = (request: FileFields): file.Request => ({...toFile(request), ...signInWithSecret(request)});
 
 /** The sign-in of a file, as a tab or a dialog holds it. */
 export const fromSignIn = (saved: file.SignIn): SignInValues => ({
@@ -172,11 +175,11 @@ export const fromFile = (saved: file.Request): FileFields => ({
     tests: saved.tests,
 });
 
-/** Equal for two states of a tab that would write the same file, its name aside. */
-export const snapshot = (request: FileFields) => JSON.stringify({...toFile(request), name: ''});
+/** Equal for two states of a tab that would save the same, its name aside. */
+export const snapshot = (request: FileFields) => JSON.stringify({...toSave(request), name: ''});
 
 /**
- * What a file holds, its name aside, to tell whether it has changed. Two
+ * What is saved of a request, its name aside, to tell whether it has changed. Two
  * readings of a file are compared, never a tab with its file: a tab may keep
  * its rows in an order that a file does not.
  */

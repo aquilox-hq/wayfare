@@ -6,6 +6,7 @@ import {keptSecret} from "../lib/variables";
 import {AuthFields} from "../request/AuthFields";
 import {AuthType, type SignInValues} from "../request/request";
 import {fromSignIn, noSignIn} from "../request/saved";
+import {SecretKeeping} from "../request/SecretField";
 import {closeDialog, type Question} from "./dialogs";
 import {createFormAction} from "./formAction";
 
@@ -42,6 +43,7 @@ export function SignInForm(props: {question: Question<'signIn'>}) {
                 value={values()}
                 types={types}
                 owner={props.question.path}
+                keeping={SecretKeeping.Refused}
                 onChange={(change) => setValues((was) => ({...was, ...change}))}
             />
             <Show when={action.error()}>

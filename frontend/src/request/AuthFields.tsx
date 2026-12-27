@@ -2,7 +2,7 @@ import {Match, Show, Switch} from "solid-js";
 import {Dropdown, Field, Hint, IconName, Text, VariableInput} from "../design-system";
 import {variableNames} from "../environments/environments";
 import {AuthType, ClientIn, KeyIn, type SignInValues} from "./request";
-import {SecretField} from "./SecretField";
+import {SecretField, type SecretKeeping} from "./SecretField";
 
 const typeIcons: Record<AuthType, IconName> = {
     [AuthType.Inherit]: IconName.Folder,
@@ -36,6 +36,8 @@ export function AuthFields(props: {
     types: AuthType[];
     /** Whose values these are: a secret shown for one is hidden again for another. */
     owner: string;
+    /** What becomes of a typed secret when it is saved. */
+    keeping: SecretKeeping;
     onChange: (change: Partial<SignInValues>) => void;
 }) {
     return (
@@ -51,15 +53,15 @@ export function AuthFields(props: {
             </div>
             <Switch>
                 <Match when={props.value.auth === AuthType.Bearer}>
-                    <SecretField label="Token" placeholder="Token or {{token}}" owner={props.owner} value={props.value.token} onInput={(token) => props.onChange({token})}/>
+                    <SecretField label="Token" placeholder="Token or {{token}}" owner={props.owner} keeping={props.keeping} value={props.value.token} onInput={(token) => props.onChange({token})}/>
                 </Match>
                 <Match when={props.value.auth === AuthType.Basic}>
                     <NameField label="Username" placeholder="Username or {{username}}" value={props.value.username} onInput={(username) => props.onChange({username})}/>
-                    <SecretField label="Password" placeholder="Password or {{password}}" owner={props.owner} value={props.value.password} onInput={(password) => props.onChange({password})}/>
+                    <SecretField label="Password" placeholder="Password or {{password}}" owner={props.owner} keeping={props.keeping} value={props.value.password} onInput={(password) => props.onChange({password})}/>
                 </Match>
                 <Match when={props.value.auth === AuthType.ApiKey}>
                     <NameField label="Key name" placeholder="X-Api-Key" value={props.value.keyName} onInput={(keyName) => props.onChange({keyName})}/>
-                    <SecretField label="Value" placeholder="Key or {{apiKey}}" owner={props.owner} value={props.value.keyValue} onInput={(keyValue) => props.onChange({keyValue})}/>
+                    <SecretField label="Value" placeholder="Key or {{apiKey}}" owner={props.owner} keeping={props.keeping} value={props.value.keyValue} onInput={(keyValue) => props.onChange({keyValue})}/>
                     <div class="flex flex-col gap-2">
                         <Text variant="small" tone="muted">Send in</Text>
                         <Dropdown
@@ -77,7 +79,7 @@ export function AuthFields(props: {
                     <Hint>Client credentials. A token is fetched when you send, and kept until it expires.</Hint>
                     <NameField label="Token URL" placeholder="https://example.com/oauth/token" value={props.value.tokenUrl} onInput={(tokenUrl) => props.onChange({tokenUrl})}/>
                     <NameField label="Client ID" placeholder="Client ID from your provider" value={props.value.clientId} onInput={(clientId) => props.onChange({clientId})}/>
-                    <SecretField label="Client secret" placeholder="Secret or {{clientSecret}}" owner={props.owner} value={props.value.clientSecret} onInput={(clientSecret) => props.onChange({clientSecret})}/>
+                    <SecretField label="Client secret" placeholder="Secret or {{clientSecret}}" owner={props.owner} keeping={props.keeping} value={props.value.clientSecret} onInput={(clientSecret) => props.onChange({clientSecret})}/>
                     <NameField label="Scope (optional)" placeholder="read write" value={props.value.scope} onInput={(scope) => props.onChange({scope})}/>
                     <div class="flex flex-col gap-2">
                         <Text variant="small" tone="muted">Send client credentials in</Text>

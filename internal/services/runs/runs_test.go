@@ -247,8 +247,8 @@ func TestChecksForMissingSecrets(t *testing.T) {
 		}
 	}
 	want := []string{
-		"Me sends a bearer token, and has none: a typed secret is not saved, so open it and enter one",
-		"Me sends a bearer token, and has none: a typed secret is not saved, so set a {{variable}} on its folder or collection",
+		"Me sends a bearer token, and has none: no secret is saved for it, so open it, enter one and save",
+		"Me sends a bearer token, and has none: no secret is saved for it, so set a {{variable}} on its folder or collection",
 	}
 	if !slices.Equal(warnings, want) {
 		t.Errorf("warnings %q", warnings)

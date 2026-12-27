@@ -1,10 +1,20 @@
 import {createSignal, Show} from "solid-js";
-import {Field, Hint, IconName, RowAction, VariableInput} from "../design-system";
+import {ErrorText, Field, Hint, IconName, RowAction, VariableInput} from "../design-system";
 import {variableNames} from "../environments/environments";
 import {keptSecret} from "../lib/variables";
 
+/** What becomes of a typed secret when what it is typed in is saved. */
+export enum SecretKeeping {
+    /** A request's is encrypted, on this computer alone. */
+    Encrypted,
+    /** One was kept so, but cannot be decrypted. */
+    Locked,
+    /** A folder's or a collection's cannot be saved: only a {{variable}} can. */
+    Refused,
+}
+
 /** A field whose value is hidden until it is asked for: a token, a password or a key. */
-export function SecretField(props: {label: string; placeholder: string; owner: string; value: string; onInput: (value: string) => void}) {
+export function SecretField(props: {label: string; placeholder: string; owner: string; keeping: SecretKeeping; value: string; onInput: (value: string) => void}) {
     // whose value is shown, so that another owner's starts hidden
     const [shownFor, setShownFor] = createSignal<string>();
     const shown = () => shownFor() === props.owner;
@@ -33,9 +43,15 @@ export function SecretField(props: {label: string; placeholder: string; owner: s
                     />
                 </div>
             </Field>
-            {/* said only once there is something that would be lost */}
             <Show when={props.value && !keptSecret(props.value)}>
-                <Hint>A typed value is not saved. Use a {'{{variable}}'} to keep it.</Hint>
+                <Hint>
+                    {props.keeping === SecretKeeping.Refused
+                        ? 'A typed value cannot be saved here. Use a {{variable}} instead.'
+                        : 'Save encrypts this value on this computer. It is not in the request’s file: to share the request, use a {{variable}}.'}
+                </Hint>
+            </Show>
+            <Show when={!props.value && props.keeping === SecretKeeping.Locked}>
+                <ErrorText>The saved value could not be decrypted on this computer. Type it again.</ErrorText>
             </Show>
         </div>
     );
