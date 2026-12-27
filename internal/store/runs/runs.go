@@ -61,8 +61,8 @@ type Run struct {
 	Steps         []Step         `json:"steps"`
 }
 
-// StepOf keeps the parts of a step that a summary needs.
-func StepOf(step runner.Step, item runner.Item) Step {
+// stepOf keeps the parts of a step that a summary needs.
+func stepOf(step runner.Step, item runner.Item) Step {
 	kept := Step{
 		Index: step.Index, Iteration: step.Iteration, Name: item.Name, Method: item.Request.Method, Path: item.Path,
 		State: step.State, Failure: step.Failure(), Tests: []Test{},

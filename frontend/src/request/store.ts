@@ -16,6 +16,7 @@ import {withBlank} from "../lib/rows";
 import {placeText, readPlace, requestPlace, type Place} from "../lib/savedPath";
 import {hasQuery, urlName} from "../lib/url";
 import {asWritten, sendOptions, stoppedBeforeSending, toSend} from "./outgoing";
+import {typedSecret} from "./follow";
 import {effective} from "./inherit";
 import {AuthType, BodyType, RawFormat, type OpenRequest} from "./request";
 import {contentOf, fromFile, snapshot, toFile, noSignIn, signInValues} from "./saved";
@@ -159,7 +160,7 @@ export function fromEntry(entry: Entry): OpenRequest {
 }
 
 /** Nothing in the tab would be missed if another request took its place. */
-const isSpare = (request: OpenRequest) => !request.path && !holdsWork(request) && !request.sending && !request.response && !request.failure;
+const isSpare = (request: OpenRequest) => !request.path && !losesByClosing(request) && !request.sending && !request.response && !request.failure;
 
 /**
  * Show a request from history: in the tab it already has, else in one that is
@@ -188,8 +189,11 @@ export function openEntry(entry: Entry) {
 /** The tab holds changes that its file does not. */
 export const isDirty = (request: OpenRequest) => request.path !== undefined && snapshot(request) !== request.snapshot;
 
-/** Closing the tab would lose something. */
+/** The tab holds work that is not saved. */
 export const holdsWork = (request: OpenRequest) => (request.path ? isDirty(request) : snapshot(request) !== (request.snapshot ?? untouched));
+
+/** Closing the tab would lose something: unsaved work, or a typed secret, which no file holds. */
+export const losesByClosing = (request: OpenRequest) => holdsWork(request) || typedSecret(request) !== undefined;
 
 const ARRIVING_FOR = 800; // ms, longer than the entrance of a response
 

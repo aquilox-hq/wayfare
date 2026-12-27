@@ -1,6 +1,6 @@
 import {Match, Switch as Choose} from "solid-js";
 import {Pill} from "../design-system";
-import {tool, toolError, ToolState, ToolWork, toolWork} from "./extensions";
+import {tool, toolError, ToolState, ToolWork, toolWork} from "./tool";
 
 /** How the command line tool is, in a word or two: in the list, and on its page. */
 export function ToolPill() {

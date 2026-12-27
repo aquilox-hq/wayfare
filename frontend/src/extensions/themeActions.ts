@@ -5,7 +5,7 @@ import {Mode} from "../../bindings/wayfare/internal/core/themes";
 import {ThemeService} from "../../bindings/wayfare/internal/services/themes";
 import {failedWith} from "../lib/errors";
 import {builtInPalette, paletteOf} from "../lib/palettes";
-import {changeSettings, dark, loadThemes, settings, Theme} from "./settings";
+import {changeSettings, dark, loadThemes, settings, Theme} from "../settings/settings";
 
 const [themeBusy, setBusy] = createSignal(false);
 const [themeError, setThemeError] = createSignal('');

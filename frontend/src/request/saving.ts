@@ -1,5 +1,5 @@
-// Writing tabs to their files, the questions asked before closing one that holds
-// work, and keeping tabs in step with files that are deleted, moved or renamed.
+// Writing tabs to their files, the questions asked before closing one that would lose
+// something, and keeping tabs in step with files that are moved or renamed.
 // Imports store.ts, which never imports this back.
 import {createSignal, flush} from "solid-js";
 import {CollectionService} from "../../bindings/wayfare/internal/services/collections";
@@ -9,7 +9,7 @@ import type {OpenRequest} from "./request";
 import {closeDialog, openDialog} from "../dialogs/dialogs";
 import {failedWith} from "../lib/errors";
 import {contentOf, snapshot, toFile} from "./saved";
-import {active, close, closeOthers, holdsWork, isDirty, nameOf, openEntry, show, state, update} from "./store";
+import {active, close, closeOthers, isDirty, losesByClosing, nameOf, openEntry, show, state, update} from "./store";
 
 const SAVED_FOR = 2000; // ms the status bar says so
 
@@ -69,13 +69,13 @@ export async function save(id: number = active().id) {
 export function askClose(id: number) {
     const request = state.open.find((r) => r.id === id);
     if (!request) return;
-    if (holdsWork(request)) openDialog({kind: 'close', ids: [id], name: nameOf(request)});
+    if (losesByClosing(request)) openDialog({kind: 'close', ids: [id], name: nameOf(request)});
     else close(id);
 }
 
 export function askCloseOthers(id: number) {
-    const unsaved = state.open.filter((r) => r.id !== id && holdsWork(r));
-    if (unsaved.length) openDialog({kind: 'close', ids: unsaved.map((r) => r.id), name: nameOf(unsaved[0]), keep: id});
+    const losing = state.open.filter((r) => r.id !== id && losesByClosing(r));
+    if (losing.length) openDialog({kind: 'close', ids: losing.map((r) => r.id), name: nameOf(losing[0]), keep: id});
     else closeOthers(id);
 }
 
@@ -92,26 +92,6 @@ export async function saveAndClose(id: number) {
     await save(id);
     const after = state.open.find((r) => r.id === id);
     if (after && !after.saveError && !isDirty(after)) close(id);
-}
-
-/**
- * After files are deleted: their tabs close, unless they hold changes, which
- * stay as requests that are not saved.
- */
-export function forgetFiles(gone: (path: string) => boolean) {
-    for (const request of state.open.filter((r) => r.path !== undefined && gone(r.path))) {
-        if (isDirty(request)) {
-            update(request.id, (r) => {
-                r.path = undefined;
-                r.snapshot = undefined;
-                r.onDisk = undefined;
-                r.fileChanged = false;
-                r.saveError = undefined;
-            });
-        } else {
-            close(request.id);
-        }
-    }
 }
 
 /** Save a tab for the first time. */

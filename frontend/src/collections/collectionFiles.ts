@@ -10,8 +10,8 @@ import {readPlace} from "../lib/savedPath";
 import type {SignInValues} from "../request/request";
 import {toSignIn} from "../request/saved";
 import {changeSettings} from "../settings/settings";
-import {followFile, forgetFiles, retarget} from "../request/saving";
-import {emptyFile, holdsWork, nameOf, openSaved, renameTab, resetTabs, state} from "../request/store";
+import {followFile, retarget} from "../request/saving";
+import {emptyFile, losesByClosing, nameOf, openSaved, renameTab, resetTabs, state} from "../request/store";
 
 // Go checks this too; checked here first so that a huge file is never read.
 const MAX_IMPORT = 50 * 1024 * 1024;
@@ -25,20 +25,20 @@ export function showCollection(collection: string) {
 /** Switch collections, asking first if closing the tabs would lose something. */
 export function switchCollection(collection: string) {
     if (collection === currentCollection()) return;
-    const unsaved = state.open.filter(holdsWork);
-    if (unsaved.length) openDialog({kind: 'close', ids: unsaved.map((r) => r.id), name: nameOf(unsaved[0]), switchTo: collection});
+    const losing = state.open.filter(losesByClosing);
+    if (losing.length) openDialog({kind: 'close', ids: losing.map((r) => r.id), name: nameOf(losing[0]), switchTo: collection});
     else showCollection(collection);
 }
 
+// The tabs of what is deleted follow the listing read after it (request/reloading.ts).
+
 export async function remove(path: string) {
     await CollectionService.Delete(path);
-    forgetFiles((p) => p === path);
     await loadCollections();
 }
 
 export async function removeFolder(folder: string) {
     await CollectionService.DeleteFolder(folder);
-    forgetFiles((p) => p.startsWith(`${folder}/`));
     await loadCollections();
 }
 
@@ -94,7 +94,6 @@ export async function renameCollection(collection: string, name: string) {
 export async function removeCollection(collection: string) {
     try {
         await CollectionService.DeleteCollection(collection);
-        forgetFiles((p) => p.startsWith(`${collection}/`));
     } finally {
         // after a failure too, as some or all of its files may be gone
         await loadCollections();
@@ -143,10 +142,10 @@ async function imported(done: Transfer) {
     }
     changeSettings({collection: currentCollection()}); // stay here while the list changes
     await loadCollections();
-    // With unsaved tabs, stay: switching is then asked about when it is picked.
-    const stay = state.open.some(holdsWork);
+    // With tabs that would lose something, stay: switching is then asked about when it is picked.
+    const stay = state.open.some(losesByClosing);
     if (!stay) showCollection(done.collection);
-    const staying = stay ? ' Pick it in the sidebar to open it; your unsaved tabs are still here.' : '';
+    const staying = stay ? ' Pick it in the sidebar to open it; your open tabs are still here.' : '';
     openDialog({
         kind: 'notice',
         title: 'Collection imported',

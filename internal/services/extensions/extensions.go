@@ -9,7 +9,6 @@ import (
 	"path/filepath"
 	"runtime"
 	"slices"
-	"strings"
 	"sync"
 
 	"wayfare/internal/core/catalogue"
@@ -92,12 +91,9 @@ type ExtensionService struct {
 	installing bool
 }
 
-// New makes the service. note is the file that says what was installed.
-func New(note string) (*ExtensionService, error) {
-	current, err := release.Current()
-	if err != nil {
-		return nil, err
-	}
+// New makes the service. note is the file that says what was installed, and current
+// the release that the app was built for.
+func New(note string, current release.Release) (*ExtensionService, error) {
 	home, err := os.UserHomeDir()
 	if err != nil {
 		return nil, err
@@ -120,7 +116,7 @@ func New(note string) (*ExtensionService, error) {
 			OnPath: slices.Contains(filepath.SplitList(os.Getenv("PATH")), filepath.Dir(path)),
 		},
 		release: current, catalogue: catalogue.Client{Address: catalogue.Address()}, downloads: downloads, home: home,
-		findProfile: func() store.Profile { return userProfile(runtime.GOOS, os.Getenv("SHELL"), home) },
+		findProfile: func() store.Profile { return store.UserProfile(runtime.GOOS, os.Getenv("SHELL"), home) },
 	}, nil
 }
 
@@ -296,34 +292,4 @@ func (s *ExtensionService) Remove() (Status, error) {
 		return Status{}, err
 	}
 	return s.status()
-}
-
-// profileOf is the file that the user's shell reads as it starts, and the line
-// that puts ~/.local/bin on its PATH. Windows needs none, as the store changes
-// the PATH itself, and for a shell that is not known it is empty.
-func profileOf(goos, shell, home string) store.Profile {
-	if goos == "windows" {
-		return store.Profile{}
-	}
-	const export = `export PATH="$HOME/.local/bin:$PATH"`
-	switch shell[strings.LastIndex(shell, "/")+1:] {
-	case "zsh":
-		return store.Profile{File: filepath.Join(home, ".zshrc"), Line: export}
-	case "bash":
-		if goos != "darwin" {
-			return store.Profile{File: filepath.Join(home, ".bashrc"), Line: export}
-		}
-		// macOS opens each terminal as a login shell, which reads only the first of
-		// these that exists. Making an earlier one would hide the user's own.
-		for _, name := range []string{".bash_profile", ".bash_login", ".profile"} {
-			file := filepath.Join(home, name)
-			if _, err := os.Stat(file); err == nil {
-				return store.Profile{File: file, Line: export}
-			}
-		}
-		return store.Profile{File: filepath.Join(home, ".bash_profile"), Line: export}
-	case "fish":
-		return store.Profile{File: filepath.Join(home, ".config", "fish", "config.fish"), Line: "set -gx PATH $HOME/.local/bin $PATH"}
-	}
-	return store.Profile{}
 }

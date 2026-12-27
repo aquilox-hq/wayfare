@@ -1,15 +1,16 @@
 import {createSignal, Show} from "solid-js";
 import type {JSX} from "@solidjs/web";
-import {Bar, Divided, Dropdown, ErrorText, Highlight, IconName, Modal, panelId, Switch, Tabs, Text, ThemeCards, type ThemeChoice} from "../design-system";
+import {Bar, Divided, Dropdown, ErrorText, Highlight, IconName, Modal, panelId, Tabs, Text, ThemeCards, type ThemeChoice} from "../design-system";
 import {SettingId} from "../dialogs/dialogs";
 import {ExtensionFilter} from "../lib/extensions";
 import {formatLimit} from "../lib/format";
 import {paletteChoices} from "../lib/palettes";
 import {changeSettings, palette, settings, settingsError, Theme} from "./settings";
-import {themes} from "./themes";
+import {themes} from "../extensions/themes";
 import {AboutSettings} from "./AboutSettings";
 import {ShortcutSettings} from "./ShortcutSettings";
-import {ExtensionsPanel} from "./ExtensionsPanel";
+import {SwitchSetting} from "./SwitchSetting";
+import {ExtensionsPanel} from "../extensions/ExtensionsPanel";
 
 enum Section {
     Appearance = 'Appearance',
@@ -131,56 +132,47 @@ export function SettingsDialog(props: {open: boolean; setting?: SettingId; short
                             </div>
                         </Setting>
                         <Setting id={SettingId.Animations} pointed={props.setting}>
-                            <label class="flex items-center justify-between gap-4">
-                                <span class="flex flex-col">
-                                    Animations
-                                    <Text variant="small" tone="muted">Short fades and movements. They are also off when your computer asks for reduced motion.</Text>
-                                </span>
-                                <Switch class="flex-none" checked={settings().animations} onChange={(e) => changeSettings({animations: e.currentTarget.checked})}/>
-                            </label>
+                            <SwitchSetting
+                                label="Animations"
+                                hint="Short fades and movements. They are also off when your computer asks for reduced motion."
+                                on={settings().animations}
+                                onChange={(animations) => changeSettings({animations})}
+                            />
                         </Setting>
                         <Setting id={SettingId.ShowTiming} pointed={props.setting}>
-                            <label class="flex items-center justify-between gap-4">
-                                <span class="flex flex-col">
-                                    Timing chart
-                                    <Text variant="small" tone="muted">Shows where the time of a send went above the response body. The total time stays in the status line.</Text>
-                                </span>
-                                <Switch class="flex-none" checked={settings().showTiming} onChange={(e) => changeSettings({showTiming: e.currentTarget.checked})}/>
-                            </label>
+                            <SwitchSetting
+                                label="Timing chart"
+                                hint="Shows where the time of a send went above the response body. The total time stays in the status line."
+                                on={settings().showTiming}
+                                onChange={(showTiming) => changeSettings({showTiming})}
+                            />
                         </Setting>
                     </Divided>
 
                     <Divided id={panelId(TABS, Section.Requests)} role="tabpanel" aria-label={Section.Requests} hidden={section() !== Section.Requests}>
                         <Setting id={SettingId.FollowRedirects} pointed={props.setting}>
-                            <label class="flex items-center justify-between gap-4">
-                                <span class="flex flex-col">
-                                    Follow redirects
-                                    <Text variant="small" tone="muted">When off, a 3xx response is shown as it arrives.</Text>
-                                </span>
-                                <Switch class="flex-none" checked={settings().followRedirects} onChange={(e) => changeSettings({followRedirects: e.currentTarget.checked})}/>
-                            </label>
+                            <SwitchSetting
+                                label="Follow redirects"
+                                hint="When off, a 3xx response is shown as it arrives."
+                                on={settings().followRedirects}
+                                onChange={(followRedirects) => changeSettings({followRedirects})}
+                            />
                         </Setting>
                         <Setting id={SettingId.ReuseConnections} pointed={props.setting}>
-                            <label class="flex items-center justify-between gap-4">
-                                <span class="flex flex-col">
-                                    Reuse connections
-                                    <Text variant="small" tone="muted">
-                                        Keeps a server's connection open for the next request, as browsers do. DNS, TCP and TLS then do not happen, so are not timed.
-                                    </Text>
-                                </span>
-                                <Switch class="flex-none" checked={settings().reuseConnections} onChange={(e) => changeSettings({reuseConnections: e.currentTarget.checked})}/>
-                            </label>
+                            <SwitchSetting
+                                label="Reuse connections"
+                                hint="Keeps a server's connection open for the next request, as browsers do. DNS, TCP and TLS then do not happen, so are not timed."
+                                on={settings().reuseConnections}
+                                onChange={(reuseConnections) => changeSettings({reuseConnections})}
+                            />
                         </Setting>
                         <Setting id={SettingId.Cookies} pointed={props.setting}>
-                            <label class="flex items-center justify-between gap-4">
-                                <span class="flex flex-col">
-                                    Cookies
-                                    <Text variant="small" tone="muted">
-                                        Keeps the cookies servers set, for each collection, and sends them back. They are gone when Wayfare quits.
-                                    </Text>
-                                </span>
-                                <Switch class="flex-none" checked={settings().cookies} onChange={(e) => changeSettings({cookies: e.currentTarget.checked})}/>
-                            </label>
+                            <SwitchSetting
+                                label="Cookies"
+                                hint="Keeps the cookies servers set, for each collection, and sends them back. They are gone when Wayfare quits."
+                                on={settings().cookies}
+                                onChange={(cookies) => changeSettings({cookies})}
+                            />
                         </Setting>
                         <Setting id={SettingId.Timeout} pointed={props.setting}>
                             <div class="flex items-center justify-between gap-4">
@@ -198,15 +190,12 @@ export function SettingsDialog(props: {open: boolean; setting?: SettingId; short
                             </div>
                         </Setting>
                         <Setting id={SettingId.VerifyTls} pointed={props.setting}>
-                            <label class="flex items-center justify-between gap-4">
-                                <span class="flex flex-col">
-                                    Verify TLS certificates
-                                    <Text variant="small" tone="muted">
-                                        Turn off only to reach a server with a self-signed certificate. Anyone on the way can then read what you send, tokens included.
-                                    </Text>
-                                </span>
-                                <Switch class="flex-none" checked={settings().verifyTls} onChange={(e) => changeSettings({verifyTls: e.currentTarget.checked})}/>
-                            </label>
+                            <SwitchSetting
+                                label="Verify TLS certificates"
+                                hint="Turn off only to reach a server with a self-signed certificate. Anyone on the way can then read what you send, tokens included."
+                                on={settings().verifyTls}
+                                onChange={(verifyTls) => changeSettings({verifyTls})}
+                            />
                         </Setting>
                         <Setting id={SettingId.Retries} pointed={props.setting}>
                             <div class="flex items-center justify-between gap-4">

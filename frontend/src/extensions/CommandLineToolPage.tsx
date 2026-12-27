@@ -4,7 +4,7 @@ import {Button, ErrorText, Icon, IconBadge, IconName, Text} from "../design-syst
 import {failedWith} from "../lib/errors";
 import {formatSize} from "../lib/format";
 import {CLI_GUIDE, RELEASES} from "../lib/links";
-import {cancelInstall, deleteFileInPlace, installTool, removeTool, replaceTool, setToolError, tool, toolError, ToolState, ToolWork, toolWork} from "./extensions";
+import {cancelInstall, deleteFileInPlace, installTool, removeTool, replaceTool, setToolError, tool, toolError, ToolState, ToolWork, toolWork} from "./tool";
 import {Command} from "./Command";
 import {createKeepingFocus} from "./keepFocus";
 import {PageSection} from "./PageSection";
