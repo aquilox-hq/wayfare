@@ -3,6 +3,7 @@ package collections
 import (
 	"os"
 	"path/filepath"
+	"strings"
 	"testing"
 
 	"wayfare/internal/core/cookies"
@@ -10,7 +11,9 @@ import (
 	"wayfare/internal/services/runs"
 	historylog "wayfare/internal/store/history"
 	runlog "wayfare/internal/store/runs"
+	"wayfare/internal/store/secrets"
 	"wayfare/internal/store/storage"
+	"wayfare/internal/store/typedsecrets"
 )
 
 // kept is a collection service with history and runs, and a collection named
@@ -20,6 +23,7 @@ func kept(t *testing.T, runsDir string) *CollectionService {
 	dir := t.TempDir()
 	s := New(
 		filepath.Join(dir, "collections"),
+		typedsecrets.Store{File: filepath.Join(dir, "request-secrets.json"), Key: secrets.Key{File: filepath.Join(dir, "secrets.key")}},
 		&cookies.Jars{},
 		history.New(filepath.Join(dir, "history")),
 		runs.New(nil, runsDir),
@@ -117,5 +121,89 @@ func TestADeleteSaysThatTheRunsCouldNotBeCleared(t *testing.T) {
 	}
 	if entries(t, s, "First") != 0 {
 		t.Error("the history was not cleared")
+	}
+}
+
+// tokenAt is the token of the request listed at a path, or "" if there is none.
+func tokenAt(t *testing.T, s *CollectionService, path string) string {
+	t.Helper()
+	library, err := s.List()
+	if err != nil || len(library.Problems) > 0 {
+		t.Fatal(library.Problems, err)
+	}
+	for _, saved := range library.Requests {
+		if saved.Path == path {
+			return saved.Request.Bearer.Token
+		}
+	}
+	return ""
+}
+
+func TestATypedSecretFollowsItsRequest(t *testing.T) {
+	s := kept(t, filepath.Join(t.TempDir(), "runs"))
+	typed := storage.Request{Name: "Me", Method: "GET", URL: "https://a.test/me", Auth: storage.AuthBearer, Bearer: storage.Bearer{Token: "hidden"}}
+	saved, err := s.Create("First", "", typed)
+	if err != nil || saved.Request.Bearer.Token != "hidden" {
+		t.Fatalf("created %+v, %v", saved, err)
+	}
+	file, err := os.ReadFile(filepath.Join(s.store.Dir, saved.Path))
+	if err != nil || strings.Contains(string(file), "hidden") {
+		t.Errorf("the request's file holds %s, %v", file, err)
+	}
+
+	if saved, err = s.Rename(saved.Path, "Profile"); err != nil || saved.Request.Bearer.Token != "hidden" {
+		t.Fatalf("renamed %+v, %v", saved, err)
+	}
+	if err := s.CreateFolder("First", "Users"); err != nil {
+		t.Fatal(err)
+	}
+	if saved, err = s.Move(saved.Path, "Users"); err != nil || saved.Request.Bearer.Token != "hidden" {
+		t.Fatalf("moved %+v, %v", saved, err)
+	}
+	if _, err := s.RenameFolder("First/Users", "People"); err != nil {
+		t.Fatal(err)
+	}
+	if _, err := s.RenameCollection("First", "Second"); err != nil {
+		t.Fatal(err)
+	}
+	const path = "Second/People/profile.yaml"
+	if got := tokenAt(t, s, path); got != "hidden" {
+		t.Errorf("after the renames, the token is %q", got)
+	}
+
+	typed.Bearer.Token = "newer"
+	if _, err := s.Update(path, typed); err != nil || tokenAt(t, s, path) != "newer" {
+		t.Errorf("updated to %q, %v", tokenAt(t, s, path), err)
+	}
+	if err := s.Delete(path); err != nil {
+		t.Fatal(err)
+	}
+	// A request made later at the same path does not get it.
+	typed.Name, typed.Bearer.Token = "Profile", ""
+	if saved, err := s.Create("Second", "People", typed); err != nil || saved.Path != path || saved.Request.Bearer.Token != "" {
+		t.Errorf("created %+v, %v", saved, err)
+	}
+}
+
+func TestASaveIsRefusedWholeIfItsSecretCannotBeKept(t *testing.T) {
+	s := kept(t, filepath.Join(t.TempDir(), "runs"))
+	r := storage.Request{Name: "Me", Method: "GET", URL: "https://a.test/me", Auth: storage.AuthBearer}
+	saved, err := s.Create("First", "", r)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if err := os.WriteFile(s.typed.Key.File, []byte("damaged"), 0o600); err != nil {
+		t.Fatal(err)
+	}
+	r.URL, r.Bearer.Token = "https://b.test", "hidden"
+	if _, err := s.Update(saved.Path, r); err == nil {
+		t.Error("the update went through")
+	}
+	if _, err := s.Create("First", "", r); err == nil {
+		t.Error("the request was made")
+	}
+	library, err := s.List()
+	if err != nil || len(library.Requests) != 1 || library.Requests[0].Request.URL != "https://a.test/me" {
+		t.Errorf("listed %+v, %v", library.Requests, err)
 	}
 }

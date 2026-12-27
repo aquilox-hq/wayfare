@@ -8,14 +8,12 @@ import {SessionClosing} from "../../bindings/events";
 import {SessionService} from "../../bindings/wayfare/internal/services/session";
 import {failed, openDialog} from "../dialogs/dialogs";
 import {leavingLoses} from "../lib/leaving";
-import {typedSecret} from "../request/follow";
 import {keepingFailed, keepNow, unkept} from "../request/keeping";
 import {holdsWork, state} from "../request/store";
 import {Phase, runners} from "../runner/runner";
 
 const loses = (leaving: string) => leavingLoses({
     unsaved: state.open.filter(holdsWork).length,
-    secrets: state.open.filter((request) => typedSecret(request) !== undefined).length,
     running: runners.open.some((runner) => runner.phase === Phase.Running),
     tabs: keepingFailed(),
 }, leaving);

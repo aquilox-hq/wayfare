@@ -84,7 +84,7 @@ wayfare-cli run "My Shop" --env Staging --var-env password=API_PASSWORD
 
 A variable marked Secret is encrypted in its environment, and only the computer where you saved it can decrypt it. The command does so there; anywhere else, such as on a CI server, give its value with `--var-env`.
 
-A token, password or key that you type in a request is never saved, so the command does not have it. Write a variable such as `{{token}}` in that field instead, and save the request.
+A token, password or key that you type in a request is not in its file, and the command does not use it. Write a variable such as `{{token}}` in that field instead, and save the request.
 
 If your API gives you a token when you log in, keep it for the next requests in the login's Tests script:
 

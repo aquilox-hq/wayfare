@@ -7,7 +7,7 @@ import type {Row} from "../lib/rows";
 import {BodyType, RawFormat} from "./request";
 import {settings} from "../settings/settings";
 import {CONTENT_TYPE} from "../lib/pretty";
-import {signInToSend, toFile} from "./saved";
+import {signInWithSecret, toFile} from "./saved";
 import {effective} from "./inherit";
 import type {OpenRequest} from "./request";
 
@@ -48,10 +48,9 @@ export const stoppedBeforeSending = (failure: Failure | null | undefined) =>
 
 /**
  * The request Go is asked to send: as its file would hold it, but signing in
- * with what it inherits, and with a typed secret, which no file holds. It must
- * never be saved.
+ * with what it inherits, and with a typed secret, which no file holds.
  */
-export const toSend = (request: OpenRequest): FileRequest => ({...toFile(request), ...signInToSend(effective(request))});
+export const toSend = (request: OpenRequest): FileRequest => ({...toFile(request), ...signInWithSecret(effective(request))});
 
 /** The user's settings, as a send follows them. */
 export const sendOptions = (): SendOptions => ({

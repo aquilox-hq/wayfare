@@ -11,7 +11,7 @@ import type {SignInValues} from "../request/request";
 import {toSignIn} from "../request/saved";
 import {changeSettings} from "../settings/settings";
 import {followFile, retarget} from "../request/saving";
-import {emptyFile, losesByClosing, nameOf, openSaved, renameTab, resetTabs, state} from "../request/store";
+import {emptyFile, holdsWork, nameOf, openSaved, renameTab, resetTabs, state} from "../request/store";
 
 // Go checks this too; checked here first so that a huge file is never read.
 const MAX_IMPORT = 50 * 1024 * 1024;
@@ -25,7 +25,7 @@ export function showCollection(collection: string) {
 /** Switch collections, asking first if closing the tabs would lose something. */
 export function switchCollection(collection: string) {
     if (collection === currentCollection()) return;
-    const losing = state.open.filter(losesByClosing);
+    const losing = state.open.filter(holdsWork);
     if (losing.length) openDialog({kind: 'close', ids: losing.map((r) => r.id), name: nameOf(losing[0]), switchTo: collection});
     else showCollection(collection);
 }
@@ -33,13 +33,19 @@ export function switchCollection(collection: string) {
 // The tabs of what is deleted follow the listing read after it (request/reloading.ts).
 
 export async function remove(path: string) {
-    await CollectionService.Delete(path);
-    await loadCollections();
+    try {
+        await CollectionService.Delete(path);
+    } finally {
+        await loadCollections(); // after a failure too, as some or all of it may be gone
+    }
 }
 
 export async function removeFolder(folder: string) {
-    await CollectionService.DeleteFolder(folder);
-    await loadCollections();
+    try {
+        await CollectionService.DeleteFolder(folder);
+    } finally {
+        await loadCollections(); // after a failure too, as some or all of it may be gone
+    }
 }
 
 /** Set how a collection or a folder signs in. */
@@ -143,7 +149,7 @@ async function imported(done: Transfer) {
     changeSettings({collection: currentCollection()}); // stay here while the list changes
     await loadCollections();
     // With tabs that would lose something, stay: switching is then asked about when it is picked.
-    const stay = state.open.some(losesByClosing);
+    const stay = state.open.some(holdsWork);
     if (!stay) showCollection(done.collection);
     const staying = stay ? ' Pick it in the sidebar to open it; your open tabs are still here.' : '';
     openDialog({

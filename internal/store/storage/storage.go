@@ -39,6 +39,9 @@ type Saved struct {
 	Collection string  `json:"collection"`
 	Folder     string  `json:"folder"` // Folder is its name, or empty at the collection's top.
 	Request    Request `json:"request"`
+	// SecretLocked says that a secret typed in it is kept on this computer, but
+	// cannot be decrypted (see internal/store/typedsecrets).
+	SecretLocked bool `json:"secretLocked,omitempty"`
 }
 
 // Collection is a collection and the folders in it.

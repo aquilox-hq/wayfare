@@ -183,6 +183,12 @@ export interface Saved {
      */
     "folder": string;
     "request": Request;
+
+    /**
+     * SecretLocked says that a secret typed in it is kept on this computer, but
+     * cannot be decrypted (see internal/store/typedsecrets).
+     */
+    "secretLocked"?: boolean;
 }
 
 /**

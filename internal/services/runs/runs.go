@@ -218,12 +218,12 @@ func (s *RunService) Check(collection, environmentID string, items []RunItem) (r
 	review := runner.Check(itemsOf(items, requests.SendOptions{}), defined)
 	for _, item := range items {
 		if missing := storage.MissingSecret(item.Request.SignIn()); missing != "" {
-			fix := "open it and enter one"
+			fix := "open it, enter one and save"
 			if item.Inherits {
 				fix = "set a {{variable}} on its folder or collection"
 			}
 			review.Findings = append(review.Findings, runner.Finding{
-				Text: fmt.Sprintf("%s %s: a typed secret is not saved, so %s", item.Request.Name, missing, fix),
+				Text: fmt.Sprintf("%s %s: no secret is saved for it, so %s", item.Request.Name, missing, fix),
 			})
 		}
 	}

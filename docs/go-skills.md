@@ -75,7 +75,7 @@ The plan in `docs/architect-skills.md` fixes the interface and the order of the 
 What may be taken from an import, and what a script can reach, are under "Saved requests" and "Environments and variables" in `AGENTS.md`. Never add a way out of the script's sandbox. Also:
 
 - Responses are untrusted too.
-- Tokens and Secret variables are never written to collection or history files, and never logged.
+- Tokens and Secret variables are never written to collection or history files, and never logged. A secret that must be kept is encrypted with `internal/store/secrets`.
 - Limit what is read: cap the size of bodies and files kept (`history.MaxBody`), and of anything read from an import.
 - Keep TLS verification on by default; it is off only when the user turns it off.
 

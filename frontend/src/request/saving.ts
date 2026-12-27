@@ -8,8 +8,8 @@ import {currentCollection, loadCollections} from "../collections/collections";
 import type {OpenRequest} from "./request";
 import {closeDialog, openDialog} from "../dialogs/dialogs";
 import {failedWith} from "../lib/errors";
-import {contentOf, snapshot, toFile} from "./saved";
-import {active, close, closeOthers, isDirty, losesByClosing, nameOf, openEntry, show, state, update} from "./store";
+import {contentOf, snapshot, toSave} from "./saved";
+import {active, close, closeOthers, holdsWork, isDirty, nameOf, openEntry, show, state, update} from "./store";
 
 const SAVED_FOR = 2000; // ms the status bar says so
 
@@ -51,10 +51,11 @@ export async function save(id: number = active().id) {
         }
         // taken after the wait, with what was typed during it
         const written = snapshot(request);
-        const saved = await CollectionService.Update(request.path, toFile(request));
+        const saved = await CollectionService.Update(request.path, toSave(request));
         update(id, (r) => {
             r.snapshot = written;
             r.onDisk = contentOf(saved.request);
+            r.secretLocked = saved.secretLocked;
             r.fileChanged = false;
             r.saveError = undefined;
         });
@@ -69,12 +70,12 @@ export async function save(id: number = active().id) {
 export function askClose(id: number) {
     const request = state.open.find((r) => r.id === id);
     if (!request) return;
-    if (losesByClosing(request)) openDialog({kind: 'close', ids: [id], name: nameOf(request)});
+    if (holdsWork(request)) openDialog({kind: 'close', ids: [id], name: nameOf(request)});
     else close(id);
 }
 
 export function askCloseOthers(id: number) {
-    const losing = state.open.filter((r) => r.id !== id && losesByClosing(r));
+    const losing = state.open.filter((r) => r.id !== id && holdsWork(r));
     if (losing.length) openDialog({kind: 'close', ids: losing.map((r) => r.id), name: nameOf(losing[0]), keep: id});
     else closeOthers(id);
 }
@@ -99,7 +100,7 @@ export async function saveNew(id: number, name: string, folder: string) {
     const request = state.open.find((r) => r.id === id);
     if (!request) return;
     const written = snapshot(request);
-    const saved = await CollectionService.Create(currentCollection(), folder, {...toFile(request), name});
+    const saved = await CollectionService.Create(currentCollection(), folder, {...toSave(request), name});
     update(id, (r) => {
         r.name = saved.request.name;
         r.path = saved.path;

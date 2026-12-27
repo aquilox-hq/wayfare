@@ -78,7 +78,7 @@ func TestKeepsWhatWasSaved(t *testing.T) {
 		t.Fatalf("saved at %+v", saved)
 	}
 	all := list(t, s)
-	if len(all.Requests) != 1 || !reflect.DeepEqual(all.Requests[0], Saved{saved.Path, col, "users", want}) {
+	if len(all.Requests) != 1 || !reflect.DeepEqual(all.Requests[0], Saved{Path: saved.Path, Collection: col, Folder: "users", Request: want}) {
 		t.Fatalf("got %+v, want %+v", all.Requests, want)
 	}
 	if !slices.Equal(folders(all), []string{"users"}) {

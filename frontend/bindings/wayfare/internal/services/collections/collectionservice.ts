@@ -41,7 +41,7 @@ export function CreateFolder(collection: string, name: string): $CancellableProm
 }
 
 /**
- * Delete removes a saved request.
+ * Delete removes a saved request, and the secret typed in it.
  */
 export function Delete(path: string): $CancellablePromise<void> {
     return $Call.ByID(2468731387, path);
@@ -49,7 +49,7 @@ export function Delete(path: string): $CancellablePromise<void> {
 
 /**
  * DeleteCollection removes a collection's requests, and the collection if that
- * empties it. Its history and runs are cleared after that, so that a collection
+ * empties it. Its history, runs and typed secrets are cleared after that, so that a collection
  * that could not be deleted keeps them.
  */
 export function DeleteCollection(collection: string): $CancellablePromise<void> {
@@ -87,7 +87,7 @@ export function ImportText(format: $models.Format, name: string, text: string): 
 }
 
 /**
- * List returns everything that has been saved.
+ * List returns everything that has been saved, with the secrets typed in requests.
  */
 export function List(): $CancellablePromise<storage$0.Library> {
     return $Call.ByID(2281542760);
@@ -109,7 +109,7 @@ export function Rename(path: string, name: string): $CancellablePromise<storage$
 }
 
 /**
- * RenameCollection renames a collection, and its history and runs with it.
+ * RenameCollection renames a collection, and its history, runs and typed secrets with it.
  */
 export function RenameCollection(collection: string, name: string): $CancellablePromise<string> {
     return $Call.ByID(1657050898, collection, name);

@@ -6,6 +6,7 @@ package collections
 import (
 	"errors"
 	"fmt"
+	"path"
 	"sync"
 
 	"wayfare/internal/core/cookies"
@@ -13,11 +14,13 @@ import (
 	"wayfare/internal/services/history"
 	"wayfare/internal/services/runs"
 	"wayfare/internal/store/storage"
+	"wayfare/internal/store/typedsecrets"
 )
 
 // CollectionService keeps the user's saved requests.
 type CollectionService struct {
 	store   storage.Store
+	typed   typedsecrets.Store // The secrets typed in the requests, which their files do not hold.
 	cookies *cookies.Jars
 	history *history.HistoryService
 	runs    *runs.RunService
@@ -26,17 +29,34 @@ type CollectionService struct {
 	mu           sync.Mutex // Calls arrive at the same time, and file names must not collide.
 }
 
-// New makes the service, keeping saved requests in a folder. History and runs
+// New makes the service, keeping saved requests in a folder, and the secrets typed
+// in them in a store of their own. History and runs
 // follow a collection that is renamed or deleted, and so do its cookies.
-func New(dir string, jars *cookies.Jars, sent *history.HistoryService, ran *runs.RunService, envs *environments.EnvironmentService) *CollectionService {
-	return &CollectionService{store: storage.Store{Dir: dir}, cookies: jars, history: sent, runs: ran, environments: envs}
+func New(dir string, typed typedsecrets.Store, jars *cookies.Jars, sent *history.HistoryService, ran *runs.RunService, envs *environments.EnvironmentService) *CollectionService {
+	return &CollectionService{store: storage.Store{Dir: dir}, typed: typed, cookies: jars, history: sent, runs: ran, environments: envs}
 }
 
-// List returns everything that has been saved.
+// List returns everything that has been saved, with the secrets typed in requests.
 func (s *CollectionService) List() (storage.Library, error) {
 	s.mu.Lock()
 	defer s.mu.Unlock()
-	return s.store.List()
+	library, err := s.store.List()
+	if err != nil {
+		return library, err
+	}
+	// The requests are of use without their secrets, so this does not hide them.
+	if err := s.typed.Fill(library.Requests); err != nil {
+		library.Problems = append(library.Problems, err.Error())
+	}
+	return library, nil
+}
+
+// withSecret gives a saved request as List would: its file, and its typed secret.
+func (s *CollectionService) withSecret(saved storage.Saved) (storage.Saved, error) {
+	saved.Request = storage.WithoutSecrets(saved.Request)
+	one := []storage.Saved{saved}
+	err := s.typed.Fill(one)
+	return one[0], err
 }
 
 // CreateCollection makes an empty collection and returns its name.
@@ -46,7 +66,7 @@ func (s *CollectionService) CreateCollection(name string) (string, error) {
 	return s.store.CreateCollection(name)
 }
 
-// RenameCollection renames a collection, and its history and runs with it.
+// RenameCollection renames a collection, and its history, runs and typed secrets with it.
 func (s *CollectionService) RenameCollection(collection, name string) (string, error) {
 	s.mu.Lock()
 	defer s.mu.Unlock()
@@ -54,7 +74,7 @@ func (s *CollectionService) RenameCollection(collection, name string) (string, e
 	if err != nil {
 		return "", err
 	}
-	// History and runs left under the old name would go to the next collection
+	// What is left under the old name would go to the next collection
 	// that is given that name, so if they cannot follow, the rename is undone.
 	if err := s.moveKept(collection, next); err != nil {
 		_, undo := s.store.RenameCollection(next, collection)
@@ -64,8 +84,8 @@ func (s *CollectionService) RenameCollection(collection, name string) (string, e
 	return next, nil
 }
 
-// moveKept moves a collection's history and runs to its new name. If the runs
-// cannot move, the history is moved back, so the two stay together.
+// moveKept moves a collection's history, runs and typed secrets to its new name.
+// If one cannot move, those before it are moved back, so that they stay together.
 func (s *CollectionService) moveKept(from, to string) error {
 	if err := s.history.Rename(from, to); err != nil {
 		return fmt.Errorf("move the history: %w", err)
@@ -73,11 +93,14 @@ func (s *CollectionService) moveKept(from, to string) error {
 	if err := s.runs.Rename(from, to); err != nil {
 		return errors.Join(fmt.Errorf("move the runs: %w", err), s.history.Rename(to, from))
 	}
+	if err := s.typed.Move(from, to); err != nil {
+		return errors.Join(err, s.runs.Rename(to, from), s.history.Rename(to, from))
+	}
 	return nil
 }
 
 // DeleteCollection removes a collection's requests, and the collection if that
-// empties it. Its history and runs are cleared after that, so that a collection
+// empties it. Its history, runs and typed secrets are cleared after that, so that a collection
 // that could not be deleted keeps them.
 func (s *CollectionService) DeleteCollection(collection string) error {
 	s.mu.Lock()
@@ -87,8 +110,8 @@ func (s *CollectionService) DeleteCollection(collection string) error {
 	}
 	s.cookies.Drop(collection)
 	// Said, as a later collection of the same name would receive what is left.
-	if err := errors.Join(s.history.Drop(collection), s.runs.Drop(collection)); err != nil {
-		return fmt.Errorf("the collection was deleted, but its history or runs could not be cleared: %w", err)
+	if err := errors.Join(s.history.Drop(collection), s.runs.Drop(collection), s.typed.Drop(collection)); err != nil {
+		return fmt.Errorf("the collection was deleted, but its history, runs or typed secrets could not be cleared: %w", err)
 	}
 	return nil
 }
@@ -105,21 +128,48 @@ func (s *CollectionService) CreateFolder(collection, name string) error {
 func (s *CollectionService) Create(collection, folder string, request storage.Request) (storage.Saved, error) {
 	s.mu.Lock()
 	defer s.mu.Unlock()
-	return s.store.Create(collection, folder, request)
+	saved, err := s.store.Create(collection, folder, request)
+	if err != nil {
+		return storage.Saved{}, err
+	}
+	if err := s.typed.Keep(saved.Path, request); err != nil {
+		return storage.Saved{}, errors.Join(err, s.store.Delete(saved.Path))
+	}
+	return s.withSecret(saved)
 }
 
 // Update writes over a saved request. Its name is left as it is.
 func (s *CollectionService) Update(path string, request storage.Request) (storage.Saved, error) {
 	s.mu.Lock()
 	defer s.mu.Unlock()
-	return s.store.Update(path, request)
+	// Kept first, so that if it cannot be, the file is as it was.
+	if err := s.typed.Keep(path, request); err != nil {
+		return storage.Saved{}, err
+	}
+	saved, err := s.store.Update(path, request)
+	if err != nil {
+		return storage.Saved{}, err
+	}
+	return s.withSecret(saved)
 }
 
 // Rename changes a saved request's name.
 func (s *CollectionService) Rename(path, name string) (storage.Saved, error) {
 	s.mu.Lock()
 	defer s.mu.Unlock()
-	return s.store.Rename(path, name)
+	saved, err := s.store.Rename(path, name)
+	if err != nil {
+		return storage.Saved{}, err
+	}
+	return s.follow(path, saved)
+}
+
+// follow moves a request's typed secret to where its file is now.
+func (s *CollectionService) follow(from string, saved storage.Saved) (storage.Saved, error) {
+	if err := s.typed.Move(from, saved.Path); err != nil {
+		return storage.Saved{}, fmt.Errorf("the request is now at %s, but its typed secret could not follow: %w", saved.Path, err)
+	}
+	return s.withSecret(saved)
 }
 
 // Move puts a saved request in another folder of its collection. A folder of
@@ -127,28 +177,54 @@ func (s *CollectionService) Rename(path, name string) (storage.Saved, error) {
 func (s *CollectionService) Move(path, folder string) (storage.Saved, error) {
 	s.mu.Lock()
 	defer s.mu.Unlock()
-	return s.store.Move(path, folder)
+	saved, err := s.store.Move(path, folder)
+	if err != nil {
+		return storage.Saved{}, err
+	}
+	return s.follow(path, saved)
 }
 
-// Delete removes a saved request.
+// Delete removes a saved request, and the secret typed in it.
 func (s *CollectionService) Delete(path string) error {
 	s.mu.Lock()
 	defer s.mu.Unlock()
-	return s.store.Delete(path)
+	if err := s.store.Delete(path); err != nil {
+		return err
+	}
+	return s.forget(path)
+}
+
+// forget drops the typed secrets of what was deleted at a path.
+func (s *CollectionService) forget(path string) error {
+	if err := s.typed.Drop(path); err != nil {
+		return fmt.Errorf("it was deleted, but not the secrets typed in it: %w", err)
+	}
+	return nil
 }
 
 // RenameFolder renames a folder, given as collection/folder.
 func (s *CollectionService) RenameFolder(folder, name string) (string, error) {
 	s.mu.Lock()
 	defer s.mu.Unlock()
-	return s.store.RenameFolder(folder, name)
+	next, err := s.store.RenameFolder(folder, name)
+	if err != nil {
+		return "", err
+	}
+	if err := s.typed.Move(folder, next); err != nil {
+		_, undo := s.store.RenameFolder(next, path.Base(folder))
+		return "", errors.Join(err, undo)
+	}
+	return next, nil
 }
 
 // DeleteFolder removes a folder's requests, and the folder if that empties it.
 func (s *CollectionService) DeleteFolder(folder string) error {
 	s.mu.Lock()
 	defer s.mu.Unlock()
-	return s.store.DeleteFolder(folder)
+	if err := s.store.DeleteFolder(folder); err != nil {
+		return err
+	}
+	return s.forget(folder)
 }
 
 // SetSignIn sets how a collection, or a folder given as collection/folder, signs

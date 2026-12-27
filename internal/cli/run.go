@@ -54,7 +54,7 @@ func run(ctx context.Context, c choices, stdout, stderr io.Writer) (int, error) 
 		signIn := library.SignInFor(s.Request, path.Dir(s.Path))
 		if missing := storage.MissingSecret(signIn); missing != "" {
 			// Only a warning, as a test may expect a 401.
-			fmt.Fprintf(stderr, "Warning: %s %s. A typed secret is not saved: use a {{variable}}, and set it with --var-env.\n", plain(s.Request.Name), missing)
+			fmt.Fprintf(stderr, "Warning: %s %s. A secret typed in a request is not in its file: use a {{variable}}, and set it with --var-env.\n", plain(s.Request.Name), missing)
 		}
 		plan.Items = append(plan.Items, runner.Item{
 			Path: s.Path, Name: s.Request.Name,
