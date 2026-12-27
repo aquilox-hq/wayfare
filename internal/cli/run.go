@@ -8,7 +8,6 @@ import (
 	"os"
 	"path"
 	"strings"
-	"time"
 
 	"wayfare/internal/core/cookies"
 	"wayfare/internal/core/engine"
@@ -87,20 +86,16 @@ func run(ctx context.Context, c choices, stdout, stderr io.Writer) (int, error) 
 
 	out := newPrinter(stdout, plan, c.detail)
 	out.heading(collection.Name, c.folder)
-	steps := make([]runs.Step, len(plan.Items)*plan.Iterations)
+	log := runs.NewLog(plan)
 	report := func(step runner.Step) {
-		steps[step.Iteration*len(plan.Items)+step.Index] = runs.StepOf(step, plan.Items[step.Index])
+		log.Add(step)
 		out.step(step)
 	}
-	started := time.Now()
 	summary := new(runner.Runner).Run(ctx, plan, send, report)
 	out.summary(summary)
 	// A stopped run is reported too, with the rest as not run.
-	done := runs.Run{
-		At: started.UnixMilli(), Folder: c.folder, Environment: env.Name,
-		Iterations: plan.Iterations, Delay: plan.Delay, StopOnFailure: plan.StopOnFailure,
-		Summary: summary, Steps: steps,
-	}
+	done := log.Run(summary)
+	done.Folder, done.Environment = c.folder, env.Name
 	if err := writeReports(reports, collection.Name, done); err != nil {
 		return 0, err
 	}

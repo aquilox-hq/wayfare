@@ -42,7 +42,7 @@ func TestAStepKeepsNoMessageThatMayHoldAKey(t *testing.T) {
 	failed := runner.Step{State: runner.Failed, Outcome: &runner.Outcome{Response: engine.Response{Failure: &engine.Failure{
 		Title: "Could not connect", Message: `Get "https://x?key=secret"`,
 	}}}}
-	kept := StepOf(failed, item)
+	kept := stepOf(failed, item)
 	if kept.Failure != "Could not connect" || strings.Contains(kept.Failure+kept.Line, "secret") {
 		t.Errorf("%+v", kept)
 	}
@@ -50,7 +50,7 @@ func TestAStepKeepsNoMessageThatMayHoldAKey(t *testing.T) {
 		Response: engine.Response{Status: 200, Line: "200 OK", Duration: 12},
 		Tests:    &script.Result{Tests: []script.Test{{Name: "ok", Passed: true}, {Name: "later", Skipped: true}}},
 	}}
-	if kept := StepOf(passed, item); kept.Status != 200 || len(kept.Tests) != 2 || kept.Method != "POST" {
+	if kept := stepOf(passed, item); kept.Status != 200 || len(kept.Tests) != 2 || kept.Method != "POST" {
 		t.Errorf("%+v", kept)
 	}
 }

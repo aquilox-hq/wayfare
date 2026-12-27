@@ -8,7 +8,6 @@ import (
 	"fmt"
 	"strings"
 	"sync"
-	"time"
 
 	"github.com/wailsapp/wails/v3/pkg/application"
 
@@ -174,23 +173,20 @@ func (s *RunService) start(ctx context.Context, id int, folder string, plan runn
 		}
 		return runner.Outcome(sent), err
 	}
-	kept := make([]runlog.Step, len(plan.Items)*plan.Iterations)
+	log := runlog.NewLog(plan)
 	report := func(step runner.Step) {
-		kept[step.Iteration*len(plan.Items)+step.Index] = runlog.StepOf(step, plan.Items[step.Index])
+		log.Add(step)
 		pushed := RunStep{Run: id, Step: step}
 		if step.State == runner.Sending {
 			pushed.URL = engine.FillText(plan.Items[step.Index].Request.URL, scopes.Merged())
 		}
 		s.push(pushed)
 	}
-	started := time.Now()
 	summary := r.Run(ctx, plan, send, report)
 	finished := Finished{Summary: summary}
-	run, err := s.keep(options.Collection, runlog.Run{
-		At: started.UnixMilli(), Folder: folder, Environment: env.Name,
-		Iterations: plan.Iterations, Delay: plan.Delay, StopOnFailure: plan.StopOnFailure, KeepVariables: options.KeepVariables,
-		Summary: summary, Steps: kept,
-	})
+	done := log.Run(summary)
+	done.Folder, done.Environment, done.KeepVariables = folder, env.Name, options.KeepVariables
+	run, err := s.keep(options.Collection, done)
 	if err != nil {
 		// The run itself went as it did, so it is reported, with the reason it
 		// was not kept.
