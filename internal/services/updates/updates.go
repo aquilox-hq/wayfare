@@ -19,7 +19,6 @@ import (
 	"github.com/wailsapp/wails/v3/pkg/updater"
 	"github.com/wailsapp/wails/v3/pkg/updater/providers/endpoint"
 
-	"wayfare/internal/core/extensions"
 	"wayfare/internal/core/fetch"
 	"wayfare/internal/core/updates"
 )
@@ -105,22 +104,19 @@ type UpdateService struct {
 	restarting bool
 }
 
-// New makes the service. automatic says whether to look for a new version as the
-// app starts, and once a day, and channel which versions to offer. Both are asked
-// at each check, as the user can change them.
-func New(automatic func() bool, channel func() updates.Channel) (*UpdateService, error) {
-	release, err := extensions.Current()
-	if err != nil {
-		return nil, err
-	}
+// New makes the service. tag is that of the release that the app was built for, or
+// empty. automatic says whether to look for a new version as the app starts, and once
+// a day, and channel which versions to offer. Both are asked at each check, as the
+// user can change them.
+func New(tag string, automatic func() bool, channel func() updates.Channel) *UpdateService {
 	return &UpdateService{
 		automatic: automatic,
 		channel:   channel,
-		obstacle:  func() (updates.Obstacle, error) { return updates.Find(release.Tag != "") },
-		version:   strings.TrimPrefix(release.Tag, "v"),
+		obstacle:  func() (updates.Obstacle, error) { return updates.Find(tag != "") },
+		version:   strings.TrimPrefix(tag, "v"),
 		status:    Status{State: Idle},
 		emit:      func(s Status) { application.Get().Event.Emit(StatusEvent, s) },
-	}, nil
+	}
 }
 
 // ServiceStartup sets up the updater, and starts to look for new versions.

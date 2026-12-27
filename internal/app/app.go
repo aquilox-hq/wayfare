@@ -58,27 +58,23 @@ func Run(assets fs.FS) error {
 	runService := runs.New(requestService, folders.Runs)
 	collectionService := collections.New(folders.Collections, jars, historyService, runService, environmentService)
 
-	extensionService, err := extensions.New(folders.Extensions)
+	current, err := release.Current()
 	if err != nil {
 		return err
 	}
-
-	current, err := release.Current()
+	extensionService, err := extensions.New(folders.Extensions, current)
 	if err != nil {
 		return err
 	}
 	themeService := themes.New(folders.Themes, current.Tag)
 
-	updateService, err := updates.New(func() bool {
+	updateService := updates.New(current.Tag, func() bool {
 		saved, _ := settingsService.Load() // It gives the defaults with an error.
 		return saved.CheckForUpdates
 	}, func() channels.Channel {
 		saved, _ := settingsService.Load()
 		return saved.UpdateChannel
 	})
-	if err != nil {
-		return err
-	}
 
 	// set once the window is made; a second copy may start before that
 	var showWindow atomic.Pointer[func()]

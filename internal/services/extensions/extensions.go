@@ -91,12 +91,9 @@ type ExtensionService struct {
 	installing bool
 }
 
-// New makes the service. note is the file that says what was installed.
-func New(note string) (*ExtensionService, error) {
-	current, err := release.Current()
-	if err != nil {
-		return nil, err
-	}
+// New makes the service. note is the file that says what was installed, and current
+// the release that the app was built for.
+func New(note string, current release.Release) (*ExtensionService, error) {
 	home, err := os.UserHomeDir()
 	if err != nil {
 		return nil, err
