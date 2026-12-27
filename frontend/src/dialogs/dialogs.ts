@@ -27,7 +27,7 @@ export type RequestQuestion =
     | {kind: 'renameFolder'; path: string; name: string}
     | {kind: 'deleteFolder'; path: string; name: string}
     /**
-     * Close tabs that hold unsaved work; `keep` is the tab that Close Other Tabs
+     * Close tabs that would lose unsaved work or a typed secret; `keep` is the tab that Close Other Tabs
      * leaves, and `switchTo` the collection being switched to, which closes all.
      */
     | {kind: 'close'; ids: number[]; name: string; keep?: number; switchTo?: string};
