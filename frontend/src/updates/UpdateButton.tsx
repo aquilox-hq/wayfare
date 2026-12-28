@@ -1,37 +1,30 @@
-import {Match, Switch} from "solid-js";
+import {Match, Show, Switch} from "solid-js";
 import {BarButton} from "../design-system";
 import {openSettings, SettingId} from "../dialogs/dialogs";
-import {UpdateAction} from "../lib/updates";
 import {DownloadBar} from "./DownloadBar";
-import {runUpdateAction, update, UpdateState} from "./updates";
+import {update, UpdateState, view} from "./updates";
 
-/** The status bar's button for a new version. There is none until one is found. */
+/** The status bar's button for a new version, once there is one: how far it is. It opens About, where the update is managed. */
 export function UpdateButton() {
     const is = (state: UpdateState) => update().state === state;
-    const openAbout = () => openSettings(SettingId.Updates);
+    const failed = () => is(UpdateState.DownloadFailed);
 
     return (
-        <Switch>
-            <Match when={is(UpdateState.Available)}>
-                <BarButton accent title={`See ${update().version} in About`} onClick={openAbout}>Update Available</BarButton>
-            </Match>
-            <Match when={is(UpdateState.Downloading)}>
-                <BarButton
-                    class="flex items-center gap-2"
-                    title="Cancel the download"
-                    aria-label={`Downloading the update, ${update().percent}%. Cancel`}
-                    onClick={() => void runUpdateAction(UpdateAction.Cancel)}
-                >
-                    <DownloadBar/>
-                    {update().percent}%
-                </BarButton>
-            </Match>
-            <Match when={is(UpdateState.Ready)}>
-                <BarButton title={`Install ${update().version}`} onClick={() => void runUpdateAction(UpdateAction.Restart)}>Restart to update</BarButton>
-            </Match>
-            <Match when={is(UpdateState.DownloadFailed)}>
-                <BarButton warning title="See why in About" onClick={openAbout}>Update failed</BarButton>
-            </Match>
-        </Switch>
+        <Show when={view().news}>
+            <BarButton
+                class="flex items-center gap-2"
+                accent={is(UpdateState.Available) || is(UpdateState.Ready)}
+                warning={failed()}
+                title="Open About"
+                aria-label={is(UpdateState.Downloading) ? `Downloading the update, ${update().percent}%` : undefined}
+                onClick={() => openSettings(SettingId.Updates)}
+            >
+                <Switch fallback="Update Available">
+                    <Match when={is(UpdateState.Downloading)}><DownloadBar/>{update().percent}%</Match>
+                    <Match when={is(UpdateState.Ready)}>Update Ready</Match>
+                    <Match when={failed()}>Update Failed</Match>
+                </Switch>
+            </BarButton>
+        </Show>
     );
 }
