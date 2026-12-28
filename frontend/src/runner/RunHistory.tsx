@@ -1,7 +1,7 @@
 import {For, Show} from "solid-js";
 import {RunService} from "../../bindings/wayfare/internal/services/runs";
 import type {Run} from "../../bindings/wayfare/internal/store/runs";
-import {Bar, Button, EmptyState, ErrorText, IconName, Loading, Modal, StatusText, Table, TableCell, TableHeading, TableRow, Text, toggleContextMenu} from "../design-system";
+import {Bar, Button, EmptyState, ErrorText, Icon, IconName, Loading, Modal, StatusText, Table, TableCell, TableHeading, TableRow, Text, toggleContextMenu} from "../design-system";
 import {clock, dayOf, formatTime} from "../lib/format";
 import {exportRun, REPORT_FORMATS, reportName, keptRunChanges} from "./keptRuns";
 import {createLoad} from "../load";
@@ -36,7 +36,7 @@ export function RunHistory(props: {open: boolean; collection: string; onClose: (
     const loading = kept.loading;
 
     return (
-        <Modal open={props.open} title={`Test history · ${props.collection}`} icon={IconName.History} size="xl" onClose={props.onClose}>
+        <Modal open={props.open} title={`Runner history · ${props.collection}`} icon={IconName.History} size="xl" onClose={props.onClose}>
             <div class="h-[min(600px,calc(100vh-190px))] overflow-auto p-4">
                 <Show when={!loading()} fallback={<Loading>Loading runs…</Loading>}>
                     <Show when={!error()} fallback={<ErrorText>{error()}</ErrorText>}>
@@ -65,9 +65,13 @@ export function RunHistory(props: {open: boolean; collection: string; onClose: (
                                                     <TableCell class="truncate">{run.folder || 'Whole collection'}{run.iterations > 1 ? ` × ${run.iterations}` : ''}</TableCell>
                                                     <TableCell variant="small" tone="muted" class="truncate">{run.environment || 'None'}</TableCell>
                                                     <TableCell>
-                                                        <StatusText variant={failed ? 'danger' : 'success'} small>
-                                                            {failed ? `${failed} of ${total} failed` : run.summary.stopped ? 'Stopped' : `${total} passed`}
-                                                        </StatusText>
+                                                        {/* a stopped run neither passed nor failed: the stop button's square, as its results have */}
+                                                        <Show
+                                                            when={run.summary.stopped && !failed}
+                                                            fallback={<StatusText variant={failed ? 'danger' : 'success'} small>{failed ? `${failed} of ${total} failed` : `${total} passed`}</StatusText>}
+                                                        >
+                                                            <Text variant="small" tone="muted" class="inline-flex items-center gap-1"><Icon name={IconName.Stop} size="sm"/>Stopped</Text>
+                                                        </Show>
                                                     </TableCell>
                                                     <TableCell variant="code-sm" tone="muted" class="text-right">{formatTime(run.summary.millis)}</TableCell>
                                                     <TableCell class="text-right">

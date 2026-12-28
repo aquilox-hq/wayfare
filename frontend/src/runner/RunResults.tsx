@@ -54,7 +54,7 @@ function Banner(props: {runner: Runner}) {
                     </Show>
                 </Text>
                 <Show when={r().problem}>
-                    <Text as="p" variant="small" tone="warning" select>Not kept in Test history: {r().problem}</Text>
+                    <Text as="p" variant="small" tone="warning" select>Not kept in Runner history: {r().problem}</Text>
                 </Show>
             </div>
             <Button variant="outline" onClick={() => editRun(r().id)}>Edit &amp; run again</Button>

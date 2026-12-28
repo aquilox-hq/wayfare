@@ -1,7 +1,7 @@
-import {createMemo, For, Show} from "solid-js";
+import {createMemo, createSignal, For, Show} from "solid-js";
 import type {Entry} from "../../bindings/wayfare/internal/store/history";
 import {currentCollection} from "../collections/collections";
-import {Button, EmptyState, ErrorText, ListRowButton, Loading, type Method, MethodTag, statusText, Text, textLook} from "../design-system";
+import {Button, EmptyState, ErrorText, Icon, IconName, ListRowButton, Loading, type Method, MethodTag, statusText, Text, textLook} from "../design-system";
 import {openDialog} from "../dialogs/dialogs";
 import {deleteEntry, entries, historyError, historyLoading} from "./history";
 import {dayOf, formatTime, statusVariant} from "../lib/format";
@@ -10,6 +10,7 @@ import {Menu} from "../shell/menus";
 import {isDeleteKey} from "../shell/shortcuts";
 import {active, entryKey, openEntry} from "../request/store";
 import {FoldGroup} from "../collections/FoldGroup";
+import {RunHistory} from "../runner/RunHistory";
 
 const FAILED = 'Failed';
 
@@ -47,6 +48,7 @@ function HistoryRow(props: {entry: Entry}) {
 }
 
 export function HistoryList(props: {query: string}) {
+    const [runs, setRuns] = createSignal(false);
     const query = () => props.query.trim().toLowerCase();
     const days = createMemo(() => {
         const matching = entries().filter((e) => [e.request.url, e.request.method, String(e.status || FAILED)].some((text) => text.toLowerCase().includes(query())));
@@ -63,6 +65,12 @@ export function HistoryList(props: {query: string}) {
 
     return (
         <>
+            {/* the runs are kept apart from the sends, so they are not in the list below */}
+            <ListRowButton size="row" class="mb-1 flex items-center gap-2" aria-haspopup="dialog" onClick={() => setRuns(true)}>
+                <Icon name={IconName.History} size="sm" quiet/>
+                <span class="min-w-0 flex-1 truncate">Runner history</span>
+            </ListRowButton>
+            <RunHistory open={runs()} collection={currentCollection()} onClose={() => setRuns(false)}/>
             <For each={historyLoading() ? [] : days()} keyed={(group) => group.day}>
                 {(group) => (
                     <FoldGroup heading label={group().day}>

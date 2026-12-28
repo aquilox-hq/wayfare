@@ -30,7 +30,7 @@ const titles: Record<Exclude<RequestQuestion['kind'], 'notice'>, string> = {
     renameFolder: 'Rename folder',
     deleteFolder: 'Delete folder',
     clearHistory: 'Clear history',
-    clearRuns: 'Clear test history',
+    clearRuns: 'Clear runner history',
     restart: 'Restart to update',
     quit: 'Quit Wayfare',
 };
@@ -134,7 +134,7 @@ export function RequestDialog() {
                 <Match when={clearingRuns()}>
                     {(question) => (
                         <ConfirmDelete
-                            message={`Clear the test history of “${question().collection}”? This action cannot be undone.`}
+                            message={`Clear the runner history of “${question().collection}”? This action cannot be undone.`}
                             action="Yes, Clear"
                             run={() => clearRuns(question().collection)}
                         />
