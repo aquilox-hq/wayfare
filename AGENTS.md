@@ -26,6 +26,7 @@ Read the ones a task touches before starting. Where they disagree, this file win
 | `docs/themes.md` | the guide for people who use or make a theme: the file, its colours, adding one to the catalogue | before changing the theme format or `extensions/` |
 | `docs/mcp.md` | the guide for people who use an AI agent with the app: turning the server on, setting up an agent, giving it a job | before changing the MCP server's dialog or its tools |
 | `docs/agent-safety.md` | what AI agents can and cannot do in the app, for its users | before changing a tool of `internal/services/agents` or a rule of `internal/core/agentrules` |
+| `docs/privacy.md` | the privacy policy: what the app keeps, what it sends and to whom | before the app contacts a new server, sends something more, or keeps something new |
 | `docs/architecture/` | a short book on how the parts connect, following a request from the Send button to the server and back | when new to the project |
 
 Roadmap: https://claude.ai/artifact/26P2cErfQH5LNCp7ZsVQkr
@@ -475,7 +476,7 @@ The version is decided in one place, `build/config.yml`'s `version`, which the A
 
 ## Documentation
 
-The docs are `AGENTS.md`, `DESIGN.md`, `README.md`, the guides `docs/cli.md`, `docs/themes.md`, `docs/mcp.md` and `docs/agent-safety.md`, the skills docs in `docs/` and the architecture book in `docs/architecture/`. Code changes and the docs that describe them go in the same change.
+The docs are `AGENTS.md`, `DESIGN.md`, `README.md`, the guides `docs/cli.md`, `docs/themes.md`, `docs/mcp.md` and `docs/agent-safety.md`, the privacy policy `docs/privacy.md`, the skills docs in `docs/` and the architecture book in `docs/architecture/`. Code changes and the docs that describe them go in the same change.
 
 - **Update what the change makes false.** A new service, package, store file, setting, shortcut, token or component goes in the doc that lists it (the architecture tree and sections here, `DESIGN.md` for the design system, `README.md` for what a user sees). Remove what no longer holds; a wrong doc is worse than a missing one.
 - **Write facts, not history.** Say how the app is now, not how it changed ("Tokens are never written to them", not "Tokens are no longer written"). The commit message holds the history.

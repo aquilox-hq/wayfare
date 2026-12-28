@@ -48,7 +48,9 @@ wayfare-cli run --var baseUrl=https://staging.example.com --var-env token=API_TO
 
 ## Your data
 
-Everything stays on your computer, in a `wayfare` folder:
+Your work stays on your computer, in a `wayfare` folder. The [privacy policy](docs/privacy.md) says what Wayfare keeps, and what it sends to whom.
+
+The folder is:
 
 - macOS: `~/Library/Application Support/wayfare`
 - Windows: `%AppData%\wayfare`
