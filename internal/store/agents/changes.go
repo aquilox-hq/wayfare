@@ -123,6 +123,23 @@ type state struct {
 // cannot be, nothing is changed. A change that did nothing is not kept. It returns
 // what was changed.
 func (c Changes) Do(change Change, do func() error) (Change, error) {
+	return c.make(change, func() (*Rename, error) { return nil, do() })
+}
+
+// DoRename makes a change that is a rename, which do makes and describes.
+func (c Changes) DoRename(change Change, do func() (Rename, error)) error {
+	_, err := c.make(change, func() (*Rename, error) {
+		renamed, err := do()
+		if err != nil {
+			return nil, err
+		}
+		return &renamed, nil
+	})
+	return err
+}
+
+// make is Do, for a change that may be a rename, which do then returns.
+func (c Changes) make(change Change, do func() (*Rename, error)) (Change, error) {
 	if err := c.finish(); err != nil {
 		return Change{}, err
 	}
@@ -143,33 +160,13 @@ func (c Changes) Do(change Change, do func() error) (Change, error) {
 		return Change{}, fmt.Errorf("nothing was changed, as a copy could not be made: %w", err)
 	}
 	// A change that failed may have done a part, which is then kept.
-	failed := do()
+	renamed, failed := do()
+	change.Renamed = renamed
 	change, err = c.end(change, before)
 	if err := errors.Join(failed, err); err != nil {
 		return change, err
 	}
 	return change, c.trim()
-}
-
-// DoRename makes a change that is a rename, which do makes and describes.
-func (c Changes) DoRename(change Change, do func() (Rename, error)) error {
-	_, err := c.Do(change, func() error {
-		renamed, err := do()
-		if err != nil {
-			return err
-		}
-		ids, err := c.ids()
-		if err != nil {
-			return err
-		}
-		kept, err := c.load(ids[len(ids)-1])
-		if err != nil {
-			return err
-		}
-		kept.Renamed = &renamed
-		return c.write(kept)
-	})
-	return err
 }
 
 // end writes what a change did, now that it is made.
@@ -178,16 +175,12 @@ func (c Changes) end(change Change, before state) (Change, error) {
 	if err != nil {
 		return Change{}, err
 	}
-	now, err := c.load(change.ID)
-	if err != nil {
-		return Change{}, err
+	change.Pending = false
+	change.Files, change.Secrets = differences(before, after)
+	if len(change.Files) == 0 && len(change.Secrets) == 0 && change.Renamed == nil {
+		return change, c.remove(change.ID)
 	}
-	now.Pending = false
-	now.Files, now.Secrets = differences(before, after)
-	if len(now.Files) == 0 && len(now.Secrets) == 0 && now.Renamed == nil {
-		return now, c.remove(change.ID)
-	}
-	return now, c.write(now)
+	return change, c.write(change)
 }
 
 // finish ends a change that was not, as when the app was closed in the middle of
@@ -443,21 +436,24 @@ func (c Changes) putBack(f file) error {
 	})
 }
 
-// List returns the changes kept, the newest first.
+// List returns the changes kept, the newest first. Those that cannot be read are
+// left out, and the error names them.
 func (c Changes) List() ([]Change, error) {
 	ids, err := c.ids()
 	if err != nil {
 		return nil, err
 	}
 	all := make([]Change, 0, len(ids))
+	var problems error
 	for _, id := range slices.Backward(ids) {
 		change, err := c.load(id)
 		if err != nil {
-			return nil, err
+			problems = errors.Join(problems, err)
+			continue
 		}
 		all = append(all, change)
 	}
-	return all, nil
+	return all, problems
 }
 
 // ids are those of the changes kept, the oldest first.
@@ -478,22 +474,34 @@ func (c Changes) ids() ([]int, error) {
 
 func fileOf(id int) string { return strconv.Itoa(id) + ".json" }
 
+// load reads a change. A file that is damaged is set aside, which the error says,
+// so that it does not stop later changes, and the others can still be undone.
 func (c Changes) load(id int) (Change, error) {
-	data, err := os.ReadFile(filepath.Join(c.Dir, fileOf(id)))
+	root, err := diskfile.OpenFolder(c.Dir)
+	if err != nil {
+		return Change{}, err
+	}
+	defer root.Close()
+	data, err := root.ReadFile(fileOf(id))
 	if errors.Is(err, fs.ErrNotExist) {
 		return Change{}, fmt.Errorf("there is no change %d; only the newest %d are kept", id, MaxChanges)
 	}
-	var change Change
-	if err == nil {
-		err = json.Unmarshal(data, &change)
+	if err != nil {
+		return Change{}, fmt.Errorf("read change %d of an agent: %w", id, err)
 	}
+	var change Change
+	err = json.Unmarshal(data, &change)
 	if err == nil && change.Version != changeVersion {
 		err = fmt.Errorf("it is in version %d, which this app cannot read", change.Version)
 	}
-	if err != nil {
-		return change, fmt.Errorf("read change %d of an agent: %w", id, err)
+	if err == nil {
+		return change, nil
 	}
-	return change, nil
+	aside, failed := diskfile.SetAside(root, fileOf(id))
+	if failed != nil {
+		return Change{}, errors.Join(fmt.Errorf("read change %d of an agent: %w", id, err), failed)
+	}
+	return Change{}, fmt.Errorf("change %d of an agent cannot be read, so it cannot be undone and was kept as %s; try again to go on without it: %w", id, aside, err)
 }
 
 func (c Changes) write(change Change) error {

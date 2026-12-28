@@ -1,6 +1,5 @@
 import {createEffect, createSignal, Show} from "solid-js";
-import {Button, Card, ErrorText, Hint, Input, Segmented, Text} from "../design-system";
-import {PageSection} from "../extensions/PageSection";
+import {Button, Card, ErrorText, Hint, Input, PageSection, Segmented, Text} from "../design-system";
 import {type AgentName, agentNames, agentSetups, CutOff, readPort} from "../lib/mcp";
 import {createCutOff, CutOffQuestion} from "./CutOffQuestion";
 import {copySetup, makeMcpKey, mcp, setMcpPort} from "./mcp";

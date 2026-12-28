@@ -11,11 +11,13 @@ import (
 
 	"github.com/modelcontextprotocol/go-sdk/mcp"
 
+	"wayfare/internal/core/agentrules"
 	"wayfare/internal/core/runner"
 	"wayfare/internal/core/sending"
 	"wayfare/internal/services/requests"
 	"wayfare/internal/services/runs"
 	historylog "wayfare/internal/store/history"
+	runlog "wayfare/internal/store/runs"
 	"wayfare/internal/store/storage"
 )
 
@@ -76,6 +78,18 @@ func itemsOf(library storage.Library, collection storage.Collection, in runIn) (
 	return items, nil
 }
 
+// failureOut is a failed step as the agent is told of it.
+func failureOut(step runner.Step, path string, mask agentrules.Mask) failedStep {
+	out := failedStep{Path: path, Iteration: step.Iteration + 1, Failure: mask.Text(step.Failure())}
+	if step.Outcome != nil {
+		sent := sending.Sent(*step.Outcome)
+		out.Status = sent.Response.Status
+		out.Failure = mask.Text(failureOf(sent))
+		out.Tests = slices.DeleteFunc(testsOf(sent, mask), func(t testOut) bool { return t.Passed || t.Skipped })
+	}
+	return out
+}
+
 func (s *AgentService) runCollection(ctx context.Context, c *call, in runIn) (ranOut, error) {
 	library, collection, err := s.library(in.Collection)
 	if err != nil {
@@ -97,12 +111,12 @@ func (s *AgentService) runCollection(ctx context.Context, c *call, in runIn) (ra
 	if err != nil {
 		return ranOut{}, err
 	}
-	in.Iterations = max(in.Iterations, 1)
-	// Each factor is checked first, so that their product cannot overflow.
-	if in.Iterations > runner.MaxSends || in.Iterations*len(items) > runner.MaxSends {
-		return ranOut{}, fmt.Errorf("a run sends at most %d requests", runner.MaxSends)
+	plan := runs.RunPlan{Items: items, Iterations: max(in.Iterations, 1), Delay: in.Delay, StopOnFailure: in.StopOnFailure}
+	// Checked before it is counted, as a plan that is refused sends nothing.
+	if err := plan.Check(); err != nil {
+		return ranOut{}, err
 	}
-	total := in.Iterations * len(items)
+	total := plan.Iterations * len(items)
 	known, err := s.secrets()
 	if err != nil {
 		return ranOut{}, err
@@ -112,9 +126,13 @@ func (s *AgentService) runCollection(ctx context.Context, c *call, in runIn) (ra
 	if err != nil {
 		return ranOut{}, err
 	}
-	if err := s.limit.Take(time.Now(), total); err != nil {
+	// All of the run is counted before it starts, so that the limit does not cut it
+	// off in the middle. What it did not send is given back.
+	counted, sent := time.Now(), 0
+	if err := s.limit.Take(counted, total); err != nil {
 		return ranOut{}, err
 	}
+	defer func() { s.limit.GiveBack(counted, total-sent) }()
 
 	c.progress(ctx, 0, total, "Starting") // So that it is known as a run from the start.
 
@@ -131,6 +149,7 @@ func (s *AgentService) runCollection(ctx context.Context, c *call, in runIn) (ra
 	report := func(step runner.Step) {
 		if step.State == runner.Sending {
 			at = time.Now()
+			sent++
 			return
 		}
 		if step.State == runner.NotRun {
@@ -144,14 +163,13 @@ func (s *AgentService) runCollection(ctx context.Context, c *call, in runIn) (ra
 		if step.Outcome == nil {
 			return
 		}
-		sent := sending.Sent(*step.Outcome)
-		s.remember(append(carriedBy(sent.Response.Hops), setBy(sent, env)...))
-		entry := historylog.Entry{At: at.UnixMilli(), Request: items[step.Index].Request, Status: sent.Response.Status, Duration: sent.Response.Duration}
+		result := sending.Sent(*step.Outcome)
+		s.remember(append(carriedBy(result.Response.Hops), setBy(result, env)...))
+		entry := historylog.Entry{At: at.UnixMilli(), Request: items[step.Index].Request, Status: result.Response.Status, Duration: result.Response.Duration}
 		if err := s.app.History.Add(collection.Name, entry); err != nil && recording == nil {
 			recording = err
 		}
 	}
-	plan := runs.RunPlan{Items: items, Iterations: in.Iterations, Delay: in.Delay, StopOnFailure: in.StopOnFailure}
 	// The screen numbers its runs from 1, so those of agents are below 0.
 	finished, err := s.app.Runs.StartFor(requests.ByAgent(ctx, c.agent), -c.id, in.Folder, plan, with, s.allow, report)
 	if err != nil {
@@ -163,29 +181,19 @@ func (s *AgentService) runCollection(ctx context.Context, c *call, in runIn) (ra
 	if err != nil {
 		return ranOut{}, err
 	}
-	summary := finished.Summary
-	out.runOut = runOut{
-		Number: finished.Number, At: time.Now().UnixMilli() - summary.Millis, Folder: in.Folder, Environment: env.Name,
-		Passed: summary.Passed, Failed: summary.Failed, NotRun: summary.NotRun,
-		TestsPassed: summary.TestsPassed, TestsFailed: summary.TestsFailed, Stopped: summary.Stopped,
-	}
+	out.runOut = outOf(runlog.Run{
+		Number: finished.Number, At: time.Now().UnixMilli() - finished.Summary.Millis,
+		Folder: in.Folder, Environment: env.Name, Summary: finished.Summary,
+	})
 	if finished.Problem != "" {
 		out.Warnings = append(out.Warnings, "The run could not be kept: "+finished.Problem)
 	}
 	if recording != nil {
 		out.Warnings = append(out.Warnings, "Not every send could be recorded in the history: "+recording.Error())
 	}
-	for i := range out.Warnings {
-		out.Warnings[i] = mask.Text(out.Warnings[i])
-	}
+	out.Warnings = masked(out.Warnings, mask)
 	for _, step := range failed {
-		one := failedStep{Path: items[step.Index].Path, Iteration: step.Iteration + 1, Failure: mask.Text(step.Failure())}
-		if step.Outcome != nil {
-			one.Status = step.Outcome.Response.Status
-			one.Failure = mask.Text(failureOf(sending.Sent(*step.Outcome)))
-			one.Tests = slices.DeleteFunc(testsOf(sending.Sent(*step.Outcome), mask), func(t testOut) bool { return t.Passed || t.Skipped })
-		}
-		out.Failures = append(out.Failures, one)
+		out.Failures = append(out.Failures, failureOut(step, items[step.Index].Path, mask))
 	}
 	return out, nil
 }

@@ -46,11 +46,25 @@ func TestRunsACollection(t *testing.T) {
 		t.Errorf("one request three times: %+v", out)
 	}
 	k.refused("run_collection", args{"collection": login.Collection, "paths": []string{"../x"}}, "no request")
-	k.refused("run_collection", args{"collection": login.Collection, "iterations": 1 << 62}, "at most")
+	k.refused("run_collection", args{"collection": login.Collection, "iterations": 1 << 62}, "from 1 to 1000")
 	k.refused("run_collection", args{"collection": "None"}, "no collection")
 	k.refused("run_collection", args{"collection": ""}, "name the collection")
 	k.must(k.limit.Take(time.Now(), agentrules.MaxPerHour-10))
 	k.refused("run_collection", args{"collection": login.Collection, "iterations": 4}, "in an hour")
+}
+
+func TestCountsOnlyWhatARunSends(t *testing.T) {
+	server, calls := echo(t)
+	k := newKit(t)
+	one := k.save("", storage.Request{Name: "a", URL: byName(server), Tests: "wa.test('no', () => { throw new Error('x'); })"})
+	k.on()
+	k.refused("run_collection", args{"collection": one.Collection, "iterations": 5000}, "from 1 to 1000")
+	k.ask("run_collection", args{"collection": one.Collection, "iterations": 1000, "stopOnFailure": true}, nil)
+	status, err := k.Status()
+	k.must(err)
+	if status.Sent != 1 || calls.Load() != 1 {
+		t.Errorf("sent %d, counted %d", calls.Load(), status.Sent)
+	}
 }
 
 func TestSaysHowFarARunIsAndStopsIt(t *testing.T) {

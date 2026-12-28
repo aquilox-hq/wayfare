@@ -16,9 +16,14 @@ const LocalServer = "localhost"
 // defaultPorts are left out of a server's name, as they are of an address.
 var defaultPorts = map[string]string{"http": "80", "https": "443"}
 
-// HostOf is the host of an address in one spelling, without its port.
+// HostOf is the host of an address in one spelling, without its port. This
+// computer has many names, such as 127.0.0.1 and ::1, and each gives LocalServer.
 func HostOf(u *url.URL) string {
-	return strings.TrimSuffix(strings.ToLower(u.Hostname()), ".")
+	host := strings.TrimSuffix(strings.ToLower(u.Hostname()), ".")
+	if ip := net.ParseIP(host); ip != nil && ip.IsLoopback() {
+		return LocalServer
+	}
+	return host
 }
 
 // ServerOf names the server of an address as a list of servers holds it:
@@ -27,7 +32,7 @@ func HostOf(u *url.URL) string {
 // in the open.
 func ServerOf(u *url.URL) string {
 	host, scheme := HostOf(u), strings.ToLower(u.Scheme)
-	if isLocal(host) {
+	if host == LocalServer {
 		return LocalServer
 	}
 	if strings.Contains(host, ":") {
@@ -37,14 +42,6 @@ func ServerOf(u *url.URL) string {
 		host += ":" + port
 	}
 	return scheme + "://" + host
-}
-
-func isLocal(host string) bool {
-	if host == "localhost" {
-		return true
-	}
-	ip := net.ParseIP(host)
-	return ip != nil && ip.IsLoopback()
 }
 
 // Verdict says whether agents may send to a server.

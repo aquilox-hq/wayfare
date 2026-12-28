@@ -94,13 +94,6 @@ func (s *AgentService) suggested() ([]string, error) {
 // requests use, so that the user can set up an agent and change the list before
 // turning the server on.
 func (s *AgentService) Enable(enabled bool) error {
-	var suggested []string
-	if enabled {
-		var err error
-		if suggested, err = s.suggested(); err != nil {
-			return err
-		}
-	}
 	setup, err := s.configure(func(setup *agentfile.Setup) error {
 		setup.Enabled = enabled
 		if !enabled {
@@ -111,6 +104,10 @@ func (s *AgentService) Enable(enabled bool) error {
 			setup.Key = agentfile.NewKey()
 		}
 		if !setup.Listed {
+			suggested, err := s.suggested()
+			if err != nil {
+				return err
+			}
 			setup.Listed, setup.Servers = true, suggested
 		}
 		return nil

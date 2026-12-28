@@ -183,6 +183,11 @@ func TestLeavesProtectedServersAlone(t *testing.T) {
 			t.Errorf("with %q: got %+v", env, out)
 		}
 	}
+	var out sendOut
+	k.ask("send_request", args{"collection": one.Collection, "request": args{"url": server.URL}}, &out)
+	if !strings.Contains(out.Failure, "protected") {
+		t.Errorf("by its other name, %s: got %+v", server.URL, out)
+	}
 	k.use(live)
 	k.refused("send_request", args{"path": one.Path}, "protected")
 	if calls.Load() != 0 {

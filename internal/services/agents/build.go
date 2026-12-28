@@ -176,23 +176,29 @@ func (s *AgentService) saveRequest(_ context.Context, c *call, in saveIn) (reque
 		return requestOut{}, err
 	}
 	c.on(one.Request.Name)
-	if in.Revision != revisionOf(one.Request) {
-		return requestOut{}, errors.New("the request is not as you read it, or you gave no revision; read it again with get_request, and make your change to that")
-	}
-	request, err := in.Request.apply(one.Request, mask)
-	if err != nil {
-		return requestOut{}, err
-	}
-	// A secret that the user typed for one server is not for another that an agent
-	// puts in its place.
-	if field := request.SecretField(); field != nil && !storage.OnlyVariables(*field) && !typedsecrets.SameUse(one.Request, request) {
-		*field = ""
-	}
 	err = s.change(c, []string{inCollections(one.Collection)}, changedCollections, func() (err error) {
-		if one, err = s.app.Collections.Update(one.Path, request); err != nil || request.Name == one.Request.Name {
+		var name string
+		one, err = s.app.Collections.Change(one.Path, func(now storage.Request) (storage.Request, error) {
+			// Looked at only here, as the user may save it while this waits for its turn.
+			if in.Revision != revisionOf(now) {
+				return now, errors.New("the request is not as you read it, or you gave no revision; read it again with get_request, and make your change to that")
+			}
+			next, err := in.Request.apply(now, mask)
+			if err != nil {
+				return now, err
+			}
+			// A secret that the user typed for one server is not for another that an
+			// agent puts in its place.
+			if field := next.SecretField(); field != nil && !storage.OnlyVariables(*field) && !typedsecrets.SameUse(now, next) {
+				*field = ""
+			}
+			name = next.Name
+			return next, nil
+		})
+		if err != nil || name == one.Request.Name {
 			return err
 		}
-		one, err = s.app.Collections.Rename(one.Path, request.Name)
+		one, err = s.app.Collections.Rename(one.Path, name)
 		return err
 	})
 	if err != nil {

@@ -38,13 +38,13 @@ Enable it in Settings → Extensions → MCP server. This does not turn it on. W
 - The server is off until you enable it and turn it on. Disabling it also turns it off.
 - Only programs on your own computer can reach it.
 - Each call needs a key that Wayfare makes. A new key cuts off every agent that has the old one.
-- Web pages are refused, even one that has the key.
+- Web pages are refused, even one that has the key, or one that your own computer serves.
 
 ### Send where it likes
 
 - An agent sends only to servers on your list. Any other server is refused, and waits under Servers in the dialog until you allow it.
 - Wayfare checks the address that is really used: after variables are filled in, after scripts, at each redirect, and when a token is fetched.
-- Protected environments are refused. So are the servers named in them, even if they are on your list.
+- Protected environments are refused. So are the servers named in them, even if they are on your list. If one names a server on your own computer, by any name such as `localhost` or `127.0.0.1`, agents cannot send to your computer at all, whatever the port.
 - Agents can send 5,000 requests in an hour, all together. Then they stop until you press Allow more, under Servers, or the hour is over.
 
 ### Read your secrets

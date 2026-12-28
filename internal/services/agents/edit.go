@@ -55,22 +55,38 @@ func (e *editor) text(field, was string, now *string) string {
 	return was
 }
 
+// rows returns what a table becomes. A row that is given back as it was read keeps
+// its value. Rows with one name and different secrets look the same to an agent, so
+// each is given back once, in their order.
 func (e *editor) rows(field string, was []storage.Row, now []row) []storage.Row {
 	var out []storage.Row
+	left := slices.Clone(was) // The rows that were not given back yet.
 	for _, r := range now {
-		at := slices.IndexFunc(was, func(old storage.Row) bool {
+		at := slices.IndexFunc(left, func(old storage.Row) bool {
 			return old.Key == r.Name && old.File == r.File && e.mask.Text(old.Value) == r.Value
 		})
+		var old storage.Row
 		value := r.Value
 		switch {
 		case at >= 0:
-			value = was[at].Value
+			old = left[at]
+			value = old.Value
+			left = slices.Delete(left, at, at+1)
 		case r.File:
 			e.fail("%s: only the user can choose a file to send, in Wayfare", field)
 		default:
 			value = e.text(field, "", &r.Value)
 		}
-		out = append(out, storage.Row{Key: r.Name, Value: value, Description: r.Description, Off: r.Off, File: r.File})
+		description := e.text("the description of "+field, old.Description, &r.Description)
+		out = append(out, storage.Row{Key: r.Name, Value: value, Description: description, Off: r.Off, File: r.File})
+	}
+	// If only some of the rows that look the same came back, it is not known which.
+	for _, gone := range left {
+		if slices.ContainsFunc(out, func(kept storage.Row) bool {
+			return kept.Key == gone.Key && kept.File == gone.File && kept.Value != gone.Value && e.mask.Text(kept.Value) == e.mask.Text(gone.Value)
+		}) {
+			e.fail("%s: there are several named %s whose values are not shown to you, so give back all of them or none", field, gone.Key)
+		}
 	}
 	return out
 }
@@ -134,14 +150,14 @@ func (e *editor) signIn(was storage.SignIn, now signIn) storage.SignIn {
 	case storage.AuthBasic:
 		out.Basic = engine.BasicAuth{Username: e.text("the username", was.Basic.Username, &now.Username), Password: e.secret(was.Basic.Password, now.Password)}
 	case storage.AuthAPIKey:
-		out.APIKey = engine.APIKey{Name: now.KeyName, Value: e.secret(was.APIKey.Value, now.KeyValue), In: engine.InHeader}
+		out.APIKey = engine.APIKey{Name: e.text("the name of the key", was.APIKey.Name, &now.KeyName), Value: e.secret(was.APIKey.Value, now.KeyValue), In: engine.InHeader}
 		if now.In == string(engine.InQuery) {
 			out.APIKey.In = engine.InQuery
 		}
 	case storage.AuthOAuth2:
 		out.OAuth2 = engine.OAuth2{
 			TokenURL: e.text("the token URL", was.OAuth2.TokenURL, &now.TokenURL), ClientID: e.text("the client ID", was.OAuth2.ClientID, &now.ClientID),
-			ClientSecret: e.secret(was.OAuth2.ClientSecret, now.Secret), Scope: now.Scope, In: engine.ClientInHeader,
+			ClientSecret: e.secret(was.OAuth2.ClientSecret, now.Secret), Scope: e.text("the scope", was.OAuth2.Scope, &now.Scope), In: engine.ClientInHeader,
 		}
 		if now.In == string(engine.ClientInBody) {
 			out.OAuth2.In = engine.ClientInBody

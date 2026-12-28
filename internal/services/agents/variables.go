@@ -109,29 +109,18 @@ func (s *AgentService) setVariables(_ context.Context, c *call, in variablesIn) 
 		return variablesOut{}, err
 	}
 	c.on(e.Name)
-	// Tried on a copy first, so that what is refused does not write the file.
-	trial := e
-	trial.Variables = slices.Clone(e.Variables)
-	if err := setIn(&trial, in.Variables); err != nil {
-		return variablesOut{}, err
-	}
-	var refused error
 	err = s.change(c, []string{inEnvironments(e.ID)}, changedEnvironments, func() error {
-		err := s.app.Environments.Change(e.ID, func(fresh *environment.Environment) {
-			// Checked again, on the file as it is now.
-			before := *fresh
-			before.Variables = slices.Clone(fresh.Variables)
+		return s.app.Environments.Change(e.ID, func(fresh *environment.Environment) error {
+			// The user may have protected it since it was looked up.
 			if fresh.Protected {
-				refused = fmt.Errorf("the environment %q is protected, so agents cannot use or change it", fresh.Name)
-			} else {
-				refused = setIn(fresh, in.Variables)
+				return isProtected(*fresh)
 			}
-			if refused != nil {
-				*fresh = before
+			if err := setIn(fresh, in.Variables); err != nil {
+				return err
 			}
 			e = *fresh
+			return nil
 		})
-		return errors.Join(refused, err)
 	})
 	if err != nil {
 		return variablesOut{}, err

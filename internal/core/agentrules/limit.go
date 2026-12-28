@@ -34,6 +34,20 @@ func (l *Limit) Take(now time.Time, count int) error {
 	return nil
 }
 
+// GiveBack takes off what Take counted at a time but was not sent after all, as
+// when a run was stopped.
+func (l *Limit) GiveBack(at time.Time, count int) {
+	l.mu.Lock()
+	defer l.mu.Unlock()
+	// After a Reset, there is nothing to take it off.
+	for i := range l.sends {
+		if l.sends[i].at.Equal(at) {
+			l.sends[i].count -= count
+			return
+		}
+	}
+}
+
 // Sent is how many were counted in the hour before now.
 func (l *Limit) Sent(now time.Time) int {
 	l.mu.Lock()

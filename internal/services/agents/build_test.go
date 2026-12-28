@@ -7,6 +7,7 @@ import (
 	"strings"
 	"testing"
 
+	"wayfare/internal/core/engine"
 	"wayfare/internal/store/environment"
 	"wayfare/internal/store/storage"
 )
@@ -142,6 +143,60 @@ func TestSavesARequest(t *testing.T) {
 	k.refused("rename", args{"path": one.Collection, "name": "../out"}, "cannot be used")
 }
 
+func TestAUserSaveIsNotLostWhileAnAgentWaits(t *testing.T) {
+	k := newKit(t)
+	one := k.save("", storage.Request{Name: "a", URL: "https://a.test"})
+	k.on()
+	var read requestOut
+	k.ask("get_request", args{"path": one.Path}, &read)
+	k.changeMu.Lock() // The change of another agent is going on.
+	ended := make(chan struct{})
+	go func() {
+		defer close(ended)
+		k.refused("save_request", args{"path": one.Path, "revision": read.Revision, "request": args{"url": "https://agent.test"}}, "not as you read it")
+	}()
+	k.waitFor("a")
+	// The call has read the listing by the time it says what it works on.
+	mine := one.Request
+	mine.URL = "https://user.test"
+	_, err := k.app.Collections.Update(one.Path, mine)
+	k.changeMu.Unlock()
+	<-ended
+	k.must(err)
+	library, err := k.app.Collections.List()
+	k.must(err)
+	if got := library.Requests[0].Request.URL; got != "https://user.test" {
+		t.Errorf("the user's change was lost: %s", got)
+	}
+}
+
+func TestGivesBackWhatItCannotSee(t *testing.T) {
+	k := newKit(t)
+	k.environment("Local", false, environment.Variable{Key: "a", Value: "secret-one", Secret: true}, environment.Variable{Key: "b", Value: "secret-two", Secret: true})
+	headers := []storage.Row{{Key: "X", Value: "secret-one", Description: "not secret-two"}, {Key: "X", Value: "secret-two"}, {Key: "Y", Value: "1"}}
+	one := k.save("", storage.Request{Name: "a", URL: "https://a.test", Headers: headers, Auth: storage.AuthOAuth2, OAuth2: engine.OAuth2{TokenURL: "https://a.test", ClientSecret: "{{a}}", Scope: "secret-one"}})
+	k.on()
+	now := func() storage.Request {
+		library, err := k.app.Collections.List()
+		k.must(err)
+		return library.Requests[0].Request
+	}
+	var read requestOut
+	if text := k.ask("get_request", args{"path": one.Path}, &read); strings.Contains(text, "secret-one") || strings.Contains(text, "secret-two") {
+		t.Errorf("a secret was given away: %s", text)
+	}
+	k.ask("save_request", args{"path": one.Path, "revision": read.Revision, "request": args{"headers": read.Request.Headers, "signIn": read.Request.SignIn}}, &read)
+	if got := now(); !slices.Equal(got.Headers, headers) || got.OAuth2.Scope != "secret-one" {
+		t.Errorf("got %+v", got)
+	}
+	// Which of the two is meant is not known.
+	k.refused("save_request", args{"path": one.Path, "revision": read.Revision, "request": args{"headers": read.Request.Headers[1:]}}, "all of them or none")
+	k.ask("save_request", args{"path": one.Path, "revision": read.Revision, "request": args{"headers": read.Request.Headers[2:]}}, nil)
+	if got := now(); !slices.Equal(got.Headers, headers[2:]) {
+		t.Errorf("got %+v", got.Headers)
+	}
+}
+
 func TestNoWayToReadASecretVariable(t *testing.T) {
 	k := newKit(t)
 	k.environment("Local", false, environment.Variable{Key: "secret", Value: "hidden-value", Secret: true})
@@ -256,7 +311,7 @@ func TestUndoesAVariableThoughAnotherChangedSince(t *testing.T) {
 	k.on()
 	k.ask("set_variables", args{"environment": "Local", "variables": []args{{"name": "a", "value": "2"}}}, nil)
 	// A login that the user sends saves its token.
-	k.must(k.app.Environments.Change(e.ID, func(e *environment.Environment) { e.Set("token", "new-token") }))
+	k.must(k.app.Environments.Change(e.ID, func(e *environment.Environment) error { e.Set("token", "new-token"); return nil }))
 	k.ask("undo_change", args{"id": 1}, nil)
 	list, err := k.app.Environments.List()
 	k.must(err)
@@ -265,7 +320,7 @@ func TestUndoesAVariableThoughAnotherChangedSince(t *testing.T) {
 	}
 
 	k.ask("set_variables", args{"environment": "Local", "variables": []args{{"name": "a", "value": "2"}}}, nil)
-	k.must(k.app.Environments.Change(e.ID, func(e *environment.Environment) { e.Protected = true }))
+	k.must(k.app.Environments.Change(e.ID, func(e *environment.Environment) error { e.Protected = true; return nil }))
 	if text, failed := k.try("undo_change", args{"id": 2}); !failed || !strings.Contains(text, "protected") {
 		t.Errorf("an agent changed a protected environment by undoing: %s", text)
 	}

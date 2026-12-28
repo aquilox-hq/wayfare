@@ -153,6 +153,34 @@ func (s *CollectionService) Create(collection, folder string, request storage.Re
 func (s *CollectionService) Update(path string, request storage.Request) (storage.Saved, error) {
 	s.mu.Lock()
 	defer s.mu.Unlock()
+	return s.update(path, request)
+}
+
+// Change edits a saved request as it is on disk now, and saves it. Reading and
+// writing happen under one lock, so that a save of the user cannot land in between
+// and be lost. An error from edit leaves the request as it is. It is for the agent
+// service, not the frontend.
+//
+//wails:ignore
+func (s *CollectionService) Change(path string, edit func(storage.Request) (storage.Request, error)) (storage.Saved, error) {
+	s.mu.Lock()
+	defer s.mu.Unlock()
+	now, err := s.store.Get(path)
+	if err != nil {
+		return storage.Saved{}, err
+	}
+	if now, err = s.withSecret(now); err != nil {
+		return storage.Saved{}, err
+	}
+	next, err := edit(now.Request)
+	if err != nil {
+		return storage.Saved{}, err
+	}
+	return s.update(path, next)
+}
+
+// update is Update for a caller that holds the lock.
+func (s *CollectionService) update(path string, request storage.Request) (storage.Saved, error) {
 	// Kept first, so that if it cannot be, the file is as it was.
 	if err := s.typed.Keep(path, request); err != nil {
 		return storage.Saved{}, err
@@ -246,6 +274,8 @@ func (s *CollectionService) DeleteFolder(folder string) error {
 // SetSignIn sets how a collection, or a folder given as collection/folder, signs
 // in.
 func (s *CollectionService) SetSignIn(path string, signIn storage.SignIn) error {
+	s.mu.Lock()
+	defer s.mu.Unlock()
 	return s.store.SetSignIn(path, signIn)
 }
 

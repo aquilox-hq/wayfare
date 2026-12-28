@@ -1,6 +1,5 @@
 import {createEffect, For, Show} from "solid-js";
-import {Button, Card, EmptyState, ErrorText, Text} from "../design-system";
-import {PageSection} from "../extensions/PageSection";
+import {Button, Card, EmptyState, ErrorText, PageSection, Text} from "../design-system";
 import {errorSentence} from "../lib/errors";
 import {clock, dayOf} from "../lib/format";
 import {progressOf, workOf} from "../lib/mcp";

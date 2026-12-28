@@ -107,13 +107,14 @@ func (d details) masked(m agentrules.Mask) details {
 	hide := func(rows []row) []row {
 		rows = slices.Clone(rows)
 		for i := range rows {
-			rows[i].Value = m.Text(rows[i].Value)
+			rows[i].Value, rows[i].Description = m.Text(rows[i].Value), m.Text(rows[i].Description)
 		}
 		return rows
 	}
 	d.URL, d.Before, d.Tests = m.Text(d.URL), m.Text(d.Before), m.Text(d.Tests)
 	d.Params, d.Headers, d.Body.Fields, d.Body.Text = hide(d.Params), hide(d.Headers), hide(d.Body.Fields), m.Text(d.Body.Text)
 	d.SignIn.Username, d.SignIn.ClientID, d.SignIn.TokenURL = m.Text(d.SignIn.Username), m.Text(d.SignIn.ClientID), m.Text(d.SignIn.TokenURL)
+	d.SignIn.KeyName, d.SignIn.Scope = m.Text(d.SignIn.KeyName), m.Text(d.SignIn.Scope)
 	return d
 }
 

@@ -37,7 +37,7 @@ func (s *AgentService) environmentNamed(name string) (environment.Environment, e
 			continue
 		}
 		if e.Protected {
-			return environment.Environment{}, fmt.Errorf("the environment %q is protected, so agents cannot use or change it", e.Name)
+			return environment.Environment{}, isProtected(e)
 		}
 		return e, nil
 	}
@@ -45,6 +45,11 @@ func (s *AgentService) environmentNamed(name string) (environment.Environment, e
 		return environment.Environment{}, nil // The one in use was deleted, as for the user.
 	}
 	return environment.Environment{}, fmt.Errorf("there is no environment %q; list_environments gives their names", name)
+}
+
+// isProtected is the error of a protected environment.
+func isProtected(e environment.Environment) error {
+	return fmt.Errorf("the environment %q is protected, so agents cannot use or change it", e.Name)
 }
 
 // servers are those that agents may send to now, and may not.

@@ -1,7 +1,6 @@
 import {createSignal, For, Match, Show, Switch as Choose} from "solid-js";
 import {AgentService, type Done} from "../../bindings/wayfare/internal/services/agents";
-import {Button, Divided, EmptyState, ErrorText, Loading, Pill, Text} from "../design-system";
-import {createKeepingFocus} from "../extensions/keepFocus";
+import {Button, createKeepingFocus, Divided, EmptyState, ErrorText, Loading, Pill, Text} from "../design-system";
 import {ago} from "../lib/format";
 import {createLoad} from "../load";
 import {agentChanges, undoChange} from "./mcp";

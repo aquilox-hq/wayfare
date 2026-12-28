@@ -1,13 +1,13 @@
-import {createEffect, createMemo, createSignal, flush, For, onSettled, Show} from "solid-js";
+import {createMemo, createSignal, For, onSettled, Show} from "solid-js";
 import {findCommands, type Command, type CommandGroup} from "./commands";
-import {Bar, EmptyState, Floating, Icon, IconName, Input, Kbd, listRow, MethodTag, onEscape, shownModal, Text} from "../design-system";
+import {Bar, EmptyState, Floating, Icon, IconName, Input, Kbd, listRow, MethodTag, shownModal, Text} from "../design-system";
+import {createListPicker} from "./listPicker";
 import {Key} from "./shortcuts";
 
 const LIST = 'command-list';
 
 // the keys the list answers to, along its foot
 const keys = [['↑↓', 'Move'], ['↵', 'Open'], ['Esc', 'Close'], ['/', 'Commands']];
-const optionId = (index: number) => `${LIST}-${index}`;
 
 /**
  * The top bar's search field. What is typed finds requests and commands in the
@@ -20,10 +20,7 @@ export function CommandPalette(props: {query: string; onQuery: (query: string) =
     let root!: HTMLDivElement;
     let input!: HTMLInputElement;
     const [open, setOpen] = createSignal(false);
-    const [picked, setPicked] = createSignal(0);
     const found = createMemo(() => (open() ? findCommands(props.query) : []));
-    // the list can shrink under the highlight
-    const current = () => Math.min(picked(), found().length - 1);
     const groups = createMemo(() => {
         const list: {name: CommandGroup; items: {command: Command; index: number}[]}[] = [];
         found().forEach((command, index) => {
@@ -33,12 +30,6 @@ export function CommandPalette(props: {query: string; onQuery: (query: string) =
         return list;
     });
 
-    const show = () => {
-        if (open()) return;
-        setPicked(0);
-        setOpen(true);
-    };
-
     /** Closes the search: the list goes and the field is emptied. */
     const dismiss = () => {
         setOpen(false);
@@ -46,18 +37,16 @@ export function CommandPalette(props: {query: string; onQuery: (query: string) =
         input.blur();
     };
 
-    // The field closes the list as it loses the focus. The list can also be open without the focus
-    // in the field, so Escape and a press elsewhere close it by themselves.
-    createEffect(open, (isOpen) => {
-        if (!isOpen) return;
-        const outside = (e: Event) => { if (!root.contains(e.target as Node)) setOpen(false); };
-        const endEscape = onEscape(dismiss);
-        document.addEventListener('pointerdown', outside, true);
-        return () => {
-            endEscape();
-            document.removeEventListener('pointerdown', outside, true);
-        };
+    // the field also closes the list as it loses the focus
+    const {current, setPicked, optionId, move} = createListPicker({
+        id: LIST, count: () => found().length, open, root: () => root, onEscape: dismiss, onOutside: () => setOpen(false),
     });
+
+    const show = () => {
+        if (open()) return;
+        setPicked(0);
+        setOpen(true);
+    };
 
     const run = (command: Command) => {
         if (command.complete !== undefined) {
@@ -70,14 +59,6 @@ export function CommandPalette(props: {query: string; onQuery: (query: string) =
         // first, so that a dialog the command opens does not hand the focus back here
         input.blur();
         command.run();
-    };
-
-    const move = (step: number) => {
-        const length = found().length;
-        if (!length) return;
-        setPicked((current() + step + length) % length);
-        flush(); // the highlight is read back below
-        document.getElementById(optionId(current()))?.scrollIntoView({block: 'nearest'});
     };
 
     onSettled(() => {

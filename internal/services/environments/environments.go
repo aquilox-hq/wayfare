@@ -109,18 +109,20 @@ func (s *EnvironmentService) Load(id string) (environment.Environment, error) {
 
 // Change edits an environment as it is on disk now and saves it. Reading and
 // writing happen under one lock, so that a save from the Environments dialog,
-// or from another send's script, cannot land in between and be lost. It is for
-// the request service, not the frontend.
+// or from another send's script, cannot land in between and be lost. An error from
+// edit leaves the file as it is. It is for the other services, not the frontend.
 //
 //wails:ignore
-func (s *EnvironmentService) Change(id string, edit func(*environment.Environment)) error {
+func (s *EnvironmentService) Change(id string, edit func(*environment.Environment) error) error {
 	s.mu.Lock()
 	defer s.mu.Unlock()
 	e, err := s.existing(id)
 	if err != nil {
 		return err
 	}
-	edit(&e)
+	if err := edit(&e); err != nil {
+		return err
+	}
 	return s.store.Save(e)
 }
 

@@ -35,6 +35,15 @@ func TestSendsOnlyToListedServers(t *testing.T) {
 			t.Errorf("%s: got %d, want %d", address, got, want)
 		}
 	}
+	for _, name := range []string{"localhost:3000", "127.0.0.1", "127.0.0.2:9", "[::1]:3000", "LOCALHOST."} {
+		protected, _ := url.Parse("http://" + name)
+		for _, other := range []string{"http://localhost:3000", "http://127.0.0.1:3000", "http://[::1]:3000"} {
+			u, _ := url.Parse(other)
+			if got := (Servers{Listed: []string{LocalServer}, Protected: []string{HostOf(protected)}}).Judge(u); got != Protected {
+				t.Errorf("%s, with %s protected: got %d", other, name, got)
+			}
+		}
+	}
 	local, _ := url.Parse("http://localhost:3000")
 	if got := (Servers{}).Judge(local); got != Unlisted {
 		t.Errorf("localhost taken off the list: got %d", got)
@@ -78,7 +87,15 @@ func TestStopsALoop(t *testing.T) {
 	if err := l.Take(start.Add(time.Hour), MaxPerHour); err == nil {
 		t.Error("the limit was passed")
 	}
+	l.GiveBack(start.Add(time.Hour), 60)
+	if got := l.Sent(start.Add(time.Hour)); got != 41 {
+		t.Errorf("after 60 of 101 were given back: got %d", got)
+	}
 	l.Reset()
+	l.GiveBack(start.Add(time.Hour), 40)
+	if got := l.Sent(start.Add(time.Hour)); got != 0 {
+		t.Errorf("given back after a reset: got %d", got)
+	}
 	if err := l.Take(start.Add(time.Hour), MaxPerHour); err != nil {
 		t.Errorf("after a reset: %v", err)
 	}
