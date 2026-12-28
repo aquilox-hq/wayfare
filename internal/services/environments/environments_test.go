@@ -35,7 +35,7 @@ func TestAnEnvironmentThatIsGoneIsRefused(t *testing.T) {
 	if _, err := s.Duplicate("gone"); !errors.Is(err, errGone) {
 		t.Errorf("duplicate: %v", err)
 	}
-	if err := s.Change("gone", func(*environment.Environment) {}); !errors.Is(err, errGone) {
+	if err := s.Change("gone", func(*environment.Environment) error { return nil }); !errors.Is(err, errGone) {
 		t.Errorf("change: %v", err)
 	}
 }

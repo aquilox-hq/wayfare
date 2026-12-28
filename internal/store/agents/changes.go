@@ -123,6 +123,23 @@ type state struct {
 // cannot be, nothing is changed. A change that did nothing is not kept. It returns
 // what was changed.
 func (c Changes) Do(change Change, do func() error) (Change, error) {
+	return c.make(change, func() (*Rename, error) { return nil, do() })
+}
+
+// DoRename makes a change that is a rename, which do makes and describes.
+func (c Changes) DoRename(change Change, do func() (Rename, error)) error {
+	_, err := c.make(change, func() (*Rename, error) {
+		renamed, err := do()
+		if err != nil {
+			return nil, err
+		}
+		return &renamed, nil
+	})
+	return err
+}
+
+// make is Do, for a change that may be a rename, which do then returns.
+func (c Changes) make(change Change, do func() (*Rename, error)) (Change, error) {
 	if err := c.finish(); err != nil {
 		return Change{}, err
 	}
@@ -143,33 +160,13 @@ func (c Changes) Do(change Change, do func() error) (Change, error) {
 		return Change{}, fmt.Errorf("nothing was changed, as a copy could not be made: %w", err)
 	}
 	// A change that failed may have done a part, which is then kept.
-	failed := do()
+	renamed, failed := do()
+	change.Renamed = renamed
 	change, err = c.end(change, before)
 	if err := errors.Join(failed, err); err != nil {
 		return change, err
 	}
 	return change, c.trim()
-}
-
-// DoRename makes a change that is a rename, which do makes and describes.
-func (c Changes) DoRename(change Change, do func() (Rename, error)) error {
-	_, err := c.Do(change, func() error {
-		renamed, err := do()
-		if err != nil {
-			return err
-		}
-		ids, err := c.ids()
-		if err != nil {
-			return err
-		}
-		kept, err := c.load(ids[len(ids)-1])
-		if err != nil {
-			return err
-		}
-		kept.Renamed = &renamed
-		return c.write(kept)
-	})
-	return err
 }
 
 // end writes what a change did, now that it is made.
@@ -178,16 +175,12 @@ func (c Changes) end(change Change, before state) (Change, error) {
 	if err != nil {
 		return Change{}, err
 	}
-	now, err := c.load(change.ID)
-	if err != nil {
-		return Change{}, err
+	change.Pending = false
+	change.Files, change.Secrets = differences(before, after)
+	if len(change.Files) == 0 && len(change.Secrets) == 0 && change.Renamed == nil {
+		return change, c.remove(change.ID)
 	}
-	now.Pending = false
-	now.Files, now.Secrets = differences(before, after)
-	if len(now.Files) == 0 && len(now.Secrets) == 0 && now.Renamed == nil {
-		return now, c.remove(change.ID)
-	}
-	return now, c.write(now)
+	return change, c.write(change)
 }
 
 // finish ends a change that was not, as when the app was closed in the middle of

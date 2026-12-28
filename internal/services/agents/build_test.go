@@ -311,7 +311,7 @@ func TestUndoesAVariableThoughAnotherChangedSince(t *testing.T) {
 	k.on()
 	k.ask("set_variables", args{"environment": "Local", "variables": []args{{"name": "a", "value": "2"}}}, nil)
 	// A login that the user sends saves its token.
-	k.must(k.app.Environments.Change(e.ID, func(e *environment.Environment) { e.Set("token", "new-token") }))
+	k.must(k.app.Environments.Change(e.ID, func(e *environment.Environment) error { e.Set("token", "new-token"); return nil }))
 	k.ask("undo_change", args{"id": 1}, nil)
 	list, err := k.app.Environments.List()
 	k.must(err)
@@ -320,7 +320,7 @@ func TestUndoesAVariableThoughAnotherChangedSince(t *testing.T) {
 	}
 
 	k.ask("set_variables", args{"environment": "Local", "variables": []args{{"name": "a", "value": "2"}}}, nil)
-	k.must(k.app.Environments.Change(e.ID, func(e *environment.Environment) { e.Protected = true }))
+	k.must(k.app.Environments.Change(e.ID, func(e *environment.Environment) error { e.Protected = true; return nil }))
 	if text, failed := k.try("undo_change", args{"id": 2}); !failed || !strings.Contains(text, "protected") {
 		t.Errorf("an agent changed a protected environment by undoing: %s", text)
 	}

@@ -11,11 +11,13 @@ import (
 
 	"github.com/modelcontextprotocol/go-sdk/mcp"
 
+	"wayfare/internal/core/agentrules"
 	"wayfare/internal/core/runner"
 	"wayfare/internal/core/sending"
 	"wayfare/internal/services/requests"
 	"wayfare/internal/services/runs"
 	historylog "wayfare/internal/store/history"
+	runlog "wayfare/internal/store/runs"
 	"wayfare/internal/store/storage"
 )
 
@@ -74,6 +76,18 @@ func itemsOf(library storage.Library, collection storage.Collection, in runIn) (
 		items = append(items, runs.RunItem{Path: one.Path, Request: one.Request, Inherits: inherits})
 	}
 	return items, nil
+}
+
+// failureOut is a failed step as the agent is told of it.
+func failureOut(step runner.Step, path string, mask agentrules.Mask) failedStep {
+	out := failedStep{Path: path, Iteration: step.Iteration + 1, Failure: mask.Text(step.Failure())}
+	if step.Outcome != nil {
+		sent := sending.Sent(*step.Outcome)
+		out.Status = sent.Response.Status
+		out.Failure = mask.Text(failureOf(sent))
+		out.Tests = slices.DeleteFunc(testsOf(sent, mask), func(t testOut) bool { return t.Passed || t.Skipped })
+	}
+	return out
 }
 
 func (s *AgentService) runCollection(ctx context.Context, c *call, in runIn) (ranOut, error) {
@@ -167,29 +181,19 @@ func (s *AgentService) runCollection(ctx context.Context, c *call, in runIn) (ra
 	if err != nil {
 		return ranOut{}, err
 	}
-	summary := finished.Summary
-	out.runOut = runOut{
-		Number: finished.Number, At: time.Now().UnixMilli() - summary.Millis, Folder: in.Folder, Environment: env.Name,
-		Passed: summary.Passed, Failed: summary.Failed, NotRun: summary.NotRun,
-		TestsPassed: summary.TestsPassed, TestsFailed: summary.TestsFailed, Stopped: summary.Stopped,
-	}
+	out.runOut = outOf(runlog.Run{
+		Number: finished.Number, At: time.Now().UnixMilli() - finished.Summary.Millis,
+		Folder: in.Folder, Environment: env.Name, Summary: finished.Summary,
+	})
 	if finished.Problem != "" {
 		out.Warnings = append(out.Warnings, "The run could not be kept: "+finished.Problem)
 	}
 	if recording != nil {
 		out.Warnings = append(out.Warnings, "Not every send could be recorded in the history: "+recording.Error())
 	}
-	for i := range out.Warnings {
-		out.Warnings[i] = mask.Text(out.Warnings[i])
-	}
+	out.Warnings = masked(out.Warnings, mask)
 	for _, step := range failed {
-		one := failedStep{Path: items[step.Index].Path, Iteration: step.Iteration + 1, Failure: mask.Text(step.Failure())}
-		if step.Outcome != nil {
-			one.Status = step.Outcome.Response.Status
-			one.Failure = mask.Text(failureOf(sending.Sent(*step.Outcome)))
-			one.Tests = slices.DeleteFunc(testsOf(sending.Sent(*step.Outcome), mask), func(t testOut) bool { return t.Passed || t.Skipped })
-		}
-		out.Failures = append(out.Failures, one)
+		out.Failures = append(out.Failures, failureOut(step, items[step.Index].Path, mask))
 	}
 	return out, nil
 }
