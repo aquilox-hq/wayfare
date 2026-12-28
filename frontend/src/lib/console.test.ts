@@ -91,15 +91,15 @@ describe('keeps', () => {
 });
 
 describe('sentBy', () => {
-    it('names the agent, or only says how it was sent if it gave no name', () => {
-        expect(sentBy('Some Agent')).toBe('Sent by Some Agent');
-        expect(sentBy('an agent')).toBe('Sent via MCP');
-        expect(sentBy('')).toBe('');
+    it('says that the user sent it, or names the agent, or says MCP if it gave no name', () => {
+        expect(sentBy('Some Agent')).toBe('Some Agent');
+        expect(sentBy('an agent')).toBe('MCP');
+        expect(sentBy('')).toBe('You');
     });
 
     it('is found by a filter', () => {
         const [row] = rowsOf(entry(1, {agent: 'Some Agent'}));
-        expect(keeps(row, ConsoleFilter.All, 'sent by some')).toBe(true);
+        expect(keeps(row, ConsoleFilter.All, 'some agent')).toBe(true);
     });
 });
 
