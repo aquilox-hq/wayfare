@@ -22,15 +22,32 @@ export function urlWithParams(url: string, rows: Row[]): string {
     return query ? `${base}?${query}` : base;
 }
 
-export type UrlPart = {text: string; kind: 'plain' | 'variable' | 'value'};
+export type UrlPart = {text: string; kind: 'plain' | 'variable' | 'name' | 'value'};
 
-/** Splits a URL so {{variables}} and query values can be coloured. */
+/**
+ * Splits a URL into its address, which is plain, the names of its query with the
+ * signs around them (`?limit=`), the values, and the {{variables}} anywhere in it.
+ */
 export function urlParts(url: string): UrlPart[] {
-    return url.split(/(\{\{[^{}]*\}\}|=[^&{}]+)/).filter(Boolean).flatMap((text): UrlPart[] => {
-        if (text.startsWith('{{')) return [{text, kind: 'variable'}];
-        if (text.startsWith('=') && url.includes('?')) return [{text: '=', kind: 'plain'}, {text: text.slice(1), kind: 'value'}];
-        return [{text, kind: 'plain'}];
-    });
+    const parts: UrlPart[] = [];
+    const add = (text: string, kind: UrlPart['kind']) => {
+        const last = parts.at(-1);
+        if (last?.kind === kind && kind !== 'variable') last.text += text;
+        else parts.push({text, kind});
+    };
+    let place: 'plain' | 'name' | 'value' = 'plain'; // plain is the address
+    for (const text of url.split(/(\{\{[^{}]*\}\}|[?&=])/).filter(Boolean)) {
+        if (/^\{\{.*\}\}$/.test(text)) {
+            add(text, 'variable');
+            continue;
+        }
+        // a value may hold a ? or a = of its own, so only a & ends it
+        if (place === 'plain' && text === '?') place = 'name';
+        else if (place === 'value' && text === '&') place = 'name';
+        add(text, place);
+        if (place === 'name' && text === '=') place = 'value';
+    }
+    return parts;
 }
 
 /** The parts before and after a place in the URL, for something to be drawn between them. */

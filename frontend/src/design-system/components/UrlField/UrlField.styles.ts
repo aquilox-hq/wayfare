@@ -3,7 +3,8 @@ import type {UrlPart} from "../../../lib/url";
 export const partClass: Record<UrlPart['kind'], string> = {
     plain: '',
     variable: 'rounded-xs bg-accent-wash text-accent shadow-[0_0_0_3px_var(--accent-wash)]',
-    value: 'text-warning',
+    name: 'text-soft',
+    value: 'text-brand', // not the accent, which a theme may make any colour
 };
 
 // A variable with no value: underlined as a mistake is, so not told by colour alone.

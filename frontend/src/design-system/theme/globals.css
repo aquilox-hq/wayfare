@@ -42,6 +42,7 @@
   --color-border: var(--border);
   --color-border-strong: var(--border-strong);
   --color-foreground: var(--text);
+  --color-soft: var(--text-soft);
   --color-muted: var(--text-muted);
   --color-faint: var(--text-faint);
   --color-scrim: var(--scrim);
@@ -57,6 +58,7 @@
   --color-danger-wash: var(--danger-wash);
   --color-danger-tint: var(--danger-tint);
   --color-row-hover: var(--row-hover);
+  --color-brand: var(--brand);
   --color-method-get: var(--method-get);
   --color-method-post: var(--method-post);
   --color-method-put: var(--method-put);

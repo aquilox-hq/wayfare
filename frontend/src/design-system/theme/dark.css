@@ -13,6 +13,7 @@
   --border: #26231f; /* Default hairline between regions. */
   --border-strong: #3d3832; /* Input borders, focus-adjacent dividers. */
   --text: #c9c3bb; /* Primary text and icons. */
+  --text-soft: color-mix(in srgb, var(--text) 50%, var(--text-muted)); /* Text a step quieter than `text` beside it, never so far as a label: the names in a URL's query. */
   --text-muted: #a59d93; /* Secondary text: labels, metadata, placeholders. */
   --text-faint: #77706a; /* Tertiary text: timestamps, disabled copy. */
   --scrim: rgb(0 0 0 / 0.55); /* Dims the app behind a modal. */
@@ -28,6 +29,7 @@
   --danger-wash: color-mix(in srgb, var(--danger) 15%, transparent); /* Background behind danger text: a failed check, an unknown variable, a failure badge; the hover of a danger button. */
   --danger-tint: color-mix(in srgb, var(--danger) 8%, transparent); /* A whole row that failed, such as a run step: quieter than a wash, as it spans the width. */
   --row-hover: color-mix(in srgb, var(--selected) 60%, transparent); /* A list or table row under the pointer; `selected` once it is chosen. */
+  --brand: #cc7744; /* Wayfare's own orange, the same in every theme: the values in a URL's query. */
   --method-get: #2ee06f; /* GET request-method tag. */
   --method-post: #3d9dff; /* POST request-method tag. */
   --method-put: #ffb000; /* PUT request-method tag. */

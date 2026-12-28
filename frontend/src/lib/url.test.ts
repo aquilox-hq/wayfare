@@ -42,13 +42,30 @@ describe('urlWithParams', () => {
 });
 
 describe('urlParts', () => {
-    it('marks the variables and the query values', () => {
-        expect(urlParts('{{base}}/a?q=1')).toEqual([
+    it('marks the variables, and the names and values of the query', () => {
+        expect(urlParts('{{base}}/a?q=1&r={{r}}&s=2')).toEqual([
             {text: '{{base}}', kind: 'variable'},
-            {text: '/a?q', kind: 'plain'},
-            {text: '=', kind: 'plain'},
+            {text: '/a', kind: 'plain'},
+            {text: '?q=', kind: 'name'},
             {text: '1', kind: 'value'},
+            {text: '&r=', kind: 'name'},
+            {text: '{{r}}', kind: 'variable'},
+            {text: '&s=', kind: 'name'},
+            {text: '2', kind: 'value'},
         ]);
+    });
+
+    it('keeps a value whole that holds signs of its own', () => {
+        expect(urlParts('/a?next=/b?c=d')).toEqual([
+            {text: '/a', kind: 'plain'},
+            {text: '?next=', kind: 'name'},
+            {text: '/b?c=d', kind: 'value'},
+        ]);
+    });
+
+    it('has no query without a question mark', () => {
+        expect(urlParts('https://x.io/a=1')).toEqual([{text: 'https://x.io/a=1', kind: 'plain'}]);
+        expect(urlParts('')).toEqual([]);
     });
 });
 

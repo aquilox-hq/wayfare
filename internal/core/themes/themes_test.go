@@ -71,9 +71,9 @@ func TestLeavesOutTheColoursItDoesNotKnow(t *testing.T) {
 	}
 }
 
-// worked are the tokens that are always worked out from others, so that no theme
-// sets them.
-var worked = []string{"success-wash", "warning-wash", "danger-wash", "danger-tint", "row-hover"}
+// kept are the tokens that no theme sets: those worked out from others, and the
+// brand's colour, which is the same in every theme.
+var kept = []string{"brand", "text-soft", "success-wash", "warning-wash", "danger-wash", "danger-tint", "row-hover"}
 
 func TestKnowsTheColoursOfTheDesignSystem(t *testing.T) {
 	data, err := os.ReadFile("../../../frontend/src/design-system/tokens/tokens.json")
@@ -93,7 +93,7 @@ func TestKnowsTheColoursOfTheDesignSystem(t *testing.T) {
 	for _, token := range tokens.Color.Tokens {
 		want = append(want, token.Name)
 	}
-	got := slices.Concat(needed, optional, worked)
+	got := slices.Concat(needed, optional, kept)
 	slices.Sort(want)
 	slices.Sort(got)
 	if !slices.Equal(got, want) {
