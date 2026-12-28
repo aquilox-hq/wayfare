@@ -87,6 +87,7 @@ To change the version, run `.github/scripts/version.sh set <version>`: it writes
 - `frontend/src/`: SolidJS interface styled with Tailwind
 - `frontend/src/design-system/`: tokens, Tailwind theme and components, documented in `DESIGN.md`
 - `build/`: per-OS packaging
+- `benchmarks/launch/`: how fast the app opens and how much memory it uses, next to Bruno and Postman, with the raw results
 
 Project conventions are in `AGENTS.md`.
 
