@@ -61,6 +61,7 @@ export * from './components/Pill';
 export * from './components/ReadOnlyTable';
 export * from './components/RowAction';
 export * from './components/Screenshot';
+export * from './components/SearchField';
 export * from './components/Segmented';
 export * from './components/Splitter';
 export * from './components/Stat';
