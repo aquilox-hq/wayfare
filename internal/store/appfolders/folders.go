@@ -16,11 +16,17 @@ type Folders struct {
 	// TypedSecrets is the file with the secrets typed in saved requests, encrypted.
 	// It is not inside the collections either, for the same reason.
 	TypedSecrets string
-	History      string
-	Runs         string
-	Session      string // Session is the file that says which tabs were open.
-	Extensions   string // Extensions is the file that says which were installed.
-	Themes       string
+	// Modified is the file that says who last modified each saved request.
+	Modified   string
+	History    string
+	Runs       string
+	Session    string // Session is the file that says which tabs were open.
+	Extensions string // Extensions is the file that says which were installed.
+	Themes     string
+	// Agents is the file with the setup of the MCP server, and AgentChanges the
+	// folder with the files as they were before an agent changed them.
+	Agents       string
+	AgentChanges string
 }
 
 // In gives the app's folders inside a config folder.
@@ -32,10 +38,13 @@ func In(configDir string) Folders {
 		Environments: filepath.Join(root, "environments"),
 		SecretsKey:   filepath.Join(root, "secrets.key"),
 		TypedSecrets: filepath.Join(root, "request-secrets.json"),
+		Modified:     filepath.Join(root, "modified.json"),
 		History:      filepath.Join(root, "history"),
 		Runs:         filepath.Join(root, "runs"),
 		Session:      filepath.Join(root, "session.json"),
 		Extensions:   filepath.Join(root, "extensions.json"),
 		Themes:       filepath.Join(root, "themes"),
+		Agents:       filepath.Join(root, "mcp.json"),
+		AgentChanges: filepath.Join(root, "agent-changes"),
 	}
 }

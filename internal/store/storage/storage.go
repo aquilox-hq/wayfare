@@ -42,6 +42,26 @@ type Saved struct {
 	// SecretLocked says that a secret typed in it is kept on this computer, but
 	// cannot be decrypted (see internal/store/typedsecrets).
 	SecretLocked bool `json:"secretLocked,omitempty"`
+	// Modified says who last modified it, or is nil if that is not known (see
+	// internal/store/modified).
+	Modified *Modified `json:"modified,omitempty"`
+}
+
+// ModifiedBy is who last modified a request.
+type ModifiedBy string
+
+// Those who modify requests.
+const (
+	ByUser    ModifiedBy = "user"    // In the app.
+	ByAgent   ModifiedBy = "agent"   // Through the MCP server.
+	ByOutside ModifiedBy = "outside" // Outside the app, as by a git pull.
+)
+
+// Modified says who last modified a request, and when.
+type Modified struct {
+	By    ModifiedBy `json:"by"`
+	Agent string     `json:"agent"` // Agent is the name of the agent, if it was one.
+	At    int64      `json:"at"`    // At is in milliseconds since 1970.
 }
 
 // Collection is a collection and the folders in it.
@@ -59,6 +79,31 @@ type Library struct {
 	SignIns map[string]SignIn `json:"signIns"`
 	// Problems names the files that could not be read.
 	Problems []string `json:"problems"`
+}
+
+// InOrder returns the requests of a collection in the order that a run sends
+// them: those in no folder, and then each folder's. With a folder, it returns
+// only those. It is an error if there are none.
+func (l Library) InOrder(collection Collection, folder string) ([]Saved, error) {
+	folders := append([]string{""}, collection.Folders...)
+	if folder != "" {
+		folders = []string{folder}
+	}
+	var all []Saved
+	for _, name := range folders {
+		for _, s := range l.Requests {
+			if s.Collection == collection.Name && s.Folder == name {
+				all = append(all, s)
+			}
+		}
+	}
+	if len(all) > 0 {
+		return all, nil
+	}
+	if folder != "" {
+		return nil, fmt.Errorf("there are no requests in a folder %q of %s", folder, collection.Name)
+	}
+	return nil, errors.New("there are no requests in this collection")
 }
 
 func savedAt(at string, r Request) Saved {

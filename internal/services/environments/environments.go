@@ -124,6 +124,16 @@ func (s *EnvironmentService) Change(id string, edit func(*environment.Environmen
 	return s.store.Save(e)
 }
 
+// Alone does something to the files of the environments while nothing else changes
+// them. It is for undoing what an agent did.
+//
+//wails:ignore
+func (s *EnvironmentService) Alone(do func() error) error {
+	s.mu.Lock()
+	defer s.mu.Unlock()
+	return do()
+}
+
 // errGone is returned for an environment that was deleted.
 var errGone = errors.New("the environment is gone")
 

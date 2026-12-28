@@ -100,6 +100,50 @@ export interface Library {
 }
 
 /**
+ * Modified says who last modified a request, and when.
+ */
+export interface Modified {
+    "by": ModifiedBy;
+
+    /**
+     * Agent is the name of the agent, if it was one.
+     */
+    "agent": string;
+
+    /**
+     * At is in milliseconds since 1970.
+     */
+    "at": number;
+}
+
+/**
+ * ModifiedBy is who last modified a request.
+ */
+export enum ModifiedBy {
+    /**
+     * The Go zero value for the underlying type of the enum.
+     */
+    $zero = "",
+
+    /**
+     * Those who modify requests.
+     *
+     * In the app.
+     */
+    ByUser = "user",
+
+    /**
+     * Through the MCP server.
+     */
+    ByAgent = "agent",
+
+    /**
+     * Outside the app, as by a git pull.
+     */
+    ByOutside = "outside",
+};
+
+/**
  * RawFormat is what a raw body holds.
  */
 export enum RawFormat {
@@ -189,6 +233,12 @@ export interface Saved {
      * cannot be decrypted (see internal/store/typedsecrets).
      */
     "secretLocked"?: boolean;
+
+    /**
+     * Modified says who last modified it, or is nil if that is not known (see
+     * internal/store/modified).
+     */
+    "modified"?: Modified | null;
 }
 
 /**

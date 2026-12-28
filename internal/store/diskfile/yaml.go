@@ -40,19 +40,29 @@ func ReadYAML(data []byte, version int, v any, older ...int) error {
 	return yaml.Unmarshal(data, v)
 }
 
-// WriteYAML encodes v as YAML, indented by two spaces, and replaces the file
-// at name with it whole. what names the file in errors, such as "request".
-func WriteYAML(root *os.Root, name, what string, v any) error {
+// EncodeYAML gives v as YAML, indented by two spaces. what names it in errors,
+// such as "request".
+func EncodeYAML(what string, v any) ([]byte, error) {
 	var data bytes.Buffer
 	encoder := yaml.NewEncoder(&data)
 	encoder.SetIndent(2)
 	if err := encoder.Encode(v); err != nil {
-		return fmt.Errorf("encode %s: %w", what, err)
+		return nil, fmt.Errorf("encode %s: %w", what, err)
 	}
 	if err := encoder.Close(); err != nil {
-		return fmt.Errorf("encode %s: %w", what, err)
+		return nil, fmt.Errorf("encode %s: %w", what, err)
 	}
-	if err := Write(root, name, data.Bytes()); err != nil {
+	return data.Bytes(), nil
+}
+
+// WriteYAML encodes v as EncodeYAML does, and replaces the file at name with it
+// whole.
+func WriteYAML(root *os.Root, name, what string, v any) error {
+	data, err := EncodeYAML(what, v)
+	if err != nil {
+		return err
+	}
+	if err := Write(root, name, data); err != nil {
 		return fmt.Errorf("write %s: %w", what, err)
 	}
 	return nil

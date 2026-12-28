@@ -123,6 +123,7 @@ func (s *CollectionService) add(format Format, path string, data []byte) (Transf
 			return Transfer{}, err
 		}
 		done.Collection, done.Requests = name, len(got.tree.AllRequests())
+		s.unmarked = s.markAll(name)
 		// OpenAPI's one environment is made for this collection, so it shares
 		// the name the collection was given.
 		if format == FormatOpenAPI {
@@ -144,4 +145,19 @@ func (s *CollectionService) add(format Format, path string, data []byte) (Transf
 		done.Environments = append(done.Environments, added.Name)
 	}
 	return done, nil
+}
+
+// markAll notes that the user has just made every request of a collection.
+func (s *CollectionService) markAll(collection string) error {
+	library, err := s.store.List()
+	if err != nil {
+		return err
+	}
+	var paths []string
+	for _, saved := range library.Requests {
+		if saved.Collection == collection {
+			paths = append(paths, saved.Path)
+		}
+	}
+	return s.marks.Saved(paths...)
 }

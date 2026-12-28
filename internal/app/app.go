@@ -27,6 +27,7 @@ import (
 	"wayfare/internal/services/themes"
 	"wayfare/internal/services/updates"
 	"wayfare/internal/store/appfolders"
+	"wayfare/internal/store/modified"
 	"wayfare/internal/store/secrets"
 	"wayfare/internal/store/typedsecrets"
 )
@@ -58,7 +59,7 @@ func Run(assets fs.FS) error {
 	bodyService := bodies.New()
 	requestService := requests.New(jars, environmentService, bodyService, requests.EmitConsole)
 	runService := runs.New(requestService, folders.Runs)
-	collectionService := collections.New(folders.Collections, typedsecrets.Store{File: folders.TypedSecrets, Key: secrets.Key{File: folders.SecretsKey}}, jars, historyService, runService, environmentService)
+	collectionService := collections.New(folders.Collections, typedsecrets.Store{File: folders.TypedSecrets, Key: secrets.Key{File: folders.SecretsKey}}, modified.Store{File: folders.Modified, Collections: folders.Collections}, jars, historyService, runService, environmentService)
 
 	current, err := release.Current()
 	if err != nil {

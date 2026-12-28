@@ -81,6 +81,9 @@ type Request struct {
 	Jar http.CookieJar `json:"-"`
 	// Keep, if set, is given the whole body, up to MaxStored, as it arrives.
 	Keep Keeper `json:"-"`
+	// Allow, if set, is asked before each request that goes out: the first, each
+	// redirect, and the one that gets a token. An error from it stops the send.
+	Allow func(*url.URL) error `json:"-"`
 }
 
 // Keeper keeps whole bodies, which Body holds only the start of.
@@ -241,15 +244,16 @@ func sendOnce(ctx context.Context, r Request, transport http.RoundTripper) (_ Re
 		cookies.jar = nil
 	}
 	wire := &wire{next: transport}
-	client := &http.Client{Transport: wire, Jar: cookies, CheckRedirect: followRedirect(r.APIKey)}
+	client := &http.Client{Transport: guard(r, wire), Jar: cookies, CheckRedirect: followRedirect(r.APIKey)}
 	if r.NoRedirects {
 		client.CheckRedirect = func(*http.Request, []*http.Request) error { return http.ErrUseLastResponse }
 	}
 	res, err := client.Do(req)
 	if err != nil {
 		failure := explain(ctx, err, r.Timeout)
-		// A certificate failure is not retried, as the same certificate would come again.
-		return Response{Hops: wire.record()}, failure.Kind != FailureCertificate, failure
+		// The same certificate would come again, and so would a refusal.
+		again := failure.Kind != FailureCertificate && failure.Kind != FailureRefused
+		return Response{Hops: wire.record()}, again, failure
 	}
 	defer res.Body.Close()
 

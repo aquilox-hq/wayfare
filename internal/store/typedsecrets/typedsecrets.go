@@ -8,6 +8,7 @@ import (
 	"errors"
 	"fmt"
 	"io/fs"
+	"maps"
 	"os"
 	"path/filepath"
 	"regexp"
@@ -51,6 +52,14 @@ func entryOf(r storage.Request) entry {
 		e.TokenURL = r.OAuth2.TokenURL
 	}
 	return e
+}
+
+// SameUse says whether two versions of a request sign in the same way and to the
+// same server, so that a secret typed for one is good for the other.
+func SameUse(a, b storage.Request) bool {
+	was, now := entryOf(a), entryOf(b)
+	was.Secret, now.Secret = "", ""
+	return was == now
 }
 
 var server = regexp.MustCompile(`(?i)^([a-z][a-z0-9+.-]*://)?[^/?#\\]*`)
@@ -142,6 +151,38 @@ func (s Store) Move(from, to string) error {
 // Drop forgets the secret of a request, or those in a folder or collection.
 func (s Store) Drop(at string) error {
 	return s.change(at, func(all map[string]string, path string) { delete(all, path) })
+}
+
+// Under returns the secrets of what is at a path and under it, still encrypted, by
+// the path of each request. A path of "" is that of them all.
+func (s Store) Under(at string) (map[string]string, error) {
+	kept, err := s.read()
+	if err != nil {
+		return nil, err
+	}
+	maps.DeleteFunc(kept.Secrets, func(path, _ string) bool {
+		return at != "" && path != at && !strings.HasPrefix(path, at+"/")
+	})
+	return kept.Secrets, nil
+}
+
+// Put writes secrets as Under gave them, and forgets those that are "".
+func (s Store) Put(encrypted map[string]string) error {
+	if len(encrypted) == 0 {
+		return nil
+	}
+	kept, err := s.read()
+	if err != nil {
+		return err
+	}
+	for path, text := range encrypted {
+		if text == "" {
+			delete(kept.Secrets, path)
+		} else {
+			kept.Secrets[path] = text
+		}
+	}
+	return s.write(kept)
 }
 
 // change edits the entry at a path and those under it, and writes the file if

@@ -46,7 +46,7 @@ The window is dense: it favors seeing more of a request and its response over ro
 | Sidebar | 257px, resizable from 180px to 480px |
 | Sidebar rows | saved requests and folders are 26px with `radius-sm`; the tools pinned to the bottom are 32px, full width and square, in `type-small`, with 14px icons at 70%. The Environments row ends with a live dot while one is in use: 6px of `success` at 45%, named in its tooltip. A `border` line separates one tool from the next. Under the pointer a row takes `selected` at 60% |
 | Request tab bar | 34px; when its tabs overflow, it scrolls sideways with no scrollbar (`scrollbar-none`): by trackpad, wheel, the arrow keys, or dragging a tab to an end |
-| Breadcrumb | 20px row of `small` text, 8px above it: collection > folder > request (for a tab not saved yet, where it would go), the request in `text` and the rest in `text-faint` |
+| Breadcrumb | 20px row of `small` text, 8px above it: collection > folder > request (for a tab not saved yet, where it would go), the request in `text` and the rest in `text-faint`, then who last modified it |
 | URL row | 36px field and button, 8px above and 12px around the rest. The field is 34px inside its border: the highlighted copy of the URL drawn under the input takes that as its line height, so its text sits exactly where the input's does |
 | Request and response panes | about half each, resizable, at least 280px |
 | Section tab rows | 34px like the request tab bar, above the request and the response; on `surface`, ruled off below by a soft hairline (`Bar`'s `soft`), as the console's header and the bar above a response body are |
@@ -274,6 +274,7 @@ Where something is kept, as a trail above it: collection › folder › request,
 
 - A 20px row of `small` text in `text-faint`, with a 12px caret `Icon` between steps. The last step is the current one: `text-foreground`, marked `aria-current="page"`.
 - Places are at most 160px wide and the last step takes what is left, so a long name is cut short before the places are.
+- A `note` says something of the last step, after it and a `·`, in the same `text-faint`: who last modified the request, and when. It is cut short before any name is, and its tooltip holds it whole.
 - Give it `steps`; where it sits (padding, its ground) comes from `class`. The request tabs and the runner tab both use it.
 
 ### Checkbox
