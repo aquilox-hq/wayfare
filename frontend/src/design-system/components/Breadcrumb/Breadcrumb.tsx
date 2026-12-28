@@ -30,7 +30,7 @@ export function Breadcrumb(props: BreadcrumbProps) {
                 {/* it starts from no width and takes what is left, so the names never make room for it */}
                 {(note) => (
                     <span class="ml-2 flex min-w-0 flex-1 basis-0 items-center gap-1.5 overflow-hidden" title={`${note().text} · ${note().strong}`}>
-                        <Separator vertical strong class="my-auto mr-1.5 h-3.5"/>
+                        <Separator vertical strong short class="mr-1.5"/>
                         <Icon name={IconName.History} size="xs" class="flex-none"/>
                         <span class="min-w-0 truncate">{note().text} · <strong class="font-semibold text-muted">{note().strong}</strong></span>
                     </span>

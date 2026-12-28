@@ -36,7 +36,7 @@ export function RunHistory(props: {open: boolean; collection: string; onClose: (
     const loading = kept.loading;
 
     return (
-        <Modal open={props.open} title={`Runner history · ${props.collection}`} icon={IconName.History} size="xl" onClose={props.onClose}>
+        <Modal open={props.open} title={`Test history · ${props.collection}`} icon={IconName.History} size="xl" onClose={props.onClose}>
             <div class="h-[min(600px,calc(100vh-190px))] overflow-auto p-4">
                 <Show when={!loading()} fallback={<Loading>Loading runs…</Loading>}>
                     <Show when={!error()} fallback={<ErrorText>{error()}</ErrorText>}>

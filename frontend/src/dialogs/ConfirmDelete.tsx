@@ -39,5 +39,5 @@ export function deleteFolderMessage(path: string, name: string) {
 /** What deleting a collection removes, with the number of requests in it. */
 export function deleteCollectionMessage(name: string) {
     const count = library().requests?.filter((r) => r.collection === name).length ?? 0;
-    return `Delete the collection “${name}”${requestsIn(count)}? Its request files, history and runner history are removed for good; any other files in it are kept.`;
+    return `Delete the collection “${name}”${requestsIn(count)}? Its request files, history and test history are removed for good; any other files in it are kept.`;
 }

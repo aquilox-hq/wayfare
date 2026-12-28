@@ -22,11 +22,11 @@ function RunBreadcrumb(props: {runner: Runner; onHistory: () => void}) {
         <div class="flex flex-none items-center gap-1">
             <Button variant="ghost" size="xs" onClick={() => props.onHistory()}>
                 <Icon name={IconName.History} size="sm"/>
-                Runner history
+                Test history
             </Button>
             {/* a run that has ended and was kept */}
             <Show when={props.runner.phase === Phase.Done && props.runner.number}>
-                <Separator vertical strong class="h-3.5 self-center"/>
+                <Separator vertical strong short/>
                 <Button
                     variant="ghost"
                     size="xs"

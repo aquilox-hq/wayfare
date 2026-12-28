@@ -57,7 +57,7 @@ All agents together can send 5,000 requests in an hour. Allow more, under Server
 - **Status**, in the dialog, shows what each agent does now, with a Stop button.
 - **Changes** lists what agents changed in your saved work, with an Undo button for each.
 - **The console** shows each request as it was sent, marked "Sent by" and the agent's name, or "Sent via MCP" if it gave none.
-- **History** and **Runner history** hold its sends and its runs beside yours.
+- **History** and **Test history** hold its sends and its runs beside yours.
 - **Over the URL bar** you see who last modified a request, and when.
 
 To stop everything, turn the switch off. If an agent is working, Wayfare asks you first.

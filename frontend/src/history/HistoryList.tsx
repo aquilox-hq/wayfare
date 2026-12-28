@@ -68,7 +68,7 @@ export function HistoryList(props: {query: string}) {
             {/* the runs are kept apart from the sends, so they are not in the list below */}
             <ListRowButton size="row" class="mb-1 flex items-center gap-2" aria-haspopup="dialog" onClick={() => setRuns(true)}>
                 <Icon name={IconName.History} size="sm" quiet/>
-                <span class="min-w-0 flex-1 truncate">Runner history</span>
+                <span class="min-w-0 flex-1 truncate">Test history</span>
             </ListRowButton>
             <RunHistory open={runs()} collection={currentCollection()} onClose={() => setRuns(false)}/>
             <For each={historyLoading() ? [] : days()} keyed={(group) => group.day}>

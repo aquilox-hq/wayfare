@@ -264,7 +264,7 @@ The action a screen wants you to take, in four weights of emphasis (`variant`), 
 - **Link** (underlined `accent` text, in the type and line height of the line it is in, with no size of its own): leads to where something is changed, such as "Change in settings".
 - **Hover:** primary and alert brighten by 10%; secondary turns `selected-hover`; outline turns `selected`; ghost turns `selected` with `text`; link brightens; danger takes a 10% `danger` tint and a stronger outline. A disabled button does not change.
 - **Disabled:** 40% opacity, `cursor: not-allowed`. Never gray out text to below 40% — it should still be readable as a label, not vanish.
-- **Sizes:** `md` 36px, `sm` 28px, `xs` 24px with 8px across. `xs` is for a ghost action in a thin row, such as Runner history and Export beside a runner's breadcrumb, divided by a 1px `border-strong` line 14px high.
+- **Sizes:** `md` 36px, `sm` 28px, `xs` 24px with 8px across. `xs` is for a ghost action in a thin row, such as Test history and Export beside a runner's breadcrumb, divided by a 1px `border-strong` line 14px high.
 
 36px high; the small size, for a pane's toolbar, is 28px; icon buttons are 28px square, or 24px (`tool`) in a floating tool group. Label in `body` (13px/400), or `small` (12px/400) on a ghost button, with an optional 14px icon before it (Send). A button with only an icon needs an `aria-label`. `regular` sets the label in `small` instead, for a button among regular-weight controls, such as Format beside the body types.
 
@@ -432,7 +432,7 @@ The Body's Binary type is a box that fills the panel: a `border` edge, `radius-m
 
 ### Sidebar
 
-Boxed `Tabs` at the top, 34px like the request tabs beside them, pick between the collection's saved requests and its history. History rows are like saved-request rows: method, path in `type-code-sm`, then the status as a number (or "Failed") in its status colour, under a day heading that folds it away, with the same arrow as a folder. Above them, a `row` with the clock icon, Runner history, opens the kept runs of the collection.
+Boxed `Tabs` at the top, 34px like the request tabs beside them, pick between the collection's saved requests and its history. History rows are like saved-request rows: method, path in `type-code-sm`, then the status as a number (or "Failed") in its status colour, under a day heading that folds it away, with the same arrow as a folder. Above them, a `row` with the clock icon, Test history, opens the kept runs of the collection.
 
 ### Command palette
 
@@ -447,7 +447,7 @@ A short task over the app that doesn't need the screen behind it, such as Settin
 - Extensions in Settings is a list, then a page for the one opened, in the same panel. Over the list are its title, "Browse extensions", in `subtitle`, with a `link` button at the right, "From file", after its icon (`FileUp`); a `search` field with an `sm` `outline` button, "Search", which goes to the field, as the list follows the typing; then a `Segmented` that keeps Tools, Themes or Installed, starting at Tools (at Themes from More themes in Appearance); under them, Installed and Available, each with a `label` heading. A row is a `ListRow` `item`: an `IconBadge` with the extension's own icon, or the icon of its type, the name over one line in `small` (what it does, or "Dark theme · Publisher"), a `Pill` when there is something to say (In use, Installed, Update available, Needs Wayfare 1.3.0, Cannot be used), and a chevron. The page starts with a ghost button back to the list, then a header: a `lg` badge, the name in `subtitle` with the pill beside it, one line on what it is, and its buttons at the right, the next step the `primary` one (Install, Update, Use theme). Uninstall asks in the same place. Under it is what the extension is, for a theme a `ThemePreview` beside its description and any `Screenshot`, then Information (a `dl`), with a `label` heading and ruled off by a hairline. The focus goes to the back button on opening, and to the row on going back. "Install extensions" in the command palette opens the list with the focus in the search.
 - About in Settings is the logo (`Logo large`) over one line on what the app is, then three parts, each under a hairline. First a `dl`: version, platform and license. Then how an update is, in `body-strong` (`success` with a check when up to date, a spinner while it checks, a bar while it downloads, or an error), with one `md` button at the right for the next step (`outline` to check, cancel or open the Releases page, `primary` to update or restart), and under it why the app cannot update itself, with the command to copy; below that, the update channel, Stable or Beta, as a grouped `Segmented` (disabled while a version downloads or waits for a restart), then the switch for checking automatically. Last the links (Website, Release notes, Source code, Report a problem), each a `ListRow` `item` with an arrow at its right, which open in the browser.
 - In a dialog with a sidebar (`sidebar`: Settings, Environments), the header and the sidebar are on `surface` and the work area on `well-soft`, so it reads apart from its frame. Where a palette's `surface` is much lighter than its `well`, as in the PyCharm Dark and Apple Music Dark themes, `well-soft` lies between the two; elsewhere it is the same as `well`.
-- The `xl` size is 1040px wide (less in a narrow window), content edge to edge, for a table whose names need the room, such as Runner history.
+- The `xl` size is 1040px wide (less in a narrow window), content edge to edge, for a table whose names need the room, such as Test history.
 - The `full` size fills the window but for a 32px margin, for reading something large, such as a response body. Its content runs edge to edge.
 - A 36px header with the title in `body-strong` and a close button that fills its right corner, 40px wide; Escape and a click on the scrim also close it.
 - A bigger dialog that is a place of its own puts a 16px `icon` in `text-muted` before its title, the one that opens it elsewhere: Settings' cog, the Environments sheets, the Writing scripts book, and the icons of the menu items that open Auth (the lock), Import, Export, New collection and New folder. Short questions, such as naming a request, have none.
@@ -474,7 +474,7 @@ Every table is a `Table` in one of three designs, with `TableHeading`, `TableRow
 | --- | --- | --- |
 | `closed` | tables that are edited: Params, Headers, the Body form, Environments | a `border` line round it with `radius-md` corners; a 28px heading row tinted `surface`; 30px rows with a `border` line between them, none between columns. A cell holds its field edge to edge (`focus-field`, no box of its own) |
 | `striped` | short lists that are only read: a response's headers and cookies (`ReadOnlyTable`) | a 28px heading row with a hairline under it; no lines between rows; every second row on `surface`, with `radius-sm` corners |
-| `lined` | long lists that are only read: a run's steps, Runner history, the Writing scripts guide | a 32px heading row, which `sticky` keeps in view as the table scrolls; a `border` line under every row but the last; 30px rows (`h-cell`), taller only where a cell wraps |
+| `lined` | long lists that are only read: a run's steps, Test history, the Writing scripts guide | a 32px heading row, which `sticky` keeps in view as the table scrolls; a `border` line under every row but the last; 30px rows (`h-cell`), taller only where a cell wraps |
 
 - A table whose lines or tints are on its cells (`striped`, `lined`) keeps them apart (`border-separate`): a row cannot be rounded, and a sticky heading keeps its line only on its cells.
 - A row of a run's steps says how it went by its ground (`TableRow`'s `mark`): `failed` on `danger-tint`, `sending` on `accent-wash`. A row outside a table takes the same ground from `rowMark`, as the console's failed sends do. A row a click picks (`pickable`) washes `row-hover` under the pointer; the one `picked` is `selected`, with a 2px `accent` edge inside its first cell, over any mark.
@@ -546,7 +546,7 @@ A green check or a red cross for a result that passed or failed, as on a test ro
 
 A result in words after its StatusIcon, both in `success`, `warning` or `danger`: "3 passed", "2/3", "1 of 4 failed".
 
-- 4px between icon and words; the type comes from where it sits, or is `small` with `small` (as in Runner history).
+- 4px between icon and words; the type comes from where it sits, or is `small` with `small` (as in Test history).
 - The variants (`StatusVariant`, `ResultVariant`) and their text colours are defined once, in `design-system/tokens/status.ts`; every Status component and any code that picks a status colour reads them from there.
 - Use it wherever a count or a word says how tests or a run went, so the icon is never alone and the colours never differ.
 
@@ -635,7 +635,7 @@ The Theme setting: System, Dark and Light, each a 150×95px miniature of Wayfare
 
 ### Separator and Divided
 
-- `Separator` is one hairline between items: across a column, or `vertical` between items in a row, in `border`, or `border-strong` (`strong`) between controls, such as Runner history and Export beside a runner's breadcrumb (14px high). It is hidden from screen readers.
+- `Separator` is one hairline between items: across a column, or `vertical` between items in a row, in `border`, or `border-strong` (`strong`) between controls, such as Test history and Export beside a runner's breadcrumb (`short`: 14px high, in the middle of the row). It is hidden from screen readers.
 - `Divided` puts a `border` hairline between each of its children, edge to edge: the Tests tab's sections, a run's failures, the Settings panels, a runner's list of requests.
 
 ### IconBadge
