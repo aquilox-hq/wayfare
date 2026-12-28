@@ -1,6 +1,7 @@
 package requests
 
 import (
+	"context"
 	"net/url"
 	"path/filepath"
 	"strings"
@@ -31,6 +32,8 @@ func init() {
 type ConsoleEntry struct {
 	// At is when the send started, in milliseconds since 1970.
 	At int64 `json:"at"`
+	// Agent is the AI agent that sent it, or empty for the user.
+	Agent string `json:"agent"`
 	// Method and URL are the request's with its variables filled, the URL
 	// without any user name or password.
 	Method string `json:"method"`
@@ -53,6 +56,13 @@ type ConsoleEntry struct {
 	TestsError string       `json:"testsError"`
 	// Results are the tests both scripts ran, the Before script's first.
 	Results []script.Test `json:"results"`
+}
+
+type agentKey struct{}
+
+// ByAgent marks what is sent with a context as sent by an AI agent, for the console.
+func ByAgent(ctx context.Context, agent string) context.Context {
+	return context.WithValue(ctx, agentKey{}, agent)
 }
 
 // EmitConsole sends an entry to the frontend as a ConsoleEvent. internal/app

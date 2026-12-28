@@ -78,6 +78,9 @@ function RequestRow(props: {entry: Entry; open: boolean; onToggle: () => void}) 
                         <Text variant="code-dense" select class="min-w-0 flex-1 truncate">{props.entry.url}</Text>
                     </span>
                 </Disclosure>
+                <Show when={props.entry.agent}>
+                    <Text variant="code-dense" tone="info" class="max-w-40 flex-none truncate" title={`Sent by ${props.entry.agent}`}>by {props.entry.agent}</Text>
+                </Show>
                 <TestsChip entry={props.entry}/>
                 <Show
                     when={response().failure}

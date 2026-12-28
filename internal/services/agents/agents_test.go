@@ -6,6 +6,7 @@ import (
 	"net"
 	"net/http"
 	"strings"
+	"sync"
 	"testing"
 
 	"github.com/modelcontextprotocol/go-sdk/mcp"
@@ -33,6 +34,9 @@ type kit struct {
 	t       *testing.T
 	folders appfolders.Folders
 	agent   *mcp.ClientSession
+
+	consoleMu sync.Mutex
+	console   []string // Who made each send, as the console is told.
 }
 
 func freePort(t *testing.T) int {
@@ -54,7 +58,12 @@ func newKit(t *testing.T) *kit {
 	kept := bodies.New()
 	t.Cleanup(func() { _ = kept.ServiceShutdown() })
 	sent := history.New(folders.History)
-	sender := requests.New(jars, envs, kept, nil)
+	k := &kit{t: t, folders: folders}
+	sender := requests.New(jars, envs, kept, func(entry requests.ConsoleEntry) {
+		k.consoleMu.Lock()
+		defer k.consoleMu.Unlock()
+		k.console = append(k.console, entry.Agent)
+	})
 	ran := runs.New(sender, folders.Runs)
 	s := New(Services{
 		Collections:  collections.New(folders.Collections, typedsecrets.Store{File: folders.TypedSecrets, Key: lock}, modified.Store{File: folders.Modified, Collections: folders.Collections}, jars, sent, ran, envs),
@@ -62,7 +71,7 @@ func newKit(t *testing.T) *kit {
 	}, agentfile.SetupStore{File: folders.Agents, Lock: lock}, agentfile.ChangesIn(folders), "test")
 	s.emit = func(string, any) {}
 	t.Cleanup(func() { _ = s.close() })
-	k := &kit{AgentService: s, t: t, folders: folders}
+	k.AgentService = s
 	k.must(s.SetPort(freePort(t)))
 	return k
 }

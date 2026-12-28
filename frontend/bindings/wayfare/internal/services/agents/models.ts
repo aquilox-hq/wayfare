@@ -95,4 +95,10 @@ export interface Status {
     "listed": boolean;
     "servers": string[] | null;
     "asked": string[] | null;
+
+    /**
+     * Sent is how many requests agents sent in the last hour, of MaxSent.
+     */
+    "sent": number;
+    "maxSent": number;
 }

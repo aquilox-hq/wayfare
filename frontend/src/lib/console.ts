@@ -84,8 +84,8 @@ export function isError(row: ConsoleRow): boolean {
 /** The words of a row that a filter's text is looked for in. */
 function wordsOf(row: ConsoleRow): string {
     if (row.kind !== RowKind.Request) return row.text;
-    const {method, url, response} = row.entry;
-    return `${method} ${url} ${response.failure?.title ?? response.line}`;
+    const {method, url, response, agent} = row.entry;
+    return `${agent} ${method} ${url} ${response.failure?.title ?? response.line}`;
 }
 
 /** Whether a row is shown under a filter and its text, which is looked for in any case. */

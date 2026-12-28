@@ -8,6 +8,7 @@ import (
 	"maps"
 	"net/url"
 	"slices"
+	"time"
 
 	"wayfare/internal/core/agentrules"
 	agentfile "wayfare/internal/store/agents"
@@ -27,6 +28,9 @@ type Status struct {
 	Listed  bool     `json:"listed"`
 	Servers []string `json:"servers"`
 	Asked   []string `json:"asked"`
+	// Sent is how many requests agents sent in the last hour, of MaxSent.
+	Sent    int `json:"sent"`
+	MaxSent int `json:"maxSent"`
 }
 
 // Status returns how the server is now.
@@ -37,6 +41,7 @@ func (s *AgentService) Status() (Status, error) {
 	status := Status{
 		On: setup.On, Problem: s.problem, Port: setup.Port, Address: "http://" + addressOf(setup.Port) + Path, Last: s.last,
 		Active: []Activity{}, Listed: setup.Listed, Servers: setup.Servers, Asked: setup.Asked,
+		Sent: s.limit.Sent(time.Now()), MaxSent: agentrules.MaxPerHour,
 	}
 	for _, id := range slices.Sorted(maps.Keys(s.active)) {
 		status.Active = append(status.Active, *s.active[id])
@@ -169,6 +174,7 @@ func (s *AgentService) Disallow(server string) error {
 // AllowMore lets agents send again after they reached the limit of an hour.
 func (s *AgentService) AllowMore() {
 	s.limit.Reset()
+	s.changed()
 }
 
 // Stop ends a call that is going on.
