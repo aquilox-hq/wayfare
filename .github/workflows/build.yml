@@ -1,11 +1,12 @@
-# Checks and builds the app. A push to main or a pull request runs on Linux
-# alone, the cheapest runner. For a release tag, release.yml calls this: it then
-# runs on all three systems and packages the app for each.
+# Checks and builds the app. A push to main or to a release branch, or a pull
+# request, runs on Linux alone, the cheapest runner. For a release tag,
+# release.yml calls this: it then runs on all three systems and packages the app
+# for each.
 name: Build
 
 on:
   push:
-    branches: [main]
+    branches: [main, 'release/**']
   pull_request:
   workflow_call:
 

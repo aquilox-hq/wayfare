@@ -465,7 +465,7 @@ go test ./...
 
 For UI changes, also look at the result (see "Looking at the result").
 
-`.github/workflows/build.yml` runs these on Linux alone for a push to `main` or a pull request, as that runner is the cheapest. A `v*` tag starts `release.yml`, which calls `build.yml` to run them on macOS, Windows and Linux and package the app, then drafts a release. So a fault that only macOS or Windows has shows up at the release, not before.
+`.github/workflows/build.yml` runs these on Linux alone for a push to `main` or a release branch, or for a pull request, as that runner is the cheapest. A `v*` tag starts `release.yml`, which calls `build.yml` to run them on macOS, Windows and Linux and package the app, then drafts a release. So a fault that only macOS or Windows has shows up at the release, not before.
 
 ### Linux app ID
 
@@ -494,6 +494,7 @@ The docs are `AGENTS.md`, `DESIGN.md`, `README.md`, the guides `docs/cli.md`, `d
 
 - Commit only when the user asks you to. Never on your own, not even at the end of a task.
 - Build every new feature on its own branch, `feature/<short-name>`, created from an up-to-date `main` before the first change. Merge into `main` only when asked.
+- Release from a release branch, never from `main`: `release/<version>`, such as `release/1.2.0`, created from an up-to-date `main`. The version, the release notes and the last fixes go there, and the tag is made on it, so that `main` can move on meanwhile. Once the release is published, merge the branch into `main`.
 - When asked to commit a feature built in phases, make one commit for each phase.
 - Do not add Claude as a co-author.
 - Plan documents end in `-plan.md` (for example `docs/requests-plan.md`), so `.gitignore` keeps them out. They stay local; never commit them.

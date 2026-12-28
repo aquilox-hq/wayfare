@@ -73,7 +73,7 @@ wails3 package  # installable app for the current OS
 go test ./...   # Go tests (after a first build, which makes the frontend they embed)
 ```
 
-To change the version, run `.github/scripts/version.sh set <version>`: it writes `build/config.yml` and, in each system's form, the packaging files under `build/`. Pushing a tag of that version, such as `v1.0.0`, builds all three systems and `wayfare-cli`, and drafts a release; a version with a suffix, such as `v1.1.0-beta.1`, drafts a pre-release.
+To change the version, run `.github/scripts/version.sh set <version>`: it writes `build/config.yml` and, in each system's form, the packaging files under `build/`. This is done on a release branch, such as `release/1.2.0`, made from `main` and merged back into it after the release. Pushing a tag of that version, made on the branch, such as `v1.2.0`, builds all three systems and `wayfare-cli`, and drafts a release; a version with a suffix, such as `v1.1.0-beta.1`, drafts a pre-release.
 
 ## Layout
 
