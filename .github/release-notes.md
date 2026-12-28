@@ -1,19 +1,22 @@
-A beta of Wayfare 1.1, a desktop API client for macOS, Windows and Linux.
+Wayfare 1.1, a desktop API client for macOS, Windows and Linux.
 
-Your files from the earlier betas open as they are. If something does not work, please report it (see the end).
+Your files from earlier versions open as they are. If something does not work, please report it (see the end).
 
-## New since 1.1.0-beta.1
+**To update:** if you have 1.1.0-beta.1 or 1.1.0-beta.2, Wayfare offers you this version by itself, on macOS, Windows and with the AppImage. From 1.0.0 or an earlier beta, install it by hand, as those versions cannot update themselves.
 
-If you have 1.1.0-beta.1, install this one by hand: that version is offered only full releases.
+## New since 1.0.0
 
-- **Beta updates:** Settings → About now lets you choose an update channel. Stable, the default, offers full releases only. Choose Beta to be offered the next betas too. Leaving Beta never installs an older version.
-- **Themes to install:** Settings → Extensions lists themes and tools. Search or filter the list, then open one to install, update or uninstall it. An installed theme also appears in Settings → Appearance.
-- **Your own themes:** install a theme from a file. The [guide](../../blob/main/docs/themes.md) shows how to make one.
-- **PyCharm, Apple Music and Spotify are now themes to install.** Only Wayfare Dark and Wayfare Light come with the app. If you used one of the others, you see Wayfare's colours until you install it from Settings → Extensions.
-- **A file in the command line tool's place:** if you already have your own `wayfare-cli` there, Settings → Extensions offers to replace it, which keeps yours under another name, or to delete it. Both ask first.
-- **About** has a simpler layout. Copy details is gone; select the version and platform to copy them.
-
-Coming from 1.0.0-beta.3 or earlier? See also [what was new in 1.1.0-beta.1](../../releases/tag/v1.1.0-beta.1).
+- **AI agents can use Wayfare.** Turn on its MCP server, and an agent such as Claude Code, Codex or Gemini CLI can build requests, send them, run collections and fix what fails. It is off until you enable it in Settings → Extensions. Agents send only to the servers you allow, are not shown the secrets that Wayfare knows, and you can undo what they change. Read the [guide](../../blob/main/docs/mcp.md), and [what agents can and cannot do](../../blob/main/docs/agent-safety.md).
+- **Updates from inside the app.** When there is a new version, a button in the status bar downloads it and restarts into it. Only files signed by Wayfare are installed. Settings → About has the choice between stable versions and betas.
+- **Secrets are encrypted on disk.** This covers the environment values that you mark as Secret, and the tokens, passwords and keys typed in saved requests, which are now kept when you save.
+- **Themes to install.** Settings → Extensions lists themes and tools, and a theme can come from a file too. The [guide](../../blob/main/docs/themes.md) shows how to make one. PyCharm, Apple Music and Spotify are now themes to install: if you used one, you see Wayfare's colours until you install it.
+- **Your tabs come back.** The saved requests you had open open again at the next start. Quitting asks first if you would lose unsaved work or stop a run.
+- **Many tabs:** when they do not all fit, a button says how many are open, and lists them with a filter.
+- **Who last modified a request**, and when, is shown after its name. The console says who sent each request: you or an agent.
+- **Easier to read:** the parts of a URL have their own colours, and you can search the shortcuts in Settings.
+- **Test history** opens from the History tab too, and shows a stopped run as neither passed nor failed.
+- **One window:** opening Wayfare again shows the window that is already open.
+- **Guides:** [writing scripts](../../blob/main/docs/scripts.md), by example, and a [privacy policy](../../blob/main/docs/privacy.md) that says what Wayfare keeps and sends.
 
 ## What's in it
 
@@ -27,6 +30,7 @@ Coming from 1.0.0-beta.3 or earlier? See also [what was new in 1.1.0-beta.1](../
 - **Console:** each send's request and response as sent, with the scripts' logs.
 - **History:** what you sent, for each collection, ready to open again.
 - **cURL:** paste a command into the URL bar, or copy any request as one.
+- **AI agents:** an MCP server, off by default, with which an agent can use Wayfare within limits that you set.
 - **Keyboard:** a command palette (⌘K or Ctrl K) that runs commands and finds requests and tabs, and ⌘/Ctrl T, W, S and Enter.
 - **Settings:** dark and light themes, with more to install, timing chart, redirects, retries, timeout, TLS verification and cookies.
 
@@ -45,6 +49,8 @@ These builds are **not signed**, so your system will warn you the first time. Th
 
 ## Before you use it
 
+- **Going back to an older version:** once 1.1.0 has opened your environments, an older Wayfare cannot read those that hold a Secret value. Copy your `wayfare` folder first if you may want to go back.
+- What an agent reads can go to the company that runs it. Use test accounts, and mark production environments as Protected.
 - While a response is on screen, its whole body is kept in a temporary file that only you can open. It is removed when the response is closed or the app quits.
 - History leaves out typed tokens, passwords in URLs and values with secret names, but keeps the rest of a URL, and JSON and text bodies, as you typed them.
 - **Mark keys and tokens as Secret.** Environment values that you mark as Secret are encrypted on disk and left out of an export. The others are stored as plain text, and an export holds them.
