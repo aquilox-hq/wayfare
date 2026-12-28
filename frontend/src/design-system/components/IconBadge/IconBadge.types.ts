@@ -1,8 +1,8 @@
 import type {JSX} from "@solidjs/web";
 import type {sizes} from "./IconBadge.styles";
 
-/** The colour of the badge: its icon in the tone, on that tone's wash. */
-export type IconBadgeTone = 'neutral' | 'success' | 'warning' | 'danger';
+/** The colour of the badge: its icon in the tone, on that tone's wash; `accent` is the accent itself. */
+export type IconBadgeTone = 'neutral' | 'accent' | 'success' | 'warning' | 'danger';
 
 export type IconBadgeProps = {
     tone: IconBadgeTone;

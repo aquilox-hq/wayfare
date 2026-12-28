@@ -70,6 +70,13 @@ export const openSettings = (setting?: SettingId) => setSettingsDialog({setting}
 export const openShortcuts = () => setSettingsDialog({shortcuts: true});
 export const closeSettings = () => setSettingsDialog(null);
 
+const [notesOpen, setNotesOpen] = createSignal(false);
+export {notesOpen};
+
+/** Opens the release notes of the new version. */
+export const openNotes = () => setNotesOpen(true);
+export const closeNotes = () => setNotesOpen(false);
+
 const [mcpOpen, setMcpOpen] = createSignal(false);
 export {mcpOpen};
 

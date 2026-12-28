@@ -20,6 +20,7 @@ import {shownRunner} from "./runner/runner";
 import {listenForShortcuts} from "./shell/shortcuts";
 import {McpDialog} from "./mcp/McpDialog";
 import {ConsoleDrawer} from "./console/ConsoleDrawer";
+import {NotesDialog} from "./updates/NotesDialog";
 
 const SIDEBAR = 257;
 const REQUEST_SHARE = 1 / 2.07; // of the work area; the response gets the rest
@@ -71,6 +72,7 @@ export function App() {
             </div>
             <StatusBar/>
             <SettingsDialog open={settingsDialog() !== null} setting={settingsDialog()?.setting} shortcuts={settingsDialog()?.shortcuts} onClose={closeSettings}/>
+            <NotesDialog/>
             <EnvironmentDialog open={environmentsOpen()} onClose={closeEnvironments}/>
             <McpDialog open={mcpOpen()} onClose={closeMcp}/>
             <ImportDialog open={importOpen()} onClose={closeImport}/>

@@ -77,6 +77,10 @@ type Status struct {
 	Obstacle updates.Obstacle `json:"obstacle"`
 	// Version is the new one, such as 1.2.0, or empty if none is known.
 	Version string `json:"version"`
+	// Notes are its release notes, in Markdown, or empty if it came with none.
+	Notes string `json:"notes"`
+	// Published is when it was released, in Unix milliseconds, or 0 if that is not known.
+	Published int64 `json:"published"`
 	// Percent is how much of it is downloaded, from 0 to 100.
 	Percent int `json:"percent"`
 	// Problem is why the check or the download failed.
@@ -229,8 +233,13 @@ func (s *UpdateService) check(ctx context.Context, asked bool) {
 		case err != nil:
 		case release == nil:
 			status.State, status.Version, status.Problem = Latest, "", ""
+			status.Notes, status.Published = "", 0
 		default:
 			status.State, status.Version, status.Problem = Available, release.Version, ""
+			status.Notes, status.Published = release.Notes, 0
+			if !release.PublishedAt.IsZero() {
+				status.Published = release.PublishedAt.UnixMilli()
+			}
 		}
 	})
 }

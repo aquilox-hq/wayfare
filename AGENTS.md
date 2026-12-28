@@ -180,7 +180,7 @@ frontend/
     index.tsx               renders the app
     App.tsx                 the screen's layout
     load.ts                 createLoad: data asked of Go for what is showing, newest answer only
-    lib/                    pure helpers: url, rows, json, envJson, markup, pretty, format, tree, platform, errors, savedPath, progressGrid, variables, find, search, window, console, tests, system, updates, leaving, palettes, extensions, modified (who last modified a request, in words), mcp (what the screen says of the MCP server, and how each agent is set up) (no Solid imports), each tested in a .test.ts beside it; links, the app's website and its pages on GitHub; and method, the HTTP methods (`Method`), which the requests and the design system share
+    lib/                    pure helpers: url, rows, json, envJson, markup, pretty, format, tree, platform, errors, savedPath, progressGrid, variables, find, search, window, console, tests, system, updates, releaseNotes (what is new in a version, read from its notes), leaving, palettes, extensions, modified (who last modified a request, in words), mcp (what the screen says of the MCP server, and how each agent is set up) (no Solid imports), each tested in a .test.ts beside it; links, the app's website and its pages on GitHub; and method, the HTTP methods (`Method`), which the requests and the design system share
     design-system/          the design system; index.ts is its only entry point
       escape.ts             onEscape: Escape closes the newest open popup, wherever the focus is
       keepFocus.ts          createKeepingFocus: the focus kept when the button that had it goes, as when a page's buttons change places
@@ -214,7 +214,7 @@ frontend/
     settings/               settings.ts (the user's settings, loaded from and saved by Go), and the Settings dialog
     extensions/             the Extensions section of Settings: tool.ts (the command line tool: installing, updating and removing it, which goes on with the dialog closed), themes.ts (the installed themes and their stylesheet), themeActions.ts (installing, using and removing one), catalogue.ts (what can be installed), and the list (`ExtensionsPanel`) with a page for each extension (`CommandLineToolPage`, `ThemePage`) or for installing from a file (`ThemeFilePage`)
     mcp/                    mcp.ts (how the MCP server is, as Go pushes it, and what an agent changed read again), changes.ts (what agents changed, read for its list and for Status), its page in Extensions (`McpPage`), its dialog (`McpDialog`: `StatusPanel`, `ConnectPanel`, `ServersPanel`, `ChangesPanel`), and the question before agents at work are cut off (`CutOffQuestion`)
-    updates/                updates.ts (how an update is, as Go pushes it, and what can be done with it), its button in the status bar, and how it is in About (`UpdateStatus`)
+    updates/                updates.ts (how an update is, as Go pushes it, and what can be done with it), its button in the status bar, how it is in About (`UpdateRow`, or `UpdateNews` once there is a new version), and what is new in it (`NotesDialog`)
     dialogs/                dialogs.ts (which request is being given a name; Settings, and the setting it opens at; notices, `failed`), and the request dialogs
     shell/                  the window's frame and what spans every feature:
       menus.ts              what each right-click menu offers
@@ -294,6 +294,8 @@ The catalogue only describes the command line tool. What is downloaded, and its 
 ### Updates
 
 The app looks for a new version 5 seconds after it starts and then once a day, unless the user turns that off (`checkForUpdates`, a switch in About), and at once from Check for updates in About. It reads one file, `update.json`, from a release on GitHub, sending its version and system and nothing else. Nothing is downloaded, and the app is not restarted, until the user asks. A failed check is shown only to a user who asked for it.
+
+`update.json` also holds the day of the release and its notes (`.github/release-notes.md`), so showing them asks nothing more of the network. `lib/releaseNotes.ts` reads their first line, `# ` and a title, and the list under `## New since …`; the frontend's tests fail when the file has either missing. About shows the title, and What's new the list, as text, with links only to `https:` pages. The status bar's Update Available opens About, so that nothing is downloaded before the user has seen what it is.
 
 Which release that is follows the channel the user picks in About (`updateChannel`). Stable, the default, reads the newest full release, at an address that GitHub keeps for it. Beta offers the newest version of either kind, so a full release reaches a beta user too. No address leads to the newest beta, so the app asks GitHub's API for the list of releases and compares their tags (`updates.Newest`): `v1.2.0` and `v1.2.0-beta.1` count, any other suffix does not, nor does a draft or a release with no `update.json`. The API answers 60 times an hour for one network, and the check says so when it is refused; Stable never asks it. Changing the channel looks again at once, and it cannot be changed while a version is downloading or waits for a restart. An older version is never installed, so leaving Beta keeps the beta until a newer full release.
 

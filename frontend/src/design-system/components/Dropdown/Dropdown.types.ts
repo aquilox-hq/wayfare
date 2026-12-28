@@ -22,6 +22,8 @@ export type DropdownProps<T extends string> = {
     onChange: (value: T) => void;
     /** A button at the foot of the menu, ruled off from the options. */
     action?: DropdownAction;
+    /** It shows the choice, which cannot be changed for now. */
+    disabled?: boolean;
     size?: keyof typeof sizes;
     /** The left part of a field that draws the border: full height, divider on the right. */
     joined?: boolean;

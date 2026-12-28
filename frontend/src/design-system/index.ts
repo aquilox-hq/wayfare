@@ -70,6 +70,7 @@ export * from './components/Screenshot';
 export * from './components/SearchField';
 export * from './components/Segmented';
 export * from './components/Splitter';
+export * from './components/Spotlight';
 export * from './components/Stat';
 export * from './components/StatusBadge';
 export * from './components/StatusDot';

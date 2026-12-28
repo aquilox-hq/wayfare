@@ -2,7 +2,7 @@
 # Writes dist/update.json, which tells an installed Wayfare that there is a new
 # version, and signs the files that it may download. The app takes no file
 # without this signature (internal/core/updates/update.key.pub is the other half
-# of the key).
+# of the key). The release notes go in it too, for the app to show.
 #
 # Usage:
 #   UPDATE_KEY="$(cat update.key)" .github/scripts/update.sh v1.2.0
@@ -31,6 +31,7 @@ wails3 updater manifest \
     -version "${tag#v}" \
     -key "$work/update.key" \
     -url-prefix "https://github.com/aquilox-hq/wayfare/releases/download/$tag/" \
+    -notes-file .github/release-notes.md \
     -output dist/update.json \
     "dist/wayfare-$tag-macos-arm64.zip" \
     "dist/wayfare-$tag-windows-x64.zip" \

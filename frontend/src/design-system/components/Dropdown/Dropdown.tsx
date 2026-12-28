@@ -82,8 +82,9 @@ export function Dropdown<T extends string>(props: DropdownProps<T>) {
             <button
                 ref={trigger}
                 type="button"
+                disabled={props.disabled}
                 class={[
-                    'focus-ring flex w-full items-center justify-between gap-2 text-left',
+                    'focus-ring flex w-full items-center justify-between gap-2 text-left disabled:cursor-not-allowed disabled:opacity-40',
                     props.joined ? 'h-full rounded-l-md-inset border-r border-border px-3'
                         : ['rounded-md border', sizes[props.size ?? 'md'], props.ghost ? 'border-transparent bg-transparent px-2 hover:bg-selected aria-expanded:bg-selected' : 'border-border px-3'],
                     props.buttonClass ?? (props.joined ? 'bg-transparent' : !props.ghost && 'bg-field'),

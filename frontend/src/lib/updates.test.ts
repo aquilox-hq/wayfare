@@ -3,14 +3,14 @@ import {Obstacle} from '../../bindings/wayfare/internal/core/updates';
 import {State, type Status} from '../../bindings/wayfare/internal/services/updates';
 import {holdsVersion, looksForUpdates, UpdateAction, updateView} from './updates';
 
-const status = (change: Partial<Status>): Status => ({state: State.Idle, obstacle: Obstacle.$zero, version: '', percent: 0, problem: '', ...change});
+const status = (change: Partial<Status>): Status => ({state: State.Idle, obstacle: Obstacle.$zero, version: '', notes: '', published: 0, percent: 0, problem: '', ...change});
 
 describe('updateView', () => {
     it('offers a check until there is a new version, then the version', () => {
         expect(updateView(status({}))).toEqual({text: 'Updates', button: {label: 'Check for updates', action: UpdateAction.Check}});
         expect(updateView(status({state: State.Latest})).text).toBe('Wayfare is up to date.');
         expect(updateView(status({state: State.Available, version: '1.2.0'}))).toEqual({
-            text: '1.2.0 is available.', button: {label: 'Update', action: UpdateAction.Download},
+            news: true, text: 'Wayfare 1.2.0 is here', button: {label: 'Update', action: UpdateAction.Download},
         });
     });
 
@@ -19,7 +19,7 @@ describe('updateView', () => {
     });
 
     it('gives the way to stop a download, and to restart after it', () => {
-        expect(updateView(status({state: State.Downloading, percent: 42}))).toEqual({text: '42%', button: {label: 'Cancel', action: UpdateAction.Cancel}});
+        expect(updateView(status({state: State.Downloading, version: '1.2.0', percent: 42}))).toEqual({news: true, text: 'Wayfare 1.2.0 is here', button: {label: 'Cancel', action: UpdateAction.Cancel}});
         expect(updateView(status({state: State.Ready})).button?.action).toBe(UpdateAction.Restart);
     });
 

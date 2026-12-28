@@ -5,6 +5,8 @@ const REPOSITORY = 'https://github.com/aquilox-hq/wayfare';
 
 export const SOURCE = REPOSITORY;
 export const RELEASES = `${REPOSITORY}/releases`;
+/** The page of one version, with its release notes. */
+export const releasePage = (version: string) => `${RELEASES}/tag/v${version}`;
 const file = (path: string) => `${REPOSITORY}/blob/main/${path}`;
 /** What the app keeps, and what it sends to whom. */
 export const PRIVACY_POLICY = file('docs/privacy.md');

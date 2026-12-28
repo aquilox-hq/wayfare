@@ -13,8 +13,12 @@ export enum UpdateAction {
 }
 
 export type UpdateView = {
+    /** There is a new version, so it stands out. */
+    news?: boolean;
     /** How the update is. */
     text?: string;
+    /** What to know of it, in a line. */
+    about?: string;
     /** What went wrong. */
     problem?: string;
     /** Why the app cannot update itself, and what to do instead; `command` is to run in a terminal. */
@@ -50,29 +54,29 @@ export function updateView(status: Status): UpdateView {
     if (status.obstacle === Obstacle.Flatpak) return {note: 'Updates are managed by Flatpak.'};
 
     const check = {label: 'Check for updates', action: UpdateAction.Check};
+    const here = `Wayfare ${status.version} is here`;
     switch (status.state) {
         case State.Checking:
             return {text: 'Checking for updates…', button: {label: check.label}};
         case State.Latest:
             return {text: 'Wayfare is up to date.', button: check};
-        case State.Available: {
-            const text = `${status.version} is available.`;
-            if (!status.obstacle) return {text, button: {label: 'Update', action: UpdateAction.Download}};
+        case State.Available:
+            if (!status.obstacle) return {news: true, text: here, button: {label: 'Update', action: UpdateAction.Download}};
             return {
-                text,
+                news: true,
+                text: here,
                 ...byHand(status.obstacle, status.version),
                 // a new download would not help a Mac app that only has to be moved
                 button: status.obstacle === Obstacle.Translocated ? undefined : {label: 'Releases page', action: UpdateAction.Releases},
             };
-        }
         case State.Downloading:
-            return {text: `${status.percent}%`, button: {label: 'Cancel', action: UpdateAction.Cancel}};
+            return {news: true, text: here, button: {label: 'Cancel', action: UpdateAction.Cancel}};
         case State.Ready:
-            return {text: `${status.version} is ready to install.`, button: {label: 'Restart to update', action: UpdateAction.Restart}};
+            return {news: true, text: `Wayfare ${status.version} is ready`, about: 'Restart to start using it.', button: {label: 'Restart', action: UpdateAction.Restart}};
         case State.CheckFailed:
             return {problem: `Update check failed. ${errorSentence(status.problem)}`, button: {label: 'Try again', action: UpdateAction.Check}};
         case State.DownloadFailed:
-            return {problem: `Download failed. ${errorSentence(status.problem)}`, button: {label: 'Try again', action: UpdateAction.Download}};
+            return {news: true, text: here, problem: `Download failed. ${errorSentence(status.problem)}`, button: {label: 'Try again', action: UpdateAction.Download}};
         default:
             return {text: 'Updates', button: check};
     }

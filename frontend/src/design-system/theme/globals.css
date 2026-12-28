@@ -145,6 +145,12 @@
   &::-webkit-scrollbar { display: none; }
 }
 
+/* The ground of a Spotlight: the accent glows from the top left into its wash. */
+@utility spotlight {
+  background: radial-gradient(120% 180% at 0% 0%, color-mix(in srgb, var(--accent) 26%, var(--accent-wash)), var(--accent-wash) 60%);
+  border-color: color-mix(in srgb, var(--accent) 55%, transparent);
+}
+
 /* Text fields: a muted accent, since the field you type in holds focus all the time. */
 @utility focus-field {
   &:focus-visible {
