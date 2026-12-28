@@ -48,7 +48,7 @@ These builds are **not signed**, so your system will warn you the first time. Th
 - While a response is on screen, its whole body is kept in a temporary file that only you can open. It is removed when the response is closed or the app quits.
 - History leaves out typed tokens, passwords in URLs and values with secret names, but keeps the rest of a URL, and JSON and text bodies, as you typed them.
 - **Mark keys and tokens as Secret.** Environment values that you mark as Secret are encrypted on disk and left out of an export. The others are stored as plain text, and an export holds them.
-- A typed token, password or key is never saved in a request's file; use a `{{variable}}` to keep one. An OAuth 2.0 token is kept in memory only.
+- A typed token, password or key is never written in a request's file. Saving the request keeps it encrypted in a separate file on your computer, so someone you share the request with does not get it. To share a request that signs in, use a `{{variable}}`. An OAuth 2.0 token is kept in memory only.
 - The console shows what was sent, tokens and cookies included. It is never written to disk.
 - Installing `wayfare-cli` is tested on Windows and Linux, but its page in Settings → Extensions has not been tried by hand there. If something looks wrong, tell us.
 - PDF Preview has not been checked on Windows or Linux. If it shows nothing, use Save body, and tell us.
