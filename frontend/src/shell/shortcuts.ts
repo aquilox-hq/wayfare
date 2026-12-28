@@ -1,6 +1,7 @@
 // Every keyboard shortcut of the app, as Settings lists them. Those that work anywhere in the
 // window run from here; the rest belong to a component (a sidebar row, the tab list, the
-// command palette) and are only listed. Add each new shortcut here.
+// command palette) and are only listed. Add each new shortcut here, once: one that does the same in
+// several places goes under General.
 import {toggleConsole} from "../console/console";
 import {openSettings} from "../dialogs/dialogs";
 import {shownModal} from "../design-system";
@@ -125,7 +126,9 @@ export const SHORTCUTS: (Listed | Bound)[] = [
             if (!e.repeat && !shownModal()) toggleConsole();
         },
     },
+    {group: ShortcutGroup.General, what: 'Rename a request or folder', keys: [Key.Rename]},
     {group: ShortcutGroup.General, what: 'Close a dialog or menu', keys: ['Esc']},
+    {group: ShortcutGroup.General, what: 'Cancel a drag', keys: ['Esc']},
 
     {
         group: ShortcutGroup.Tabs, what: 'New tab', keys: [Key.NewTab], key: 't', exact: true,
@@ -145,20 +148,13 @@ export const SHORTCUTS: (Listed | Bound)[] = [
         },
     },
     {group: ShortcutGroup.Tabs, what: 'Move between tabs', keys: ['←', '→', 'Home', 'End']},
-    {group: ShortcutGroup.Tabs, what: 'Rename the request', keys: [Key.Rename]},
     {group: ShortcutGroup.Tabs, what: 'Move the tab left or right', keys: [ALT, '←', '→']},
-    {group: ShortcutGroup.Tabs, what: 'Cancel a drag', keys: ['Esc']},
 
-    {group: ShortcutGroup.Runner, what: 'Start the run; stop it while it goes', keys: [Key.Send]},
-    {group: ShortcutGroup.Runner, what: 'Run the failed requests again, after a run', keys: [Key.Send]},
+    {group: ShortcutGroup.Runner, what: 'Start or stop a run, or run the failed requests again', keys: [Key.Send]},
     {group: ShortcutGroup.Runner, what: 'Move a request up or down, on its checkbox', keys: [ALT, '↑', '↓']},
-    {group: ShortcutGroup.Runner, what: 'Cancel a drag', keys: ['Esc']},
-    {group: ShortcutGroup.Runner, what: 'Close the runner tab', keys: [Key.Close]},
 
-    {group: ShortcutGroup.Sidebar, what: 'Rename a request or folder', keys: [Key.Rename]},
     {group: ShortcutGroup.Sidebar, what: 'Move a request', keys: [Key.Move]},
-    {group: ShortcutGroup.Sidebar, what: 'Delete a request or folder', keys: DELETE_KEYS},
-    {group: ShortcutGroup.Sidebar, what: 'Delete a history entry', keys: DELETE_KEYS},
+    {group: ShortcutGroup.Sidebar, what: 'Delete a request, folder or history entry', keys: DELETE_KEYS},
 ];
 
 const bound = SHORTCUTS.filter((s): s is Bound => 'run' in s);

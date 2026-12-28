@@ -47,7 +47,7 @@ export function UrlField(props: UrlFieldProps) {
                     spellcheck="false"
                     {...rest}
                     ref={input}
-                    class={['relative h-full w-full bg-transparent text-transparent caret-foreground outline-none placeholder:text-faint', text]}
+                    class={['see-through h-full w-full outline-none placeholder:text-faint', text]}
                     value={props.value}
                     onScroll={follow}
                     role="combobox"

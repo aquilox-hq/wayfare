@@ -107,7 +107,7 @@ The system is ported to Tailwind v4 and SolidJS, in `frontend/src/design-system/
   - `theme/`: the two themes' colours and `globals.css`
   - `primitives/`: `Text` (and `textLook`), `Separator`, `Divided`
   - `icons/`: `Icon`, `Logo`
-  - `components/`, a folder each, holding `Name.tsx`, `Name.types.ts` (props and variants), `Name.styles.ts` (the maps of classes, when it has some) and `index.ts`: `Bar`, `BarButton`, `BodyPreview`, `Breadcrumb`, `Button`, `CaptionButton`, `Card`, `Checkbox`, `Code`, `CodeEditor`, `ContextMenu`, `CountChip`, `Disclosure`, `DropLine`, `DropZone`, `Dropdown`, `EmptyState`, `ErrorText`, `Floating`, `Highlight`, `Hint`, `HtmlPreview`, `IconBadge`, `Input` (and `Field`), `Kbd`, `ListRow` (the `listRow` look, and `ListRowButton`), `Loading` (and `LoadingBar`, `LoadingCover`), `MethodDropdown`, `MethodTag`, `Modal` (and `ModalActions`), `Panel`, `Pill`, `ReadOnlyTable`, `RowAction`, `Screenshot`, `Segmented`, `Splitter`, `Stat`, `StatusBadge`, `StatusDot`, `StatusIcon`, `StatusText`, `Switch`, `Table` (and its parts, `CellButton` and `rowMark`), `Tabs`, `TabStrip` (`stripTab`, `StripButton`), `TextButton`, `ThemeCards` (and `ThemePreview`), `Track` (and `TrackFill`, `TrackSegment`), `UrlField`, `VariableInput`, `VariableList` (and `createSuggestions`)
+  - `components/`, a folder each, holding `Name.tsx`, `Name.types.ts` (props and variants), `Name.styles.ts` (the maps of classes, when it has some) and `index.ts`: `Bar`, `BarButton`, `BodyPreview`, `Breadcrumb`, `Button`, `CaptionButton`, `Card`, `Checkbox`, `Code`, `CodeEditor`, `ContextMenu`, `CountChip`, `Disclosure`, `DropLine`, `DropZone`, `Dropdown`, `EmptyState`, `ErrorText`, `Floating`, `Highlight`, `Hint`, `HtmlPreview`, `IconBadge`, `Input` (and `Field`), `Kbd`, `ListRow` (the `listRow` look, and `ListRowButton`), `Loading` (and `LoadingBar`, `LoadingCover`), `MethodDropdown`, `MethodTag`, `Modal` (and `ModalActions`), `Panel`, `Pill`, `ReadOnlyTable`, `RowAction`, `Screenshot`, `SearchField`, `Segmented`, `Splitter`, `Stat`, `StatusBadge`, `StatusDot`, `StatusIcon`, `StatusText`, `Switch`, `Table` (and its parts, `CellButton` and `rowMark`), `Tabs`, `TabStrip` (`stripTab`, `StripButton`), `TextButton`, `ThemeCards` (and `ThemePreview`), `Track` (and `TrackFill`, `TrackSegment`), `UrlField`, `VariableInput`, `VariableList` (and `createSuggestions`)
 - **Features arrange; the design system looks.** A feature's component sets only layout: flex and grid, gaps, padding and margins, sizes, overflow, position, truncation, alignment. Colour, type, borders, radius, backgrounds, shadows and opacity come from a design-system component (`Text`, `Card`, `Bar`…) or a class it exports (`textLook`, `listRow`, `stripTab`). `src/styles.test.ts` reads every feature `.tsx` and fails on a class that sets a look. When a look is missing, add a component or a prop here, with its section below, rather than writing the classes in a feature
 - HTTP methods: the `Method` enum (`lib/method.ts`, also offered by the design system), not strings; their colours are `MethodTag`'s (`methodColor`)
 - Tab panels: give each the id from `panelId(name, tab.id)`
@@ -308,6 +308,7 @@ A single-line text field: params, headers, tool arguments, run settings.
 - Values that are data (URLs, keys, numbers) render in `font-mono`; the label stays in `font-sans`.
 - A control that belongs to a field, such as the method beside the URL, shares its box: one border, a divider between them, and the box shows the field focus (`focus-field-group`).
 - `cell` is a field inside a closed table's cell (Params, variables): 26px, no edge or ground of its own, as the table draws them. `plain` holds words rather than code, such as a description, in `body` and `text-muted`.
+- `seeThrough` draws only the caret and the selection, over a copy of the text that lies under the field, as in a VariableInput: a copy over it would hide them. The selection is `accent` at 30%, as in the CodeEditor. The class for it, `see-through`, is the UrlField's too.
 - `search` is the top bar's search field: 26px, on `field-soft`, as the environment dropdown beside it is, with a `border` edge, in `small` and `text-muted`; its right padding leaves room for the shortcut at its end, and `iconRoom` leaves room at its start for a 14px icon, such as the top bar's magnifier.
 
 ### Field
@@ -498,6 +499,12 @@ A small icon button that acts on its row: remove a header or a variable, close a
 ### Screenshot
 
 A picture of an extension at work, on its page: as wide as its place, with a `border` edge and `radius-md`. One that cannot be loaded is left out.
+
+### SearchField
+
+The field over a list that narrows it as you type: an Input with the `search` look and a 14px magnifier at its start. Its `label` ("Search shortcuts") is its placeholder and its name for a screen reader. Extensions and Shortcuts in Settings have one at the top.
+
+- Shortcuts are found by what they do, their group and their keys, by name too ("cmd", "escape"). The groups keep their places, those with no match go, and with none left an EmptyState says so.
 
 ### Segmented
 

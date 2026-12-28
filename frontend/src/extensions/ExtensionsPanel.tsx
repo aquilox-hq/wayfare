@@ -1,5 +1,5 @@
 import {createEffect, createMemo, createSignal, For, Match, Show, Switch as Choose} from "solid-js";
-import {Button, EmptyState, ErrorText, Icon, IconBadge, IconName, Input, ListRowButton, Loading, Segmented, Text} from "../design-system";
+import {Button, EmptyState, ErrorText, Icon, IconBadge, IconName, ListRowButton, Loading, SearchField, Segmented, Text} from "../design-system";
 import {ExtensionFilter, type ExtensionRow, extensionRows, ExtensionType, MCP_ID, narrowed} from "../lib/extensions";
 import {catalogueError, entries, loadCatalogue} from "./catalogue";
 import {CommandLineToolPage} from "./CommandLineToolPage";
@@ -93,18 +93,8 @@ export function ExtensionsPanel(props: {shown: boolean; pointed: boolean; filter
                         </Button>
                     </div>
                     <div class="flex items-center gap-2">
-                        <div class="relative min-w-0 flex-1" data-autofocus={props.pointed ? '' : undefined}>
-                            <Icon name={IconName.Search} size="sm" tone="muted" quiet class="pointer-events-none absolute inset-y-0 left-2.5 my-auto"/>
-                            <Input
-                                ref={(el: HTMLInputElement) => { field = el; }}
-                                search
-                                iconRoom
-                                type="search"
-                                placeholder="Search extensions"
-                                aria-label="Search extensions"
-                                value={search()}
-                                onInput={(e) => setSearch(e.currentTarget.value)}
-                            />
+                        <div class="min-w-0 flex-1" data-autofocus={props.pointed ? '' : undefined}>
+                            <SearchField ref={(el) => { field = el; }} label="Search extensions" value={search()} onInput={setSearch}/>
                         </div>
                         {/* the list follows the typing, so this only goes to the field */}
                         <Button size="sm" variant="outline" class="flex-none" onClick={() => field?.focus()}>Search</Button>
