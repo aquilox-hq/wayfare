@@ -97,7 +97,7 @@ func TestUndoPutsAllBack(t *testing.T) {
 		"an empty file": func() error { return os.WriteFile(filepath.Join(shop, "a.yaml"), nil, 0o600) },
 	} {
 		before := d.all()
-		d.must(d.do(Change{Agent: "Claude Code", What: name, Scope: []string{"collections/Shop"}}, do))
+		d.must(d.do(Change{Agent: "Some Agent", What: name, Scope: []string{"collections/Shop"}}, do))
 		list, err := d.List()
 		d.must(err)
 		if d.all() == before || list[0].What != name || list[0].Pending {

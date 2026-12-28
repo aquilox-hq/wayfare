@@ -3,7 +3,7 @@ import {RunService} from "../../bindings/wayfare/internal/services/runs";
 import type {Run} from "../../bindings/wayfare/internal/store/runs";
 import {Bar, Button, EmptyState, ErrorText, IconName, Loading, Modal, StatusText, Table, TableCell, TableHeading, TableRow, Text, toggleContextMenu} from "../design-system";
 import {clock, dayOf, formatTime} from "../lib/format";
-import {exportRun, REPORT_FORMATS, reportName, runsCleared} from "./keptRuns";
+import {exportRun, REPORT_FORMATS, reportName, keptRunChanges} from "./keptRuns";
 import {createLoad} from "../load";
 import {MenuIcon} from "../shell/menus";
 import {openDialog} from "../dialogs/dialogs";
@@ -29,7 +29,7 @@ export function RunHistory(props: {open: boolean; collection: string; onClose: (
         ask: async (collection: string) => await RunService.Runs(collection) ?? [],
         empty: [] as Run[],
         failure: 'Runs could not be loaded.',
-        again: runsCleared,
+        again: keptRunChanges,
     });
     const runs = kept.value;
     const error = kept.error;

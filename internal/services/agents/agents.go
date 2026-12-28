@@ -5,6 +5,7 @@ package agents
 import (
 	"context"
 	"errors"
+	"fmt"
 	"net"
 	"net/http"
 	"sync"
@@ -114,7 +115,7 @@ func (s *AgentService) listen(setup agentfile.Setup) {
 	// This computer alone can reach the address.
 	listener, err := net.Listen("tcp", addressOf(setup.Port))
 	if err != nil {
-		s.failed(err)
+		s.failed(fmt.Errorf("the port %d cannot be used, perhaps as another program has it: %w", setup.Port, err))
 		return
 	}
 	live, stop := context.WithCancel(context.Background())

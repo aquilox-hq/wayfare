@@ -80,7 +80,7 @@ func TestEachChangeCanBeUndone(t *testing.T) {
 		}
 		var list changesOut
 		k.ask("list_changes", args{"newest": 1}, &list)
-		if list.Changes[0].Agent != "Claude Code" || list.Changes[0].On == "" || list.Changes[0].Undone {
+		if list.Changes[0].Agent != "Some Agent" || list.Changes[0].On == "" || list.Changes[0].Undone {
 			t.Errorf("%s is listed as %+v", one.tool, list.Changes[0])
 		}
 		k.ask("undo_change", args{"id": list.Changes[0].ID}, nil)
@@ -237,14 +237,14 @@ func TestSaysWhoModifiedARequest(t *testing.T) {
 	var read requestOut
 	k.ask("get_request", args{"path": one.Path}, &read)
 	k.ask("save_request", args{"path": one.Path, "revision": read.Revision, "request": args{"url": "http://localhost/2"}}, nil)
-	want(one.Path, "agent Claude Code")
+	want(one.Path, "agent Some Agent")
 	k.must(k.Undo(1))
 	want(one.Path, "user")
 	var moved pathOut
 	k.ask("rename", args{"path": one.Path, "name": "Another"}, &moved)
-	want(moved.Path, "agent Claude Code")
+	want(moved.Path, "agent Some Agent")
 	k.ask("undo_change", args{"id": 2}, nil)
-	want(one.Path, "agent Claude Code")
+	want(one.Path, "agent Some Agent")
 	_, err := k.app.Collections.Update(one.Path, one.Request)
 	k.must(err)
 	want(one.Path, "user")

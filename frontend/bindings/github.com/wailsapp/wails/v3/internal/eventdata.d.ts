@@ -7,6 +7,9 @@ import type { Events } from "@wailsio/runtime";
 
 // eslint-disable-next-line @typescript-eslint/ban-ts-comment
 // @ts-ignore: Unused imports
+import type * as agents$0 from "../../../../../wayfare/internal/services/agents/models.js";
+// eslint-disable-next-line @typescript-eslint/ban-ts-comment
+// @ts-ignore: Unused imports
 import type * as requests$0 from "../../../../../wayfare/internal/services/requests/models.js";
 // eslint-disable-next-line @typescript-eslint/ban-ts-comment
 // @ts-ignore: Unused imports
@@ -19,6 +22,8 @@ declare module "@wailsio/runtime" {
     namespace Events {
         interface CustomEvents {
             "console:entry": requests$0.ConsoleEntry;
+            "mcp:changed": agents$0.Changed;
+            "mcp:status": void;
             "run:step": runs$0.RunStep;
             "session:closing": void;
             "updates:status": updates$0.Status;

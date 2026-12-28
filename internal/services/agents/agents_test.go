@@ -78,7 +78,7 @@ func (k *kit) must(err error) {
 func (k *kit) on() *kit {
 	k.t.Helper()
 	k.must(k.Turn(true))
-	k.agent = k.connect("claude-code", "")
+	k.agent = k.connect("some-agent", "")
 	return k
 }
 
@@ -288,7 +288,7 @@ func TestStartsWithTheServersThatAreUsed(t *testing.T) {
 func TestNamesTheAgent(t *testing.T) {
 	k := newKit(t).on()
 	for _, test := range []struct{ name, title, want string }{
-		{"claude-code", "", "Claude Code"},
+		{"some-agent", "", "Some Agent"},
 		{"x", "My  Agent\nof mine", "My Agent of mine"},
 		{"x", strings.Repeat("a", 90), strings.Repeat("a", 39) + "…"},
 	} {

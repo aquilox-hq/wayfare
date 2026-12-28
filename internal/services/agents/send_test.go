@@ -285,7 +285,7 @@ func TestStopEndsASend(t *testing.T) {
 		for calls.Load() == before {
 			time.Sleep(5 * time.Millisecond)
 		}
-		if active.Agent != "Claude Code" {
+		if active.Agent != "Some Agent" {
 			t.Errorf("%s: the agent is %q", name, active.Agent)
 		}
 		stop(active)

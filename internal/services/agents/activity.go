@@ -148,7 +148,7 @@ func nameOf(r *mcp.CallToolRequest) string {
 	return noName
 }
 
-// words writes a technical name, such as claude-code, as words.
+// words writes a technical name, such as some-agent, as words.
 func words(name string) string {
 	parts := strings.FieldsFunc(name, func(r rune) bool { return r == '-' || r == '_' || unicode.IsSpace(r) })
 	for i, part := range parts {

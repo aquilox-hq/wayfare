@@ -70,6 +70,12 @@ export const openSettings = (setting?: SettingId) => setSettingsDialog({setting}
 export const openShortcuts = () => setSettingsDialog({shortcuts: true});
 export const closeSettings = () => setSettingsDialog(null);
 
+const [mcpOpen, setMcpOpen] = createSignal(false);
+export {mcpOpen};
+
+export const openMcp = () => setMcpOpen(true);
+export const closeMcp = () => setMcpOpen(false);
+
 const [importOpen, setImportOpen] = createSignal(false);
 export {importOpen};
 

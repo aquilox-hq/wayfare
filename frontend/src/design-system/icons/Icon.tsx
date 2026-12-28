@@ -34,6 +34,7 @@ export enum IconName {
     Move = "Move",
     Terminal = "Terminal",
     Blocks = "Blocks",
+    Plug = "Plug",
     Path = "Path",
     StackPlus = "StackPlus",
     Trash = "Trash",
@@ -82,6 +83,7 @@ export enum IconName {
 
 const SHAPES: Record<IconName, string[]> = {
     [IconName.Palette]: ["M12 22a1 1 0 0 1 0-20 10 9 0 0 1 10 9 5 5 0 0 1-5 5h-2.25a1.75 1.75 0 0 0-1.4 2.8l.3.4a1.75 1.75 0 0 1-1.4 2.8z", "M13.5 6.5h.01", "M17.5 10.5h.01", "M6.5 12.5h.01", "M8.5 7.5h.01"],
+    [IconName.Plug]: ["M12 22v-5", "M9 8V2", "M15 8V2", "M18 8v5a4 4 0 0 1-4 4h-4a4 4 0 0 1-4-4V8Z"],
     [IconName.Folder]: ["M3 6a1 1 0 0 1 1-1h5l2 2h9a1 1 0 0 1 1 1v10a1 1 0 0 1-1 1H4a1 1 0 0 1-1-1Z"],
     [IconName.FolderPlus]: ["M12 10v6", "M9 13h6", "M20 20a2 2 0 0 0 2-2V8a2 2 0 0 0-2-2h-7.9a2 2 0 0 1-1.69-.9L9.6 3.9A2 2 0 0 0 7.93 3H4a2 2 0 0 0-2 2v13a2 2 0 0 0 2 2Z"],
     [IconName.Library]: ["m16 6 4 14", "M12 6v14", "M8 8v12", "M4 4v16"],
