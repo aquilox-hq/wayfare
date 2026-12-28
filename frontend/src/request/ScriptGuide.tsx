@@ -1,6 +1,9 @@
+import {Browser} from "@wailsio/runtime";
 import {For, Show} from "solid-js";
 import type {JSX} from "@solidjs/web";
-import {Code, IconName, Modal, Table, TableCell, TableHeading, TableRow, Text, textLook} from "../design-system";
+import {Button, Code, IconName, Modal, Table, TableCell, TableHeading, TableRow, Text, textLook} from "../design-system";
+import {failed} from "../dialogs/dialogs";
+import {SCRIPTS_GUIDE} from "../lib/links";
 
 type Entry = [code: string, what: string];
 
@@ -103,10 +106,12 @@ const notes = [
 
 const postman = [
     <>Postman scripts run as they are: <Code code="pm.test"/>, <Code code="pm.expect"/>, <Code code="pm.response"/>, <Code code="pm.request"/>, <Code code="pm.variables"/>, <Code code="pm.environment"/>, <Code code="pm.collectionVariables"/>, <Code code="pm.globals"/> and <Code code="pm.cookies"/> work as in Postman, and share their variables with <Code code="wa"/>.</>,
-    <>Not supported: <Code code="pm.sendRequest"/>, <Code code="require()"/> and Postman's libraries, folder and collection scripts, and running a whole collection.</>,
+    <>Not supported: <Code code="pm.sendRequest"/>, <Code code="require()"/> and Postman's libraries, and folder and collection scripts. <Code code="pm.setNextRequest"/> does nothing.</>,
     <>Scripts written with <Code code="wa"/> run only in Wayfare. Use <Code code="pm"/> in a script that must run in Postman too.</>,
     <>The buttons on the Scripts tab import the scripts of a request from a Postman collection, and export this request as one.</>,
 ];
+
+const openGuide = () => void Browser.OpenURL(SCRIPTS_GUIDE).catch(failed('Could not open the guide'));
 
 const heading = textLook('strong', 'default');
 
@@ -149,7 +154,10 @@ export function ScriptGuide(props: {open: boolean; onClose: () => void}) {
             <Show when={props.open}>
                 <div class="flex max-h-[70vh] flex-col gap-6 overflow-y-auto p-4 select-text">
                     <section class="flex flex-col gap-2">
-                        <h3 class={heading}>Quick start</h3>
+                        <div class="flex items-center justify-between gap-4">
+                            <h3 class={heading}>Quick start</h3>
+                            <Button variant="link" onClick={openGuide}>Read the guide, with examples</Button>
+                        </div>
                         <Text as="p" tone="muted">
                             Everything a script uses is on <Code code="wa"/>. Describe what a good response looks like: each <Code code="wa.test"/> has a name and a function that checks the response.
                         </Text>
