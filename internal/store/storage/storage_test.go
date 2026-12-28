@@ -489,3 +489,32 @@ func TestReadCollectionReadsOneAndMakesNothing(t *testing.T) {
 		t.Error("the missing folder was made")
 	}
 }
+
+func TestGivesTheRequestsInTheOrderOfARun(t *testing.T) {
+	shop := Collection{Name: "Shop", Folders: []string{"Orders"}}
+	library := Library{Requests: []Saved{
+		{Path: "Shop/Orders/a.yaml", Collection: "Shop", Folder: "Orders"},
+		{Path: "Other/b.yaml", Collection: "Other"},
+		{Path: "Shop/c.yaml", Collection: "Shop"},
+	}}
+	paths := func(folder string) string {
+		all, err := library.InOrder(shop, folder)
+		if err != nil {
+			return err.Error()
+		}
+		var got []string
+		for _, s := range all {
+			got = append(got, s.Path)
+		}
+		return strings.Join(got, " ")
+	}
+	if got := paths(""); got != "Shop/c.yaml Shop/Orders/a.yaml" {
+		t.Errorf("got %s", got)
+	}
+	if got := paths("Orders"); got != "Shop/Orders/a.yaml" {
+		t.Errorf("got %s", got)
+	}
+	if got := paths("None"); !strings.Contains(got, `no requests in a folder "None"`) {
+		t.Errorf("got %s", got)
+	}
+}

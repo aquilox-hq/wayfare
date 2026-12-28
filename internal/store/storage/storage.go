@@ -61,6 +61,31 @@ type Library struct {
 	Problems []string `json:"problems"`
 }
 
+// InOrder returns the requests of a collection in the order that a run sends
+// them: those in no folder, and then each folder's. With a folder, it returns
+// only those. It is an error if there are none.
+func (l Library) InOrder(collection Collection, folder string) ([]Saved, error) {
+	folders := append([]string{""}, collection.Folders...)
+	if folder != "" {
+		folders = []string{folder}
+	}
+	var all []Saved
+	for _, name := range folders {
+		for _, s := range l.Requests {
+			if s.Collection == collection.Name && s.Folder == name {
+				all = append(all, s)
+			}
+		}
+	}
+	if len(all) > 0 {
+		return all, nil
+	}
+	if folder != "" {
+		return nil, fmt.Errorf("there are no requests in a folder %q of %s", folder, collection.Name)
+	}
+	return nil, errors.New("there are no requests in this collection")
+}
+
 func savedAt(at string, r Request) Saved {
 	parts := strings.Split(at, "/")
 	s := Saved{Path: at, Collection: parts[0], Request: r}

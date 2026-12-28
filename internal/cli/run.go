@@ -2,7 +2,6 @@ package cli
 
 import (
 	"context"
-	"errors"
 	"fmt"
 	"io"
 	"os"
@@ -33,7 +32,7 @@ func run(ctx context.Context, c choices, stdout, stderr io.Writer) (int, error) 
 		return 0, fmt.Errorf("could not read the whole collection: %s", strings.Join(library.Problems, "; "))
 	}
 	collection := library.Collections[0]
-	saved, err := chosen(library, collection, c.folder)
+	saved, err := library.InOrder(collection, c.folder)
 	if err != nil {
 		return 0, err
 	}
@@ -119,30 +118,6 @@ func run(ctx context.Context, c choices, stdout, stderr io.Writer) (int, error) 
 		return exitFailed, nil
 	}
 	return exitPassed, nil
-}
-
-// chosen returns the requests to run, in the order of the app's runner: those
-// in no folder, and then each folder's. With a folder, it returns only those.
-func chosen(library storage.Library, collection storage.Collection, folder string) ([]storage.Saved, error) {
-	folders := append([]string{""}, collection.Folders...)
-	if folder != "" {
-		folders = []string{folder}
-	}
-	var all []storage.Saved
-	for _, name := range folders {
-		for _, s := range library.Requests {
-			if s.Folder == name {
-				all = append(all, s)
-			}
-		}
-	}
-	if len(all) > 0 {
-		return all, nil
-	}
-	if folder != "" {
-		return nil, fmt.Errorf("there are no requests in a folder %q of %s", folder, collection.Name)
-	}
-	return nil, errors.New("there are no requests in this collection")
 }
 
 // withSettings sets how a request is sent: as the app does before its user
