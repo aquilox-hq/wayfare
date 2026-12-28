@@ -1,5 +1,6 @@
 import {Browser} from "@wailsio/runtime";
-import {Button, Text} from "../design-system";
+import {For} from "solid-js";
+import {Button, Icon, IconName, Text} from "../design-system";
 import {failedWith} from "../lib/errors";
 import {AGENT_SAFETY} from "../lib/links";
 import {setMcpError} from "./mcp";
@@ -11,14 +12,29 @@ export function SafetyGuide() {
     return <Button variant="link" onClick={openGuide}>Read the safety guide</Button>;
 }
 
+const advice = [
+    {icon: IconName.ShieldCheck, title: 'Protect production', why: 'Mark it as Protected in Environments. Agents cannot use it, or send to its servers.'},
+    {icon: IconName.User, title: 'Use test accounts', why: 'Agents can do all that your sign-in can. A DELETE they send cannot be undone.'},
+    {icon: IconName.Lock, title: 'Mark secrets as Secret', why: 'Agents can use tokens and passwords, but are not shown their values.'},
+    {icon: IconName.Globe, title: 'Responses are shared', why: 'They go to the agent, and so to the company that runs it.'},
+];
+
 /** What Wayfare cannot prevent, so what the user should do first. */
 export function Advice() {
     return (
-        <Text as="ul" tone="muted" class="flex list-disc flex-col gap-1 pl-5">
-            <li>Mark production as Protected in Environments. Agents cannot use it, or send to its servers.</li>
-            <li>Use test accounts. On a server they may send to, agents can do all that your sign-in can, and a DELETE sent there cannot be undone.</li>
-            <li>Mark tokens and passwords as Secret. Agents can use them, but are not shown their values.</li>
-            <li>Responses go to the agent, and so to the company that runs it.</li>
-        </Text>
+        <ul class="grid grid-cols-2 gap-3">
+            <For each={advice}>
+                {(item) => (
+                    <li class="flex items-start gap-3">
+                        {/* as high as the title's line, so that it is centred on it */}
+                        <span class="flex h-5 items-center"><Icon name={item.icon} tone="muted"/></span>
+                        <span class="flex min-w-0 flex-col">
+                            {item.title}
+                            <Text variant="small" tone="muted">{item.why}</Text>
+                        </span>
+                    </li>
+                )}
+            </For>
+        </ul>
     );
 }

@@ -1,6 +1,6 @@
 import {Browser, System} from "@wailsio/runtime";
 import {createSignal, For, onSettled, Show} from "solid-js";
-import {Bar, ErrorText, Icon, IconName, ListRowButton, Logo, Segmented, Text} from "../design-system";
+import {ActionRow, Bar, ErrorText, Icon, IconName, ListRowButton, Logo, Segmented, Text} from "../design-system";
 import {failedWith} from "../lib/errors";
 import {RELEASES, REPORT_PROBLEM, SOURCE, WEBSITE} from "../lib/links";
 import {systemText} from "../lib/system";
@@ -60,23 +60,17 @@ export function AboutSettings() {
             <Bar edge="top" class="flex flex-col gap-2 pt-4">
                 <UpdateStatus/>
                 <Show when={getsUpdates()}>
-                    <div class="flex items-center justify-between gap-6">
-                        <span class="flex flex-col">
-                            Update channel
-                            <Text variant="small" tone="muted">Beta gets new versions earlier, and they may have more faults.</Text>
-                        </span>
-                        <div class="flex-none">
-                            <Segmented
-                                name="update-channel"
-                                label="Update channel"
-                                value={channelNames.find((name) => channels[name] === settings().updateChannel)!}
-                                options={channelNames}
-                                grouped
-                                disabled={channelLocked()}
-                                onChange={(name) => void changeChannel(channels[name])}
-                            />
-                        </div>
-                    </div>
+                    <ActionRow title="Update channel" about="Beta gets new versions earlier, and they may have more faults.">
+                        <Segmented
+                            name="update-channel"
+                            label="Update channel"
+                            value={channelNames.find((name) => channels[name] === settings().updateChannel)!}
+                            options={channelNames}
+                            grouped
+                            disabled={channelLocked()}
+                            onChange={(name) => void changeChannel(channels[name])}
+                        />
+                    </ActionRow>
                     <SwitchSetting
                         label="Check for updates automatically"
                         hint="When Wayfare starts, and once a day while it stays open. Nothing is downloaded until you ask for it."

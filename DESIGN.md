@@ -107,7 +107,7 @@ The system is ported to Tailwind v4 and SolidJS, in `frontend/src/design-system/
   - `theme/`: the two themes' colours and `globals.css`
   - `primitives/`: `Text` (and `textLook`), `Separator`, `Divided`
   - `icons/`: `Icon`, `Logo`
-  - `components/`, a folder each, holding `Name.tsx`, `Name.types.ts` (props and variants), `Name.styles.ts` (the maps of classes, when it has some) and `index.ts`: `Bar`, `BarButton`, `BodyPreview`, `Breadcrumb`, `Button`, `CaptionButton`, `Card`, `Checkbox`, `Code`, `CodeEditor`, `ContextMenu`, `CountChip`, `Disclosure`, `DropLine`, `DropZone`, `Dropdown`, `EmptyState`, `ErrorText`, `Floating`, `Highlight`, `Hint`, `HtmlPreview`, `IconBadge`, `Input` (and `Field`), `Kbd`, `ListRow` (the `listRow` look, and `ListRowButton`), `Loading` (and `LoadingBar`, `LoadingCover`), `MethodDropdown`, `MethodTag`, `Modal` (and `ModalActions`), `PageSection`, `Panel`, `Pill`, `ReadOnlyTable`, `RowAction`, `Screenshot`, `SearchField`, `Segmented`, `Splitter`, `Stat`, `StatusBadge`, `StatusDot`, `StatusIcon`, `StatusText`, `Switch`, `Table` (and its parts, `CellButton` and `rowMark`), `Tabs`, `TabStrip` (`stripTab`, `StripButton`), `TextButton`, `ThemeCards` (and `ThemePreview`), `Track` (and `TrackFill`, `TrackSegment`), `UrlField`, `VariableInput`, `VariableList` (and `createSuggestions`)
+  - `components/`, a folder each, holding `Name.tsx`, `Name.types.ts` (props and variants), `Name.styles.ts` (the maps of classes, when it has some) and `index.ts`: `ActionRow` (and `ActionList`), `Bar`, `BarButton`, `BodyPreview`, `Breadcrumb`, `Button`, `CaptionButton`, `Card`, `Checkbox`, `Code`, `CodeEditor`, `ContextMenu`, `CopyButton`, `CountChip`, `Disclosure`, `DropLine`, `DropZone`, `Dropdown`, `EmptyState`, `ErrorText`, `Floating`, `Highlight`, `Hint`, `HtmlPreview`, `IconBadge`, `Input` (and `Field`), `Kbd`, `ListRow` (the `listRow` look, and `ListRowButton`), `Loading` (and `LoadingBar`, `LoadingCover`), `MethodDropdown`, `MethodTag`, `Modal` (and `ModalActions`), `PageSection`, `Panel`, `Pill`, `ReadOnlyTable`, `RowAction`, `Screenshot`, `SearchField`, `Segmented`, `Splitter`, `Stat`, `StatusBadge`, `StatusDot`, `StatusIcon`, `StatusText`, `Switch`, `Table` (and its parts, `CellButton` and `rowMark`), `Tabs`, `TabStrip` (`stripTab`, `StripButton`), `TextButton`, `ThemeCards` (and `ThemePreview`), `Track` (and `TrackFill`, `TrackSegment`), `UrlField`, `VariableInput`, `VariableList` (and `createSuggestions`)
 - **Features arrange; the design system looks.** A feature's component sets only layout: flex and grid, gaps, padding and margins, sizes, overflow, position, truncation, alignment. Colour, type, borders, radius, backgrounds, shadows and opacity come from a design-system component (`Text`, `Card`, `Bar`…) or a class it exports (`textLook`, `listRow`, `stripTab`). `src/styles.test.ts` reads every feature `.tsx` and fails on a class that sets a look. When a look is missing, add a component or a prop here, with its section below, rather than writing the classes in a feature
 - HTTP methods: the `Method` enum (`lib/method.ts`, also offered by the design system), not strings; their colours are `MethodTag`'s (`methodColor`)
 - Tab panels: give each the id from `panelId(name, tab.id)`
@@ -271,6 +271,18 @@ The action a screen wants you to take, in four weights of emphasis (`variant`), 
 
 36px high; the small size, for a pane's toolbar, is 28px; icon buttons are 28px square, or 24px (`tool`) in a floating tool group. Label in `body` (13px/400), or `small` (12px/400) on a ghost button, with an optional 14px icon before it (Send). A button with only an icon needs an `aria-label`. `regular` sets the label in `small` instead, for a button among regular-weight controls, such as Format beside the body types.
 
+### CopyButton
+
+A button that copies something: an agent's setup, a key, a command. It is an `sm` `outline` Button (`primary` where copying is what the page is for) with the `Copy` icon before its word, and for two seconds after it copied it shows a check and "Copied". `iconOnly` leaves the icon alone, 28px square with its `label` as a tooltip, in a row with several actions, such as a key's.
+
+### ActionRow
+
+A thing and what can be done with it: a setting, a server that agents may send to, a change to undo, a key. Every such row in the app is one of these.
+
+- The title in `body`, under it one line or a sentence or two in `small` `text-muted`, and before them a 16px icon or a StatusDot (`lead`), if any, 12px away. It is at least 36px high.
+- The actions stand at the right, 8px apart, centred on the row: `sm` `outline` Buttons (`icon` for one whose icon says enough, such as the eye that shows a key), or one control, such as a Switch or a Dropdown. A field among them is `short`.
+- `ActionList` is a list of them: a Card whose rows have 12px at each side and 8px above and below, with a hairline between them. Settings, which are groups of their own, stand without the box.
+
 ### Breadcrumb
 
 Where something is kept, as a trail above it: collection › folder › request, or collection › folder › Run in a runner tab.
@@ -306,6 +318,7 @@ A single-line text field: params, headers, tool arguments, run settings.
 - **Focus:** a muted outline (`accent` mixed 45% into `border-strong`) plus a faint 2px `accent-wash` glow (`focus-field`). Buttons and other controls use the full ring: `accent` outline plus 3px `accent-wash` (`focus-ring`). Never remove `outline` without replacing it.
 - **Error:** `danger` outline with a short message below in `danger`, `small` style (`ErrorText`). Pair the color with the message; never rely on the red border alone.
 - Values that are data (URLs, keys, numbers) render in `font-mono`; the label stays in `font-sans`.
+- `short` makes it 28px high, not 36px, to stand beside an `sm` button in an ActionRow.
 - A control that belongs to a field, such as the method beside the URL, shares its box: one border, a divider between them, and the box shows the field focus (`focus-field-group`).
 - `cell` is a field inside a closed table's cell (Params, variables): 26px, no edge or ground of its own, as the table draws them. `plain` holds words rather than code, such as a description, in `body` and `text-muted`.
 - `seeThrough` draws only the caret and the selection, over a copy of the text that lies under the field, as in a VariableInput: a copy over it would hide them. The selection is `accent` at 30%, as in the CodeEditor. The class for it, `see-through`, is the UrlField's too.
@@ -562,7 +575,7 @@ A result in words after its StatusIcon, both in `success`, `warning` or `danger`
 
 ### PageSection
 
-A part of a page, such as an extension's in Settings or a tab of the MCP server's dialog: a `border` hairline over it, then its heading in `label`, `text-muted`, and what it holds, 8px apart.
+A part of a page, such as an extension's in Settings or a tab of the MCP server's dialog: a `border` hairline over it, then its heading in `label`, `text-muted`, and what it holds, 8px apart. An `action`, such as a `link` button to a guide, stands at the right of the heading.
 
 ### Panel
 

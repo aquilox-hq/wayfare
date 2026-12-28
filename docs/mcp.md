@@ -60,7 +60,7 @@ All agents together can send 5,000 requests in an hour. Allow more, under Server
 
 ## See what it does
 
-- **Status**, in the dialog, shows what each agent does now, with a Stop button.
+- **Status**, in the dialog, shows what each agent does now, with a Stop button, and the last thing that one changed.
 - **Changes** lists what agents changed in your saved work, with an Undo button for each.
 - **The console** shows each request as it was sent, marked with the agent's name, or "MCP" if it gave none. What you sent yourself is marked "You".
 - **History** and **Test history** hold its sends and its runs beside yours.
