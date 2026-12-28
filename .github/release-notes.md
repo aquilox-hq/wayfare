@@ -1,3 +1,5 @@
+# AI agents, encrypted secrets and themes
+
 Wayfare 1.1, a desktop API client for macOS, Windows and Linux.
 
 Your files from earlier versions open as they are. If something does not work, please report it (see the end).

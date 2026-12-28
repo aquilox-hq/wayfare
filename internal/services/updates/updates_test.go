@@ -85,7 +85,7 @@ func (r *release) ServeHTTP(w http.ResponseWriter, req *http.Request) {
 	sum := sha512.Sum512(r.signed)
 	signature, _ := r.key.Sign(nil, sum[:], &ed25519.Options{Hash: crypto.SHA512})
 	_ = json.NewEncoder(w).Encode(map[string]any{
-		"schemaVersion": 1, "version": version,
+		"schemaVersion": 1, "version": version, "notes": "# Notes of " + version, "publishedAt": "2026-12-28T00:00:00Z",
 		"artifacts": []map[string]any{{
 			"url": "/app.zip", "platform": runtime.GOOS, "arch": runtime.GOARCH, "size": len(r.file),
 			"signatureAlgo": "ed25519ph", "signature": base64.StdEncoding.EncodeToString(signature),
@@ -187,6 +187,20 @@ func TestDownloadsANewVersion(t *testing.T) {
 	s.Check(t.Context()) // It leaves what was downloaded.
 	if want := []State{Checking, Available, Downloading, Ready}; !slices.Equal(states(), want) {
 		t.Errorf("pushed %v, want %v", states(), want)
+	}
+}
+
+func TestGivesTheNotesOfANewVersion(t *testing.T) {
+	r := &release{version: "1.1.0"}
+	s, _ := started(t, r, "")
+	s.Check(t.Context())
+	if got := s.Status(); got.Notes != "# Notes of 1.1.0" || got.Published != 1798416000000 {
+		t.Errorf("a new version: %+v", got)
+	}
+	r.version = "1.0.0" // The new version was taken back.
+	s.Check(t.Context())
+	if got := s.Status(); got.Notes != "" || got.Published != 0 {
+		t.Errorf("no new version: %+v", got)
 	}
 }
 

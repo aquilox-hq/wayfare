@@ -54,6 +54,16 @@ export interface Status {
     "version": string;
 
     /**
+     * Notes are its release notes, in Markdown, or empty if it came with none.
+     */
+    "notes": string;
+
+    /**
+     * Published is when it was released, in Unix milliseconds, or 0 if that is not known.
+     */
+    "published": number;
+
+    /**
      * Percent is how much of it is downloaded, from 0 to 100.
      */
     "percent": number;

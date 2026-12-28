@@ -1,11 +1,13 @@
 import {Browser, System} from "@wailsio/runtime";
 import {createSignal, For, onSettled, Show} from "solid-js";
-import {ActionRow, Bar, ErrorText, Icon, IconName, ListRowButton, Logo, Segmented, Text} from "../design-system";
+import {ActionList, ActionRow, createKeepingFocus, Dropdown, ErrorText, Icon, IconName, ListRowButton, Logo, PageSection, Text} from "../design-system";
+import {settingsDialog} from "../dialogs/dialogs";
 import {failedWith} from "../lib/errors";
 import {PRIVACY_POLICY, RELEASES, REPORT_PROBLEM, SOURCE, WEBSITE} from "../lib/links";
 import {systemText} from "../lib/system";
-import {changeChannel, channelLocked, getsUpdates} from "../updates/updates";
-import {UpdateStatus} from "../updates/UpdateStatus";
+import {changeChannel, channelLocked, getsUpdates, view} from "../updates/updates";
+import {UpdateNews} from "../updates/UpdateNews";
+import {UpdateRow} from "../updates/UpdateRow";
 import {Channel, changeSettings, settings} from "./settings";
 import {SwitchSetting} from "./SwitchSetting";
 
@@ -27,6 +29,8 @@ const links = [
 export function AboutSettings() {
     const [platform, setPlatform] = createSignal(UNKNOWN);
     const [error, setError] = createSignal('');
+    let updates!: HTMLDivElement;
+    const keepingFocus = createKeepingFocus(() => settingsDialog() !== null, () => updates);
 
     onSettled(() => {
         System.Environment().then(
@@ -50,39 +54,46 @@ export function AboutSettings() {
                 <Logo large/>
                 <Text as="p" tone="muted">A desktop API client for macOS, Windows and Linux.</Text>
             </div>
-            <Bar as="dl" edge="top" class="grid grid-cols-[80px_1fr] gap-y-1 pt-4">
+            <dl class="grid grid-cols-[80px_1fr] gap-y-1">
                 <Text as="dt" tone="muted">Version</Text>
                 <Text as="dd" variant="code" select>{__APP_VERSION__}</Text>
                 <Text as="dt" tone="muted">Platform</Text>
                 <Text as="dd" variant="code" select>{platform()}</Text>
                 <Text as="dt" tone="muted">License</Text>
                 <Text as="dd" variant="code" select>GPL-3.0-or-later</Text>
-            </Bar>
-            <Bar edge="top" class="flex flex-col gap-2 pt-4">
-                <UpdateStatus/>
-                <Show when={getsUpdates()}>
-                    <ActionRow title="Update channel" about="Beta gets new versions earlier, and they may have more faults.">
-                        <Segmented
-                            name="update-channel"
-                            label="Update channel"
-                            value={channelNames.find((name) => channels[name] === settings().updateChannel)!}
-                            options={channelNames}
-                            grouped
-                            disabled={channelLocked()}
-                            onChange={(name) => void changeChannel(channels[name])}
-                        />
-                    </ActionRow>
-                    <SwitchSetting
-                        label="Check for updates automatically"
-                        hint="When Wayfare starts, and once a day while it stays open. Nothing is downloaded until you ask for it."
-                        on={settings().checkForUpdates}
-                        onChange={(checkForUpdates) => changeSettings({checkForUpdates})}
-                    />
+            </dl>
+            <PageSection title="Updates">
+                <Show when={getsUpdates()} fallback={<Text as="p" tone="muted">{view().note}</Text>}>
+                    <div ref={updates} class="flex flex-col gap-2">
+                        <Show when={view().news}><UpdateNews/></Show>
+                        <ActionList label="Updates">
+                            <Show when={!view().news}><UpdateRow keepingFocus={keepingFocus}/></Show>
+                            <ActionRow as="li" title="Update channel" about="Beta gets new versions earlier, and they may have more faults.">
+                                <Dropdown
+                                    label="Update channel"
+                                    size="sm"
+                                    class="min-w-26"
+                                    value={channelNames.find((name) => channels[name] === settings().updateChannel)!}
+                                    options={channelNames.map((value) => ({value}))}
+                                    disabled={channelLocked()}
+                                    onChange={(name) => void changeChannel(channels[name])}
+                                />
+                            </ActionRow>
+                            <li>
+                                <SwitchSetting
+                                    label="Check for updates automatically"
+                                    hint="When Wayfare starts, and once a day. Nothing is downloaded until you ask."
+                                    on={settings().checkForUpdates}
+                                    onChange={(checkForUpdates) => changeSettings({checkForUpdates})}
+                                />
+                            </li>
+                        </ActionList>
+                    </div>
                 </Show>
-            </Bar>
-            <Bar edge="top" class="flex flex-col gap-2 pt-2">
+            </PageSection>
+            <PageSection title="Links">
                 {/* wider than the text by a row's padding, so that the labels line up with the rest */}
-                <div class="-mx-3 flex flex-col">
+                <div class="-mx-3 grid grid-cols-2">
                     <For each={links}>
                         {(link) => (
                             <ListRowButton size="item" class="flex items-center justify-between" onClick={() => void open(link.url)}>
@@ -93,7 +104,7 @@ export function AboutSettings() {
                     </For>
                 </div>
                 <Show when={error()}><ErrorText>{error()}</ErrorText></Show>
-            </Bar>
+            </PageSection>
         </div>
     );
 }
