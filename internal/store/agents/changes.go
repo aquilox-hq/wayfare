@@ -19,7 +19,9 @@ import (
 	"strings"
 	"time"
 
+	"wayfare/internal/store/appfolders"
 	"wayfare/internal/store/diskfile"
+	"wayfare/internal/store/secrets"
 	"wayfare/internal/store/typedsecrets"
 )
 
@@ -49,6 +51,15 @@ type Changes struct {
 	Dir   string
 	Areas map[Area]string
 	Typed typedsecrets.Store
+}
+
+// ChangesIn keeps the changes in the app's folders.
+func ChangesIn(folders appfolders.Folders) Changes {
+	return Changes{
+		Dir:   folders.AgentChanges,
+		Areas: map[Area]string{Collections: folders.Collections, Environments: folders.Environments, History: folders.History, Runs: folders.Runs},
+		Typed: typedsecrets.Store{File: folders.TypedSecrets, Key: secrets.Key{File: folders.SecretsKey}},
+	}
 }
 
 // Rename is a folder or a collection that got a new name. It is undone by the

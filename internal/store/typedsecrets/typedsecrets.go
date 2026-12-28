@@ -54,6 +54,14 @@ func entryOf(r storage.Request) entry {
 	return e
 }
 
+// SameUse says whether two versions of a request sign in the same way and to the
+// same server, so that a secret typed for one is good for the other.
+func SameUse(a, b storage.Request) bool {
+	was, now := entryOf(a), entryOf(b)
+	was.Secret, now.Secret = "", ""
+	return was == now
+}
+
 var server = regexp.MustCompile(`(?i)^([a-z][a-z0-9+.-]*://)?[^/?#\\]*`)
 
 // serverOf is the scheme and server of an address, as written, with {{variables}}

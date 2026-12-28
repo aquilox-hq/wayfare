@@ -39,6 +39,9 @@ func (s *AgentService) newTools() *mcp.Server {
 	s.addLook(server)
 	s.addSend(server)
 	s.addRun(server)
+	s.addBuild(server)
+	s.addVariables(server)
+	s.addUndo(server)
 	return server
 }
 

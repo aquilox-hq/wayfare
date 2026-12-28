@@ -60,13 +60,15 @@ type call struct {
 	service *AgentService
 	id      int
 	agent   string
+	title   string // The tool's, such as "Delete".
+	subject string // What it works on.
 	request *mcp.CallToolRequest
 }
 
 // begin notes a call, and returns the context it works in and what ends it.
 func (s *AgentService) begin(ctx context.Context, r *mcp.CallToolRequest, what string) (context.Context, *call, func()) {
 	ctx, cancel := context.WithCancel(ctx)
-	c := &call{service: s, agent: nameOf(r), request: r}
+	c := &call{service: s, agent: nameOf(r), title: what, request: r}
 	s.mu.Lock()
 	s.nextID++
 	c.id = s.nextID
@@ -93,6 +95,7 @@ func (s *AgentService) begin(ctx context.Context, r *mcp.CallToolRequest, what s
 
 // on says what the call works on.
 func (c *call) on(what string) {
+	c.subject = what
 	c.service.mu.Lock()
 	if a := c.service.active[c.id]; a != nil {
 		a.On = what

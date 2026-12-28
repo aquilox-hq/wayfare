@@ -232,3 +232,13 @@ func (s *CollectionService) DeleteFolder(folder string) error {
 func (s *CollectionService) SetSignIn(path string, signIn storage.SignIn) error {
 	return s.store.SetSignIn(path, signIn)
 }
+
+// Alone does something to the saved requests while nothing else changes them. It
+// is for undoing what an agent did.
+//
+//wails:ignore
+func (s *CollectionService) Alone(do func() error) error {
+	s.mu.Lock()
+	defer s.mu.Unlock()
+	return do()
+}

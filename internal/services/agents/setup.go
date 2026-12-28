@@ -44,8 +44,8 @@ func (s *AgentService) Status() (Status, error) {
 	return status, err
 }
 
-// change edits the setup as it is on disk now, and saves it.
-func (s *AgentService) change(edit func(*agentfile.Setup) error) (agentfile.Setup, error) {
+// configure edits the setup as it is on disk now, and saves it.
+func (s *AgentService) configure(edit func(*agentfile.Setup) error) (agentfile.Setup, error) {
 	s.setupMu.Lock()
 	defer s.setupMu.Unlock()
 	setup, err := s.store.Load()
@@ -93,7 +93,7 @@ func (s *AgentService) Turn(on bool) error {
 			return err
 		}
 	}
-	setup, err := s.change(func(setup *agentfile.Setup) error {
+	setup, err := s.configure(func(setup *agentfile.Setup) error {
 		setup.On = on
 		if on && setup.Key == "" {
 			setup.Key = agentfile.NewKey()
@@ -114,7 +114,7 @@ func (s *AgentService) SetPort(port int) error {
 	if port < 1024 || port > 65535 {
 		return errors.New("the port must be from 1024 to 65535")
 	}
-	setup, err := s.change(func(setup *agentfile.Setup) error { setup.Port = port; return nil })
+	setup, err := s.configure(func(setup *agentfile.Setup) error { setup.Port = port; return nil })
 	if err != nil {
 		return err
 	}
@@ -129,7 +129,7 @@ func (s *AgentService) Key() (string, error) {
 
 // NewKey makes a new key, so that every agent set up before is cut off.
 func (s *AgentService) NewKey() error {
-	setup, err := s.change(func(setup *agentfile.Setup) error { setup.Key = agentfile.NewKey(); return nil })
+	setup, err := s.configure(func(setup *agentfile.Setup) error { setup.Key = agentfile.NewKey(); return nil })
 	if err != nil {
 		return err
 	}
@@ -146,7 +146,7 @@ func (s *AgentService) Allow(server string) error {
 		}
 		server = agentrules.ServerOf(u)
 	}
-	_, err := s.change(func(setup *agentfile.Setup) error {
+	_, err := s.configure(func(setup *agentfile.Setup) error {
 		setup.Asked = without(setup.Asked, server)
 		setup.Servers = append(without(setup.Servers, server), server)
 		slices.Sort(setup.Servers)
@@ -158,7 +158,7 @@ func (s *AgentService) Allow(server string) error {
 
 // Disallow takes a server off the list, or off those that were asked for.
 func (s *AgentService) Disallow(server string) error {
-	_, err := s.change(func(setup *agentfile.Setup) error {
+	_, err := s.configure(func(setup *agentfile.Setup) error {
 		setup.Servers, setup.Asked = without(setup.Servers, server), without(setup.Asked, server)
 		return nil
 	})
@@ -187,7 +187,7 @@ const maxAsked = 20
 
 // ask notes a server that an agent was refused.
 func (s *AgentService) ask(server string) error {
-	_, err := s.change(func(setup *agentfile.Setup) error {
+	_, err := s.configure(func(setup *agentfile.Setup) error {
 		if !slices.Contains(setup.Asked, server) {
 			setup.Asked = append(setup.Asked, server)
 			setup.Asked = setup.Asked[max(len(setup.Asked)-maxAsked, 0):]

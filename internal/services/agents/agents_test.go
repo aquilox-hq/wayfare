@@ -58,7 +58,7 @@ func newKit(t *testing.T) *kit {
 	s := New(Services{
 		Collections:  collections.New(folders.Collections, typedsecrets.Store{File: folders.TypedSecrets, Key: lock}, jars, sent, ran, envs),
 		Environments: envs, Requests: sender, Runs: ran, History: sent, Bodies: kept, Settings: settings.New(folders.Settings),
-	}, agentfile.SetupStore{File: folders.Agents, Lock: lock}, "test")
+	}, agentfile.SetupStore{File: folders.Agents, Lock: lock}, agentfile.ChangesIn(folders), "test")
 	s.emit = func(string, any) {}
 	t.Cleanup(func() { _ = s.close() })
 	k := &kit{AgentService: s, t: t, folders: folders}
@@ -321,7 +321,7 @@ func TestATakenPortIsSaidAndHarmsNothing(t *testing.T) {
 func TestStartsAsItWasLeft(t *testing.T) {
 	k := newKit(t).on()
 	k.must(k.close())
-	again := New(k.app, k.store, "test")
+	again := New(k.app, k.store, k.changes, "test")
 	again.emit = func(string, any) {}
 	again.Start()
 	defer again.close()

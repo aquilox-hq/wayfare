@@ -40,10 +40,14 @@ type Services struct {
 type AgentService struct {
 	app     Services
 	store   agentfile.SetupStore
+	changes agentfile.Changes
 	version string
 	emit    func(name string, data any)
 	limit   agentrules.Limit
 	tools   *mcp.Server
+
+	// changeMu makes the changes of agents take turns.
+	changeMu sync.Mutex
 
 	setupMu sync.Mutex // Each change reads the setup, edits it and writes it.
 
@@ -61,10 +65,11 @@ type AgentService struct {
 	carried []string // See remember.
 }
 
-// New makes the service. It listens to nobody until Start or Turn.
-func New(app Services, store agentfile.SetupStore, version string) *AgentService {
+// New makes the service, keeping its setup in store and what agents change in
+// changes. It listens to nobody until Start or Turn.
+func New(app Services, store agentfile.SetupStore, changes agentfile.Changes, version string) *AgentService {
 	s := &AgentService{
-		app: app, store: store, version: version,
+		app: app, store: store, changes: changes, version: version,
 		emit:   func(name string, data any) { application.Get().Event.Emit(name, data) },
 		active: map[int]*Activity{}, stops: map[int]context.CancelFunc{},
 	}
