@@ -5,14 +5,17 @@ import {RunService} from "../../bindings/wayfare/internal/services/runs";
 import {Format} from "../../bindings/wayfare/internal/store/runs";
 import {failed, openDialog} from "../dialogs/dialogs";
 
-// Counts the times kept runs were cleared, for the lists of them to read again.
-const [runsCleared, setRunsCleared] = createSignal(0);
-export {runsCleared};
+// Counts the times kept runs changed outside a runner tab, as they were cleared or an
+// agent made one, for the lists of them to read again.
+const [keptRunChanges, setKeptRunChanges] = createSignal(0);
+export {keptRunChanges};
+
+export const keptRunsChanged = () => setKeptRunChanges((n) => n + 1);
 
 /** Forget every run kept for a collection. */
 export async function clearRuns(collection: string) {
     await RunService.ClearRuns(collection);
-    setRunsCleared((n) => n + 1);
+    keptRunsChanged();
 }
 
 const reportNames: Record<Format, string> = {

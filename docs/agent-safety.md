@@ -1,10 +1,12 @@
 # Agent safety
 
-Wayfare has a server for AI agents, such as Claude Code. With it, an agent can use Wayfare as you do: build requests, send them, run collections and fix what fails. It speaks MCP (the Model Context Protocol), the common way for agents to use other programs.
+Wayfare has a server for AI agents. With it, an agent can use Wayfare as you do: build requests, send them, run collections and fix what fails. It speaks MCP (the Model Context Protocol), the common way for agents to use other programs.
 
 An agent works without asking you at each step, and it can be misled by a text it reads. So the limits below are in Wayfare itself, not in the agent. Wayfare checks them on every call, and no tool can change them. Only you can.
 
-> The server is built, but no version of Wayfare has the switch that turns it on yet.
+Turn it on in Settings → Extensions → MCP server. While it is on, it has a row in the sidebar, which opens its dialog: there you see what an agent does, stop it, and copy the setup for a new one.
+
+> Three things that this guide leaves to you are not in the dialog yet: changing the list of servers, allowing more requests in an hour, and undoing a change. Until they are, a server that is not on the list stays refused, the limit ends by itself after an hour, and only an agent can undo.
 
 - [Before you turn it on](#before-you-turn-it-on)
 - [What an agent can do](#what-an-agent-can-do)
@@ -73,13 +75,13 @@ Variables that belong to a collection, or to all collections, last only until Wa
 - **Harm on a server that you allow.** If an agent sends a `DELETE` there, the server does it. Undo is for your saved work, not for what a server did.
 - **Responses leave your computer.** The agent reads them, and so does the company that runs it. A response can hold data of your customers, or a new token that Wayfare does not know.
 - **A disguised secret.** A script can use a secret, so an agent could write one that changes how it looks, such as backwards. Wayfare would not know it, and the agent could read it.
-- **What an agent does elsewhere.** Claude Code, for example, has a terminal of its own. Nothing here limits that.
+- **What an agent does elsewhere.** Many agents have a terminal of their own. Nothing here limits that.
 - **Another program with the key.** The key is also in the agent's own settings. A program that can read that file can use the server while it is on.
 
-The name of an agent, such as "Claude Code", is what the program says of itself. Take it as a label, not as proof.
+The name of an agent is what the program says of itself. Take it as a label, not as proof.
 
 ## If something goes wrong
 
-1. **Stop it.** Quit Wayfare. That ends every call at once, and a run stops after no more than the request being sent.
+1. **Stop it.** Turn the server off, in its dialog. That ends every call at once, and a run stops after no more than the request being sent.
 2. **See what it did.** The history has the newest 200 requests sent from each collection, and the console shows them as they went, until Wayfare closes.
 3. **Change what may have leaked.** If a secret may have been read, make a new one where it came from.

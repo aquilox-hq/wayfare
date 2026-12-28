@@ -15,6 +15,7 @@ import (
 	"wayfare/internal/core/cookies"
 	release "wayfare/internal/core/extensions"
 	channels "wayfare/internal/core/updates"
+	"wayfare/internal/services/agents"
 	"wayfare/internal/services/bodies"
 	"wayfare/internal/services/collections"
 	"wayfare/internal/services/environments"
@@ -26,6 +27,7 @@ import (
 	"wayfare/internal/services/settings"
 	"wayfare/internal/services/themes"
 	"wayfare/internal/services/updates"
+	agentfile "wayfare/internal/store/agents"
 	"wayfare/internal/store/appfolders"
 	"wayfare/internal/store/modified"
 	"wayfare/internal/store/secrets"
@@ -59,7 +61,8 @@ func Run(assets fs.FS) error {
 	bodyService := bodies.New()
 	requestService := requests.New(jars, environmentService, bodyService, requests.EmitConsole)
 	runService := runs.New(requestService, folders.Runs)
-	collectionService := collections.New(folders.Collections, typedsecrets.Store{File: folders.TypedSecrets, Key: secrets.Key{File: folders.SecretsKey}}, modified.Store{File: folders.Modified, Collections: folders.Collections}, jars, historyService, runService, environmentService)
+	secretsKey := secrets.Key{File: folders.SecretsKey}
+	collectionService := collections.New(folders.Collections, typedsecrets.Store{File: folders.TypedSecrets, Key: secretsKey}, modified.Store{File: folders.Modified, Collections: folders.Collections}, jars, historyService, runService, environmentService)
 
 	current, err := release.Current()
 	if err != nil {
@@ -70,6 +73,10 @@ func Run(assets fs.FS) error {
 		return err
 	}
 	themeService := themes.New(folders.Themes, current.Tag)
+	agentService := agents.New(agents.Services{
+		Collections: collectionService, Environments: environmentService, Requests: requestService, Runs: runService,
+		History: historyService, Bodies: bodyService, Settings: settingsService,
+	}, agentfile.SetupStore{File: folders.Agents, Lock: secretsKey}, agentfile.ChangesIn(folders), current.Tag)
 
 	updateService := updates.New(current.Tag, func() bool {
 		saved, _ := settingsService.Load() // It gives the defaults with an error.
@@ -108,6 +115,7 @@ func Run(assets fs.FS) error {
 			application.NewService(extensionService),
 			application.NewService(themeService),
 			application.NewService(updateService),
+			application.NewService(agentService),
 			// a picture or a PDF is drawn from its file, at bodies.Route
 			application.NewServiceWithOptions(bodyService, application.ServiceOptions{Route: bodies.Route}),
 		},
@@ -123,6 +131,10 @@ func Run(assets fs.FS) error {
 			ApplicationShouldTerminateAfterLastWindowClosed: true,
 		},
 	})
+
+	// Not before this, as a second copy of the app has exited by now, and so does not
+	// take the port.
+	agentService.Start()
 
 	// This is the menu macOS would give, without its File menu. That menu holds
 	// only Close, which would take ⌘W from the tabs and close the window

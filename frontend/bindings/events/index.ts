@@ -14,6 +14,16 @@ import "../github.com/wailsapp/wails/v3/internal/eventcreate.js";
 export const ConsoleEntry = "console:entry";
 
 /**
+ * Name of the custom event "mcp:changed".
+ */
+export const McpChanged = "mcp:changed";
+
+/**
+ * Name of the custom event "mcp:status".
+ */
+export const McpStatus = "mcp:status";
+
+/**
  * Name of the custom event "run:step".
  */
 export const RunStep = "run:step";

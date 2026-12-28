@@ -2,7 +2,7 @@ import {createEffect, createSignal, For, Show} from "solid-js";
 import {Bar, Button, Card, Dropdown, ErrorText, Field, Icon, IconBadge, IconName, Input, Panel, StatusIcon, Switch, Text} from "../design-system";
 import {environmentChanges, environments, isProtected} from "../environments/environments";
 import {Key} from "../shell/shortcuts";
-import {runsCleared} from "./keptRuns";
+import {keptRunChanges} from "./keptRuns";
 import {checkAll, checkRun, MAX_SENDS, type RunCheck, type Runner, runnerName, setRunOption, startRun} from "./runner";
 import {RunList} from "./RunList";
 import {RunService} from "../../bindings/wayfare/internal/services/runs";
@@ -122,7 +122,7 @@ export function RunSetup(props: {runner: Runner}) {
     // the newest kept run of this folder, or of the whole collection
     const [last, setLast] = createSignal<Run>();
     createEffect(
-        () => [props.runner.collection, props.runner.folder, runsCleared()] as const,
+        () => [props.runner.collection, props.runner.folder, keptRunChanges()] as const,
         ([collection, folder]) => {
             let stale = false;
             RunService.Runs(collection).then(

@@ -65,14 +65,14 @@ func TestSaysWhoModifiedARequest(t *testing.T) {
 
 	k.put("Shop/a.yaml", "two")
 	k.want("Shop/a.yaml", "outside")
-	k.must(k.Wrote("Claude Code", map[string]string{"Shop/a.yaml": diskfile.Fingerprint([]byte("two"))}))
-	k.want("Shop/a.yaml", "agent Claude Code")
+	k.must(k.Wrote("Some Agent", map[string]string{"Shop/a.yaml": diskfile.Fingerprint([]byte("two"))}))
+	k.want("Shop/a.yaml", "agent Some Agent")
 
 	// As by a git pull that merges, and a git checkout that puts it back.
 	k.put("Shop/a.yaml", "two, merged")
 	k.want("Shop/a.yaml", "outside")
 	k.put("Shop/a.yaml", "two")
-	k.want("Shop/a.yaml", "agent Claude Code")
+	k.want("Shop/a.yaml", "agent Some Agent")
 	k.want("Shop/gone.yaml", "")
 }
 

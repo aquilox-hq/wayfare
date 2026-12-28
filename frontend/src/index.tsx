@@ -6,6 +6,7 @@ import {loadEnvironments} from "./environments/environments";
 import {openSession} from "./request/keeping";
 import {listenForQuit} from "./shell/leaving";
 import {listenForMenus} from "./shell/menus";
+import {loadMcp} from "./mcp/mcp";
 import {loadSettings} from "./settings/settings";
 import {loadUpdates} from "./updates/updates";
 
@@ -14,6 +15,7 @@ loadSettings();
 loadCollections();
 loadEnvironments();
 loadUpdates();
+loadMcp();
 listenForMenus();
 listenForQuit();
 openSession();

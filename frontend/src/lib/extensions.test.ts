@@ -2,7 +2,7 @@ import {describe, expect, it} from 'vitest';
 import {Type} from "../../bindings/wayfare/internal/core/catalogue";
 import type {Listed} from "../../bindings/wayfare/internal/services/extensions";
 import type {Installed} from "../../bindings/wayfare/internal/store/themes";
-import {ExtensionFilter, extensionRows, isNewer, matchesSearch, narrowed, TOOL_ID, updateOf} from './extensions';
+import {ExtensionFilter, extensionRows, isNewer, matchesSearch, MCP_ID, narrowed, TOOL_ID, updateOf} from './extensions';
 
 const entry = (id: string, version = '1.0.0', type = Type.TypeTheme) =>
     ({id, type, name: id.toUpperCase(), publisher: 'Jane', description: 'About it.', version, minAppVersion: '1.0.0', mode: 'dark', tags: ['purple'], iconAddress: `https://x/${id}`, needs: ''}) as Listed;
@@ -13,7 +13,7 @@ const ids = (rows: {id: string}[]) => rows.map((row) => row.id);
 describe('extensionRows', () => {
     it('parts what is installed from what is not', () => {
         const rows = extensionRows([entry('nord'), entry('dracula'), entry(TOOL_ID, '', Type.TypeTool)], [theme('nord'), theme('mine')], false);
-        expect(ids(rows.installed)).toEqual(['nord', 'mine']);
+        expect(ids(rows.installed)).toEqual([MCP_ID, 'nord', 'mine']);
         expect(ids(rows.available)).toEqual([TOOL_ID, 'dracula']);
         expect(rows.available[0].about).toBe('About it.');
         expect(rows.available[1].about).toBe('Dark theme · Jane');
@@ -21,23 +21,23 @@ describe('extensionRows', () => {
 
     it('has the command line tool without the catalogue', () => {
         expect(ids(extensionRows([], [], false).available)).toEqual([TOOL_ID]);
-        expect(ids(extensionRows([], [], true).installed)).toEqual([TOOL_ID]);
+        expect(ids(extensionRows([], [], true).installed)).toEqual([MCP_ID, TOOL_ID]);
     });
 
     it('names a theme that cannot be read by its folder', () => {
-        expect(extensionRows([], [theme('broken', '', 'it is not a theme file')], true).installed[1].name).toBe('broken');
+        expect(extensionRows([], [theme('broken', '', 'it is not a theme file')], true).installed[2].name).toBe('broken');
     });
 });
 
 describe('updateOf', () => {
-    const row = (latest: string, own: string) => extensionRows([entry('nord', latest)], [theme('nord', own)], true).installed[1];
+    const row = (latest: string, own: string) => extensionRows([entry('nord', latest)], [theme('nord', own)], true).installed[2];
     it('gives a newer version of the catalogue, never an older one', () => {
         expect(updateOf(row('1.10.0', '1.9.0'))).toBe('1.10.0');
         expect(updateOf(row('1.0.0', '1.0.0'))).toBe('');
         expect(updateOf(row('1.0.0', '2.0.0'))).toBe('');
     });
     it('gives none for a theme that is not in the catalogue', () => {
-        expect(updateOf(extensionRows([], [theme('nord')], true).installed[1])).toBe('');
+        expect(updateOf(extensionRows([], [theme('nord')], true).installed[2])).toBe('');
     });
 });
 
@@ -56,9 +56,9 @@ describe('narrowed', () => {
         return [ids(installed), ids(available)];
     };
     it('keeps what is installed, or one kind of extension', () => {
-        expect(shown(ExtensionFilter.Installed)).toEqual([[TOOL_ID, 'mine'], []]);
+        expect(shown(ExtensionFilter.Installed)).toEqual([[MCP_ID, TOOL_ID, 'mine'], []]);
         expect(shown(ExtensionFilter.Themes)).toEqual([['mine'], ['nord', 'dracula']]);
-        expect(shown(ExtensionFilter.Tools)).toEqual([[TOOL_ID], []]);
+        expect(shown(ExtensionFilter.Tools)).toEqual([[MCP_ID, TOOL_ID], []]);
     });
     it('searches within what the filter keeps', () => {
         expect(shown(ExtensionFilter.Themes, 'nord')).toEqual([[], ['nord']]);

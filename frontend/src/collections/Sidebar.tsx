@@ -2,10 +2,12 @@ import {createMemo, createSignal, For, Show} from "solid-js";
 import type {Saved} from "../../bindings/wayfare/internal/store/storage";
 import {collectionNames, currentCollection, library, libraryError, libraryLoading} from "./collections";
 import {Bar, Button, Divided, Dropdown, EmptyState, ErrorText, Icon, IconName, ListRowButton, Loading, type Method, MethodTag, panelId, RowAction, StatusDot, Tabs, Text, textLook} from "../design-system";
-import {openDialog, openEnvironments} from "../dialogs/dialogs";
+import {openDialog, openEnvironments, openMcp} from "../dialogs/dialogs";
 import {activeEnvironment} from "../environments/environments";
 import {isDeleteKey, isMoveKey, isRenameKey, Key} from "../shell/shortcuts";
+import {workingText} from "../lib/mcp";
 import {toTree} from "../lib/tree";
+import {mcp} from "../mcp/mcp";
 import {Menu, openLibraryMenu, openMenuFrom} from "../shell/menus";
 import {Phase, runners} from "../runner/runner";
 import {askMove, switchCollection} from "./collectionFiles";
@@ -17,12 +19,17 @@ const row = 'flex items-center gap-2';
 // the full width of the sidebar, with its icon in line with the rows above
 
 // A tool can end its row with a live dot, and says what it stands for
-const tools: {name: string; icon: IconName; open: () => void; live?: () => string | undefined}[] = [
-    {name: 'Environments', icon: IconName.Layers, open: openEnvironments, live: () => {
-        const used = activeEnvironment();
-        return used && `${used.name} is in use`;
-    }},
-];
+type Tool = {name: string; icon: IconName; open: () => void; live?: () => {label: string; variant: 'success' | 'warning'} | undefined};
+const mcpTool: Tool = {name: 'MCP server', icon: IconName.Plug, open: openMcp, live: () => {
+    if (mcp()?.problem) return {label: 'It could not start', variant: 'warning'};
+    return {label: workingText(mcp()?.active ?? null) || 'On', variant: 'success'};
+}};
+const environmentsTool: Tool = {name: 'Environments', icon: IconName.Layers, open: openEnvironments, live: () => {
+    const used = activeEnvironment();
+    return used && {label: `${used.name} is in use`, variant: 'success'};
+}};
+// the server has a row only while it is on; it is turned on in Extensions
+const tools = () => (mcp()?.on ? [mcpTool, environmentsTool] : [environmentsTool]);
 
 const SIDEBAR_ID = 'sidebar';
 
@@ -196,14 +203,14 @@ export function Sidebar(props: {query: string}) {
             {/* stays in view however long the list above it grows */}
             <Bar as="nav" edge="top" class="flex-none" aria-label="Tools">
                 <Divided class={textLook(undefined, 'muted')}>
-                    <For each={tools}>
+                    <For each={tools()}>
                         {(tool) => (
                             <ListRowButton size="tool" class={row} onClick={tool.open}>
                                 <Icon name={tool.icon} size="sm" quiet/>
                                 <span class="min-w-0 flex-1 truncate">{tool.name}</span>
-                                {tool.live?.() ? (
-                                    <StatusDot variant="success" dim label={tool.live()}/>
-                                ) : null}
+                                <Show when={tool.live?.()}>
+                                    {(live) => <StatusDot variant={live().variant} dim={live().variant === 'success'} label={live().label}/>}
+                                </Show>
                             </ListRowButton>
                         )}
                     </For>

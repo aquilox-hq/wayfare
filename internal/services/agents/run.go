@@ -115,6 +115,8 @@ func (s *AgentService) runCollection(ctx context.Context, c *call, in runIn) (ra
 		return ranOut{}, err
 	}
 
+	c.progress(ctx, 0, total, "Starting") // So that it is known as a run from the start.
+
 	out := ranOut{}
 	for _, finding := range review.Findings {
 		if !finding.OK {

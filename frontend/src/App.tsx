@@ -15,9 +15,10 @@ import {Sidebar} from "./collections/Sidebar";
 import {StatusBar} from "./shell/StatusBar";
 import {TopBar} from "./shell/TopBar";
 import {UrlBar} from "./request/UrlBar";
-import {closeExport, closeImport, exporting, importOpen, closeEnvironments, closeSettings, environmentsOpen, openSettings, settingsDialog} from "./dialogs/dialogs";
+import {closeExport, closeImport, closeMcp, exporting, importOpen, closeEnvironments, closeSettings, environmentsOpen, mcpOpen, openSettings, settingsDialog} from "./dialogs/dialogs";
 import {shownRunner} from "./runner/runner";
 import {listenForShortcuts} from "./shell/shortcuts";
+import {McpDialog} from "./mcp/McpDialog";
 import {ConsoleDrawer} from "./console/ConsoleDrawer";
 
 const SIDEBAR = 257;
@@ -71,6 +72,7 @@ export function App() {
             <StatusBar/>
             <SettingsDialog open={settingsDialog() !== null} setting={settingsDialog()?.setting} shortcuts={settingsDialog()?.shortcuts} onClose={closeSettings}/>
             <EnvironmentDialog open={environmentsOpen()} onClose={closeEnvironments}/>
+            <McpDialog open={mcpOpen()} onClose={closeMcp}/>
             <ImportDialog open={importOpen()} onClose={closeImport}/>
             <ExportDialog collection={exporting()} onClose={closeExport}/>
             <RequestDialog/>

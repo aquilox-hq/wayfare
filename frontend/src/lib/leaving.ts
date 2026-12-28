@@ -6,6 +6,8 @@ export type Losses = {
     unsaved: number;
     /** A test run is going. */
     running: boolean;
+    /** What agents do now, as a sentence, or ''. */
+    agents: string;
     /** Which tabs are open could not be written to disk. */
     tabs: boolean;
 };
@@ -17,6 +19,7 @@ export function leavingLoses(losses: Losses, leaving: string): string {
     const lost: string[] = [];
     if (losses.unsaved) lost.push(`${tabs(losses.unsaved, 'has', 'have')} unsaved changes. ${leaving} discards them.`);
     if (losses.running) lost.push(`A test run is in progress. ${leaving} stops it.`);
+    if (losses.agents) lost.push(`${losses.agents} ${leaving} stops that.`);
     if (losses.tabs) lost.push('The list of open tabs could not be saved, so they may not open again.');
     return lost.join(' ');
 }

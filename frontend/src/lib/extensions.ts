@@ -8,6 +8,9 @@ export {Type as ExtensionType};
 /** The command line tool's ID in the catalogue. */
 export const TOOL_ID = 'wayfare-cli';
 
+/** The MCP server's ID in the list. It is part of the app, so the catalogue does not have it. */
+export const MCP_ID = 'mcp-server';
+
 /** One extension in the list. */
 export type ExtensionRow = {
     id: string;
@@ -69,6 +72,10 @@ const toolRow: ExtensionRow = {
     id: TOOL_ID, type: Type.TypeTool, name: 'Command line tool', about: 'Runs a saved collection in a terminal or a CI pipeline.', icon: '', tags: ['terminal', 'ci'],
 };
 
+const mcpRow: ExtensionRow = {
+    id: MCP_ID, type: Type.TypeTool, name: 'MCP server', about: 'Lets AI agents use Wayfare.', icon: '', tags: ['ai', 'agents'],
+};
+
 /** The list in two parts: what is on this computer, and the others. */
 export type ExtensionRows = {installed: ExtensionRow[]; available: ExtensionRow[]};
 
@@ -78,7 +85,7 @@ export function extensionRows(entries: Listed[], themes: Installed[], toolInstal
     const tool = toolEntry ? entryRow(toolEntry) : toolRow;
     const others = entries.filter((entry) => entry.type === Type.TypeTheme && !themes.some((theme) => theme.id === entry.id)).map(entryRow);
     const own = themes.map((theme) => installedRow(theme, entries));
-    return toolInstalled ? {installed: [tool, ...own], available: others} : {installed: own, available: [tool, ...others]};
+    return toolInstalled ? {installed: [mcpRow, tool, ...own], available: others} : {installed: [mcpRow, ...own], available: [tool, ...others]};
 }
 
 /** What the list shows. */
