@@ -24,6 +24,7 @@ Read the ones a task touches before starting. Where they disagree, this file win
 | `DESIGN.md` | the design system: tokens, components, layout sizes | before UI work (the parts the screen touches) |
 | `docs/cli.md` | the user's guide to `wayfare-cli`, kept short: how to use it, never how it works inside, which is in `docs/architecture/` | before changing the command |
 | `docs/themes.md` | the guide for people who use or make a theme: the file, its colours, adding one to the catalogue | before changing the theme format or `extensions/` |
+| `docs/agent-safety.md` | what AI agents can and cannot do in the app, for its users | before changing a tool of `internal/services/agents` or a rule of `internal/core/agentrules` |
 | `docs/architecture/` | a short book on how the parts connect, following a request from the Send button to the server and back | when new to the project |
 
 Roadmap: https://claude.ai/artifact/26P2cErfQH5LNCp7ZsVQkr
@@ -32,7 +33,7 @@ Roadmap: https://claude.ai/artifact/26P2cErfQH5LNCp7ZsVQkr
 
 Wayfare is a desktop API client for **macOS, Windows and Linux only**. There is no mobile, web or server build; do not add one. On macOS it is built for Apple silicon alone, not as a universal app, which would double the download for Intel Macs that are no longer sold.
 
-Its screens follow the sample design: a collections sidebar, request tabs, a URL bar with `{{variables}}`, a request editor (Params, Headers, Body, Auth, Scripts, Settings), a response pane (status, time, size, timing, body, headers, cookies, tests), History, Environments and the runner. Planned: Load tests, MCP servers.
+Its screens follow the sample design: a collections sidebar, request tabs, a URL bar with `{{variables}}`, a request editor (Params, Headers, Body, Auth, Scripts, Settings), a response pane (status, time, size, timing, body, headers, cookies, tests), History, Environments and the runner. Planned: Load tests, turning on the MCP server from the app, testing MCP servers.
 
 ## How to work
 
@@ -64,6 +65,7 @@ Ask the user, and wait for a yes, before:
 - CodeMirror 6 for code editing (JSON, JavaScript, markup), used only through the design system's `CodeEditor`
 - `go.yaml.in/yaml/v3` for the saved request files
 - `golang.org/x/net/publicsuffix` for the cookie jars
+- `github.com/modelcontextprotocol/go-sdk` for the MCP server, which speaks the protocol of 2026-07-28 and the older ones
 - `github.com/godbus/dbus/v5`, which Wails brings, to see whether Linux has a session bus
 - `golang.org/x/sys` for the user's PATH in the Windows registry
 - `github.com/dop251/goja` for the scripts of a request (pure Go JavaScript, no cgo)
@@ -129,9 +131,11 @@ internal/services/          the services the frontend calls, one package for eac
   themes/                   the theme service: lists, installs and removes themes, from the catalogue or a file
   updates/                  the update service: looks for a new version of the app, downloads it and restarts into it, through Wails' updater, and pushes how far it is (`updates:status`)
   runs/                     the run service: runs a list of requests (a Normal test), pushes each step as an event, keeps and exports the runs
+  agents/                   the agent service: the MCP server, its tools for AI agents, and the checks on each call (see "Agents"); not registered in `internal/app` yet, so nothing can turn it on
 internal/core/              the logic, the middle of the app; plain Go, no Wails imports
   engine/                   sends HTTP requests, times them, and records each request as it went on the wire (`wire.go`: a hop for it and each redirect)
   cookies/                  the cookie jars, one for each collection, in memory only
+  agentrules/               the rules that agents are kept to: which servers they may send to, secrets taken out of texts, and how many requests in an hour
   bodytools/                works on a response's body as a stream: says what kind it is (text, data, a picture or a PDF), lays it out in hex, indents JSON, cuts a page at a whole character, picks values by a JSONPath
   catalogue/                what an extension says of itself (its manifest) and the checks every type shares, which Wayfare it needs, and reading the catalogue from GitHub
   themes/                   reads and checks a theme's file, and knows the palettes that come with the app
@@ -150,10 +154,12 @@ internal/formats/           other tools' formats, read and written; plain Go, no
   postman/                  Postman collections (v2.1) and environments
   envtransfer/              environments written and read in Wayfare's and Postman's formats
 internal/store/             what is kept on disk; plain Go, no Wails imports
-  appfolders/               where the app keeps its files (settings, open tabs, collections, environments, typed secrets and the key of both, history, runs, themes) under wayfare/ in the user's config folder
+  appfolders/               where the app keeps its files (settings, open tabs, collections, environments, typed secrets and the key of both, who modified the requests, history, runs, themes, the MCP server and what agents changed) under wayfare/ in the user's config folder
   settings/                 the settings (theme and the palette of each, animations, timing chart, redirects, retries, connection reuse, cookies, timeout, TLS verification, checking for updates and their channel, collection, environment), a JSON file in the user's config folder, with their defaults and checks
   diskfile/                 the app's folders, only the user's to read, files written whole (one per collection for history and runs), and file names made from the user's words
   session/                  which saved requests were open in tabs, a JSON file (`session.json`)
+  agents/                   the setup of the MCP server (`mcp.json`, its key encrypted), and what agents changed, with the files as they were (`agent-changes/`)
+  modified/                 who last modified each saved request, the user or an agent, and when (`modified.json`)
   extensions/               the installed command line tool, the note of what the app wrote (`extensions.json`), and the user's PATH (the registry on Windows, a line in the shell's file elsewhere, which `shell.go` finds)
   themes/                   the installed themes, a folder each (`theme.json` and the icon)
   storage/                  saved requests, one YAML file each, and what each sends (`outgoing.go`)
@@ -171,7 +177,7 @@ frontend/
     index.tsx               renders the app
     App.tsx                 the screen's layout
     load.ts                 createLoad: data asked of Go for what is showing, newest answer only
-    lib/                    pure helpers: url, rows, json, envJson, markup, pretty, format, tree, platform, errors, savedPath, progressGrid, variables, find, search, window, console, tests, system, updates, leaving, palettes, extensions (no Solid imports), each tested in a .test.ts beside it; links, the app's website and its pages on GitHub; and method, the HTTP methods (`Method`), which the requests and the design system share
+    lib/                    pure helpers: url, rows, json, envJson, markup, pretty, format, tree, platform, errors, savedPath, progressGrid, variables, find, search, window, console, tests, system, updates, leaving, palettes, extensions, modified (who last modified a request, in words) (no Solid imports), each tested in a .test.ts beside it; links, the app's website and its pages on GitHub; and method, the HTTP methods (`Method`), which the requests and the design system share
     design-system/          the design system; index.ts is its only entry point
       escape.ts             onEscape: Escape closes the newest open popup, wherever the focus is
       tokens/               tokens.json (the source), one CSS file per concern (spacing, radius, sizes, layers, motion, typography), and the status colour map
@@ -243,6 +249,10 @@ Import and Export are dialogs, each with a format picked in a dropdown, never gu
 
 A token, password or key typed in a request is saved with it, but not in its file, as people put those files in Git: `internal/store/typedsecrets` keeps it in `wayfare/request-secrets.json` (with a `version`), encrypted with the key of the environments' Secret values (see "Environments and variables"), under the request's path. `CollectionService` does this alone: it is given a request with its secret, and gives one back with it, so that for the screen a typed secret is a field like any other, and one not saved yet is an unsaved change. The secret follows its request as it, its folder or its collection is renamed or moved in the app, and is forgotten when it is cleared or deleted there. One whose file is moved or deleted outside the app stays, as a file may come back with its Git branch. It is given back only while the request signs in the same way, to the same server and token URL, as a pulled address must not be given a secret typed for another. One that cannot be decrypted is kept, and the Auth tab says so, until a new one is typed. Exports, History and `wayfare-cli` never have it, and nor does a folder's or collection's sign-in, whose dialog takes only a `{{variable}}`.
 
+### Who last modified a request
+
+The breadcrumb over the URL bar ends with who last modified the request, and when: the user, an agent by its name, or "Changed outside Wayfare". `CollectionService` notes it in `wayfare/modified.json` (with a `version`) at each save, rename, move and import, with the SHA-256 of the file. A file that no longer has it was changed outside, as by a `git pull`, and the time is then the file's own. It is not in the request's file, as Git merges lines without knowing who edited last, so a mark there would be wrong after a merge. A request that Wayfare has not saved since says nothing. A mark that cannot be written never stops a save: the listing says so in its problems.
+
 ### Open tabs and quitting
 
 The saved requests that were open in tabs open again at the next start, after a crash too, as their files hold them. The screen writes their paths to `wayfare/session.json` (with a `version`) at most once a second while they change. What is not saved is never written there: a new request, or changes to a saved one, are gone when the app closes. Responses and runner tabs are not kept either. At the start (`request/session.ts`), a tab whose file is gone does not open; one whose file cannot be read, as with a merge conflict, does not open either, but stays in `session.json` for the next start. A session file that cannot be read is set aside as `session-unreadable.json` (or `-2`, if there is one), never written over: until that is done, `SessionService.Save` writes nothing. A write that fails is tried again at the next change, and as the app quits.
@@ -286,6 +296,15 @@ The work is done by Wails' updater (`pkg/updater`, without its window): it unpac
 **Only a file signed with Wayfare's private key is installed.** The app holds the public key (`internal/core/updates/update.key.pub`). The private one is never in the repository: it is the secret `UPDATE_KEY` of the `release` environment on GitHub, with a copy kept by the owner. If it is lost, no installed app can update itself again. `.github/scripts/update.sh`, run by `release.yml`, signs the macOS zip, the Windows zip and the AppImage, writes `update.json` and checks it against the public key. The macOS zip must hold no `._` files, which `ditto` makes of the Mac's file attributes: the updater would unpack them into the app and break its signature.
 
 Some copies cannot replace themselves (`updates.Obstacle`): one from the `.deb` or `.rpm`, whose files belong to the system, one in a folder the user may not change, and one that macOS runs from a read-only copy because it was never moved in Finder. About then says why and how to install the version by hand (`lib/updates.ts`), and downloads nothing. A Flatpak is updated by Flatpak, and a build that is not a release has no updates: neither ever checks.
+
+### Agents
+
+`internal/services/agents` is an MCP server inside the app, with which an AI agent uses Wayfare by itself: 24 tools, a file for each group (`look`, `send`, `run`, `build`, `variables`, `undo`). It is off by default, listens on `127.0.0.1` alone, and each call needs its key (`door.go`). The tools call the other services, so an agent's work goes the same way as the user's, and none of them has a file path of the disk as input. `docs/agent-safety.md` says what agents can and cannot do. **A new tool keeps every rule there, and has a test that tries to break it**, through the SDK's own client.
+
+- **Servers.** `engine.Request.Allow` is asked before each request that goes on the wire, a redirect and a token request too, so nothing goes around the list of servers (`agentrules.Servers`). The list is filled when the server is first turned on, and only the user changes it. A server named in a protected environment is refused, whichever environment is used.
+- **Secrets.** What a tool answers, its errors too, passes the mask (`AgentService.mask`), which knows the Secret values, the typed secrets, and what each send carried (its credentials and cookies). Only names and paths do not, as a path must work when it is given back. A request is shown with `[secret]` in place of one, and `edit.apply` puts the real one back when the field comes back as it was read.
+- **Changes.** Each change of saved work goes through `AgentService.change`, which copies the files first (`store/agents.Changes`), keeps only what differs, and marks the requests with the agent's name. A folder's or collection's rename is undone by the opposite rename. The newest 200 are kept, each a file of `wayfare/agent-changes/` (with a `version`).
+- **Turning it off** ends every call, a run included.
 
 ### Console
 
@@ -450,7 +469,7 @@ The version is decided in one place, `build/config.yml`'s `version`, which the A
 
 ## Documentation
 
-The docs are `AGENTS.md`, `DESIGN.md`, `README.md`, the guide `docs/cli.md`, the skills docs in `docs/` and the architecture book in `docs/architecture/`. Code changes and the docs that describe them go in the same change.
+The docs are `AGENTS.md`, `DESIGN.md`, `README.md`, the guides `docs/cli.md`, `docs/themes.md` and `docs/agent-safety.md`, the skills docs in `docs/` and the architecture book in `docs/architecture/`. Code changes and the docs that describe them go in the same change.
 
 - **Update what the change makes false.** A new service, package, store file, setting, shortcut, token or component goes in the doc that lists it (the architecture tree and sections here, `DESIGN.md` for the design system, `README.md` for what a user sees). Remove what no longer holds; a wrong doc is worse than a missing one.
 - **Write facts, not history.** Say how the app is now, not how it changed ("Tokens are never written to them", not "Tokens are no longer written"). The commit message holds the history.

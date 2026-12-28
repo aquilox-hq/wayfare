@@ -9,7 +9,7 @@ How to write Wayfare's Go side.
 Turn a feature into small, idiomatic Go that is tested without a window and exposed to the frontend as a Wails service.
 
 - Go does the work: HTTP requests, timing, scripts, file access and persistence. The frontend only draws and handles input.
-- This is a desktop app on macOS, Windows and Linux, so server concerns do not apply: no HTTP server, no gRPC, no database, no microservices, no Kubernetes, no metrics endpoint. Files under the user's config folder are the storage.
+- This is a desktop app on macOS, Windows and Linux, so server concerns do not apply: no HTTP server (the one for AI agents, on this computer alone, is `internal/services/agents`), no gRPC, no database, no microservices, no Kubernetes, no metrics endpoint. Files under the user's config folder are the storage.
 
 ## Before writing code
 
