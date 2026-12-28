@@ -1,5 +1,5 @@
 import {createEffect, For, Show} from "solid-js";
-import {Button, EmptyState, ErrorText, Text} from "../design-system";
+import {Button, Card, EmptyState, ErrorText, Text} from "../design-system";
 import {PageSection} from "../extensions/PageSection";
 import {errorSentence} from "../lib/errors";
 import {clock, dayOf} from "../lib/format";
@@ -14,6 +14,7 @@ import {McpSwitch} from "./McpSwitch";
 export function StatusPanel(props: {shown: boolean}) {
     const cutOff = createCutOff();
     createEffect(() => props.shown, () => cutOff.forget());
+    const first = () => mcp()?.started === false;
     const active = () => mcp()?.active ?? [];
     const heard = () => {
         const last = mcp()?.last;
@@ -34,6 +35,23 @@ export function StatusPanel(props: {shown: boolean}) {
             </div>
             <CutOffQuestion of={cutOff}/>
             <Show when={mcp()?.on && mcp()?.problem}><ErrorText>{errorSentence(mcp()!.problem)}</ErrorText></Show>
+
+            <Show when={first()}>
+                <PageSection title="Before you turn it on">
+                    <p>An agent works without asking you at each step.</p>
+                    <Advice/>
+                </PageSection>
+                <PageSection title="Servers that agents may send to">
+                    <Text as="p" tone="muted">The list starts with this computer and the servers of your saved requests. Change it under Servers. Any other server is refused until you allow it.</Text>
+                    <Show when={mcp()?.servers?.length} fallback={<EmptyState>No servers, so agents cannot send anything.</EmptyState>}>
+                        <Card as="ul" surface="field" class="flex max-h-40 flex-col gap-1 overflow-auto p-3">
+                            <For each={mcp()?.servers ?? []}>
+                                {(server) => <Text as="li" variant="code-sm" select class="break-all">{server}</Text>}
+                            </For>
+                        </Card>
+                    </Show>
+                </PageSection>
+            </Show>
 
             <PageSection title="Now">
                 <Show when={active().length} fallback={<EmptyState>{mcp()?.on ? 'No agent is working.' : 'It is off, so no agent can connect.'}</EmptyState>}>
@@ -67,7 +85,8 @@ export function StatusPanel(props: {shown: boolean}) {
                 </Text>
             </PageSection>
             <PageSection title="Keep in mind">
-                <Advice/>
+                {/* said at the top until it is first turned on */}
+                <Show when={!first()}><Advice/></Show>
                 <p><SafetyGuide/></p>
             </PageSection>
         </div>

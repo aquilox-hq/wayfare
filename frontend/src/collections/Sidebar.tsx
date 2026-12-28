@@ -21,6 +21,7 @@ const row = 'flex items-center gap-2';
 // A tool can end its row with a live dot, and says what it stands for
 type Tool = {name: string; icon: IconName; open: () => void; live?: () => {label: string; variant: 'success' | 'warning'} | undefined};
 const mcpTool: Tool = {name: 'MCP server', icon: IconName.Plug, open: openMcp, live: () => {
+    if (!mcp()?.on) return undefined;
     if (mcp()?.problem) return {label: 'It could not start', variant: 'warning'};
     return {label: workingText(mcp()?.active ?? null) || 'On', variant: 'success'};
 }};
@@ -28,8 +29,8 @@ const environmentsTool: Tool = {name: 'Environments', icon: IconName.Layers, ope
     const used = activeEnvironment();
     return used && {label: `${used.name} is in use`, variant: 'success'};
 }};
-// the server has a row only while it is on; it is turned on in Extensions
-const tools = () => (mcp()?.on ? [mcpTool, environmentsTool] : [environmentsTool]);
+// the server has a row only while it is enabled, in Extensions; its dialog turns it on
+const tools = () => (mcp()?.enabled ? [mcpTool, environmentsTool] : [environmentsTool]);
 
 const SIDEBAR_ID = 'sidebar';
 

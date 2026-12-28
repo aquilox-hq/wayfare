@@ -280,6 +280,7 @@ func TestStopEndsASend(t *testing.T) {
 	for name, stop := range map[string]func(Activity){
 		"Stop":       func(a Activity) { k.Stop(a.ID) },
 		"turned off": func(Activity) { k.must(k.Turn(false)) },
+		"disabled":   func(Activity) { k.must(k.Enable(false)) },
 	} {
 		ended := make(chan string, 1)
 		before := calls.Load()
@@ -297,7 +298,7 @@ func TestStopEndsASend(t *testing.T) {
 		case <-time.After(5 * time.Second):
 			t.Fatalf("%s: the send went on", name)
 		}
-		if name == "turned off" {
+		if name != "Stop" {
 			k.on()
 		}
 	}

@@ -14,9 +14,15 @@ The server speaks MCP (the Model Context Protocol), the common way for agents to
 
 ## Turn it on
 
-Open Settings (⌘/Ctrl ,) → Extensions → MCP server. Read what the page says first: an agent works without asking you at each step, so protect your production environment and use test accounts. [Agent safety](agent-safety.md) has the whole story.
+This takes two steps: enabling the server makes it part of your Wayfare, and turning it on lets agents in.
 
-Then turn on the switch. A row named MCP server appears in the sidebar, just above Environments. It opens a dialog with all the rest.
+First, open Settings (⌘/Ctrl ,) → Extensions → MCP server and press Enable. A row named MCP server appears in the sidebar, just above Environments. It opens a dialog with all the rest, and so does Manage on the page.
+
+Then open the dialog. Read what Status says first: an agent works without asking you at each step, so protect your production environment and use test accounts. [Agent safety](agent-safety.md) has the whole story.
+
+Then turn on the switch there. The row in the sidebar has a green dot while the server is on. When you do not need it, turn it off in the same place.
+
+To put the feature away, press Disable in Extensions. This turns the server off and takes its row out of the sidebar. Your key, port, servers and list of changes are kept, and the server is off when you enable it again.
 
 Nothing is downloaded, as the server is part of the app. It runs only while Wayfare is open.
 
@@ -44,7 +50,7 @@ A run sends requests in order of name. When the order matters, agents are told t
 
 ## Allow a server
 
-An agent can send only to servers that you allow. The list starts with your own computer and the servers that your saved requests used when you first turned the server on.
+An agent can send only to servers that you allow. The list starts with your own computer and the servers that your saved requests used when you first enabled the server.
 
 When an agent needs another one, a number appears beside Servers in the dialog. Open it, and press Allow if you know the server. Then tell the agent to go on, if it has stopped.
 
@@ -60,7 +66,7 @@ All agents together can send 5,000 requests in an hour. Allow more, under Server
 - **History** and **Test history** hold its sends and its runs beside yours.
 - **Over the URL bar** you see who last modified a request, and when.
 
-To stop everything, turn the switch off. If an agent is working, Wayfare asks you first.
+To stop everything, turn the switch in Status off. If an agent is working, Wayfare asks you first.
 
 ## What an agent can do
 

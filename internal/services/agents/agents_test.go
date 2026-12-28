@@ -83,9 +83,10 @@ func (k *kit) must(err error) {
 	}
 }
 
-// on turns the server on and connects an agent to it.
+// on enables the server, turns it on and connects an agent to it.
 func (k *kit) on() *kit {
 	k.t.Helper()
+	k.must(k.Enable(true))
 	k.must(k.Turn(true))
 	k.agent = k.connect("some-agent", "")
 	return k
@@ -317,6 +318,48 @@ func TestNamesTheAgent(t *testing.T) {
 	}
 }
 
+func TestEnablingDoesNotTurnItOn(t *testing.T) {
+	k := newKit(t)
+	if err := k.Turn(true); err == nil {
+		t.Error("it was turned on though it is disabled")
+	}
+	k.must(k.Enable(true))
+	status, err := k.Status()
+	k.must(err)
+	if !status.Enabled || status.On || status.Started || len(status.Servers) == 0 {
+		t.Errorf("once enabled: %+v", status)
+	}
+	key, err := k.Key()
+	k.must(err)
+	if key == "" {
+		t.Error("there is no key to set up an agent with")
+	}
+	if _, err := http.Post(status.Address, "application/json", nil); err == nil {
+		t.Error("it answers though it was not turned on")
+	}
+
+	// What the user chose before the first start stays.
+	k.must(k.Allow("https://mine.test"))
+	k.on()
+	if status, err = k.Status(); err != nil || !status.On || !status.Started || !strings.Contains(strings.Join(status.Servers, " "), "https://mine.test") {
+		t.Errorf("once on: %+v, %v", status, err)
+	}
+
+	k.must(k.Enable(false))
+	if _, err := http.Post(status.Address, "application/json", nil); err == nil {
+		t.Error("it answers though it is disabled")
+	}
+	k.must(k.Enable(true))
+	after, err := k.Status()
+	k.must(err)
+	if after.On || after.Port != status.Port || strings.Join(after.Servers, " ") != strings.Join(status.Servers, " ") {
+		t.Errorf("enabled again: %+v, before: %+v", after, status)
+	}
+	if kept, err := k.Key(); err != nil || kept != key {
+		t.Errorf("the key changed: %v", err)
+	}
+}
+
 func TestATakenPortIsSaidAndHarmsNothing(t *testing.T) {
 	k := newKit(t)
 	status, err := k.Status()
@@ -324,6 +367,7 @@ func TestATakenPortIsSaidAndHarmsNothing(t *testing.T) {
 	l, err := net.Listen("tcp", addressOf(status.Port))
 	k.must(err)
 	defer l.Close()
+	k.must(k.Enable(true))
 	k.must(k.Turn(true))
 	if status, err = k.Status(); err != nil || !status.On || status.Problem == "" {
 		t.Errorf("got %+v, %v", status, err)

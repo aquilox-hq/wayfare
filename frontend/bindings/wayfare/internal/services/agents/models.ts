@@ -72,6 +72,11 @@ export interface Seen {
  */
 export interface Status {
     /**
+     * Enabled says that the feature is available. The server is on only if On is set too.
+     */
+    "enabled": boolean;
+
+    /**
      * On is what the user chose; Problem says if it did not work.
      */
     "on": boolean;
@@ -90,9 +95,9 @@ export interface Status {
     "active": Activity[] | null;
 
     /**
-     * Listed says that the user has seen the list of servers.
+     * Started says that the server was turned on at least once.
      */
-    "listed": boolean;
+    "started": boolean;
     "servers": string[] | null;
     "asked": string[] | null;
 

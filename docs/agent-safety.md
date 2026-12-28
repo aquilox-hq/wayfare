@@ -6,7 +6,7 @@ An agent works without asking you at each step, and it can be misled by a text i
 
 [Let an AI agent use Wayfare](mcp.md) says how to set one up and give it a job. This guide is about what it can and cannot do.
 
-Turn it on in Settings → Extensions → MCP server. While it is on, it has a row in the sidebar, which opens its dialog: there you see what agents do and stop them, copy the setup for a new one, choose the servers, and undo changes.
+Enable it in Settings → Extensions → MCP server. This does not turn it on. While it is enabled, it has a row in the sidebar, which opens its dialog: there you turn the server on and off, see what agents do and stop them, copy the setup for a new one, choose the servers, and undo changes.
 
 - [Before you turn it on](#before-you-turn-it-on)
 - [What an agent can do](#what-an-agent-can-do)
@@ -35,7 +35,7 @@ Turn it on in Settings → Extensions → MCP server. While it is on, it has a r
 
 ### Connect without you
 
-- The server is off until you turn it on.
+- The server is off until you enable it and turn it on. Disabling it also turns it off.
 - Only programs on your own computer can reach it.
 - Each call needs a key that Wayfare makes. A new key cuts off every agent that has the old one.
 - Web pages are refused, even one that has the key.

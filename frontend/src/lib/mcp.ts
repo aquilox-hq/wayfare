@@ -9,6 +9,7 @@ const LATELY = 60_000;
 /** What cuts off every agent, as the start of a sentence. */
 export enum CutOff {
     TurningOff = 'Turning it off',
+    Disabling = 'Disabling it',
     NewKey = 'A new key',
     Port = 'Another port',
 }
@@ -31,6 +32,7 @@ export function workingText(active: Activity[] | null): string {
 
 /** What to ask before agents are cut off, or '' if none is at work. */
 export function cutOffText(status: Status, cut: CutOff, now = Date.now()): string {
+    if (!status.on) return '';
     const working = workingText(status.active);
     if (working) {
         const running = status.active?.some((call) => call.total);

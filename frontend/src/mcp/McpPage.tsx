@@ -1,30 +1,24 @@
-import {createEffect, createSignal, For, Match, Show, Switch as Choose} from "solid-js";
-import {AgentService} from "../../bindings/wayfare/internal/services/agents";
-import {Button, Card, ErrorText, Icon, IconBadge, IconName, Loading, Text} from "../design-system";
+import {createEffect, Show} from "solid-js";
+import {Button, ErrorText, Icon, IconBadge, IconName, Text} from "../design-system";
 import {closeSettings, openMcp} from "../dialogs/dialogs";
+import {createKeepingFocus} from "../extensions/keepFocus";
 import {PageSection} from "../extensions/PageSection";
-import {errorSentence} from "../lib/errors";
-import {createLoad} from "../load";
-import {Advice, SafetyGuide} from "./Advice";
+import {CutOff} from "../lib/mcp";
+import {SafetyGuide} from "./Advice";
 import {createCutOff, CutOffQuestion} from "./CutOffQuestion";
-import {mcp, mcpError} from "./mcp";
-import {McpPill} from "./McpPill";
-import {McpSwitch} from "./McpSwitch";
+import {enableMcp, mcp, mcpError} from "./mcp";
+import {McpEnabledPill} from "./McpPill";
 
-/** The page of the MCP server in Extensions, where it is first turned on. */
+/** The page of the MCP server in Extensions, which enables and disables it. Its dialog turns it on. */
 export function McpPage(props: {shown: boolean}) {
+    let actions!: HTMLDivElement;
     const cutOff = createCutOff();
-    const [tries, setTries] = createSignal(0);
-    const first = () => mcp()?.listed === false;
-    const servers = createLoad({
-        key: () => props.shown && first(),
-        ask: async (wanted: boolean) => (wanted ? await AgentService.Suggested() ?? [] : []),
-        empty: [] as string[],
-        failure: 'The servers of your saved requests could not be listed.',
-        again: tries,
-    });
+    // Enable and Disable take each other's place
+    const keepingFocus = createKeepingFocus(() => props.shown, () => actions);
     createEffect(() => props.shown, () => cutOff.forget());
 
+    const enable = () => void keepingFocus(() => enableMcp(true));
+    const disable = (button: HTMLElement) => cutOff.ask(CutOff.Disabling, 'Disable', () => void keepingFocus(() => enableMcp(false)), button);
     const manage = () => {
         closeSettings();
         openMcp();
@@ -37,46 +31,27 @@ export function McpPage(props: {shown: boolean}) {
                 <div class="min-w-0 flex-1">
                     <div class="flex items-center gap-2">
                         <Text as="h3" variant="subtitle">MCP server</Text>
-                        <span role="status"><McpPill/></span>
+                        <span role="status"><McpEnabledPill/></span>
                     </div>
                     <Text as="p" variant="small" tone="muted">Lets AI agents use Wayfare.</Text>
                 </div>
-                <Show when={mcp()?.on}>
-                    <Button size="sm" variant="primary" class="flex-none" onClick={manage}>Manage</Button>
-                </Show>
-                <McpSwitch cutOff={cutOff}/>
+                <div ref={actions} class="flex flex-none gap-2">
+                    <Show when={mcp()}>
+                        <Show when={mcp()?.enabled} fallback={<Button size="sm" variant="primary" onClick={enable}>Enable</Button>}>
+                            <Button size="sm" variant="primary" onClick={manage}>Manage</Button>
+                            <Button size="sm" variant="outline" onClick={(e) => disable(e.currentTarget)}>Disable</Button>
+                        </Show>
+                    </Show>
+                </div>
             </div>
             <CutOffQuestion of={cutOff}/>
             <Show when={mcpError()}><ErrorText>{mcpError()}</ErrorText></Show>
-            <Show when={mcp()?.on && mcp()?.problem}><ErrorText>{errorSentence(mcp()!.problem)}</ErrorText></Show>
-            <Show when={mcp()?.on && !mcp()?.problem}>
-                <Text as="p" tone="muted">It is on, and has a row in the sidebar. Press Manage to set up an agent.</Text>
-            </Show>
-
-            <Show when={first()}>
-                <PageSection title="Before you turn it on">
-                    <p>An agent works without asking you at each step.</p>
-                    <Advice/>
-                </PageSection>
-                <PageSection title="Servers that agents may send to">
-                    <Text as="p" tone="muted">This computer, and those your saved requests use. Any other server is refused until you allow it.</Text>
-                    <Choose>
-                        <Match when={servers.error()}>
-                            <div class="flex items-center gap-3">
-                                <ErrorText class="min-w-0 flex-1">{servers.error()}</ErrorText>
-                                <Button size="sm" variant="outline" class="flex-none" onClick={() => setTries((n) => n + 1)}>Try again</Button>
-                            </div>
-                        </Match>
-                        <Match when={servers.loading()}><Loading>Looking at your saved requests…</Loading></Match>
-                        <Match when={servers.value().length}>
-                            <Card as="ul" surface="field" class="flex max-h-40 flex-col gap-1 overflow-auto p-3">
-                                <For each={servers.value()}>
-                                    {(server) => <Text as="li" variant="code-sm" select class="break-all">{server}</Text>}
-                                </For>
-                            </Card>
-                        </Match>
-                    </Choose>
-                </PageSection>
+            <Show when={mcp()}>
+                <Text as="p" tone="muted">
+                    {mcp()?.enabled
+                        ? 'It has a row in the sidebar. Press Manage to turn the server on or off, and to set up an agent.'
+                        : 'Enable adds a row to the sidebar. The server stays off until you turn it on there.'}
+                </Text>
             </Show>
 
             <PageSection title="Overview">
@@ -84,7 +59,7 @@ export function McpPage(props: {shown: boolean}) {
                 <Text as="ul" tone="muted" class="flex list-disc flex-col gap-1 pl-5">
                     <li>Only programs on this computer that have its key can use it, and only while Wayfare is open.</li>
                     <li>What an agent sends is in the console and in History.</li>
-                    <li>Turning it off cuts off every agent at once.</li>
+                    <li>Turning it off, or disabling it, cuts off every agent at once.</li>
                 </Text>
             </PageSection>
 
