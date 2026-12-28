@@ -21,7 +21,9 @@ export function stripTab(mark: StripMark, shown: boolean, dragging: boolean): JS
 
 /**
  * A button at an end of the tab strip, its full height, such as New tab or Save,
- * with a hairline on its side toward the tabs (`edge`). `ready` is a button with
+ * with a hairline on its left, or on `both` sides (`edge`). With both, the left one
+ * lies over the last tab's own, so it is there too when that tab is cut off, and
+ * never doubled. `ready` is a button with
  * something to act on, such as Save with unsaved changes: raised, in the main
  * colour; otherwise it is muted. Its width goes on `class`.
  */
@@ -33,7 +35,7 @@ export function StripButton(props: StripButtonProps) {
             {...rest}
             class={[
                 'focus-ring flex flex-none items-center justify-center gap-1 type-body-strong',
-                props.edge === 'left' ? 'border-l border-border' : 'border-r border-border',
+                props.edge === 'both' ? 'relative -ml-px border-x border-border' : 'border-l border-border',
                 props.ready ? 'bg-raised text-foreground hover:bg-selected' : 'text-muted hover:bg-selected hover:text-foreground',
                 props.class,
             ]}

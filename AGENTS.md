@@ -219,7 +219,7 @@ frontend/
       leaving.ts            quitting, and restarting into an update: the list of tabs is kept, and the user asked if something would be lost
       shortcuts.ts          every keyboard shortcut: the window-wide ones run from here, and Settings lists them all
       tabStrip.ts           the order of the tab strip, where request and runner tabs mix
-      *.tsx                 the top bar, the tab strip (RequestTabs), the status bar, the command palette and the window controls
+      *.tsx                 the top bar, the tab strip (RequestTabs, with TabPicker, the list of them when they do not fit, and TabParts, what both show of a tab), the status bar, the command palette and the window controls
 DESIGN.md                   the design system: principles, tokens, component guidelines
 docs/architecture/          how the parts connect, a chapter a file: the big picture, Go, the frontend, a send followed end to end, other journeys, adding something new, the command line tool
 docs/architect-skills.md    how to plan a feature: done first, hard-to-reverse decisions, interface first, small steps, quality gates, review

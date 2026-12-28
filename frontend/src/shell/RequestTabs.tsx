@@ -1,18 +1,18 @@
 import {createEffect, createSignal, flush, For, onSettled, Show} from "solid-js";
 import type {JSX} from "@solidjs/web";
-import {Bar, Icon, IconName, MethodTag, onEscape, RowAction, slideFrom, StatusDot, STRIP_TAB_BUTTON, StripButton, type StripMark, stripTab, tabKey} from "../design-system";
+import {Bar, Icon, IconName, onEscape, RowAction, slideFrom, STRIP_TAB_BUTTON, StripButton, type StripMark, stripTab, tabKey} from "../design-system";
 import {isRenameKey, Key, tabMoveStep} from "./shortcuts";
 import {Menu} from "./menus";
-import {closeRunner, Phase, runnerTitle} from "../runner/runner";
+import {closeRunner, runnerTitle} from "../runner/runner";
 import {askClose, save} from "../request/saving";
 import {active, askRename, holdsWork, nameOf, openNew, show, showRunner, state} from "../request/store";
-import {moveStripTab, stripKey, stripName, stripTabs} from "./tabStrip";
+import {TabLead, TabStatus} from "./TabParts";
+import {TabPicker} from "./TabPicker";
+import {moveStripTab, stripKey, stripName, type StripTab as OpenTab, stripTabs} from "./tabStrip";
 
-/** Show the tab at a place in the strip. */
-function showAt(index: number) {
-    const tab = stripTabs()[index];
-    if (tab?.request) show(tab.request.id);
-    else if (tab?.runner) showRunner(tab.runner.id);
+function showTab(tab: OpenTab) {
+    if (tab.request) show(tab.request.id);
+    else showRunner(tab.runner.id);
 }
 
 const STRIP_ID = 'request-tabs';
@@ -106,7 +106,7 @@ function StripTab(props: {
                         return;
                     }
                     const next = tabKey(e, props.position, stripTabs().length);
-                    if (next !== undefined) showAt(next);
+                    if (next !== undefined) showTab(stripTabs()[next]);
                 }}
             >
                 {props.lead}
@@ -137,6 +137,8 @@ export function RequestTabs() {
     // a drop is settling: the tabs take their new places without sliding there again
     const [settling, setSettling] = createSignal(false);
     const [said, setSaid] = createSignal('');
+    // there are more tabs than fit, so a list of them is offered
+    const [overflows, setOverflows] = createSignal(false);
 
     // The gap is the one the dragged tab's middle is in, among the middles of the tabs where
     // they sit in the layout (offsetLeft ignores the preview's shift, which would otherwise move
@@ -214,6 +216,17 @@ export function RequestTabs() {
         return () => strip.removeEventListener('click', afterDrag, true);
     });
 
+    // Looked at again as tabs come and go, and as the strip or a tab changes its width.
+    createEffect(
+        () => stripTabs(),
+        () => {
+            const observer = new ResizeObserver(() => setOverflows(strip.scrollWidth > strip.clientWidth));
+            observer.observe(strip);
+            for (const tab of framesOf(strip)) observer.observe(tab);
+            return () => observer.disconnect();
+        },
+    );
+
     // Keeps the selected tab in view when there are more tabs than fit. The tabs are watched
     // too, as closing or moving one moves it.
     createEffect(
@@ -290,9 +303,8 @@ export function RequestTabs() {
                                             shift={shiftAt(index())}
                                             mark="runner"
                                             name={runnerTitle(runner())}
-                                            // its margin makes up the 6px a method tag's own width leaves
-                                            lead={<Icon name={IconName.Play} size="xs" tone="accent" class="mr-0.5"/>}
-                                            status={<Show when={runner().phase === Phase.Running}><StatusDot variant="info" label={runner().paused ? 'Paused' : 'Running'}/></Show>}
+                                            lead={<TabLead tab={tab()}/>}
+                                            status={<TabStatus tab={tab()}/>}
                                             onShow={() => showRunner(runner().id)}
                                             onClose={() => closeRunner(runner().id)}
                                             onMove={(step) => moveByKey(index(), step)}
@@ -312,8 +324,8 @@ export function RequestTabs() {
                                     shift={shiftAt(index())}
                                     mark={request().method}
                                     name={nameOf(request())}
-                                    lead={<MethodTag method={request().method}/>}
-                                    status={<Show when={holdsWork(request())}><StatusDot variant="muted" label="Unsaved changes"/></Show>}
+                                    lead={<TabLead tab={tab()}/>}
+                                    status={<TabStatus tab={tab()}/>}
                                     onShow={() => show(request().id)}
                                     onClose={() => askClose(request().id)}
                                     onMove={(step) => moveByKey(index(), step)}
@@ -325,10 +337,22 @@ export function RequestTabs() {
                 </For>
             </div>
             <p class="sr-only" aria-live="polite">{said()}</p>
-            {/* square: as wide as the bar is tall (h-bar), each with one border inside */}
-            <StripButton edge="right" class="w-bar" aria-label="New tab" title={`New tab (${Key.NewTab})`} onClick={() => openNew()}>
+            {/* as wide as the bar is tall (h-bar) */}
+            <StripButton edge="both" class="w-bar" aria-label="New tab" title={`New tab (${Key.NewTab})`} onClick={() => openNew()}>
                 <Icon name={IconName.Plus}/>
             </StripButton>
+            <Show when={overflows()}>
+                <TabPicker
+                    isShown={(tab) => (tab.request ? requestShown(tab.request.id) : state.runner === tab.runner.id)}
+                    onPick={(tab) => {
+                        showTab(tab);
+                        flush(); // showing a tab may change the strip, which is read below
+                        // the one shown already may have been scrolled out of view, and showing it again does nothing
+                        framesOf(strip)[stripTabs().findIndex((other) => stripKey(other) === stripKey(tab))]?.scrollIntoView({block: 'nearest', inline: 'nearest'});
+                        focusShownTab();
+                    }}
+                />
+            </Show>
             {/*
               Saves the selected tab. The full height of the bar, like the tabs. Muted while there is
               nothing to lose, but not disabled, so that it keeps the focus after saving.
