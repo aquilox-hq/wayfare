@@ -274,7 +274,7 @@ Where something is kept, as a trail above it: collection › folder › request,
 
 - A 20px row of `small` text in `text-faint`, with a 12px caret `Icon` between steps. The last step is the current one: `text-foreground`, marked `aria-current="page"`.
 - Places are at most 160px wide and the last step takes what is left, so a long name is cut short before the places are.
-- A `note` says something of the last step, after it and a `·`, in the same `text-faint`: who last modified the request, and when. It is cut short before any name is, and its tooltip holds it whole.
+- A `note` says something of the last step. It is a group of its own, so that it does not read as part of the name: 12px after it, a 1px `border-strong` line 14px high, 12px more, a 12px clock, and the text in the same `text-faint`. It ends with the part that counts, semibold in `text-muted`: "Last modified · **Just now**", or "Last modified by" and the name of an agent. It is cut short before any name is, and its tooltip holds it whole.
 - Give it `steps`; where it sits (padding, its ground) comes from `class`. The request tabs and the runner tab both use it.
 
 ### Checkbox

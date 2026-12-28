@@ -1,7 +1,7 @@
 // What the screen says of the MCP server: what agents do, what turning it off would
 // cut short, and how an agent is set up.
 import type {Activity, Status} from "../../bindings/wayfare/internal/services/agents";
-import {plural} from "./format";
+import {plural, raised} from "./format";
 
 /** An agent thinks between its calls, so one heard from this lately may be in the middle of a job. */
 const LATELY = 60_000;
@@ -12,8 +12,6 @@ export enum CutOff {
     NewKey = 'A new key',
     Port = 'Another port',
 }
-
-const raised = (text: string) => text.charAt(0).toUpperCase() + text.slice(1);
 
 /** How far a run is, or '' for a call that is not one. */
 export const progressOf = (call: Activity) => (call.total ? `${call.done} of ${call.total} requests sent` : '');

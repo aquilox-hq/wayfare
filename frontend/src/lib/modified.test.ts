@@ -17,9 +17,9 @@ test('ago says how long ago a moment was', () => {
     expect(ago(before(3 * 24 * 60), now)).toMatch(/^on .*2026/);
 });
 
-test('modifiedText names who it was', () => {
+test('modifiedText names who it was, unless it was the user, and when', () => {
     const at = before(5);
-    expect(modifiedText({by: ModifiedBy.ByUser, agent: '', at}, now)).toBe('Last modified by you, 5 min ago');
-    expect(modifiedText({by: ModifiedBy.ByAgent, agent: 'Some Agent', at}, now)).toBe('Last modified by Some Agent, 5 min ago');
-    expect(modifiedText({by: ModifiedBy.ByOutside, agent: '', at}, now)).toBe('Changed outside Wayfare, 5 min ago');
+    expect(modifiedText({by: ModifiedBy.ByUser, agent: '', at}, now)).toEqual({text: 'Last modified', strong: '5 min ago'});
+    expect(modifiedText({by: ModifiedBy.ByAgent, agent: 'Some Agent', at}, now)).toEqual({text: 'Last modified by Some Agent', strong: '5 min ago'});
+    expect(modifiedText({by: ModifiedBy.ByOutside, agent: '', at: now}, now)).toEqual({text: 'Changed outside Wayfare', strong: 'Just now'});
 });
