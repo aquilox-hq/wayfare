@@ -23,7 +23,7 @@
       <li>Run a folder or a whole collection in order, and export the results as JSON or JUnit</li>
       <li>Import from Postman, OpenAPI 3 and Bruno, and paste cURL commands</li>
     </ul>
-    <p>Environment values are stored as plain text, API keys included.</p>
+    <p>Environment values that you mark as Secret are encrypted on disk. The others are stored as plain text.</p>
   </description>
 
   <launchable type="desktop-id">com.aquilox.wayfare.desktop</launchable>
