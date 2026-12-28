@@ -171,7 +171,10 @@ function Rows(props: {title: string; rows: ExtensionRow[]; onOpen: (page: string
                                         <Icon name={iconOf(row())} size="lg"/>
                                     </IconBadge>
                                     <span class="flex min-w-0 flex-1 flex-col">
-                                        <Text tone="default" class="truncate">{row().name}</Text>
+                                        <Text tone="default" class="truncate">
+                                            {row().name}
+                                            <Show when={row().builtIn}><Text tone="muted">{' · Built-in'}</Text></Show>
+                                        </Text>
                                         <Text variant="small" tone="muted" class="truncate">{row().about}</Text>
                                     </span>
                                     <RowPill row={row()}/>

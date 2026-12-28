@@ -21,6 +21,8 @@ export type ExtensionRow = {
     /** The address of its icon, or empty. */
     icon: string;
     tags: string[];
+    /** It is part of the app, so there is nothing to install. */
+    builtIn?: boolean;
     /** Its entry in the catalogue, when it has one and that could be read. */
     entry?: Listed;
     /** The theme on this computer. */
@@ -73,7 +75,7 @@ const toolRow: ExtensionRow = {
 };
 
 const mcpRow: ExtensionRow = {
-    id: MCP_ID, type: Type.TypeTool, name: 'MCP server', about: 'Lets AI agents use Wayfare.', icon: '', tags: ['ai', 'agents'],
+    id: MCP_ID, type: Type.TypeTool, name: 'MCP server', about: 'Lets AI agents use Wayfare.', icon: '', tags: ['ai', 'agents'], builtIn: true,
 };
 
 /** The list in two parts: what is on this computer, and the others. */
