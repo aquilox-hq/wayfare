@@ -6,6 +6,7 @@ import (
 	"context"
 	"errors"
 	"fmt"
+	"net/url"
 	"strings"
 	"sync"
 
@@ -133,7 +134,27 @@ func (s *RunService) Start(ctx context.Context, id int, folder string, plan RunP
 	}, options)
 }
 
+// StartFor is Start for an agent instead of the screen: allow is asked before each
+// request goes out (see engine.Request.Allow), and report is given each step. The
+// run ends as ctx does.
+//
+//wails:ignore
+func (s *RunService) StartFor(ctx context.Context, id int, folder string, plan RunPlan, options RunOptions, allow func(*url.URL) error, report func(runner.Step)) (Finished, error) {
+	items := itemsOf(plan.Items, options.Send)
+	for i := range items {
+		items[i].Request.Allow = allow
+	}
+	return s.run(ctx, id, folder, runner.Plan{
+		Items: items, Iterations: plan.Iterations, Delay: plan.Delay, StopOnFailure: plan.StopOnFailure,
+	}, options, func(step RunStep) { report(step.Step) })
+}
+
 func (s *RunService) start(ctx context.Context, id int, folder string, plan runner.Plan, options RunOptions) (Finished, error) {
+	return s.run(ctx, id, folder, plan, options, s.push)
+}
+
+// run runs a plan, and gives push each step.
+func (s *RunService) run(ctx context.Context, id int, folder string, plan runner.Plan, options RunOptions, push func(RunStep)) (Finished, error) {
 	if err := plan.Check(); err != nil {
 		return Finished{}, err
 	}
@@ -180,7 +201,7 @@ func (s *RunService) start(ctx context.Context, id int, folder string, plan runn
 		if step.State == runner.Sending {
 			pushed.URL = engine.FillText(plan.Items[step.Index].Request.URL, scopes.Merged())
 		}
-		s.push(pushed)
+		push(pushed)
 	}
 	summary := r.Run(ctx, plan, send, report)
 	finished := Finished{Summary: summary}

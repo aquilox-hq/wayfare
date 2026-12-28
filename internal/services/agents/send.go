@@ -20,6 +20,7 @@ import (
 	"wayfare/internal/core/script"
 	"wayfare/internal/core/sending"
 	"wayfare/internal/services/requests"
+	"wayfare/internal/store/environment"
 	historylog "wayfare/internal/store/history"
 	"wayfare/internal/store/storage"
 )
@@ -198,6 +199,7 @@ func (s *AgentService) sendRequest(ctx context.Context, c *call, in sendIn) (sen
 	}
 
 	carried := append(before, carriedBy(sent.Response.Hops)...)
+	s.remember(carried)
 	s.keepBody(sentBody{sent.Response.BodyID, sent.Response.Kind, carried})
 	if err := s.app.History.Add(collection, historylog.Entry{At: at.UnixMilli(), Request: request, Status: sent.Response.Status, Duration: sent.Response.Duration}); err != nil {
 		return sendOut{}, fmt.Errorf("the request was sent, but could not be recorded in the history: %w", err)
@@ -245,12 +247,19 @@ func (s *AgentService) answer(sent sending.Sent, carried []string) (sendOut, err
 		out.Body = cut(text, maxText)
 		out.More = len(out.Body) < len(text) || response.Shown < response.Size
 	}
+	out.Tests = testsOf(sent, mask)
+	return out, nil
+}
+
+// testsOf are the tests that both scripts ran.
+func testsOf(sent sending.Sent, mask agentrules.Mask) []testOut {
+	var all []testOut
 	for _, result := range runner.Outcome(sent).Results() {
 		for _, t := range result.Tests {
-			out.Tests = append(out.Tests, testOut{mask.Text(t.Name), t.Passed, t.Skipped, mask.Text(t.Error)})
+			all = append(all, testOut{mask.Text(t.Name), t.Passed, t.Skipped, mask.Text(t.Error)})
 		}
 	}
-	return out, nil
+	return all
 }
 
 // failureOf says why a send failed, as a report does. A refused server is named
@@ -261,6 +270,20 @@ func failureOf(sent sending.Sent) string {
 	}
 	outcome := runner.Outcome(sent)
 	return runner.Step{Outcome: &outcome}.Failure()
+}
+
+// setBy are the values that scripts gave to the Secret variables of an
+// environment, which a run may use without saving them.
+func setBy(sent sending.Sent, env environment.Environment) []string {
+	var all []string
+	for _, result := range runner.Outcome(sent).Results() {
+		for _, v := range env.Variables {
+			if v.Secret {
+				all = append(all, result.Scopes.Environment[v.Key])
+			}
+		}
+	}
+	return all
 }
 
 // carriedBy are the secrets that went with a send and that no file holds: what it

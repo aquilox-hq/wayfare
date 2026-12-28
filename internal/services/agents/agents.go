@@ -58,6 +58,7 @@ type AgentService struct {
 	nextID  int
 	last    Seen
 	recent  []sentBody
+	carried []string // See remember.
 }
 
 // New makes the service. It listens to nobody until Start or Turn.
@@ -130,7 +131,7 @@ func (s *AgentService) close() error {
 	server, stop := s.server, s.stop
 	s.server, s.stop, s.key, s.problem = nil, nil, "", ""
 	bodies := s.recent
-	s.recent = nil
+	s.recent, s.carried = nil, nil
 	s.mu.Unlock()
 	s.release(bodies)
 	if server == nil {

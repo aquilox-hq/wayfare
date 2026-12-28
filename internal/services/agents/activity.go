@@ -101,6 +101,23 @@ func (c *call) on(what string) {
 	c.service.changed()
 }
 
+// progress says how far a run is, to the screen and to the agent. An agent ends
+// a call that is silent for long.
+func (c *call) progress(ctx context.Context, done, total int, message string) {
+	c.service.mu.Lock()
+	if a := c.service.active[c.id]; a != nil {
+		a.Done, a.Total = done, total
+	}
+	c.service.mu.Unlock()
+	c.service.changed()
+	if token := c.request.Params.GetProgressToken(); token != nil {
+		// An agent that cannot be told is gone, which ends the call by itself.
+		_ = c.request.Session.NotifyProgress(ctx, &mcp.ProgressNotificationParams{
+			ProgressToken: token, Progress: float64(done), Total: float64(total), Message: message,
+		})
+	}
+}
+
 // changed tells the screen that Status has changed.
 func (s *AgentService) changed() {
 	s.emit(StatusEvent, nil)

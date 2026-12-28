@@ -172,9 +172,29 @@ func (s *AgentService) secrets() ([]string, error) {
 	return known, nil
 }
 
-// mask hides every secret that is saved, and more, such as a token just sent.
+// maxCarried is how many secrets remember keeps, the newest.
+const maxCarried = 500
+
+// remember keeps the secrets that a send of an agent carried and that no file
+// holds, such as a fetched token, so that no later answer gives them either: a
+// kept run may quote one. They stay in memory, until the server is turned off.
+func (s *AgentService) remember(secrets []string) {
+	s.mu.Lock()
+	defer s.mu.Unlock()
+	for _, secret := range secrets {
+		if secret != "" && !slices.Contains(s.carried, secret) {
+			s.carried = append(s.carried, secret)
+		}
+	}
+	s.carried = slices.Clone(s.carried[max(len(s.carried)-maxCarried, 0):])
+}
+
+// mask hides every secret that is saved or was sent, and more.
 func (s *AgentService) mask(more ...string) (agentrules.Mask, error) {
 	known, err := s.secrets()
+	s.mu.Lock()
+	known = append(known, s.carried...)
+	s.mu.Unlock()
 	return agentrules.NewMask(append(known, more...)), err
 }
 

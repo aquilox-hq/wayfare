@@ -13,6 +13,7 @@ import (
 
 	"github.com/modelcontextprotocol/go-sdk/mcp"
 
+	"wayfare/internal/core/runner"
 	"wayfare/internal/store/environment"
 	"wayfare/internal/store/runs"
 	"wayfare/internal/store/storage"
@@ -37,6 +38,7 @@ func (s *AgentService) newTools() *mcp.Server {
 	server := mcp.NewServer(&mcp.Implementation{Name: "wayfare", Title: "Wayfare", Version: s.version}, &mcp.ServerOptions{Instructions: instructions, Capabilities: &mcp.ServerCapabilities{}})
 	s.addLook(server)
 	s.addSend(server)
+	s.addRun(server)
 	return server
 }
 
@@ -143,12 +145,18 @@ type runsOut struct {
 type numbered struct {
 	Collection string `json:"collection" jsonschema:"the name of a collection"`
 	Number     int    `json:"number" jsonschema:"the number of the run, as list_runs gives it"`
+	FailedOnly bool   `json:"failedOnly,omitempty" jsonschema:"give only the steps that failed"`
+	Offset     int    `json:"offset,omitempty" jsonschema:"how many steps to skip: the next that the last call gave"`
 }
 
 type runDetails struct {
 	runOut
 	Steps []runs.Step `json:"steps"`
+	Next  int         `json:"next,omitempty" jsonschema:"the offset of the steps that follow; left out at the end"`
 }
+
+// maxSteps is how many steps of a run an agent is given at once.
+const maxSteps = 200
 
 type guideOut struct {
 	Guide string `json:"guide"`
@@ -361,5 +369,15 @@ func (s *AgentService) getRun(_ context.Context, _ *call, in numbered) (runDetai
 	if err != nil {
 		return runDetails{}, err
 	}
-	return runDetails{outOf(kept[at]), maskedSteps(kept[at].Steps, mask)}, nil
+	steps := kept[at].Steps
+	if in.FailedOnly {
+		steps = slices.DeleteFunc(slices.Clone(steps), func(step runs.Step) bool { return step.State != runner.Failed })
+	}
+	from := min(max(in.Offset, 0), len(steps))
+	to := min(from+maxSteps, len(steps))
+	out := runDetails{runOut: outOf(kept[at]), Steps: maskedSteps(steps[from:to], mask)}
+	if to < len(steps) {
+		out.Next = to
+	}
+	return out, nil
 }
