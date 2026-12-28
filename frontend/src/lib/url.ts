@@ -42,8 +42,7 @@ export function urlParts(url: string): UrlPart[] {
             continue;
         }
         // a value may hold a ? or a = of its own, so only a & ends it
-        if (place === 'plain' && text === '?') place = 'name';
-        else if (place === 'value' && text === '&') place = 'name';
+        if ((place === 'plain' && text === '?') || (place === 'value' && text === '&')) place = 'name';
         add(text, place);
         if (place === 'name' && text === '=') place = 'value';
     }

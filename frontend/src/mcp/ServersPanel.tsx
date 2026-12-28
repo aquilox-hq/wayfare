@@ -1,7 +1,5 @@
 import {For, Show} from "solid-js";
-import {Button, EmptyState, Hint, Input, Text} from "../design-system";
-import {createKeepingFocus} from "../extensions/keepFocus";
-import {PageSection} from "../extensions/PageSection";
+import {Button, createKeepingFocus, EmptyState, Hint, Input, PageSection, Text} from "../design-system";
 import {allowMoreSends, allowServer, mcp, removeServer} from "./mcp";
 
 /** Which servers agents may send to, those they were refused, and how much they sent. */

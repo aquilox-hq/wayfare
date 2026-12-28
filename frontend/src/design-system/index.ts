@@ -16,6 +16,9 @@ export * from './tokens/status';
 // Escape, for what opens over the screen
 export * from './escape';
 
+// the focus kept, when the button that had it goes
+export * from './keepFocus';
+
 // icons and the logo
 export * from './icons/Icon';
 export * from './icons/Logo';
@@ -56,6 +59,7 @@ export * from './components/MethodDropdown';
 export * from './components/MethodTag';
 export * from './components/DropZone';
 export * from './components/Modal';
+export * from './components/PageSection';
 export * from './components/Panel';
 export * from './components/Pill';
 export * from './components/ReadOnlyTable';

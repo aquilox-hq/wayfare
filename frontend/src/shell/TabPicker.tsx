@@ -1,12 +1,12 @@
-import {createEffect, createMemo, createSignal, flush, For, Show} from "solid-js";
-import {EmptyState, Floating, Icon, IconName, Input, listRow, onEscape, StripButton} from "../design-system";
+import {createMemo, createSignal, flush, For, Show} from "solid-js";
+import {EmptyState, Floating, Icon, IconName, Input, listRow, StripButton} from "../design-system";
 import {plural} from "../lib/format";
 import {search} from "../lib/search";
+import {createListPicker} from "./listPicker";
 import {TabLead, TabStatus} from "./TabParts";
 import {type StripTab, stripKey, stripName, stripTabs} from "./tabStrip";
 
 const LIST = 'open-tabs';
-const optionId = (index: number) => `${LIST}-${index}`;
 
 /**
  * How many tabs are open, and a list of them to pick from, which what is typed
@@ -19,48 +19,30 @@ export function TabPicker(props: {isShown: (tab: StripTab) => boolean; onPick: (
     let field!: HTMLInputElement;
     const [open, setOpen] = createSignal(false);
     const [query, setQuery] = createSignal('');
-    const [picked, setPicked] = createSignal(0);
     const found = createMemo(() => {
         const all = stripTabs().map((tab) => ({tab, label: stripName(tab), also: tab.request && `${tab.request.method} ${tab.request.url}`}));
         return search(all, query()).map(({tab}) => tab);
     });
-    // the list can shrink under the highlight
-    const current = () => Math.min(picked(), found().length - 1);
+    const close = () => {
+        setOpen(false);
+        button.focus();
+    };
+    const {current, setPicked, optionId, reveal, move} = createListPicker({
+        id: LIST, count: () => found().length, open, root: () => root, onEscape: close, onOutside: () => setOpen(false),
+    });
 
     const show = () => {
         setQuery('');
         setPicked(Math.max(0, stripTabs().findIndex((tab) => props.isShown(tab))));
         setOpen(true);
-        flush(); // the field and the list must exist before they are used
+        flush(); // the field must exist before it is used
         field.focus();
-        document.getElementById(optionId(current()))?.scrollIntoView({block: 'nearest'});
-    };
-    const close = () => {
-        setOpen(false);
-        button.focus();
+        reveal();
     };
     const pick = (tab: StripTab) => {
         setOpen(false);
         props.onPick(tab);
     };
-    const move = (step: number) => {
-        const length = found().length;
-        if (!length) return;
-        setPicked((current() + step + length) % length);
-        flush(); // the highlight is read back below
-        document.getElementById(optionId(current()))?.scrollIntoView({block: 'nearest'});
-    };
-
-    createEffect(open, (isOpen) => {
-        if (!isOpen) return;
-        const outside = (e: Event) => { if (!root.contains(e.target as Node)) setOpen(false); };
-        const endEscape = onEscape(close);
-        document.addEventListener('pointerdown', outside, true);
-        return () => {
-            endEscape();
-            document.removeEventListener('pointerdown', outside, true);
-        };
-    });
 
     return (
         // over the line after New tab, which would double the button's own

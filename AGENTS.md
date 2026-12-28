@@ -181,6 +181,7 @@ frontend/
     lib/                    pure helpers: url, rows, json, envJson, markup, pretty, format, tree, platform, errors, savedPath, progressGrid, variables, find, search, window, console, tests, system, updates, leaving, palettes, extensions, modified (who last modified a request, in words), mcp (what the screen says of the MCP server, and how each agent is set up) (no Solid imports), each tested in a .test.ts beside it; links, the app's website and its pages on GitHub; and method, the HTTP methods (`Method`), which the requests and the design system share
     design-system/          the design system; index.ts is its only entry point
       escape.ts             onEscape: Escape closes the newest open popup, wherever the focus is
+      keepFocus.ts          createKeepingFocus: the focus kept when the button that had it goes, as when a page's buttons change places
       tokens/               tokens.json (the source), one CSS file per concern (spacing, radius, sizes, layers, motion, typography), and the status colour map
       theme/                a file of colours for each palette that comes with the app (dark.css, light.css), themeRule.ts (the same for an installed theme, as a style rule; tested), globals.css (Tailwind, its theme of the tokens, the base styles)
       primitives/           Text, Separator, Divided: the plain pieces the components are made of
@@ -209,7 +210,7 @@ frontend/
     console/                console.ts (the sends the console holds, and whether its panel is open), ConsoleDrawer (where the panel sits, kept while closed, and its fade), the panel and its rows
     runner/                 runner.ts (the runner tabs: their setup, and the run going); results.ts (reading a run's results: what failed, why, and where a variable came from); keptRuns.ts (the runs kept on disk: cleared, and written as a report); the runner's pages
     settings/               settings.ts (the user's settings, loaded from and saved by Go), and the Settings dialog
-    extensions/             the Extensions section of Settings: tool.ts (the command line tool: installing, updating and removing it, which goes on with the dialog closed), themes.ts (the installed themes and their stylesheet), themeActions.ts (installing, using and removing one), catalogue.ts (what can be installed), keepFocus.ts (the focus kept when a page's buttons change places), and the list (`ExtensionsPanel`) with a page for each extension (`CommandLineToolPage`, `ThemePage`) or for installing from a file (`ThemeFilePage`)
+    extensions/             the Extensions section of Settings: tool.ts (the command line tool: installing, updating and removing it, which goes on with the dialog closed), themes.ts (the installed themes and their stylesheet), themeActions.ts (installing, using and removing one), catalogue.ts (what can be installed), and the list (`ExtensionsPanel`) with a page for each extension (`CommandLineToolPage`, `ThemePage`) or for installing from a file (`ThemeFilePage`)
     mcp/                    mcp.ts (how the MCP server is, as Go pushes it, and what an agent changed read again), its page in Extensions (`McpPage`), its dialog (`McpDialog`: `StatusPanel`, `ConnectPanel`, `ServersPanel`, `ChangesPanel`), and the question before agents at work are cut off (`CutOffQuestion`)
     updates/                updates.ts (how an update is, as Go pushes it, and what can be done with it), its button in the status bar, and how it is in About (`UpdateStatus`)
     dialogs/                dialogs.ts (which request is being given a name; Settings, and the setting it opens at; notices, `failed`), and the request dialogs
@@ -218,6 +219,7 @@ frontend/
       commands.ts           what the command palette offers
       leaving.ts            quitting, and restarting into an update: the list of tabs is kept, and the user asked if something would be lost
       shortcuts.ts          every keyboard shortcut: the window-wide ones run from here, and Settings lists them all
+      listPicker.ts         createListPicker: a list picked from while the focus stays in a field, as the command palette and TabPicker have
       tabStrip.ts           the order of the tab strip, where request and runner tabs mix
       *.tsx                 the top bar, the tab strip (RequestTabs, with TabPicker, the list of them when they do not fit, and TabParts, what both show of a tab), the status bar, the command palette and the window controls
 DESIGN.md                   the design system: principles, tokens, component guidelines

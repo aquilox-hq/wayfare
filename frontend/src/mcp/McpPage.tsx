@@ -1,8 +1,6 @@
 import {createEffect, Show} from "solid-js";
-import {Button, ErrorText, Icon, IconBadge, IconName, Text} from "../design-system";
+import {Button, createKeepingFocus, ErrorText, Icon, IconBadge, IconName, PageSection, Text} from "../design-system";
 import {closeSettings, openMcp} from "../dialogs/dialogs";
-import {createKeepingFocus} from "../extensions/keepFocus";
-import {PageSection} from "../extensions/PageSection";
 import {CutOff} from "../lib/mcp";
 import {SafetyGuide} from "./Advice";
 import {createCutOff, CutOffQuestion} from "./CutOffQuestion";

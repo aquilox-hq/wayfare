@@ -1,13 +1,11 @@
 import {Browser} from "@wailsio/runtime";
 import {createSignal, Match, Show, Switch as Choose} from "solid-js";
-import {Button, ErrorText, Icon, IconBadge, IconName, Text} from "../design-system";
+import {Button, createKeepingFocus, ErrorText, Icon, IconBadge, IconName, PageSection, Text} from "../design-system";
 import {failedWith} from "../lib/errors";
 import {formatSize} from "../lib/format";
 import {CLI_GUIDE, RELEASES} from "../lib/links";
 import {cancelInstall, deleteFileInPlace, installTool, removeTool, replaceTool, setToolError, tool, toolError, ToolState, ToolWork, toolWork} from "./tool";
 import {Command} from "./Command";
-import {createKeepingFocus} from "./keepFocus";
-import {PageSection} from "./PageSection";
 import {ToolPill} from "./ToolPill";
 
 const CHECK = 'wayfare-cli --version';
