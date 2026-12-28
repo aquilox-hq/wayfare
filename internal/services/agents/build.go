@@ -32,7 +32,7 @@ type saveIn struct {
 	Revision   string `json:"revision,omitempty" jsonschema:"what get_request gave for it; needed to change one"`
 	Collection string `json:"collection,omitempty" jsonschema:"for a new request"`
 	Folder     string `json:"folder,omitempty" jsonschema:"for a new request: a folder of the collection, made if it is not there"`
-	Request    edit   `json:"request" jsonschema:"for a new request, name and url are needed; for a change, give only what changes"`
+	Request    edit   `json:"request" jsonschema:"for a new request, name and url are needed; for a change, give only what changes. A new name changes the path too"`
 }
 
 type renameIn struct {
@@ -78,15 +78,15 @@ func (s *AgentService) addBuild(server *mcp.Server) {
 	tool(s, server, &mcp.Tool{Name: "create_folder", Annotations: changes("Make a folder"),
 		Description: "Make an empty folder in a collection."}, s.createFolder)
 	tool(s, server, &mcp.Tool{Name: "save_request", Annotations: changes("Save a request"),
-		Description: "Make a request, or change one that is saved, with its headers, body, sign-in, scripts and tests. If somebody else changed it since you read it, nothing is saved."}, s.saveRequest)
+		Description: "Make a request, or change one that is saved, with its headers, body, sign-in, scripts and tests. It answers with the path, which a new name changes. If somebody else changed it since you read it, nothing is saved."}, s.saveRequest)
 	tool(s, server, &mcp.Tool{Name: "rename", Annotations: changes("Rename"),
 		Description: "Rename a collection, a folder or a request. Its path changes."}, s.rename)
 	tool(s, server, &mcp.Tool{Name: "move_request", Annotations: changes("Move a request"),
 		Description: "Move a request to another folder of its collection."}, s.moveRequest)
 	tool(s, server, &mcp.Tool{Name: "set_sign_in", Annotations: changes("Set how a folder signs in"),
-		Description: "Set how a collection or a folder signs in, for the requests in it whose sign-in is inherit."}, s.setSignIn)
+		Description: "Set how a collection or a folder signs in, for the requests in it whose sign-in is inherit. It answers with what is set now."}, s.setSignIn)
 	tool(s, server, &mcp.Tool{Name: "import_collection", Annotations: changes("Import a collection"),
-		Description: "Make a collection, with its environment, from the text of an OpenAPI, Postman, Bruno or Wayfare file."}, s.importCollection)
+		Description: "Make a collection from the text of an OpenAPI, Postman, Bruno or Wayfare file. The environments that the file describes are made too, beside those there are, and named in the answer. Requests run in order of name, not of the file; see run_collection."}, s.importCollection)
 }
 
 // change makes a change that can be undone. scope is where it may be, as
@@ -284,25 +284,26 @@ func (s *AgentService) moveRequest(_ context.Context, c *call, in moveIn) (pathO
 	return pathOut{one.Path}, err
 }
 
-func (s *AgentService) setSignIn(_ context.Context, c *call, in signInIn) (doneOut, error) {
+func (s *AgentService) setSignIn(_ context.Context, c *call, in signInIn) (signIn, error) {
 	library, _, err := s.library("")
 	if err != nil {
-		return doneOut{}, err
+		return signIn{}, err
 	}
 	if what, err := kindOf(library, in.Path); err != nil || what == aRequest {
-		return doneOut{}, errors.Join(err, errors.New("give the path of a collection or a folder; save_request sets the sign-in of a request"))
+		return signIn{}, errors.Join(err, errors.New("give the path of a collection or a folder; save_request sets the sign-in of a request"))
 	}
 	c.on(in.Path)
 	mask, err := s.mask()
 	if err != nil {
-		return doneOut{}, err
+		return signIn{}, err
 	}
 	to := editor{mask: mask}
 	next := to.signIn(library.SignIns[in.Path], in.SignIn)
 	if to.err != nil {
-		return doneOut{}, to.err
+		return signIn{}, to.err
 	}
-	return doneOut{"It is set."}, s.change(c, []string{inCollections(in.Path)}, changedCollections, func() error {
+	set := details{SignIn: signInOut(next, false)}.masked(mask)
+	return set.SignIn, s.change(c, []string{inCollections(in.Path)}, changedCollections, func() error {
 		return s.app.Collections.SetSignIn(in.Path, next)
 	})
 }

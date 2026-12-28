@@ -49,7 +49,7 @@ func (s *AgentService) addUndo(server *mcp.Server) {
 		return changesOut{all[:newest(in.Newest, len(all))]}, err
 	})
 	tool(s, server, &mcp.Tool{Name: "undo_change", Annotations: changes("Undo a change"),
-		Description: "Put back what was there before a change of an agent. It is refused if something was changed there since. A request that was sent cannot be undone."}, func(_ context.Context, c *call, in undoIn) (doneOut, error) {
+		Description: "Put back what was there before a change of an agent. It is refused if the same thing was changed since. A request that was sent cannot be undone."}, func(_ context.Context, c *call, in undoIn) (doneOut, error) {
 		return doneOut{"It is as it was before."}, s.undo(in.ID, c.agent)
 	})
 }
@@ -101,8 +101,8 @@ func (s *AgentService) Changes() ([]Done, error) {
 	return all, err
 }
 
-// Undo puts back what was there before a change. It is refused if something was
-// changed there since.
+// Undo puts back what was there before a change. It is refused if the same thing
+// was changed since.
 func (s *AgentService) Undo(id int) error {
 	return s.undo(id, "")
 }

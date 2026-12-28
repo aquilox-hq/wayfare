@@ -25,7 +25,7 @@ const maxFailures = 20
 type runIn struct {
 	Collection    string   `json:"collection" jsonschema:"the name of a collection"`
 	Folder        string   `json:"folder,omitempty" jsonschema:"run only the requests of this folder"`
-	Paths         []string `json:"paths,omitempty" jsonschema:"run only these saved requests, in the order they have in Wayfare"`
+	Paths         []string `json:"paths,omitempty" jsonschema:"run only these saved requests, still in order of name"`
 	Environment   string   `json:"environment,omitempty" jsonschema:"the name of an environment; the one in use in the app if left out"`
 	Iterations    int      `json:"iterations,omitempty" jsonschema:"how many times to run them; 1 if left out"`
 	Delay         int      `json:"delay,omitempty" jsonschema:"milliseconds to wait between two requests"`
@@ -49,7 +49,7 @@ type ranOut struct {
 
 func (s *AgentService) addRun(server *mcp.Server) {
 	tool(s, server, &mcp.Tool{Name: "run_collection", Annotations: &mcp.ToolAnnotations{Title: "Run a collection", OpenWorldHint: yes()},
-		Description: "Send the requests of a collection or a folder in order, with their scripts, and get the test results. A variable that one request sets is there for the next."}, s.runCollection)
+		Description: "Send the requests of a collection or a folder with their scripts, and get the test results. They go in order of name, those outside a folder first, so number the names (1 Log in, 2 List orders) if the order matters. A variable that one request sets is there for the next, but is not saved after the run unless keepVariables is true."}, s.runCollection)
 }
 
 // itemsOf returns what a run sends, each request signing in as it really does.

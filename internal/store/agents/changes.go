@@ -19,6 +19,7 @@ import (
 
 	"wayfare/internal/store/appfolders"
 	"wayfare/internal/store/diskfile"
+	"wayfare/internal/store/environment"
 	"wayfare/internal/store/secrets"
 	"wayfare/internal/store/typedsecrets"
 )
@@ -44,7 +45,8 @@ const (
 )
 
 // Changes keeps the changes in Dir, a file each. Areas are the folders that the
-// changed files are in, and Typed holds the secrets of the requests in them.
+// changed files are in, and Typed holds the secrets of the requests in them. Its
+// key is also the one of the environments' Secret values.
 type Changes struct {
 	Dir   string
 	Areas map[Area]string
@@ -97,6 +99,9 @@ type file struct {
 	Is  bool `json:"is"`
 	// After is the SHA-256 of what the change left, to tell a later edit.
 	After string `json:"after,omitempty"`
+	// Left is what the change left of an environment. With it, a variable can be
+	// put back though another one was changed since.
+	Left []byte `json:"left,omitempty"`
 }
 
 // secret is the typed secret of a request, encrypted, before and after a change;
@@ -229,6 +234,9 @@ func differences(before, after state) ([]file, []secret) {
 		if has {
 			f.After = diskfile.Fingerprint(is)
 		}
+		if had && has && strings.HasPrefix(at, string(Environments)+"/") {
+			f.Left = is
+		}
 		files = append(files, f)
 	}
 	var secrets []secret
@@ -314,7 +322,8 @@ func (c Changes) open(area Area) (*os.Root, error) {
 }
 
 // Undo puts back what a change was made to, and returns the change as it was. It is refused
-// if anything it touches was changed since, as that would be lost. A rename is
+// if anything it touches was changed since, as that would be lost; in an environment,
+// that is each variable by itself. A rename is
 // undone by rename. alone does the rest while the app changes no file itself.
 func (c Changes) Undo(id int, rename func(Rename) error, alone func(func() error) error) (Change, error) {
 	if err := c.finish(); err != nil {
@@ -368,9 +377,16 @@ func (c Changes) restore(change Change) error {
 	if err != nil {
 		return err
 	}
-	for _, f := range change.Files {
+	files := slices.Clone(change.Files)
+	for i, f := range files {
 		data, there := now.files[f.Path]
-		if !f.Dir && (there != f.Is || there && diskfile.Fingerprint(data) != f.After) {
+		switch {
+		case f.Dir || there == f.Is && (!there || diskfile.Fingerprint(data) == f.After):
+		case there && f.Left != nil:
+			if files[i].Before, err = environment.UndoIn(data, f.Before, f.Left, c.Typed.Key); err != nil {
+				return err
+			}
+		default:
 			return fmt.Errorf("%s was changed since, so undoing this would lose that", f.Path)
 		}
 	}
@@ -381,7 +397,7 @@ func (c Changes) restore(change Change) error {
 	}
 
 	// Folders are first in the list, so each is there for its files.
-	for _, f := range change.Files {
+	for _, f := range files {
 		if err := c.putBack(f); err != nil {
 			return fmt.Errorf("put back %s: %w", f.Path, err)
 		}

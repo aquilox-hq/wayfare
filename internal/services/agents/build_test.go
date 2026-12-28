@@ -194,7 +194,7 @@ func TestLeavesProtectedEnvironmentsAlone(t *testing.T) {
 	k.ask("set_variables", args{"environment": "Mine", "variables": []args{{"name": "a", "value": "2"}}}, nil)
 	mine.Protected = true
 	k.must(k.app.Environments.Save(mine))
-	k.refused("undo_change", args{"id": 1}, "changed since")
+	k.refused("undo_change", args{"id": 1}, "protected since")
 }
 
 func TestHasAllItsTools(t *testing.T) {
@@ -248,4 +248,36 @@ func TestSaysWhoModifiedARequest(t *testing.T) {
 	_, err := k.app.Collections.Update(one.Path, one.Request)
 	k.must(err)
 	want(one.Path, "user")
+}
+
+func TestUndoesAVariableThoughAnotherChangedSince(t *testing.T) {
+	k := newKit(t)
+	e := k.environment("Local", false, environment.Variable{Key: "a", Value: "1"}, environment.Variable{Key: "token", Value: "old-token", Secret: true})
+	k.on()
+	k.ask("set_variables", args{"environment": "Local", "variables": []args{{"name": "a", "value": "2"}}}, nil)
+	// A login that the user sends saves its token.
+	k.must(k.app.Environments.Change(e.ID, func(e *environment.Environment) { e.Set("token", "new-token") }))
+	k.ask("undo_change", args{"id": 1}, nil)
+	list, err := k.app.Environments.List()
+	k.must(err)
+	if values := list.Environments[0].Values(); values["a"] != "1" || values["token"] != "new-token" {
+		t.Errorf("got %v", values)
+	}
+
+	k.ask("set_variables", args{"environment": "Local", "variables": []args{{"name": "a", "value": "2"}}}, nil)
+	k.must(k.app.Environments.Change(e.ID, func(e *environment.Environment) { e.Protected = true }))
+	if text, failed := k.try("undo_change", args{"id": 2}); !failed || !strings.Contains(text, "protected") {
+		t.Errorf("an agent changed a protected environment by undoing: %s", text)
+	}
+}
+
+func TestAnswersWithTheSignInThatIsSet(t *testing.T) {
+	k := newKit(t)
+	one := k.save("", storage.Request{Name: "List", URL: "http://localhost"})
+	k.on()
+	var set signIn
+	k.ask("set_sign_in", args{"path": one.Collection, "signIn": args{"type": "bearer", "token": "{{token}}"}}, &set)
+	if set.Type != storage.AuthBearer || set.Token != "{{token}}" {
+		t.Errorf("got %+v", set)
+	}
 }

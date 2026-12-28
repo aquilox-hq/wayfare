@@ -56,7 +56,7 @@ An agent works without asking you at each step, and it can be misled by a text i
 
 - Before an agent changes or deletes something saved, Wayfare keeps a copy. If the copy cannot be made, nothing is changed.
 - The newest 200 changes can be undone. A deleted collection comes back with its history and runs.
-- Undo never writes over something that you changed later. It says so and stops.
+- Undo never writes over something that you changed later. It says so and stops. In an environment, that is each variable by itself: a token that a login saved later does not stop you from undoing another variable.
 - If you save a request while an agent works on it, the agent's change is refused.
 - Over the URL bar you see who last modified a request, and when.
 
