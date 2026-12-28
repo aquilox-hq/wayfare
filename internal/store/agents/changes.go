@@ -4,8 +4,6 @@
 package agents
 
 import (
-	"crypto/sha256"
-	"encoding/hex"
 	"encoding/json"
 	"errors"
 	"fmt"
@@ -117,18 +115,19 @@ type state struct {
 }
 
 // Do makes a change with do, after the files of its scope are copied. If they
-// cannot be, nothing is changed. A change that did nothing is not kept.
-func (c Changes) Do(change Change, do func() error) error {
+// cannot be, nothing is changed. A change that did nothing is not kept. It returns
+// what was changed.
+func (c Changes) Do(change Change, do func() error) (Change, error) {
 	if err := c.finish(); err != nil {
-		return err
+		return Change{}, err
 	}
 	before, err := c.read(change.Scope)
 	if err != nil {
-		return fmt.Errorf("nothing was changed, as a copy could not be made: %w", err)
+		return Change{}, fmt.Errorf("nothing was changed, as a copy could not be made: %w", err)
 	}
 	ids, err := c.ids()
 	if err != nil {
-		return err
+		return Change{}, err
 	}
 	change.Version, change.ID, change.At, change.Pending = changeVersion, 1, time.Now().UnixMilli(), true
 	if len(ids) > 0 {
@@ -136,18 +135,20 @@ func (c Changes) Do(change Change, do func() error) error {
 	}
 	change.Files, change.Secrets = differences(before, state{})
 	if err := c.write(change); err != nil {
-		return fmt.Errorf("nothing was changed, as a copy could not be made: %w", err)
+		return Change{}, fmt.Errorf("nothing was changed, as a copy could not be made: %w", err)
 	}
 	// A change that failed may have done a part, which is then kept.
-	if err := errors.Join(do(), c.end(change, before)); err != nil {
-		return err
+	failed := do()
+	change, err = c.end(change, before)
+	if err := errors.Join(failed, err); err != nil {
+		return change, err
 	}
-	return c.trim()
+	return change, c.trim()
 }
 
 // DoRename makes a change that is a rename, which do makes and describes.
 func (c Changes) DoRename(change Change, do func() (Rename, error)) error {
-	return c.Do(change, func() error {
+	_, err := c.Do(change, func() error {
 		renamed, err := do()
 		if err != nil {
 			return err
@@ -163,24 +164,25 @@ func (c Changes) DoRename(change Change, do func() (Rename, error)) error {
 		kept.Renamed = &renamed
 		return c.write(kept)
 	})
+	return err
 }
 
 // end writes what a change did, now that it is made.
-func (c Changes) end(change Change, before state) error {
+func (c Changes) end(change Change, before state) (Change, error) {
 	after, err := c.read(change.Scope)
 	if err != nil {
-		return err
+		return Change{}, err
 	}
 	now, err := c.load(change.ID)
 	if err != nil {
-		return err
+		return Change{}, err
 	}
 	now.Pending = false
 	now.Files, now.Secrets = differences(before, after)
 	if len(now.Files) == 0 && len(now.Secrets) == 0 && now.Renamed == nil {
-		return c.remove(change.ID)
+		return now, c.remove(change.ID)
 	}
-	return c.write(now)
+	return now, c.write(now)
 }
 
 // finish ends a change that was not, as when the app was closed in the middle of
@@ -205,7 +207,8 @@ func (c Changes) finish() error {
 	for _, s := range change.Secrets {
 		before.secrets[s.Path] = s.Before
 	}
-	return c.end(change, before)
+	_, err = c.end(change, before)
+	return err
 }
 
 // differences lists what is not the same before and after.
@@ -224,7 +227,7 @@ func differences(before, after state) ([]file, []secret) {
 		}
 		f := file{Path: at, Before: was, Was: had, Is: has}
 		if has {
-			f.After = Fingerprint(is)
+			f.After = diskfile.Fingerprint(is)
 		}
 		files = append(files, f)
 	}
@@ -245,12 +248,6 @@ func keysOf[V any](a, b map[string]V) []string {
 	}
 	maps.Copy(all, b)
 	return slices.Sorted(maps.Keys(all))
-}
-
-// Fingerprint tells one content of a file from another.
-func Fingerprint(data []byte) string {
-	sum := sha256.Sum256(data)
-	return hex.EncodeToString(sum[:])
 }
 
 // read reads all that is in a scope: the files that the app writes, and folders.
@@ -316,7 +313,7 @@ func (c Changes) open(area Area) (*os.Root, error) {
 	return diskfile.OpenFolder(dir)
 }
 
-// Undo puts back what a change was made to, and returns the change. It is refused
+// Undo puts back what a change was made to, and returns the change as it was. It is refused
 // if anything it touches was changed since, as that would be lost. A rename is
 // undone by rename. alone does the rest while the app changes no file itself.
 func (c Changes) Undo(id int, rename func(Rename) error, alone func(func() error) error) (Change, error) {
@@ -339,8 +336,31 @@ func (c Changes) Undo(id int, rename func(Rename) error, alone func(func() error
 		return change, err
 	}
 	// What it held is needed no more, and may be a secret's.
-	change.Undone, change.Files, change.Secrets, change.Scope = true, nil, nil, nil
-	return change, c.write(change)
+	kept := change
+	kept.Undone, kept.Files, kept.Secrets, kept.Scope = true, nil, nil, nil
+	return change, c.write(kept)
+}
+
+// Requests are the requests that a change wrote, as the fingerprint of each file
+// by its path in the collections; one that it deleted has none. With undone, they
+// are those that undoing it wrote.
+func (c Change) Requests(undone bool) map[string]string {
+	all := map[string]string{}
+	for _, f := range c.Files {
+		at, inside := strings.CutPrefix(f.Path, string(Collections)+"/")
+		if !inside || f.Dir || strings.HasPrefix(path.Base(at), ".") {
+			continue
+		}
+		switch {
+		case !undone:
+			all[at] = f.After
+		case f.Was:
+			all[at] = diskfile.Fingerprint(f.Before)
+		default:
+			all[at] = ""
+		}
+	}
+	return all
 }
 
 func (c Changes) restore(change Change) error {
@@ -350,7 +370,7 @@ func (c Changes) restore(change Change) error {
 	}
 	for _, f := range change.Files {
 		data, there := now.files[f.Path]
-		if !f.Dir && (there != f.Is || there && Fingerprint(data) != f.After) {
+		if !f.Dir && (there != f.Is || there && diskfile.Fingerprint(data) != f.After) {
 			return fmt.Errorf("%s was changed since, so undoing this would lose that", f.Path)
 		}
 	}

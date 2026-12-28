@@ -35,3 +35,16 @@ export const plural = (count: number, one: string) => `${count} ${one}${count ==
 /** The time of day of a moment, to the minute, or to the second if asked. */
 export const clock = (at: number, seconds = false) =>
     new Date(at).toLocaleTimeString([], seconds ? {hour: '2-digit', minute: '2-digit', second: '2-digit'} : {hour: '2-digit', minute: '2-digit'});
+
+const MINUTE = 60_000;
+const HOUR = 60 * MINUTE;
+
+/** How long ago a moment was, to end a sentence: "just now", "5 min ago", "yesterday", "on 3 Dec 2026". */
+export function ago(at: number, now = Date.now()) {
+    const past = now - at;
+    if (past < MINUTE) return 'just now'; // a moment ahead of now is one that came since now was read
+    if (past < HOUR) return `${Math.floor(past / MINUTE)} min ago`;
+    const day = dayOf(at, now);
+    if (day === 'Today') return `${Math.floor(past / HOUR)} h ago`;
+    return day === 'Yesterday' ? 'yesterday' : `on ${day}`;
+}

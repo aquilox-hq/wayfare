@@ -12,7 +12,7 @@ import (
 
 func TestExportThenImport(t *testing.T) {
 	dir := t.TempDir()
-	s := New(filepath.Join(dir, "collections"), typedsecrets.Store{}, nil, nil, nil, environments.New(filepath.Join(dir, "environments"), filepath.Join(dir, "secrets.key")))
+	s := New(filepath.Join(dir, "collections"), typedsecrets.Store{}, noMarks(t), nil, nil, nil, environments.New(filepath.Join(dir, "environments"), filepath.Join(dir, "secrets.key")))
 	if _, err := s.List(); err != nil {
 		t.Fatal(err)
 	}
@@ -39,7 +39,7 @@ func TestExportThenImport(t *testing.T) {
 func TestOpenAPIImportMakesTheCollectionAndItsEnvironment(t *testing.T) {
 	dir := t.TempDir()
 	envs := environments.New(filepath.Join(dir, "environments"), filepath.Join(dir, "secrets.key"))
-	s := New(filepath.Join(dir, "collections"), typedsecrets.Store{}, nil, nil, nil, envs)
+	s := New(filepath.Join(dir, "collections"), typedsecrets.Store{}, noMarks(t), nil, nil, nil, envs)
 	spec := `{"openapi": "3.0.0", "info": {"title": "Shop"}, "servers": [{"url": "https://shop.test"}],
 		"paths": {"/a": {"get": {}}}}`
 
@@ -60,7 +60,7 @@ func TestOpenAPIImportMakesTheCollectionAndItsEnvironment(t *testing.T) {
 func TestAWayfareExportCarriesTheEnvironments(t *testing.T) {
 	dir := t.TempDir()
 	envs := environments.New(filepath.Join(dir, "environments"), filepath.Join(dir, "secrets.key"))
-	s := New(filepath.Join(dir, "collections"), typedsecrets.Store{}, nil, nil, nil, envs)
+	s := New(filepath.Join(dir, "collections"), typedsecrets.Store{}, noMarks(t), nil, nil, nil, envs)
 	if _, err := s.List(); err != nil {
 		t.Fatal(err)
 	}
@@ -85,7 +85,7 @@ func TestAWayfareExportCarriesTheEnvironments(t *testing.T) {
 func TestAPostmanEnvironmentIsImportedAlone(t *testing.T) {
 	dir := t.TempDir()
 	envs := environments.New(filepath.Join(dir, "environments"), filepath.Join(dir, "secrets.key"))
-	s := New(filepath.Join(dir, "collections"), typedsecrets.Store{}, nil, nil, nil, envs)
+	s := New(filepath.Join(dir, "collections"), typedsecrets.Store{}, noMarks(t), nil, nil, nil, envs)
 	in, err := s.ImportText(FormatPostmanEnvironment, "Staging.postman_environment.json",
 		`{"name": "Staging", "values": [{"key": "host", "value": "http://s.test", "enabled": true}]}`)
 	if err != nil || in.Collection != "" || len(in.Environments) != 1 || in.Environments[0] != "Staging" {

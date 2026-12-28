@@ -75,6 +75,11 @@ func (d desk) undo(id int) error {
 	return err
 }
 
+func (d desk) do(change Change, do func() error) error {
+	_, err := d.Do(change, do)
+	return err
+}
+
 func TestUndoPutsAllBack(t *testing.T) {
 	d := newDesk(t)
 	d.put("collections/Shop/.git/config.yaml", "the user's own")
@@ -92,7 +97,7 @@ func TestUndoPutsAllBack(t *testing.T) {
 		"an empty file": func() error { return os.WriteFile(filepath.Join(shop, "a.yaml"), nil, 0o600) },
 	} {
 		before := d.all()
-		d.must(d.Do(Change{Agent: "Claude Code", What: name, Scope: []string{"collections/Shop"}}, do))
+		d.must(d.do(Change{Agent: "Claude Code", What: name, Scope: []string{"collections/Shop"}}, do))
 		list, err := d.List()
 		d.must(err)
 		if d.all() == before || list[0].What != name || list[0].Pending {
@@ -113,7 +118,7 @@ func TestUndoPutsAllBack(t *testing.T) {
 func TestUndoKeepsWhatTheUserDidSince(t *testing.T) {
 	d := newDesk(t)
 	shop := filepath.Join(d.dir, "collections", "Shop")
-	d.must(d.Do(Change{Scope: []string{"collections/Shop"}}, func() error {
+	d.must(d.do(Change{Scope: []string{"collections/Shop"}}, func() error {
 		return errors.Join(os.WriteFile(filepath.Join(shop, "a.yaml"), []byte("agent"), 0o600), os.RemoveAll(filepath.Join(shop, "Orders")), os.Mkdir(filepath.Join(shop, "New"), 0o700))
 	}))
 	d.put("collections/Shop/a.yaml", "user")
@@ -136,15 +141,15 @@ func TestNothingChangesWithoutACopy(t *testing.T) {
 	d := newDesk(t)
 	d.put("agent-changes", "a file in the way")
 	done := false
-	if err := d.Do(Change{Scope: []string{"collections/Shop"}}, func() error { done = true; return nil }); err == nil || done {
+	if err := d.do(Change{Scope: []string{"collections/Shop"}}, func() error { done = true; return nil }); err == nil || done {
 		t.Errorf("it was done: %v, %v", done, err)
 	}
 	d.must(os.Remove(d.Dir))
 	d.put("collections/Shop/big.yaml", strings.Repeat("a", maxCopy))
-	if err := d.Do(Change{Scope: []string{"collections/Shop"}}, func() error { done = true; return nil }); err == nil || done {
+	if err := d.do(Change{Scope: []string{"collections/Shop"}}, func() error { done = true; return nil }); err == nil || done {
 		t.Errorf("it was done, too big to copy: %v, %v", done, err)
 	}
-	if err := d.Do(Change{Scope: []string{"../x"}}, func() error { done = true; return nil }); err == nil || done {
+	if err := d.do(Change{Scope: []string{"../x"}}, func() error { done = true; return nil }); err == nil || done {
 		t.Errorf("it was done outside: %v, %v", done, err)
 	}
 }
@@ -152,16 +157,16 @@ func TestNothingChangesWithoutACopy(t *testing.T) {
 func TestKeepsOnlyRealChangesAndTheNewest(t *testing.T) {
 	d := newDesk(t)
 	scope := []string{"collections/Shop"}
-	d.must(d.Do(Change{Scope: scope}, func() error { return nil }))
+	d.must(d.do(Change{Scope: scope}, func() error { return nil }))
 	failed := errors.New("failed")
-	if err := d.Do(Change{Scope: scope}, func() error { return failed }); !errors.Is(err, failed) {
+	if err := d.do(Change{Scope: scope}, func() error { return failed }); !errors.Is(err, failed) {
 		t.Errorf("got %v", err)
 	}
 	if list, err := d.List(); err != nil || len(list) != 0 {
 		t.Errorf("kept %+v, %v", list, err)
 	}
 	for i := range MaxChanges + 3 {
-		d.must(d.Do(Change{Scope: scope}, func() error { d.put("collections/Shop/a.yaml", strings.Repeat("x", i+2)); return nil }))
+		d.must(d.do(Change{Scope: scope}, func() error { d.put("collections/Shop/a.yaml", strings.Repeat("x", i+2)); return nil }))
 	}
 	if list, err := d.List(); err != nil || len(list) != MaxChanges || list[0].ID != MaxChanges+3 {
 		t.Errorf("kept %d, the newest %d, %v", len(list), list[0].ID, err)
@@ -174,7 +179,7 @@ func TestAChangeCutShortCanBeUndone(t *testing.T) {
 	scope := []string{"collections/Shop"}
 	func() {
 		defer func() { _ = recover() }() // The app ends in the middle of the change.
-		_ = d.Do(Change{Scope: scope}, func() error { d.put("collections/Shop/a.yaml", "half"); panic("cut short") })
+		_ = d.do(Change{Scope: scope}, func() error { d.put("collections/Shop/a.yaml", "half"); panic("cut short") })
 	}()
 	d.must(d.undo(1))
 	if d.all() != before {

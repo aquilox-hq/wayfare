@@ -130,6 +130,11 @@ export enum FailureKind {
      * No OAuth 2.0 token could be got.
      */
     FailureToken = "token",
+
+    /**
+     * The caller does not allow the server (Request.Allow).
+     */
+    FailureRefused = "refused",
     FailureOther = "other",
 };
 

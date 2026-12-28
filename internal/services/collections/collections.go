@@ -13,27 +13,32 @@ import (
 	"wayfare/internal/services/environments"
 	"wayfare/internal/services/history"
 	"wayfare/internal/services/runs"
+	"wayfare/internal/store/modified"
 	"wayfare/internal/store/storage"
 	"wayfare/internal/store/typedsecrets"
 )
 
 // CollectionService keeps the user's saved requests.
 type CollectionService struct {
-	store   storage.Store
-	typed   typedsecrets.Store // The secrets typed in the requests, which their files do not hold.
-	cookies *cookies.Jars
-	history *history.HistoryService
-	runs    *runs.RunService
+	store storage.Store
+	typed typedsecrets.Store // The secrets typed in the requests, which their files do not hold.
+	marks modified.Store     // Who last modified each request.
+	// unmarked is why the last mark could not be written, for List to say: the save
+	// itself went well.
+	unmarked error
+	cookies  *cookies.Jars
+	history  *history.HistoryService
+	runs     *runs.RunService
 	// environments takes the one an import makes.
 	environments *environments.EnvironmentService
 	mu           sync.Mutex // Calls arrive at the same time, and file names must not collide.
 }
 
-// New makes the service, keeping saved requests in a folder, and the secrets typed
-// in them in a store of their own. History and runs
-// follow a collection that is renamed or deleted, and so do its cookies.
-func New(dir string, typed typedsecrets.Store, jars *cookies.Jars, sent *history.HistoryService, ran *runs.RunService, envs *environments.EnvironmentService) *CollectionService {
-	return &CollectionService{store: storage.Store{Dir: dir}, typed: typed, cookies: jars, history: sent, runs: ran, environments: envs}
+// New makes the service, keeping saved requests in a folder, the secrets typed in
+// them in a store of their own, and who last modified each in another. History and
+// runs follow a collection that is renamed or deleted, and so do its cookies.
+func New(dir string, typed typedsecrets.Store, marks modified.Store, jars *cookies.Jars, sent *history.HistoryService, ran *runs.RunService, envs *environments.EnvironmentService) *CollectionService {
+	return &CollectionService{store: storage.Store{Dir: dir}, typed: typed, marks: marks, cookies: jars, history: sent, runs: ran, environments: envs}
 }
 
 // List returns everything that has been saved, with the secrets typed in requests.
@@ -46,6 +51,9 @@ func (s *CollectionService) List() (storage.Library, error) {
 	}
 	// The requests are of use without their secrets, so this does not hide them.
 	if err := s.typed.Fill(library.Requests); err != nil {
+		library.Problems = append(library.Problems, err.Error())
+	}
+	if err := errors.Join(s.marks.Fill(library.Requests), s.unmarked); err != nil {
 		library.Problems = append(library.Problems, err.Error())
 	}
 	return library, nil
@@ -81,6 +89,7 @@ func (s *CollectionService) RenameCollection(collection, name string) (string, e
 		return "", errors.Join(err, undo)
 	}
 	s.cookies.Rename(collection, next)
+	s.unmarked = s.marks.Move(collection, next)
 	return next, nil
 }
 
@@ -109,6 +118,7 @@ func (s *CollectionService) DeleteCollection(collection string) error {
 		return err
 	}
 	s.cookies.Drop(collection)
+	s.unmarked = s.marks.Drop(collection)
 	// Said, as a later collection of the same name would receive what is left.
 	if err := errors.Join(s.history.Drop(collection), s.runs.Drop(collection), s.typed.Drop(collection)); err != nil {
 		return fmt.Errorf("the collection was deleted, but its history, runs or typed secrets could not be cleared: %w", err)
@@ -135,6 +145,7 @@ func (s *CollectionService) Create(collection, folder string, request storage.Re
 	if err := s.typed.Keep(saved.Path, request); err != nil {
 		return storage.Saved{}, errors.Join(err, s.store.Delete(saved.Path))
 	}
+	s.unmarked = s.marks.Saved(saved.Path)
 	return s.withSecret(saved)
 }
 
@@ -150,6 +161,7 @@ func (s *CollectionService) Update(path string, request storage.Request) (storag
 	if err != nil {
 		return storage.Saved{}, err
 	}
+	s.unmarked = s.marks.Saved(saved.Path)
 	return s.withSecret(saved)
 }
 
@@ -164,8 +176,9 @@ func (s *CollectionService) Rename(path, name string) (storage.Saved, error) {
 	return s.follow(path, saved)
 }
 
-// follow moves a request's typed secret to where its file is now.
+// follow moves what is kept of a request to where its file is now.
 func (s *CollectionService) follow(from string, saved storage.Saved) (storage.Saved, error) {
+	s.unmarked = errors.Join(s.marks.Drop(from), s.marks.Saved(saved.Path))
 	if err := s.typed.Move(from, saved.Path); err != nil {
 		return storage.Saved{}, fmt.Errorf("the request is now at %s, but its typed secret could not follow: %w", saved.Path, err)
 	}
@@ -191,6 +204,7 @@ func (s *CollectionService) Delete(path string) error {
 	if err := s.store.Delete(path); err != nil {
 		return err
 	}
+	s.unmarked = s.marks.Drop(path)
 	return s.forget(path)
 }
 
@@ -214,6 +228,7 @@ func (s *CollectionService) RenameFolder(folder, name string) (string, error) {
 		_, undo := s.store.RenameFolder(next, path.Base(folder))
 		return "", errors.Join(err, undo)
 	}
+	s.unmarked = s.marks.Move(folder, next)
 	return next, nil
 }
 
@@ -224,6 +239,7 @@ func (s *CollectionService) DeleteFolder(folder string) error {
 	if err := s.store.DeleteFolder(folder); err != nil {
 		return err
 	}
+	s.unmarked = s.marks.Drop(folder)
 	return s.forget(folder)
 }
 
@@ -241,4 +257,14 @@ func (s *CollectionService) Alone(do func() error) error {
 	s.mu.Lock()
 	defer s.mu.Unlock()
 	return do()
+}
+
+// Wrote notes that an agent, or the user for "", wrote requests without this
+// service, or through it for the agent: see modified.Store.Wrote.
+//
+//wails:ignore
+func (s *CollectionService) Wrote(agent string, files map[string]string) {
+	s.mu.Lock()
+	defer s.mu.Unlock()
+	s.unmarked = s.marks.Wrote(agent, files)
 }

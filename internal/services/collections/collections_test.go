@@ -10,6 +10,7 @@ import (
 	"wayfare/internal/services/history"
 	"wayfare/internal/services/runs"
 	historylog "wayfare/internal/store/history"
+	"wayfare/internal/store/modified"
 	runlog "wayfare/internal/store/runs"
 	"wayfare/internal/store/secrets"
 	"wayfare/internal/store/storage"
@@ -24,6 +25,7 @@ func kept(t *testing.T, runsDir string) *CollectionService {
 	s := New(
 		filepath.Join(dir, "collections"),
 		typedsecrets.Store{File: filepath.Join(dir, "request-secrets.json"), Key: secrets.Key{File: filepath.Join(dir, "secrets.key")}},
+		modified.Store{File: filepath.Join(dir, "modified.json"), Collections: filepath.Join(dir, "collections")},
 		&cookies.Jars{},
 		history.New(filepath.Join(dir, "history")),
 		runs.New(nil, runsDir),
@@ -36,6 +38,11 @@ func kept(t *testing.T, runsDir string) *CollectionService {
 		t.Fatal(err)
 	}
 	return s
+}
+
+// noMarks is a store of who modified the requests, for a test that is not about it.
+func noMarks(t *testing.T) modified.Store {
+	return modified.Store{File: filepath.Join(t.TempDir(), "modified.json"), Collections: t.TempDir()}
 }
 
 func entries(t *testing.T, s *CollectionService, collection string) int {

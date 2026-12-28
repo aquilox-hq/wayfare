@@ -218,7 +218,7 @@ func (s *AgentService) listRequests(_ context.Context, _ *call, in inCollection)
 	if err != nil {
 		return libraryOut{}, err
 	}
-	out := libraryOut{Collections: []listedCollection{}, Problems: library.Problems}
+	out := libraryOut{Collections: []listedCollection{}, Problems: masked(library.Problems, mask)}
 	for _, c := range library.Collections {
 		if in.Collection != "" && c.Name != in.Collection {
 			continue
@@ -269,8 +269,12 @@ func (s *AgentService) listEnvironments(context.Context, *call, nothing) (enviro
 	if err != nil {
 		return environmentsOut{}, err
 	}
+	mask, err := s.mask()
+	if err != nil {
+		return environmentsOut{}, err
+	}
 	current, _ := s.app.Settings.Load() // It gives the defaults with an error.
-	out := environmentsOut{Environments: []listedEnvironment{}, Problems: list.Problems}
+	out := environmentsOut{Environments: []listedEnvironment{}, Problems: masked(list.Problems, mask)}
 	for _, e := range list.Environments {
 		out.Environments = append(out.Environments, listedEnvironment{e.Name, e.ID == current.Environment, e.Protected})
 	}

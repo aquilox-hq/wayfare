@@ -128,3 +128,13 @@ func maskedSteps(steps []runs.Step, m agentrules.Mask) []runs.Step {
 	}
 	return steps
 }
+
+// masked takes known secrets out of texts, such as why a file could not be read,
+// which may quote it.
+func masked(texts []string, m agentrules.Mask) []string {
+	out := make([]string, 0, len(texts))
+	for _, text := range texts {
+		out = append(out, m.Text(text))
+	}
+	return out
+}

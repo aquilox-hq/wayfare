@@ -12,7 +12,7 @@ import (
 
 func TestCookiesFollowTheirCollection(t *testing.T) {
 	jars := &cookies.Jars{}
-	s := New(filepath.Join(t.TempDir(), "collections"), typedsecrets.Store{}, jars, nil, nil, nil)
+	s := New(filepath.Join(t.TempDir(), "collections"), typedsecrets.Store{}, noMarks(t), jars, nil, nil, nil)
 	u := &url.URL{Scheme: "http", Host: "example.test"}
 	count := func(collection string) int {
 		t.Helper()

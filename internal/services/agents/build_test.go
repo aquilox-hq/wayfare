@@ -214,3 +214,38 @@ func TestHasAllItsTools(t *testing.T) {
 		t.Errorf("got %s", got)
 	}
 }
+
+func TestSaysWhoModifiedARequest(t *testing.T) {
+	k := newKit(t)
+	one := k.save("", storage.Request{Name: "List", URL: "http://localhost"})
+	k.on()
+	want := func(path, by string) {
+		t.Helper()
+		library, err := k.app.Collections.List()
+		k.must(err)
+		got := "nobody"
+		for _, saved := range library.Requests {
+			if saved.Path == path && saved.Modified != nil {
+				got = strings.TrimSpace(string(saved.Modified.By) + " " + saved.Modified.Agent)
+			}
+		}
+		if got != by || len(library.Problems) > 0 {
+			t.Errorf("%s: got %q, want %q (%v)", path, got, by, library.Problems)
+		}
+	}
+	want(one.Path, "user")
+	var read requestOut
+	k.ask("get_request", args{"path": one.Path}, &read)
+	k.ask("save_request", args{"path": one.Path, "revision": read.Revision, "request": args{"url": "http://localhost/2"}}, nil)
+	want(one.Path, "agent Claude Code")
+	k.must(k.Undo(1))
+	want(one.Path, "user")
+	var moved pathOut
+	k.ask("rename", args{"path": one.Path, "name": "Another"}, &moved)
+	want(moved.Path, "agent Claude Code")
+	k.ask("undo_change", args{"id": 2}, nil)
+	want(one.Path, "agent Claude Code")
+	_, err := k.app.Collections.Update(one.Path, one.Request)
+	k.must(err)
+	want(one.Path, "user")
+}

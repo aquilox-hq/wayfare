@@ -4,12 +4,13 @@ import type {BreadcrumbProps} from "./Breadcrumb.types";
 
 /**
  * Where something is kept, as places then its name: collection > folder > request.
- * The last step is the current one; a long name gives way before the places do.
+ * The last step is the current one; a long name gives way before the places do,
+ * and the note before either.
  */
 export function Breadcrumb(props: BreadcrumbProps) {
     return (
-        <nav class={['min-w-0', props.class]} aria-label="Breadcrumb">
-            <ol class="flex h-5 min-w-0 items-center gap-1 type-small text-faint">
+        <nav class={['flex h-5 min-w-0 items-center gap-1 type-small text-faint', props.class]} aria-label="Breadcrumb">
+            <ol class="flex min-w-0 items-center gap-1">
                 <For each={props.steps} keyed={false}>
                     {(step, index) => {
                         const last = () => index === props.steps.length - 1;
@@ -24,6 +25,10 @@ export function Breadcrumb(props: BreadcrumbProps) {
                     }}
                 </For>
             </ol>
+            <Show when={props.note}>
+                {/* it starts from no width and takes what is left, so the names never make room for it */}
+                {(note) => <span class="min-w-0 flex-1 basis-0 truncate" title={note()}>· {note()}</span>}
+            </Show>
         </nav>
     );
 }

@@ -4,6 +4,8 @@
 package diskfile
 
 import (
+	"crypto/sha256"
+	"encoding/hex"
 	"errors"
 	"os"
 )
@@ -29,4 +31,10 @@ func Write(root *os.Root, name string, data []byte) error {
 		return errors.Join(err, root.Remove(temp))
 	}
 	return nil
+}
+
+// Fingerprint tells one content of a file from another: its SHA-256.
+func Fingerprint(data []byte) string {
+	sum := sha256.Sum256(data)
+	return hex.EncodeToString(sum[:])
 }

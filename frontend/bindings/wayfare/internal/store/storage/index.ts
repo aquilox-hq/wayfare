@@ -4,6 +4,7 @@
 export {
     AuthType,
     BodyType,
+    ModifiedBy,
     RawFormat
 } from "./models.js";
 
@@ -12,6 +13,7 @@ export type {
     Body,
     Collection,
     Library,
+    Modified,
     Request,
     Row,
     Saved,

@@ -21,6 +21,7 @@ import (
 	agentfile "wayfare/internal/store/agents"
 	"wayfare/internal/store/appfolders"
 	"wayfare/internal/store/environment"
+	"wayfare/internal/store/modified"
 	"wayfare/internal/store/secrets"
 	"wayfare/internal/store/storage"
 	"wayfare/internal/store/typedsecrets"
@@ -56,7 +57,7 @@ func newKit(t *testing.T) *kit {
 	sender := requests.New(jars, envs, kept, nil)
 	ran := runs.New(sender, folders.Runs)
 	s := New(Services{
-		Collections:  collections.New(folders.Collections, typedsecrets.Store{File: folders.TypedSecrets, Key: lock}, jars, sent, ran, envs),
+		Collections:  collections.New(folders.Collections, typedsecrets.Store{File: folders.TypedSecrets, Key: lock}, modified.Store{File: folders.Modified, Collections: folders.Collections}, jars, sent, ran, envs),
 		Environments: envs, Requests: sender, Runs: ran, History: sent, Bodies: kept, Settings: settings.New(folders.Settings),
 	}, agentfile.SetupStore{File: folders.Agents, Lock: lock}, agentfile.ChangesIn(folders), "test")
 	s.emit = func(string, any) {}
@@ -196,6 +197,8 @@ func TestOnlyTheKeyOpensTheDoor(t *testing.T) {
 		r.Header.Set("Content-Type", "application/json")
 		r.Header.Set("Accept", "application/json, text/event-stream")
 		r.Header.Set("Authorization", "Bearer "+key)
+		// A new key closes every connection, so none may be used again.
+		r.Close = true
 		edit(r)
 		res, err := http.DefaultClient.Do(r)
 		k.must(err)

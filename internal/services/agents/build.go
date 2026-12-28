@@ -94,7 +94,9 @@ func (s *AgentService) addBuild(server *mcp.Server) {
 func (s *AgentService) change(c *call, scope []string, changed Changed, do func() error) error {
 	s.changeMu.Lock()
 	defer s.changeMu.Unlock()
-	err := s.changes.Do(agentfile.Change{Agent: c.agent, What: c.title, On: c.subject, Scope: scope}, do)
+	done, err := s.changes.Do(agentfile.Change{Agent: c.agent, What: c.title, On: c.subject, Scope: scope}, do)
+	// The collection service has taken these for changes of the user.
+	s.app.Collections.Wrote(c.agent, done.Requests(false))
 	s.emit(ChangedEvent, changed) // A change that failed may have done a part.
 	return err
 }

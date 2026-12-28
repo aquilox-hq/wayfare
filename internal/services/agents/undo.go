@@ -50,7 +50,7 @@ func (s *AgentService) addUndo(server *mcp.Server) {
 	})
 	tool(s, server, &mcp.Tool{Name: "undo_change", Annotations: changes("Undo a change"),
 		Description: "Put back what was there before a change of an agent. It is refused if something was changed there since. A request that was sent cannot be undone."}, func(_ context.Context, c *call, in undoIn) (doneOut, error) {
-		return doneOut{"It is as it was before."}, s.Undo(in.ID)
+		return doneOut{"It is as it was before."}, s.undo(in.ID, c.agent)
 	})
 }
 
@@ -104,15 +104,23 @@ func (s *AgentService) Changes() ([]Done, error) {
 // Undo puts back what was there before a change. It is refused if something was
 // changed there since.
 func (s *AgentService) Undo(id int) error {
+	return s.undo(id, "")
+}
+
+// undo is Undo by an agent, or by the user for "".
+func (s *AgentService) undo(id int, agent string) error {
 	s.changeMu.Lock()
 	defer s.changeMu.Unlock()
-	_, err := s.changes.Undo(id, func(r agentfile.Rename) error {
+	undone, err := s.changes.Undo(id, func(r agentfile.Rename) error {
 		_, err := s.renameFolder(r)
 		return err
 	}, func(put func() error) error {
 		// Nothing else changes these files meanwhile.
 		return s.app.Collections.Alone(func() error { return s.app.Environments.Alone(put) })
 	})
+	if err == nil {
+		s.app.Collections.Wrote(agent, undone.Requests(true))
+	}
 	s.emit(ChangedEvent, Changed{Collections: true, Environments: true, History: true, Runs: true})
 	return err
 }
