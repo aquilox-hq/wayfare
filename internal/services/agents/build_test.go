@@ -281,3 +281,46 @@ func TestAnswersWithTheSignInThatIsSet(t *testing.T) {
 		t.Errorf("got %+v", set)
 	}
 }
+
+func TestAsksForTheServersOfAnImport(t *testing.T) {
+	k := newKit(t)
+	// it has the variable that the import's addresses start with, for another server
+	k.environment("Other", false, environment.Variable{Key: "baseUrl", Value: "https://other.test"})
+	k.environment("Live", true, environment.Variable{Key: "baseUrl", Value: "https://live.test"})
+	k.on()
+	for server, want := range map[string]string{
+		"https://pets.test":     "https://pets.test",
+		"https://live.test":     "", // The user cannot allow it here.
+		"http://localhost:8080": "",
+	} {
+		var out importOut
+		k.ask("import_collection", args{"format": "openapi", "text": `{"openapi":"3.0.0","info":{"title":"Pets"},"servers":[{"url":"` + server + `"}],"paths":{"/pets":{"get":{}}}}`}, &out)
+		if got := strings.Join(out.NotAllowed, " "); got != want {
+			t.Errorf("%s: got %q, want %q", server, got, want)
+		}
+	}
+	status, err := k.Status()
+	k.must(err)
+	if got := strings.Join(status.Asked, " "); got != "https://pets.test" {
+		t.Errorf("the user is asked for %q", got)
+	}
+}
+
+func TestShowsParametersThatAreOff(t *testing.T) {
+	k := newKit(t)
+	one := k.save("", storage.Request{Name: "Search", URL: "http://localhost/s", Params: []storage.Row{
+		{Key: "q", Off: true}, {Key: "a b", Description: "Kept", Off: true}, {Key: "page", Value: "1", Off: true},
+	}})
+	k.on()
+	var read requestOut
+	k.ask("get_request", args{"path": one.Path}, &read)
+	if len(read.Request.Params) != 3 || !read.Request.Params[0].Off {
+		t.Fatalf("got %+v", read.Request.Params)
+	}
+	var saved requestOut
+	k.ask("save_request", args{"path": one.Path, "revision": read.Revision, "request": args{"url": "http://localhost/s?q={{word}}&a%20b=2#page=3"}}, &saved)
+	want := []row{{Name: "a b", Description: "Kept"}, {Name: "page", Value: "1", Off: true}}
+	if !slices.Equal(saved.Request.Params, want) {
+		t.Errorf("got %+v, want %+v", saved.Request.Params, want)
+	}
+}

@@ -12,8 +12,10 @@ import (
 
 	"github.com/modelcontextprotocol/go-sdk/mcp"
 
+	"wayfare/internal/core/agentrules"
 	"wayfare/internal/services/collections"
 	agentfile "wayfare/internal/store/agents"
+	"wayfare/internal/store/environment"
 	"wayfare/internal/store/storage"
 	"wayfare/internal/store/typedsecrets"
 )
@@ -65,6 +67,7 @@ type importOut struct {
 	Requests     int      `json:"requests"`
 	Environments []string `json:"environments,omitempty"`
 	Notes        []string `json:"notes,omitempty" jsonschema:"what could not be carried over"`
+	NotAllowed   []string `json:"notAllowed,omitempty" jsonschema:"servers of these requests that agents may not send to yet. The user is asked in Wayfare (MCP server, then Servers) and may allow them while you go on; a send tells"`
 }
 
 // changes marks a tool that changes saved work, which can be undone.
@@ -86,7 +89,7 @@ func (s *AgentService) addBuild(server *mcp.Server) {
 	tool(s, server, &mcp.Tool{Name: "set_sign_in", Annotations: changes("Set how a folder signs in"),
 		Description: "Set how a collection or a folder signs in, for the requests in it whose sign-in is inherit. It answers with what is set now."}, s.setSignIn)
 	tool(s, server, &mcp.Tool{Name: "import_collection", Annotations: changes("Import a collection"),
-		Description: "Make a collection from the text of an OpenAPI, Postman, Bruno or Wayfare file. The environments that the file describes are made too, beside those there are, and named in the answer. Requests run in order of name, not of the file; see run_collection."}, s.importCollection)
+		Description: "Make a collection from the text of an OpenAPI, Postman, Bruno or Wayfare file. The environments that the file describes are made too, beside those there are, and named in the answer. Of an OpenAPI file, bodies hold sample values, variables may have none yet, and optional parameters are off, for you to fill in. Requests run in order of name, not of the file; see run_collection."}, s.importCollection)
 }
 
 // change makes a change that can be undone. scope is where it may be, as
@@ -315,5 +318,46 @@ func (s *AgentService) importCollection(_ context.Context, c *call, in importIn)
 		done, err = s.app.Collections.ImportText(in.Format, in.Name, in.Text)
 		return err
 	})
-	return importOut{done.Collection, done.Requests, done.Environments, done.Notes}, err
+	if err != nil {
+		return importOut{}, err
+	}
+	out := importOut{done.Collection, done.Requests, done.Environments, done.Notes, nil}
+	out.NotAllowed, err = s.askForImported(done)
+	return out, err
+}
+
+// askForImported puts the servers of an import that agents may not send to before
+// the user at once, rather than when the agent is done and its first send fails.
+func (s *AgentService) askForImported(done collections.Transfer) ([]string, error) {
+	library, err := s.app.Collections.List()
+	if err != nil {
+		return nil, err
+	}
+	list, err := s.app.Environments.List()
+	if err != nil {
+		return nil, err
+	}
+	library.Requests = slices.DeleteFunc(library.Requests, func(r storage.Saved) bool {
+		return done.Collection == "" || !strings.HasPrefix(r.Path, done.Collection+"/")
+	})
+	// Another environment may have a variable of the same name, for another server.
+	list.Environments = slices.DeleteFunc(list.Environments, func(e environment.Environment) bool {
+		return !e.Protected && !slices.Contains(done.Environments, e.Name)
+	})
+	setup, err := s.store.Load()
+	if err != nil {
+		return nil, err
+	}
+	var missing []string
+	for _, server := range serversOf(library, list.Environments) {
+		// serversOf always names this computer, whether the import uses it or not.
+		if server == agentrules.LocalServer || slices.Contains(setup.Servers, server) {
+			continue
+		}
+		if err := s.ask(server); err != nil {
+			return nil, err
+		}
+		missing = append(missing, server)
+	}
+	return missing, nil
 }

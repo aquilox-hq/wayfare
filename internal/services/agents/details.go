@@ -47,6 +47,7 @@ type details struct {
 	Name    string `json:"name"`
 	Method  string `json:"method"`
 	URL     string `json:"url" jsonschema:"with its query"`
+	Params  []row  `json:"params,omitempty" jsonschema:"query parameters that are off, which are not sent, or that have a description; to send one, put it in the url"`
 	Headers []row  `json:"headers"`
 	Body    body   `json:"body"`
 	SignIn  signIn `json:"signIn"`
@@ -64,7 +65,7 @@ func rowsOut(rows []storage.Row) []row {
 
 func detailsOf(r storage.Request) details {
 	d := details{
-		Name: r.Name, Method: r.Method, URL: r.URL, Headers: rowsOut(r.Headers), Before: r.Pre, Tests: r.Tests,
+		Name: r.Name, Method: r.Method, URL: r.URL, Params: rowsOut(r.Params), Headers: rowsOut(r.Headers), Before: r.Pre, Tests: r.Tests,
 		Body: body{Type: r.Body.Type}, SignIn: signInOut(r.SignIn(), r.TypedSecret() != ""),
 	}
 	switch r.Body.Type {
@@ -111,7 +112,7 @@ func (d details) masked(m agentrules.Mask) details {
 		return rows
 	}
 	d.URL, d.Before, d.Tests = m.Text(d.URL), m.Text(d.Before), m.Text(d.Tests)
-	d.Headers, d.Body.Fields, d.Body.Text = hide(d.Headers), hide(d.Body.Fields), m.Text(d.Body.Text)
+	d.Params, d.Headers, d.Body.Fields, d.Body.Text = hide(d.Params), hide(d.Headers), hide(d.Body.Fields), m.Text(d.Body.Text)
 	d.SignIn.Username, d.SignIn.ClientID, d.SignIn.TokenURL = m.Text(d.SignIn.Username), m.Text(d.SignIn.ClientID), m.Text(d.SignIn.TokenURL)
 	return d
 }
