@@ -1,15 +1,21 @@
-# AI agents, encrypted secrets and themes
+# See what is new before you update
 
-Wayfare 1.1, a desktop API client for macOS, Windows and Linux.
+Wayfare 1.1.1, a desktop API client for macOS, Windows and Linux.
 
 Your files from earlier versions open as they are. If something does not work, please report it (see the end).
 
-**To update:** if you have 1.1.0-beta.1 or 1.1.0-beta.2, Wayfare offers you this version by itself, on macOS, Windows and with the AppImage. From 1.0.0 or an earlier beta, install it by hand, as those versions cannot update themselves.
+**To update:** if you have 1.1.0, or one of its betas, Wayfare offers you this version by itself, on macOS, Windows and with the AppImage. From 1.0.0 or an earlier beta, install it by hand, as those versions cannot update themselves.
 
-## New since 1.0.0
+## New since 1.1.0
+
+- **What's new, inside the app.** When there is a new version, Settings → About shows its title, and What's new lists what changed, before you download anything. You will see it from the next version on.
+- **A new version is easier to notice.** The status bar says Update Available in the accent colour, and opens Settings → About. Before, it started the download at once.
+- **A clearer About page.** Updates and links have their own parts, and the update channel, Stable or Beta, is a dropdown.
+
+## New in 1.1.0
 
 - **AI agents can use Wayfare.** Turn on its MCP server, and an agent such as Claude Code, Codex or Gemini CLI can build requests, send them, run collections and fix what fails. It is off until you enable it in Settings → Extensions. Agents send only to the servers you allow, are not shown the secrets that Wayfare knows, and you can undo what they change. Read the [guide](../../blob/main/docs/mcp.md), and [what agents can and cannot do](../../blob/main/docs/agent-safety.md).
-- **Updates from inside the app.** When there is a new version, a button in the status bar downloads it and restarts into it. Only files signed by Wayfare are installed. Settings → About has the choice between stable versions and betas.
+- **Updates from inside the app.** When there is a new version, Wayfare downloads it when you ask, and restarts into it. Only files signed by Wayfare are installed. Settings → About has the choice between stable versions and betas.
 - **Secrets are encrypted on disk.** This covers the environment values that you mark as Secret, and the tokens, passwords and keys typed in saved requests, which are now kept when you save.
 - **Themes to install.** Settings → Extensions lists themes and tools, and a theme can come from a file too. The [guide](../../blob/main/docs/themes.md) shows how to make one. PyCharm, Apple Music and Spotify are now themes to install: if you used one, you see Wayfare's colours until you install it.
 - **Your tabs come back.** The saved requests you had open open again at the next start. Quitting asks first if you would lose unsaved work or stop a run.
@@ -51,7 +57,7 @@ These builds are **not signed**, so your system will warn you the first time. Th
 
 ## Before you use it
 
-- **Going back to an older version:** once 1.1.0 has opened your environments, an older Wayfare cannot read those that hold a Secret value. Copy your `wayfare` folder first if you may want to go back.
+- **Going back to an older version:** once 1.1.0 or later has opened your environments, any version before 1.1.0, its betas included, cannot read those that hold a Secret value. Copy your `wayfare` folder first if you may want to go back.
 - What an agent reads can go to the company that runs it. Use test accounts, and mark production environments as Protected.
 - While a response is on screen, its whole body is kept in a temporary file that only you can open. It is removed when the response is closed or the app quits.
 - History leaves out typed tokens, passwords in URLs and values with secret names, but keeps the rest of a URL, and JSON and text bodies, as you typed them.
