@@ -10,7 +10,7 @@ export function McpSwitch(props: {cutOff: ReturnType<typeof createCutOff>}) {
         // it shows how the server is, so it moves only once that has changed
         box.checked = mcp()?.on ?? false;
         if (on) void turnMcp(true);
-        else props.cutOff.ask(CutOff.TurningOff, 'Turn off', () => void turnMcp(false), box);
+        else props.cutOff.ask({cut: CutOff.TurningOff, action: 'Turn off', run: () => void turnMcp(false), from: box});
     };
     return <Switch class="flex-none" aria-label="MCP server" disabled={!mcp()} checked={mcp()?.on ?? false} onChange={(e) => flip(e.currentTarget)}/>;
 }

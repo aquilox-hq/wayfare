@@ -74,7 +74,7 @@ func TestSaysHowFarARunIsAndStopsIt(t *testing.T) {
 	slow := k.save("", storage.Request{Name: "2 Slow", URL: byName(server) + "/slow"})
 	k.on()
 	var said atomic.Int32
-	key, err := k.Key()
+	key, err := k.Key(1)
 	k.must(err)
 	status, err := k.Status()
 	k.must(err)
@@ -122,5 +122,40 @@ func TestATokenMissingIsWarnedOf(t *testing.T) {
 	k.refused("send_request", args{"path": one.Path}, "has none")
 	if text := k.ask("run_collection", args{"collection": one.Collection}, nil); !strings.Contains(text, "warnings") {
 		t.Errorf("got %s", text)
+	}
+}
+
+func TestDeletingAKeyStopsOnlyItsAgents(t *testing.T) {
+	server, _ := echo(t)
+	k := newKit(t)
+	slow := k.save("", storage.Request{Name: "Slow", URL: byName(server) + "/slow"})
+	k.on()
+	k.must(k.AddKey("Second"))
+	ended := make(chan bool, 1)
+	go func() {
+		_, failed := k.try("run_collection", args{"collection": slow.Collection})
+		ended <- failed
+	}()
+	k.waitFor(slow.Collection)
+	status, err := k.Status()
+	k.must(err)
+	if status.Active[0].Key != 1 {
+		t.Errorf("the call came with key %d", status.Active[0].Key)
+	}
+	k.must(k.DeleteKey(2))
+	select {
+	case <-ended:
+		t.Fatal("deleting another key stopped it")
+	case <-time.After(100 * time.Millisecond):
+	}
+	k.must(k.AddKey("Second"))
+	k.must(k.DeleteKey(1))
+	select {
+	case failed := <-ended:
+		if !failed {
+			t.Error("the call went well with its key deleted")
+		}
+	case <-time.After(5 * time.Second):
+		t.Fatal("the call went on")
 	}
 }

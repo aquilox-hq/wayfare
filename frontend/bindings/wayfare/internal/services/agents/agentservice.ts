@@ -15,6 +15,13 @@ import { Call as $Call, CancellablePromise as $CancellablePromise } from "@wails
 import * as $models from "./models.js";
 
 /**
+ * AddKey makes one more key, under a name of its own. The agents that have another go on.
+ */
+export function AddKey(name: string): $CancellablePromise<void> {
+    return $Call.ByID(705643582, name);
+}
+
+/**
  * Allow lets agents send to a server, given as agentrules.ServerOf names it or as
  * an address.
  */
@@ -37,6 +44,14 @@ export function Changes(): $CancellablePromise<$models.Done[] | null> {
 }
 
 /**
+ * DeleteKey deletes a key, which cuts off the agents that have it and no other.
+ * The last one stays, as nobody could connect without it.
+ */
+export function DeleteKey(id: number): $CancellablePromise<void> {
+    return $Call.ByID(1502634574, id);
+}
+
+/**
  * Disallow takes a server off the list, or off those that were asked for.
  */
 export function Disallow(server: string): $CancellablePromise<void> {
@@ -46,7 +61,7 @@ export function Disallow(server: string): $CancellablePromise<void> {
 /**
  * Enable makes the feature available or takes it away. It never turns the server
  * on, but disabling turns it off, which ends every call going on. The first time,
- * the key is made and the list of servers is filled with those that the saved
+ * a key is made and the list of servers is filled with those that the saved
  * requests use, so that the user can set up an agent and change the list before
  * turning the server on.
  */
@@ -55,17 +70,10 @@ export function Enable(enabled: boolean): $CancellablePromise<void> {
 }
 
 /**
- * Key returns the key that agents send, for the setup that the user copies.
+ * Key returns a key, for the user to see or copy.
  */
-export function Key(): $CancellablePromise<string> {
-    return $Call.ByID(2816122859);
-}
-
-/**
- * NewKey makes a new key, so that every agent set up before is cut off.
- */
-export function NewKey(): $CancellablePromise<void> {
-    return $Call.ByID(2850825009);
+export function Key(id: number): $CancellablePromise<string> {
+    return $Call.ByID(2816122859, id);
 }
 
 /**

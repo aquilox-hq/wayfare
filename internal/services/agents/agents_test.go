@@ -106,7 +106,7 @@ func (w withKey) RoundTrip(r *http.Request) (*http.Response, error) {
 
 func (k *kit) connect(name, title string) *mcp.ClientSession {
 	k.t.Helper()
-	key, err := k.Key()
+	key, err := k.Key(1)
 	k.must(err)
 	status, err := k.Status()
 	k.must(err)
@@ -199,7 +199,7 @@ func TestOnlyTheKeyOpensTheDoor(t *testing.T) {
 	k := newKit(t).on()
 	status, err := k.Status()
 	k.must(err)
-	key, err := k.Key()
+	key, err := k.Key(1)
 	k.must(err)
 	post := func(edit func(*http.Request)) int {
 		r, err := http.NewRequest(http.MethodPost, status.Address, strings.NewReader(`{"jsonrpc":"2.0","id":1,"method":"tools/list"}`))
@@ -207,7 +207,7 @@ func TestOnlyTheKeyOpensTheDoor(t *testing.T) {
 		r.Header.Set("Content-Type", "application/json")
 		r.Header.Set("Accept", "application/json, text/event-stream")
 		r.Header.Set("Authorization", "Bearer "+key)
-		// A new key closes every connection, so none may be used again.
+		// Turning it off closes every connection, so none may be used again.
 		r.Close = true
 		edit(r)
 		res, err := http.DefaultClient.Do(r)
@@ -234,9 +234,19 @@ func TestOnlyTheKeyOpensTheDoor(t *testing.T) {
 		}
 	}
 
-	k.must(k.NewKey())
-	if got := post(func(*http.Request) {}); got != http.StatusUnauthorized {
-		t.Errorf("the old key after a new one: got %d", got)
+	k.must(k.AddKey("Second"))
+	second, err := k.Key(2)
+	k.must(err)
+	withSecond := func(r *http.Request) { r.Header.Set("Authorization", "Bearer "+second) }
+	if first, other := post(func(*http.Request) {}), post(withSecond); first != http.StatusOK || other != http.StatusOK {
+		t.Errorf("with two keys: got %d and %d", first, other)
+	}
+	k.must(k.DeleteKey(1))
+	if first, other := post(func(*http.Request) {}), post(withSecond); first != http.StatusUnauthorized || other != http.StatusOK {
+		t.Errorf("with the first deleted: got %d and %d", first, other)
+	}
+	if err := k.DeleteKey(2); err == nil {
+		t.Error("the last key was deleted")
 	}
 	k.must(k.Turn(false))
 	if _, err := http.Post(status.Address, "application/json", nil); err == nil {
@@ -330,7 +340,7 @@ func TestEnablingDoesNotTurnItOn(t *testing.T) {
 	if !status.Enabled || status.On || status.Started || len(status.Servers) == 0 {
 		t.Errorf("once enabled: %+v", status)
 	}
-	key, err := k.Key()
+	key, err := k.Key(1)
 	k.must(err)
 	if key == "" {
 		t.Error("there is no key to set up an agent with")
@@ -356,7 +366,7 @@ func TestEnablingDoesNotTurnItOn(t *testing.T) {
 	if after.On || after.Port != status.Port || strings.Join(after.Servers, " ") != strings.Join(status.Servers, " ") {
 		t.Errorf("enabled again: %+v, before: %+v", after, status)
 	}
-	if kept, err := k.Key(); err != nil || kept != key {
+	if kept, err := k.Key(1); err != nil || kept != key {
 		t.Errorf("the key changed: %v", err)
 	}
 }

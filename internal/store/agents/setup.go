@@ -11,14 +11,24 @@ import (
 	"io/fs"
 	"os"
 	"path/filepath"
+	"slices"
+	"strings"
+	"unicode/utf8"
 
 	"wayfare/internal/store/diskfile"
 	"wayfare/internal/store/secrets"
 )
 
 const (
-	// version is written in every file, so that a later format can be told apart.
-	version = 1
+	// setupVersion is written in the file, so that a later format can be told apart.
+	// Version 1 held one key, in `key`.
+	setupVersion = 2
+	// MaxKeys is how many keys there can be, such as one for each agent.
+	MaxKeys = 3
+	// MaxKeyName is how long the name of a key can be, in characters.
+	MaxKeyName = 30
+	// FirstKeyName is the name of the key that is made without asking for one.
+	FirstKeyName = "Key 1"
 	// DefaultPort is where the server listens until the user picks another. It is
 	// below the ports that systems hand out by themselves.
 	DefaultPort = 27431
@@ -35,8 +45,8 @@ type Setup struct {
 	// Started says that the server was turned on at least once.
 	Started bool `json:"started"`
 	Port    int  `json:"port"`
-	// Key is what an agent must send. The file holds it encrypted.
-	Key string `json:"key"`
+	// Keys are what agents send, each one of them, in the order they were made.
+	Keys []Key `json:"keys"`
 	// Listed says that Servers was filled, which happens once, when the feature is
 	// first enabled.
 	Listed bool `json:"listed"`
@@ -47,24 +57,60 @@ type Setup struct {
 	Asked []string `json:"asked"`
 }
 
+// Key is one key that lets an agent in.
+type Key struct {
+	// ID is its number, from 1 to MaxKeys. It stays the same while the key is kept.
+	ID int `json:"id"`
+	// Name is the user's own, such as that of the agent it is for.
+	Name string `json:"name"`
+	// Text is what the agent sends. The file holds it encrypted.
+	Text string `json:"key"`
+}
+
 type setupFile struct {
 	Version int `json:"version"`
 	Setup
+	// OnlyKey is the key of a file of version 1.
+	OnlyKey string `json:"key,omitempty"`
+}
+
+// AddKey makes one more key, with a name that no other has and the lowest number
+// that is free.
+func (s *Setup) AddKey(name string) error {
+	name = strings.TrimSpace(name)
+	if name == "" {
+		return errors.New("give the key a name")
+	}
+	if utf8.RuneCountInString(name) > MaxKeyName {
+		return fmt.Errorf("the name of a key can have %d characters at most", MaxKeyName)
+	}
+	if slices.ContainsFunc(s.Keys, func(k Key) bool { return strings.EqualFold(k.Name, name) }) {
+		return fmt.Errorf("there is already a key named %q", name)
+	}
+	if len(s.Keys) >= MaxKeys {
+		return fmt.Errorf("there can be %d keys at most; delete one first", MaxKeys)
+	}
+	id := 1
+	for slices.ContainsFunc(s.Keys, func(k Key) bool { return k.ID == id }) {
+		id++
+	}
+	s.Keys = append(s.Keys, Key{ID: id, Name: name, Text: newKey()})
+	return nil
 }
 
 // SetupStore keeps the setup in a file.
 type SetupStore struct {
 	File string
-	Lock secrets.Key // It encrypts the key that agents send.
+	Lock secrets.Key // It encrypts the keys that agents send.
 }
 
-// NewKey returns a random key of 256 bits or more, as text.
-func NewKey() string {
+// newKey returns a random key of 256 bits or more, as text.
+func newKey() string {
 	return "wf_" + rand.Text() + rand.Text()
 }
 
-// Load returns the setup, or that of a server that was never turned on. If the
-// key cannot be decrypted, as with a file from another computer, Key is empty.
+// Load returns the setup, or that of a server that was never turned on. A key
+// that cannot be decrypted, as in a file from another computer, is left out.
 func (s SetupStore) Load() (Setup, error) {
 	f := setupFile{Setup: Setup{Port: DefaultPort}}
 	data, err := os.ReadFile(s.File)
@@ -74,15 +120,23 @@ func (s SetupStore) Load() (Setup, error) {
 	if err == nil {
 		err = json.Unmarshal(data, &f)
 	}
-	if err == nil && f.Version != version {
+	if err == nil && f.Version != 1 && f.Version != setupVersion {
 		err = fmt.Errorf("it is in version %d, which this app cannot read", f.Version)
 	}
 	if err != nil {
 		return tidy(Setup{Port: DefaultPort}), fmt.Errorf("read the setup of the MCP server in %s: %w", s.File, err)
 	}
-	if f.Key != "" {
-		if f.Key, err = s.Lock.Decrypt(f.Key); err != nil {
-			f.Key = ""
+	if f.OnlyKey != "" {
+		f.Keys = []Key{{ID: 1, Name: FirstKeyName, Text: f.OnlyKey}}
+	}
+	encrypted := f.Keys
+	f.Keys = nil
+	for _, k := range encrypted {
+		if k.Name == "" { // taken out of the file by hand
+			k.Name = fmt.Sprintf("Key %d", k.ID)
+		}
+		if text, err := s.Lock.Decrypt(k.Text); err == nil {
+			f.Keys = append(f.Keys, Key{ID: k.ID, Name: k.Name, Text: text})
 		}
 	}
 	return tidy(f.Setup), nil
@@ -101,16 +155,18 @@ func tidy(s Setup) Setup {
 	return s
 }
 
-// Save writes the setup, with its key encrypted.
+// Save writes the setup, with its keys encrypted.
 func (s SetupStore) Save(setup Setup) error {
-	if setup.Key != "" {
-		text, err := s.Lock.Encrypt(setup.Key)
+	encrypted := make([]Key, 0, len(setup.Keys))
+	for _, k := range setup.Keys {
+		text, err := s.Lock.Encrypt(k.Text)
 		if err != nil {
-			return fmt.Errorf("encrypt the key of the MCP server: %w", err)
+			return fmt.Errorf("encrypt a key of the MCP server: %w", err)
 		}
-		setup.Key = text
+		encrypted = append(encrypted, Key{ID: k.ID, Name: k.Name, Text: text})
 	}
-	data, err := json.MarshalIndent(setupFile{version, setup}, "", "  ")
+	setup.Keys = encrypted
+	data, err := json.MarshalIndent(setupFile{Version: setupVersion, Setup: setup}, "", "  ")
 	if err != nil {
 		return fmt.Errorf("encode the setup of the MCP server: %w", err)
 	}

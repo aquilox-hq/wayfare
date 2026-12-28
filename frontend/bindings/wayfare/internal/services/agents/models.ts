@@ -20,6 +20,11 @@ export interface Activity {
      */
     "done": number;
     "total": number;
+
+    /**
+     * Key is the number of the key it came with.
+     */
+    "key": number;
 }
 
 /**
@@ -53,6 +58,14 @@ export interface Done {
 }
 
 /**
+ * KeyName tells a key from the others, without giving it away.
+ */
+export interface KeyName {
+    "id": number;
+    "name": string;
+}
+
+/**
  * Seen is the last that was heard from an agent.
  */
 export interface Seen {
@@ -65,6 +78,11 @@ export interface Seen {
      * At is in milliseconds since 1970.
      */
     "at": number;
+
+    /**
+     * Key is the number of the key it came with.
+     */
+    "key": number;
 }
 
 /**
@@ -87,6 +105,14 @@ export interface Status {
     "problem": string;
     "port": number;
     "address": string;
+
+    /**
+     * Keys are the keys, in the order they were made, without their text. The screen
+     * asks for that only as the user shows or copies it.
+     */
+    "keys": KeyName[] | null;
+    "maxKeys": number;
+    "maxKeyName": number;
     "last": Seen;
 
     /**

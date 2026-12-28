@@ -52,8 +52,8 @@ type AgentService struct {
 
 	setupMu sync.Mutex // Each change reads the setup, edits it and writes it.
 
-	mu      sync.Mutex // It guards what follows.
-	key     string     // The key that calls must have; empty lets none in.
+	mu      sync.Mutex      // It guards what follows.
+	keys    []agentfile.Key // A call must have one of them.
 	server  *http.Server
 	live    context.Context // It ends when the server is turned off, and every call with it.
 	stop    context.CancelFunc
@@ -108,8 +108,8 @@ func (s *AgentService) failed(err error) {
 // listen starts the server as it is set up. A failure is kept for Status, as the
 // user must see it, and the app goes on without the server.
 func (s *AgentService) listen(setup agentfile.Setup) {
-	if setup.Key == "" {
-		s.failed(errors.New("the key of the MCP server could not be decrypted; make a new one"))
+	if len(setup.Keys) == 0 {
+		s.failed(errors.New("the keys of the MCP server could not be decrypted; add a new one under Connect"))
 		return
 	}
 	// This computer alone can reach the address.
@@ -121,7 +121,7 @@ func (s *AgentService) listen(setup agentfile.Setup) {
 	live, stop := context.WithCancel(context.Background())
 	server := &http.Server{Handler: s.handler(), ReadHeaderTimeout: 10 * time.Second}
 	s.mu.Lock()
-	s.server, s.live, s.stop, s.key, s.problem = server, live, stop, setup.Key, ""
+	s.server, s.live, s.stop, s.keys, s.problem = server, live, stop, setup.Keys, ""
 	s.mu.Unlock()
 	go func() {
 		if err := server.Serve(listener); !errors.Is(err, http.ErrServerClosed) {
@@ -135,7 +135,7 @@ func (s *AgentService) listen(setup agentfile.Setup) {
 func (s *AgentService) close() error {
 	s.mu.Lock()
 	server, stop := s.server, s.stop
-	s.server, s.stop, s.key, s.problem = nil, nil, "", ""
+	s.server, s.stop, s.keys, s.problem = nil, nil, nil, ""
 	bodies := s.recent
 	s.recent, s.carried = nil, nil
 	s.mu.Unlock()

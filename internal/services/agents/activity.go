@@ -47,12 +47,15 @@ type Activity struct {
 	// Done and Total count the requests of a run. Total is 0 for any other call.
 	Done  int `json:"done"`
 	Total int `json:"total"`
+	// Key is the number of the key it came with.
+	Key int `json:"key"`
 }
 
 // Seen is the last that was heard from an agent.
 type Seen struct {
 	Agent string `json:"agent"` // Agent is empty if none has called yet.
 	At    int64  `json:"at"`    // At is in milliseconds since 1970.
+	Key   int    `json:"key"`   // Key is the number of the key it came with.
 }
 
 // call is one call of a tool, as the tool sees it.
@@ -72,10 +75,17 @@ func (s *AgentService) begin(ctx context.Context, r *mcp.CallToolRequest, what s
 	s.mu.Lock()
 	s.nextID++
 	c.id = s.nextID
-	s.active[c.id] = &Activity{ID: c.id, Agent: c.agent, What: what}
+	key := 0
+	if r.Extra != nil {
+		key = s.keyOf(r.Extra.Header)
+	}
+	s.active[c.id] = &Activity{ID: c.id, Agent: c.agent, What: what, Key: key}
 	s.stops[c.id] = cancel
 	live := s.live
 	s.mu.Unlock()
+	if key == 0 {
+		cancel() // Its key was removed since the door let it in.
+	}
 	detach := func() bool { return true }
 	if live != nil {
 		detach = context.AfterFunc(live, cancel)
@@ -87,7 +97,7 @@ func (s *AgentService) begin(ctx context.Context, r *mcp.CallToolRequest, what s
 		s.mu.Lock()
 		delete(s.active, c.id)
 		delete(s.stops, c.id)
-		s.last = Seen{c.agent, time.Now().UnixMilli()}
+		s.last = Seen{Agent: c.agent, At: time.Now().UnixMilli(), Key: key}
 		s.mu.Unlock()
 		s.changed()
 	}

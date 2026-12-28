@@ -3,15 +3,27 @@ import {Button, Card} from "../design-system";
 import {type CutOff, cutOffText} from "../lib/mcp";
 import {mcp} from "./mcp";
 
-type Question = {message: string; action: string; run: () => void; from?: HTMLElement};
+type Asking = {
+    cut: CutOff;
+    /** What the button that does it says. */
+    action: string;
+    run: () => void;
+    /** Where the focus goes back to once it is answered. */
+    from?: HTMLElement;
+    /** The key whose agents alone are cut off; every agent without it. */
+    key?: number;
+    /** What to ask when no agent is at work, for what is asked about each time. */
+    always?: string;
+};
+type Question = Pick<Asking, 'action' | 'run' | 'from'> & {message: string};
 
 /** Asks before agents at work are cut off, in the place where that was pressed. */
 export function createCutOff() {
     const [question, setQuestion] = createSignal<Question | undefined>(undefined);
-    /** Do it, asking first if an agent is at work. The focus goes back to `from` once it is answered. */
-    const ask = (cut: CutOff, action: string, run: () => void, from?: HTMLElement) => {
+    /** Do it, asking first if an agent is at work. */
+    const ask = ({cut, action, run, from, key, always}: Asking) => {
         const now = mcp();
-        const message = now ? cutOffText(now, cut) : '';
+        const message = (now && cutOffText(now, cut, key)) || always;
         if (message) setQuestion({message, action, run, from});
         else run();
     };

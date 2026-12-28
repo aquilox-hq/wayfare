@@ -22,7 +22,7 @@ Then open the dialog. Read what Status says first: an agent works without asking
 
 Then turn on the switch there. The row in the sidebar has a green dot while the server is on. When you do not need it, turn it off in the same place.
 
-To put the feature away, press Disable in Extensions. This turns the server off and takes its row out of the sidebar. Your key, port, servers and list of changes are kept, and the server is off when you enable it again.
+To put the feature away, press Disable in Extensions. This turns the server off and takes its row out of the sidebar. Your keys, port, servers and list of changes are kept, and the server is off when you enable it again.
 
 Nothing is downloaded, as the server is part of the app. It runs only while Wayfare is open.
 
@@ -30,7 +30,9 @@ Nothing is downloaded, as the server is part of the app. It runs only while Wayf
 
 In the dialog, open Connect and choose your agent. Claude Code, Codex, Gemini CLI and VS Code each have their own setup there. For any other, choose Any agent, and look in its guide for where its MCP servers are listed.
 
-Press Copy, and put what you copied where the text above it says. It holds the address of the server and your key, so do not share it or put it in Git.
+Press Copy setup, and put what you copied where the text above it says. It holds the address of the server and a key, so do not share it or put it in Git.
+
+Under Keys you can add keys, three at most. Each has a name, so give each agent its own key, named after it: then you can delete one, and only that agent is cut off. With more than one key, choose which to copy beside Copy setup. If someone else has seen a key, add a new one, set the agent up with it, and delete the old one.
 
 You do this once. The agent then finds Wayfare each time it starts, if Wayfare is open and the server is on. An agent that was already running may have to be started again.
 
@@ -87,7 +89,7 @@ It never gets the value of a Secret variable, cannot choose a file on your compu
 | What you see | What to do |
 |---|---|
 | The agent does not find Wayfare | Check that Wayfare is open and that Status says the server is on. Then start the agent again. |
-| The agent is refused, with status 401 | Its key is an old one. Copy the setup again from Connect. |
+| The agent is refused, with status 401 | Its key was deleted. Copy the setup again from Connect. |
 | The port cannot be used | Another program has it. Choose another port under Connect, and set up your agents again. |
 | "Server not allowed" | Open Servers and allow it, if you know it. |
 | An environment is protected | That is on purpose. Let the agent use another environment, with a test account. |
