@@ -66,6 +66,7 @@ async function change(call: () => Promise<void>, failure: string) {
     return done;
 }
 
+export const enableMcp = (enabled: boolean) => change(() => AgentService.Enable(enabled), `Could not ${enabled ? 'enable' : 'disable'} the MCP server.`);
 export const turnMcp = (on: boolean) => change(() => AgentService.Turn(on), `Could not turn the MCP server ${on ? 'on' : 'off'}.`);
 export const setMcpPort = (port: number) => change(() => AgentService.SetPort(port), 'Could not change the port.');
 export const makeMcpKey = () => change(() => AgentService.NewKey(), 'Could not make a new key.');

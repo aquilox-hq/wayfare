@@ -28,12 +28,17 @@ const (
 // settings, as the screen writes those whole and could put an old list of
 // servers back.
 type Setup struct {
-	On   bool `json:"on"`
-	Port int  `json:"port"`
+	// Enabled says that the user wants the feature at all. The server runs only if
+	// On is set too, which Load never gives without Enabled.
+	Enabled bool `json:"enabled"`
+	On      bool `json:"on"`
+	// Started says that the server was turned on at least once.
+	Started bool `json:"started"`
+	Port    int  `json:"port"`
 	// Key is what an agent must send. The file holds it encrypted.
 	Key string `json:"key"`
-	// Listed says that Servers was filled, which happens once, when the server is
-	// first turned on.
+	// Listed says that Servers was filled, which happens once, when the feature is
+	// first enabled.
 	Listed bool `json:"listed"`
 	// Servers are those that agents may send to: LocalServer, or a scheme and a
 	// host, such as https://api.example.com.
@@ -83,8 +88,10 @@ func (s SetupStore) Load() (Setup, error) {
 	return tidy(f.Setup), nil
 }
 
-// tidy gives lists that are never nil, as the screen reads them.
+// tidy gives lists that are never nil, as the screen reads them, and a server that
+// is off if the feature is disabled, whatever the file says.
 func tidy(s Setup) Setup {
+	s.On = s.On && s.Enabled
 	if s.Servers == nil {
 		s.Servers = []string{}
 	}

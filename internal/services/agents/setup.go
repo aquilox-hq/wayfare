@@ -16,7 +16,9 @@ import (
 
 // Status is how the server is.
 type Status struct {
-	On bool `json:"on"` // On is what the user chose; Problem says if it did not work.
+	// Enabled says that the feature is available. The server is on only if On is set too.
+	Enabled bool `json:"enabled"`
+	On      bool `json:"on"` // On is what the user chose; Problem says if it did not work.
 	// Problem says why the server is not answering, though it is on.
 	Problem string `json:"problem"`
 	Port    int    `json:"port"`
@@ -24,8 +26,8 @@ type Status struct {
 	Last    Seen   `json:"last"`
 	// Active are the calls going on, the oldest first.
 	Active []Activity `json:"active"`
-	// Listed says that the user has seen the list of servers.
-	Listed  bool     `json:"listed"`
+	// Started says that the server was turned on at least once.
+	Started bool     `json:"started"`
 	Servers []string `json:"servers"`
 	Asked   []string `json:"asked"`
 	// Sent is how many requests agents sent in the last hour, of MaxSent.
@@ -39,8 +41,8 @@ func (s *AgentService) Status() (Status, error) {
 	s.mu.Lock()
 	defer s.mu.Unlock()
 	status := Status{
-		On: setup.On, Problem: s.problem, Port: setup.Port, Address: "http://" + addressOf(setup.Port) + Path, Last: s.last,
-		Active: []Activity{}, Listed: setup.Listed, Servers: setup.Servers, Asked: setup.Asked,
+		Enabled: setup.Enabled, On: setup.On, Problem: s.problem, Port: setup.Port, Address: "http://" + addressOf(setup.Port) + Path, Last: s.last,
+		Active: []Activity{}, Started: setup.Started, Servers: setup.Servers, Asked: setup.Asked,
 		Sent: s.limit.Sent(time.Now()), MaxSent: agentrules.MaxPerHour,
 	}
 	for _, id := range slices.Sorted(maps.Keys(s.active)) {
@@ -73,9 +75,8 @@ func (s *AgentService) restart(setup agentfile.Setup) error {
 	return err
 }
 
-// Suggested are the servers that the list starts with, for the user to see before
-// the server is first turned on.
-func (s *AgentService) Suggested() ([]string, error) {
+// suggested are the servers that the list starts with.
+func (s *AgentService) suggested() ([]string, error) {
 	library, err := s.app.Collections.List()
 	if err != nil {
 		return nil, err
@@ -87,24 +88,51 @@ func (s *AgentService) Suggested() ([]string, error) {
 	return serversOf(library, list.Environments), nil
 }
 
-// Turn turns the server on or off. The first time it is turned on, the list of
-// servers is filled with those that the saved requests use. Turning it off ends
-// every call going on.
-func (s *AgentService) Turn(on bool) error {
+// Enable makes the feature available or takes it away. It never turns the server
+// on, but disabling turns it off, which ends every call going on. The first time,
+// the key is made and the list of servers is filled with those that the saved
+// requests use, so that the user can set up an agent and change the list before
+// turning the server on.
+func (s *AgentService) Enable(enabled bool) error {
 	var suggested []string
-	if on {
+	if enabled {
 		var err error
-		if suggested, err = s.Suggested(); err != nil {
+		if suggested, err = s.suggested(); err != nil {
 			return err
 		}
 	}
 	setup, err := s.configure(func(setup *agentfile.Setup) error {
-		setup.On = on
-		if on && setup.Key == "" {
+		setup.Enabled = enabled
+		if !enabled {
+			setup.On = false
+			return nil
+		}
+		if setup.Key == "" {
 			setup.Key = agentfile.NewKey()
 		}
-		if on && !setup.Listed {
+		if !setup.Listed {
 			setup.Listed, setup.Servers = true, suggested
+		}
+		return nil
+	})
+	if err != nil {
+		return err
+	}
+	return s.restart(setup)
+}
+
+// Turn turns the server on or off, if the feature is enabled. Turning it off ends
+// every call going on.
+func (s *AgentService) Turn(on bool) error {
+	setup, err := s.configure(func(setup *agentfile.Setup) error {
+		if on && !setup.Enabled {
+			return errors.New("the MCP server is disabled; enable it in Settings, under Extensions")
+		}
+		setup.On = on
+		setup.Started = setup.Started || on
+		// The key is empty if it could not be decrypted.
+		if on && setup.Key == "" {
+			setup.Key = agentfile.NewKey()
 		}
 		return nil
 	})

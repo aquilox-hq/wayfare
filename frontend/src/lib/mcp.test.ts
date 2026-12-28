@@ -4,7 +4,7 @@ import {agentNames, agentSetups, CutOff, cutOffText, readPort, workingText} from
 
 const call = (what: string, on: string, done = 0, total = 0): Activity => ({id: 1, agent: 'Some Agent', what, on, done, total});
 const run = call('Run a collection', 'Shop', 12, 40);
-const status = (active: Activity[], last = {agent: '', at: 0}) => ({active, last}) as unknown as Status;
+const status = (active: Activity[], last = {agent: '', at: 0}) => ({on: true, active, last}) as unknown as Status;
 
 describe('workingText', () => {
     it('says what goes on, a run first', () => {
@@ -26,6 +26,8 @@ describe('cutOffText', () => {
     it('asks nothing when no agent is at work', () => {
         expect(cutOffText(status([]), CutOff.TurningOff, 5)).toBe('');
         expect(cutOffText(status([], {agent: 'Some Agent', at: 1000}), CutOff.TurningOff, 61_000)).toBe('');
+        // it was turned off a moment ago, so there is nothing left to cut off
+        expect(cutOffText({...status([], {agent: 'Some Agent', at: 1000}), on: false}, CutOff.Disabling, 2000)).toBe('');
     });
 });
 

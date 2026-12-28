@@ -19,7 +19,7 @@ func TestKeepsTheSetupWithItsKeyEncrypted(t *testing.T) {
 	if err != nil || first.On || first.Port != DefaultPort || first.Servers == nil {
 		t.Fatalf("at first: %+v, %v", first, err)
 	}
-	first.On, first.Key, first.Servers = true, NewKey(), []string{"https://a.test"}
+	first.Enabled, first.On, first.Key, first.Servers = true, true, NewKey(), []string{"https://a.test"}
 	if err := s.Save(first); err != nil {
 		t.Fatal(err)
 	}
@@ -37,6 +37,16 @@ func TestKeepsTheSetupWithItsKeyEncrypted(t *testing.T) {
 	}
 	if got, err := s.Load(); err != nil || got.Key != "" || len(got.Servers) != 1 {
 		t.Errorf("without the app's key: %+v, %v", got, err)
+	}
+}
+
+func TestADisabledServerIsNeverOn(t *testing.T) {
+	s := setupIn(t.TempDir())
+	if err := os.WriteFile(s.File, []byte(`{"version":1,"on":true}`), 0o600); err != nil {
+		t.Fatal(err)
+	}
+	if got, err := s.Load(); err != nil || got.On || got.Enabled {
+		t.Errorf("got %+v, %v", got, err)
 	}
 }
 

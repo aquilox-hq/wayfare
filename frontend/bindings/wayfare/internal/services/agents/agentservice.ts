@@ -44,6 +44,17 @@ export function Disallow(server: string): $CancellablePromise<void> {
 }
 
 /**
+ * Enable makes the feature available or takes it away. It never turns the server
+ * on, but disabling turns it off, which ends every call going on. The first time,
+ * the key is made and the list of servers is filled with those that the saved
+ * requests use, so that the user can set up an agent and change the list before
+ * turning the server on.
+ */
+export function Enable(enabled: boolean): $CancellablePromise<void> {
+    return $Call.ByID(2615665371, enabled);
+}
+
+/**
  * Key returns the key that agents send, for the setup that the user copies.
  */
 export function Key(): $CancellablePromise<string> {
@@ -79,16 +90,7 @@ export function Stop(id: number): $CancellablePromise<void> {
 }
 
 /**
- * Suggested are the servers that the list starts with, for the user to see before
- * the server is first turned on.
- */
-export function Suggested(): $CancellablePromise<string[] | null> {
-    return $Call.ByID(747898823);
-}
-
-/**
- * Turn turns the server on or off. The first time it is turned on, the list of
- * servers is filled with those that the saved requests use. Turning it off ends
+ * Turn turns the server on or off, if the feature is enabled. Turning it off ends
  * every call going on.
  */
 export function Turn(on: boolean): $CancellablePromise<void> {

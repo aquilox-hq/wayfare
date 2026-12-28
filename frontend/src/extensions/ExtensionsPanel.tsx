@@ -6,7 +6,7 @@ import {CommandLineToolPage} from "./CommandLineToolPage";
 import {loadTool, setToolError, tool, toolError, ToolState} from "./tool";
 import {loadMcp, setMcpError} from "../mcp/mcp";
 import {McpPage} from "../mcp/McpPage";
-import {McpPill} from "../mcp/McpPill";
+import {McpEnabledPill} from "../mcp/McpPill";
 import {loadThemes} from "../settings/settings";
 import {setThemeError} from "./themeActions";
 import {ThemeFilePage} from "./ThemeFilePage";
@@ -149,7 +149,7 @@ const iconOf = (row: ExtensionRow) => (!isTool(row) ? IconName.Palette : row.id 
 function RowPill(props: {row: ExtensionRow}) {
     return (
         <Choose fallback={<ThemePill row={props.row}/>}>
-            <Match when={isTool(props.row) && props.row.id === MCP_ID}><McpPill/></Match>
+            <Match when={isTool(props.row) && props.row.id === MCP_ID}><McpEnabledPill/></Match>
             <Match when={isTool(props.row)}><ToolPill/></Match>
         </Choose>
     );
