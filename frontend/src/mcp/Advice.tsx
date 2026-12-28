@@ -9,7 +9,7 @@ const openGuide = () => void Browser.OpenURL(AGENT_SAFETY).catch((error: unknown
 
 /** Opens docs/agent-safety.md, which has it all. */
 export function SafetyGuide() {
-    return <Button variant="link" onClick={openGuide}>Read the safety guide</Button>;
+    return <Button variant="link" external onClick={openGuide}>Safety guide</Button>;
 }
 
 const advice = [

@@ -62,7 +62,7 @@ export function updateView(status: Status): UpdateView {
                 text,
                 ...byHand(status.obstacle, status.version),
                 // a new download would not help a Mac app that only has to be moved
-                button: status.obstacle === Obstacle.Translocated ? undefined : {label: 'Open Releases page', action: UpdateAction.Releases},
+                button: status.obstacle === Obstacle.Translocated ? undefined : {label: 'Releases page', action: UpdateAction.Releases},
             };
         }
         case State.Downloading:

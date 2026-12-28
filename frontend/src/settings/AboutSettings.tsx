@@ -1,8 +1,8 @@
 import {Browser, System} from "@wailsio/runtime";
 import {createSignal, For, onSettled, Show} from "solid-js";
-import {ActionRow, Bar, ErrorText, Icon, IconName, ListRowButton, Logo, PageSection, Segmented, Text} from "../design-system";
+import {ActionRow, Bar, ErrorText, Icon, IconName, ListRowButton, Logo, Segmented, Text} from "../design-system";
 import {failedWith} from "../lib/errors";
-import {AGENT_SAFETY, CLI_GUIDE, LICENSE, MCP_GUIDE, PRIVACY_POLICY, RELEASES, REPORT_PROBLEM, SCRIPTS_GUIDE, SOURCE, WEBSITE} from "../lib/links";
+import {PRIVACY_POLICY, RELEASES, REPORT_PROBLEM, SOURCE, WEBSITE} from "../lib/links";
 import {systemText} from "../lib/system";
 import {changeChannel, channelLocked, getsUpdates} from "../updates/updates";
 import {UpdateStatus} from "../updates/UpdateStatus";
@@ -15,23 +15,12 @@ const channels = {Stable: Channel.Stable, Beta: Channel.Beta};
 type ChannelName = keyof typeof channels;
 const channelNames = Object.keys(channels) as ChannelName[];
 
-const sections = [
-    {title: 'Privacy and safety', links: [
-        {label: 'Privacy policy', url: PRIVACY_POLICY},
-        {label: 'What AI agents can and cannot do', url: AGENT_SAFETY},
-        {label: 'License', url: LICENSE},
-    ]},
-    {title: 'Guides', links: [
-        {label: 'Write scripts', url: SCRIPTS_GUIDE},
-        {label: 'Let an AI agent use Wayfare', url: MCP_GUIDE},
-        {label: 'Run collections from the command line', url: CLI_GUIDE},
-    ]},
-    {title: 'Wayfare', links: [
-        {label: 'Website', url: WEBSITE},
-        {label: 'Release notes', url: RELEASES},
-        {label: 'Source code', url: SOURCE},
-        {label: 'Report a problem', url: REPORT_PROBLEM},
-    ]},
+const links = [
+    {label: 'Website', url: WEBSITE},
+    {label: 'Release notes', url: RELEASES},
+    {label: 'Privacy policy', url: PRIVACY_POLICY},
+    {label: 'Source code', url: SOURCE},
+    {label: 'Report a problem', url: REPORT_PROBLEM},
 ];
 
 /** What this copy of the app is, whether it is up to date, and its pages on the web. */
@@ -91,24 +80,20 @@ export function AboutSettings() {
                     />
                 </Show>
             </Bar>
-            <For each={sections}>
-                {(section) => (
-                    <PageSection title={section.title}>
-                        {/* wider than the text by a row's padding, so that the labels line up with the rest */}
-                        <div class="-mx-3 flex flex-col">
-                            <For each={section.links}>
-                                {(link) => (
-                                    <ListRowButton size="item" class="flex items-center justify-between" onClick={() => void open(link.url)}>
-                                        {link.label}
-                                        <Icon name={IconName.ArrowOut} size="sm"/>
-                                    </ListRowButton>
-                                )}
-                            </For>
-                        </div>
-                    </PageSection>
-                )}
-            </For>
-            <Show when={error()}><ErrorText>{error()}</ErrorText></Show>
+            <Bar edge="top" class="flex flex-col gap-2 pt-2">
+                {/* wider than the text by a row's padding, so that the labels line up with the rest */}
+                <div class="-mx-3 flex flex-col">
+                    <For each={links}>
+                        {(link) => (
+                            <ListRowButton size="item" class="flex items-center justify-between" onClick={() => void open(link.url)}>
+                                {link.label}
+                                <Icon name={IconName.ArrowOut} size="sm"/>
+                            </ListRowButton>
+                        )}
+                    </For>
+                </div>
+                <Show when={error()}><ErrorText>{error()}</ErrorText></Show>
+            </Bar>
         </div>
     );
 }

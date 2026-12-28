@@ -11,4 +11,6 @@ export type ButtonProps = JSX.ButtonHTMLAttributes<HTMLButtonElement> & {
     size?: 'icon' | 'tool' | 'xs' | 'sm' | 'md';
     /** The label in the regular weight, where bold would be heavy beside its neighbours. */
     regular?: boolean;
+    /** It opens a page in the browser, which an arrow after the label says. */
+    external?: boolean;
 };
