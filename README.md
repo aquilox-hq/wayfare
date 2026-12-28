@@ -11,7 +11,7 @@ A desktop API client for macOS, Windows and Linux, built with Go and [Wails v3](
 - See status, size, a timing breakdown, headers, cookies and the body.
 - Save requests in collections and folders, one YAML file each. Changes made outside the app, such as by `git pull`, show when you return to its window.
 - Fill `{{variables}}` from environments, with secret values hidden on screen and left out of exports. Mark one as protected, such as production, and the Send button turns red and names it while it is in use.
-- Write scripts that run before a request and test its response (`wa.*`, with `pm.*` so Postman's work too).
+- Write scripts that run before a request and test its response (`wa.*`, with `pm.*` so Postman's work too). [Write scripts](docs/scripts.md) teaches them by example.
 - Run a folder or a whole collection in order as a **Normal test**: variables carry from one request to the next, with a live log, a results page, and Test history that keeps the last 50 runs and exports a run as JSON or JUnit.
 - Run a saved collection in a pipeline with the command `wayfare-cli`, whose exit code says whether its tests passed (see [Run in CI](#run-in-ci)).
 - Look back at what you sent, and see each send as it went on the wire in the console.

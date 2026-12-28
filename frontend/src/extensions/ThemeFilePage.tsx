@@ -1,11 +1,15 @@
+import {Browser} from "@wailsio/runtime";
 import {createSignal, Show} from "solid-js";
 import {ThemeService, type Checked} from "../../bindings/wayfare/internal/services/themes";
 import {Button, DropZone, ErrorText, Text} from "../design-system";
 import {failedWith} from "../lib/errors";
+import {THEME_GUIDE} from "../lib/links";
 import {installThemeFile, setThemeError, themeBusy, themeError} from "./themeActions";
 
 // as Go refuses it too, but before all of the file is read
 const MAX_THEME = 256 * 1024;
+
+const openGuide = () => void Browser.OpenURL(THEME_GUIDE).catch((error: unknown) => setThemeError(failedWith('Could not open the guide.', error)));
 
 /** Install a theme from a file: drop it or choose one, and say so before it replaces another. */
 export function ThemeFilePage(props: {onInstalled: (id: string) => void}) {
@@ -34,7 +38,10 @@ export function ThemeFilePage(props: {onInstalled: (id: string) => void}) {
 
     return (
         <div class="flex w-full flex-col gap-3">
-            <Text as="h3" variant="subtitle">Install a theme from a file</Text>
+            <div class="flex items-center justify-between gap-4">
+                <Text as="h3" variant="subtitle">Install a theme from a file</Text>
+                <Button variant="link" onClick={openGuide}>How to make a theme</Button>
+            </div>
             <Text as="p" variant="small" tone="muted">A theme changes only the colours of Wayfare. It cannot run anything.</Text>
             <DropZone
                 disabled={themeBusy()}
