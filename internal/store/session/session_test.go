@@ -29,10 +29,10 @@ func TestAFileThatCannotBeReadIsSetAside(t *testing.T) {
 		if err := os.WriteFile(s.Path, []byte(content), 0o600); err != nil {
 			t.Fatal(err)
 		}
-		if _, err := s.Load(); err == nil || !strings.Contains(err.Error(), unreadable+extension) {
+		if _, err := s.Load(); err == nil || !strings.Contains(err.Error(), "session-unreadable.json") {
 			t.Errorf("%s: got %v", content, err)
 		}
-		if kept, err := os.ReadFile(filepath.Join(dir, unreadable+extension)); err != nil || string(kept) != content {
+		if kept, err := os.ReadFile(filepath.Join(dir, "session-unreadable.json")); err != nil || string(kept) != content {
 			t.Errorf("%s: kept %q, %v", content, kept, err)
 		}
 		if _, err := s.Load(); err != nil {

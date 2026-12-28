@@ -173,6 +173,32 @@ func TestKeepsOnlyRealChangesAndTheNewest(t *testing.T) {
 	}
 }
 
+func TestADamagedChangeIsSetAside(t *testing.T) {
+	d := newDesk(t)
+	scope := []string{"collections/Shop"}
+	put := func(text string) error {
+		return d.do(Change{Scope: scope}, func() error { d.put("collections/Shop/a.yaml", text); return nil })
+	}
+	d.must(put("one"))
+	d.must(put("two"))
+	d.put("agent-changes/2.json", "{")
+	if err := put("three"); err == nil || !strings.Contains(err.Error(), "2-unreadable.json") {
+		t.Errorf("it is not said: %v", err)
+	}
+	if data, err := os.ReadFile(filepath.Join(d.Dir, "2-unreadable.json")); err != nil || string(data) != "{" {
+		t.Errorf("it was not kept: %s, %v", data, err)
+	}
+	d.must(put("three"))
+	d.put("agent-changes/1.json", "{")
+	if list, err := d.List(); err == nil || len(list) != 1 {
+		t.Errorf("the others are not listed: %+v, %v", list, err)
+	}
+	if list, err := d.List(); err != nil || len(list) != 1 {
+		t.Errorf("listed again: %+v, %v", list, err)
+	}
+	d.must(d.undo(2))
+}
+
 func TestAChangeCutShortCanBeUndone(t *testing.T) {
 	d := newDesk(t)
 	before := d.all()

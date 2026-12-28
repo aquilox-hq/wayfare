@@ -5,6 +5,7 @@ import (
 	"path/filepath"
 	"strings"
 	"testing"
+	"time"
 
 	"wayfare/internal/core/cookies"
 	"wayfare/internal/services/history"
@@ -68,6 +69,26 @@ func TestHistoryFollowsARenamedCollection(t *testing.T) {
 	}
 	if entries(t, s, next) != 0 {
 		t.Error("the history outlived its collection")
+	}
+}
+
+func TestNothingChangesASignInDuringAnUndo(t *testing.T) {
+	s := kept(t, filepath.Join(t.TempDir(), "runs"))
+	set := make(chan error, 1)
+	if err := s.Alone(func() error {
+		go func() { set <- s.SetSignIn("First", storage.SignIn{Auth: storage.AuthNone}) }()
+		select {
+		case err := <-set:
+			t.Errorf("it did not wait: %v", err)
+			set <- err
+		case <-time.After(50 * time.Millisecond):
+		}
+		return nil
+	}); err != nil {
+		t.Fatal(err)
+	}
+	if err := <-set; err != nil {
+		t.Error(err)
 	}
 }
 

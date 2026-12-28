@@ -8,7 +8,6 @@ import (
 	"errors"
 	"net"
 	"net/http"
-	"net/url"
 	"strconv"
 	"strings"
 
@@ -36,8 +35,8 @@ func (s *AgentService) handler() http.Handler {
 	mux.Handle(Path, calls)
 	return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		// Only a browser sends an Origin, and no web page may use the server, even
-		// one that has the key.
-		if origin := r.Header.Get("Origin"); origin != "" && !fromHere(origin) {
+		// one that has the key or that comes from this computer.
+		if r.Header.Get("Origin") != "" {
 			http.Error(w, "Web pages cannot use Wayfare.", http.StatusForbidden)
 			return
 		}
@@ -47,16 +46,6 @@ func (s *AgentService) handler() http.Handler {
 		}
 		mux.ServeHTTP(w, r)
 	})
-}
-
-// fromHere says whether an Origin is this computer.
-func fromHere(origin string) bool {
-	u, err := url.Parse(origin)
-	if err != nil {
-		return false
-	}
-	ip := net.ParseIP(u.Hostname())
-	return u.Hostname() == "localhost" || ip != nil && ip.IsLoopback()
 }
 
 func (s *AgentService) hasKey(r *http.Request) bool {

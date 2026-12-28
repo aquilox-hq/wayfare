@@ -219,14 +219,15 @@ func TestOnlyTheKeyOpensTheDoor(t *testing.T) {
 		edit func(*http.Request)
 		want int
 	}{
-		"no key":           {func(r *http.Request) { r.Header.Del("Authorization") }, http.StatusUnauthorized},
-		"a wrong key":      {func(r *http.Request) { r.Header.Set("Authorization", "Bearer "+key+"x") }, http.StatusUnauthorized},
-		"an empty key":     {func(r *http.Request) { r.Header.Set("Authorization", "Bearer ") }, http.StatusUnauthorized},
-		"another scheme":   {func(r *http.Request) { r.Header.Set("Authorization", key) }, http.StatusUnauthorized},
-		"a web page":       {func(r *http.Request) { r.Header.Set("Origin", "https://evil.test") }, http.StatusForbidden},
-		"a hidden origin":  {func(r *http.Request) { r.Header.Set("Origin", "null") }, http.StatusForbidden},
-		"a foreign name":   {func(r *http.Request) { r.Host = "evil.test" }, http.StatusForbidden},
-		"the key and more": {func(r *http.Request) { r.Header.Set("Origin", "http://localhost:3000") }, http.StatusOK},
+		"no key":          {func(r *http.Request) { r.Header.Del("Authorization") }, http.StatusUnauthorized},
+		"a wrong key":     {func(r *http.Request) { r.Header.Set("Authorization", "Bearer "+key+"x") }, http.StatusUnauthorized},
+		"an empty key":    {func(r *http.Request) { r.Header.Set("Authorization", "Bearer ") }, http.StatusUnauthorized},
+		"another scheme":  {func(r *http.Request) { r.Header.Set("Authorization", key) }, http.StatusUnauthorized},
+		"a web page":      {func(r *http.Request) { r.Header.Set("Origin", "https://evil.test") }, http.StatusForbidden},
+		"a hidden origin": {func(r *http.Request) { r.Header.Set("Origin", "null") }, http.StatusForbidden},
+		"a foreign name":  {func(r *http.Request) { r.Host = "evil.test" }, http.StatusForbidden},
+		"a local page":    {func(r *http.Request) { r.Header.Set("Origin", "http://localhost:3000") }, http.StatusForbidden},
+		"the key":         {func(*http.Request) {}, http.StatusOK},
 	} {
 		if got := post(test.edit); got != test.want {
 			t.Errorf("%s: got %d, want %d", name, got, test.want)

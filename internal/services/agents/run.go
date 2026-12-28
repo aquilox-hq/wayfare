@@ -97,12 +97,12 @@ func (s *AgentService) runCollection(ctx context.Context, c *call, in runIn) (ra
 	if err != nil {
 		return ranOut{}, err
 	}
-	in.Iterations = max(in.Iterations, 1)
-	// Each factor is checked first, so that their product cannot overflow.
-	if in.Iterations > runner.MaxSends || in.Iterations*len(items) > runner.MaxSends {
-		return ranOut{}, fmt.Errorf("a run sends at most %d requests", runner.MaxSends)
+	plan := runs.RunPlan{Items: items, Iterations: max(in.Iterations, 1), Delay: in.Delay, StopOnFailure: in.StopOnFailure}
+	// Checked before it is counted, as a plan that is refused sends nothing.
+	if err := plan.Check(); err != nil {
+		return ranOut{}, err
 	}
-	total := in.Iterations * len(items)
+	total := plan.Iterations * len(items)
 	known, err := s.secrets()
 	if err != nil {
 		return ranOut{}, err
@@ -112,9 +112,13 @@ func (s *AgentService) runCollection(ctx context.Context, c *call, in runIn) (ra
 	if err != nil {
 		return ranOut{}, err
 	}
-	if err := s.limit.Take(time.Now(), total); err != nil {
+	// All of the run is counted before it starts, so that the limit does not cut it
+	// off in the middle. What it did not send is given back.
+	counted, sent := time.Now(), 0
+	if err := s.limit.Take(counted, total); err != nil {
 		return ranOut{}, err
 	}
+	defer func() { s.limit.GiveBack(counted, total-sent) }()
 
 	c.progress(ctx, 0, total, "Starting") // So that it is known as a run from the start.
 
@@ -131,6 +135,7 @@ func (s *AgentService) runCollection(ctx context.Context, c *call, in runIn) (ra
 	report := func(step runner.Step) {
 		if step.State == runner.Sending {
 			at = time.Now()
+			sent++
 			return
 		}
 		if step.State == runner.NotRun {
@@ -144,14 +149,13 @@ func (s *AgentService) runCollection(ctx context.Context, c *call, in runIn) (ra
 		if step.Outcome == nil {
 			return
 		}
-		sent := sending.Sent(*step.Outcome)
-		s.remember(append(carriedBy(sent.Response.Hops), setBy(sent, env)...))
-		entry := historylog.Entry{At: at.UnixMilli(), Request: items[step.Index].Request, Status: sent.Response.Status, Duration: sent.Response.Duration}
+		result := sending.Sent(*step.Outcome)
+		s.remember(append(carriedBy(result.Response.Hops), setBy(result, env)...))
+		entry := historylog.Entry{At: at.UnixMilli(), Request: items[step.Index].Request, Status: result.Response.Status, Duration: result.Response.Duration}
 		if err := s.app.History.Add(collection.Name, entry); err != nil && recording == nil {
 			recording = err
 		}
 	}
-	plan := runs.RunPlan{Items: items, Iterations: in.Iterations, Delay: in.Delay, StopOnFailure: in.StopOnFailure}
 	// The screen numbers its runs from 1, so those of agents are below 0.
 	finished, err := s.app.Runs.StartFor(requests.ByAgent(ctx, c.agent), -c.id, in.Folder, plan, with, s.allow, report)
 	if err != nil {

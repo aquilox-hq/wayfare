@@ -7,7 +7,10 @@ import (
 	"crypto/sha256"
 	"encoding/hex"
 	"errors"
+	"fmt"
 	"os"
+	"path"
+	"strings"
 )
 
 // OpenFolder opens dir, creating it if it is missing, so that only the user
@@ -31,6 +34,21 @@ func Write(root *os.Root, name string, data []byte) error {
 		return errors.Join(err, root.Remove(temp))
 	}
 	return nil
+}
+
+// SetAside gives a file that cannot be read another name, so that it is neither in
+// the way nor written over: "session.json" becomes "session-unreadable.json", or a
+// free name like it. It returns that name.
+func SetAside(root *os.Root, name string) (string, error) {
+	extension := path.Ext(name)
+	free, err := FreeName(root, ".", strings.TrimSuffix(name, extension)+"-unreadable", extension)
+	if err != nil {
+		return "", err
+	}
+	if err := root.Rename(name, free+extension); err != nil {
+		return "", fmt.Errorf("set aside %s: %w", name, err)
+	}
+	return free + extension, nil
 }
 
 // Fingerprint tells one content of a file from another: its SHA-256.

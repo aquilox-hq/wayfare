@@ -304,6 +304,21 @@ func (s Store) Create(collection, folder string, r Request) (Saved, error) {
 	return savedAt(at, r), write(root, at, r)
 }
 
+// Get reads a saved request as it is on disk now.
+func (s Store) Get(at string) (Saved, error) {
+	root, err := s.open()
+	if err != nil {
+		return Saved{}, err
+	}
+	defer root.Close()
+
+	r, err := load(root, at)
+	if err != nil {
+		return Saved{}, fmt.Errorf("%s: %w", at, err)
+	}
+	return savedAt(at, r), nil
+}
+
 // Update writes over a saved request, keeping its name and its place.
 func (s Store) Update(at string, r Request) (Saved, error) {
 	root, err := s.open()

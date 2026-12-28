@@ -57,6 +57,16 @@ type RunPlan struct {
 	StopOnFailure bool      `json:"stopOnFailure"`
 }
 
+// Check says what is wrong with a plan, or nil.
+func (p RunPlan) Check() error {
+	return p.with(requests.SendOptions{}).Check()
+}
+
+// with returns the plan as the runner takes it.
+func (p RunPlan) with(options requests.SendOptions) runner.Plan {
+	return runner.Plan{Items: itemsOf(p.Items, options), Iterations: p.Iterations, Delay: p.Delay, StopOnFailure: p.StopOnFailure}
+}
+
 // itemsOf returns the items as the runner takes them.
 func itemsOf(items []RunItem, options requests.SendOptions) []runner.Item {
 	all := make([]runner.Item, len(items))
@@ -128,10 +138,7 @@ func (s *RunService) push(step RunStep) {
 // Stop, the answer is still returned. id is the frontend's name for the run,
 // for Pause and Resume.
 func (s *RunService) Start(ctx context.Context, id int, folder string, plan RunPlan, options RunOptions) (Finished, error) {
-	return s.start(ctx, id, folder, runner.Plan{
-		Items:      itemsOf(plan.Items, options.Send),
-		Iterations: plan.Iterations, Delay: plan.Delay, StopOnFailure: plan.StopOnFailure,
-	}, options)
+	return s.start(ctx, id, folder, plan.with(options.Send), options)
 }
 
 // StartFor is Start for an agent instead of the screen: allow is asked before each
@@ -140,13 +147,11 @@ func (s *RunService) Start(ctx context.Context, id int, folder string, plan RunP
 //
 //wails:ignore
 func (s *RunService) StartFor(ctx context.Context, id int, folder string, plan RunPlan, options RunOptions, allow func(*url.URL) error, report func(runner.Step)) (Finished, error) {
-	items := itemsOf(plan.Items, options.Send)
-	for i := range items {
-		items[i].Request.Allow = allow
+	whole := plan.with(options.Send)
+	for i := range whole.Items {
+		whole.Items[i].Request.Allow = allow
 	}
-	return s.run(ctx, id, folder, runner.Plan{
-		Items: items, Iterations: plan.Iterations, Delay: plan.Delay, StopOnFailure: plan.StopOnFailure,
-	}, options, func(step RunStep) { report(step.Step) })
+	return s.run(ctx, id, folder, whole, options, func(step RunStep) { report(step.Step) })
 }
 
 func (s *RunService) start(ctx context.Context, id int, folder string, plan runner.Plan, options RunOptions) (Finished, error) {

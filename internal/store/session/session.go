@@ -7,20 +7,12 @@ import (
 	"errors"
 	"fmt"
 	"io/fs"
-	"os"
 	"path/filepath"
 
 	"wayfare/internal/store/diskfile"
 )
 
 const version = 1
-
-// unreadable and extension name a file that cannot be read, once it is set aside
-// so that the next save does not write over it.
-const (
-	unreadable = "session-unreadable"
-	extension  = ".json"
-)
 
 // Tab is one open request that is saved. What is not saved is never kept here.
 type Tab struct {
@@ -68,7 +60,7 @@ func (s Store) Load() (Session, error) {
 		err = fmt.Errorf("version %d of the file is not known", kept.Version)
 	}
 	if err != nil {
-		aside, asideErr := setAside(root, name)
+		aside, asideErr := diskfile.SetAside(root, name)
 		if asideErr != nil {
 			return empty, errors.Join(fmt.Errorf("read the open tabs: %w", err), asideErr)
 		}
@@ -88,24 +80,11 @@ func (s Store) SetAside() error {
 		return fmt.Errorf("open the folder of the open tabs: %w", err)
 	}
 	defer root.Close()
-	_, err = setAside(root, filepath.Base(s.Path))
+	_, err = diskfile.SetAside(root, filepath.Base(s.Path))
 	if errors.Is(err, fs.ErrNotExist) {
 		return nil
 	}
 	return err
-}
-
-// setAside renames the file to a name that is free, so that one set aside
-// before is kept too, and returns that name.
-func setAside(root *os.Root, name string) (string, error) {
-	free, err := diskfile.FreeName(root, ".", unreadable, extension)
-	if err != nil {
-		return "", err
-	}
-	if err := root.Rename(name, free+extension); err != nil {
-		return "", fmt.Errorf("set aside %s: %w", name, err)
-	}
-	return free + extension, nil
 }
 
 // Save writes the session.
