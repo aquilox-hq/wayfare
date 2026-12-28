@@ -33,7 +33,7 @@ Put .not before a check for the opposite.
 
 wa.environment, wa.collectionVariables and wa.globals each have get(name), set(name, value), has(name), unset(name).
 wa.variables.set(name, value) lasts for one send; wa.variables.get(name) looks in all of them.
-wa.environment.set needs an environment, and saves the value in it. The others last until Wayfare closes.
+wa.environment.set needs an environment, and saves the value in it. In a run, the value is there for the next requests, but it is saved only if run_collection is given keepVariables. The others last until Wayfare closes.
 A request uses a variable as {{name}}.
 
 Keep the token of a login for the next requests, in the login's testsScript:

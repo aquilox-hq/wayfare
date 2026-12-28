@@ -6,6 +6,7 @@ package agents
 import (
 	"errors"
 	"fmt"
+	"net/url"
 	"slices"
 	"strings"
 
@@ -151,6 +152,33 @@ func (e *editor) signIn(was storage.SignIn, now signIn) storage.SignIn {
 	return out
 }
 
+// paramsBeside turns on the parameters that were off and that a new URL holds, so
+// that none is there twice. One that is on is kept only for its description, as
+// its value is in the URL.
+func paramsBeside(address string, params []storage.Row) []storage.Row {
+	address, _, _ = strings.Cut(address, "#")
+	_, query, _ := strings.Cut(address, "?")
+	sent := map[string]bool{}
+	for part := range strings.SplitSeq(query, "&") {
+		name, _, _ := strings.Cut(part, "=")
+		if plain, err := url.QueryUnescape(name); err == nil {
+			name = plain
+		}
+		sent[name] = true
+	}
+	var out []storage.Row
+	for _, p := range params {
+		if p.Off && sent[p.Key] {
+			if p.Description == "" {
+				continue
+			}
+			p.Off = false
+		}
+		out = append(out, p)
+	}
+	return out
+}
+
 // apply returns a request with the changes of an agent. The zero request is a new
 // one.
 func (e edit) apply(r storage.Request, mask agentrules.Mask) (storage.Request, error) {
@@ -160,6 +188,9 @@ func (e edit) apply(r storage.Request, mask agentrules.Mask) (storage.Request, e
 	to := editor{mask: mask}
 	r.Name = to.text("the name", r.Name, e.Name)
 	r.URL = to.text("the URL", r.URL, e.URL)
+	if e.URL != nil {
+		r.Params = paramsBeside(r.URL, r.Params)
+	}
 	if e.Method != nil {
 		r.Method = strings.ToUpper(strings.TrimSpace(*e.Method))
 		if r.Method == "" {

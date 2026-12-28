@@ -48,3 +48,6 @@ export function ago(at: number, now = Date.now()) {
     if (day === 'Today') return `${Math.floor(past / HOUR)} h ago`;
     return day === 'Yesterday' ? 'yesterday' : `on ${day}`;
 }
+
+/** A text with a capital at its start, as it is to stand first. */
+export const raised = (text: string) => text.charAt(0).toUpperCase() + text.slice(1);

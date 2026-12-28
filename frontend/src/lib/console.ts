@@ -81,11 +81,20 @@ export function isError(row: ConsoleRow): boolean {
     }
 }
 
+// what Go calls an agent that does not say its name (activity.go)
+const UNNAMED_AGENT = 'an agent';
+
+/** Who sent a request, for its row: an agent, by its name if it gave one. Empty for the user. */
+export function sentBy(agent: string): string {
+    if (!agent) return '';
+    return agent === UNNAMED_AGENT ? 'Sent via MCP' : `Sent by ${agent}`;
+}
+
 /** The words of a row that a filter's text is looked for in. */
 function wordsOf(row: ConsoleRow): string {
     if (row.kind !== RowKind.Request) return row.text;
     const {method, url, response, agent} = row.entry;
-    return `${agent} ${method} ${url} ${response.failure?.title ?? response.line}`;
+    return `${sentBy(agent)} ${method} ${url} ${response.failure?.title ?? response.line}`;
 }
 
 /** Whether a row is shown under a filter and its text, which is looked for in any case. */

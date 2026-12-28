@@ -274,7 +274,7 @@ Where something is kept, as a trail above it: collection › folder › request,
 
 - A 20px row of `small` text in `text-faint`, with a 12px caret `Icon` between steps. The last step is the current one: `text-foreground`, marked `aria-current="page"`.
 - Places are at most 160px wide and the last step takes what is left, so a long name is cut short before the places are.
-- A `note` says something of the last step, after it and a `·`, in the same `text-faint`: who last modified the request, and when. It is cut short before any name is, and its tooltip holds it whole.
+- A `note` says something of the last step. It is a group of its own, so that it does not read as part of the name: 12px after it, a 1px `border-strong` line 14px high, 12px more, a 12px clock, and the text in the same `text-faint`. It ends with the part that counts, semibold in `text-muted`: "Last modified · **Just now**", or "Last modified by" and the name of an agent. It is cut short before any name is, and its tooltip holds it whole.
 - Give it `steps`; where it sits (padding, its ground) comes from `class`. The request tabs and the runner tab both use it.
 
 ### Checkbox
@@ -432,7 +432,7 @@ The Body's Binary type is a box that fills the panel: a `border` edge, `radius-m
 
 ### Sidebar
 
-Boxed `Tabs` at the top, 34px like the request tabs beside them, pick between the collection's saved requests and its history. History rows are like saved-request rows: method, path in `type-code-sm`, then the status as a number (or "Failed") in its status colour, under a day heading that folds it away, with the same arrow as a folder.
+Boxed `Tabs` at the top, 34px like the request tabs beside them, pick between the collection's saved requests and its history. History rows are like saved-request rows: method, path in `type-code-sm`, then the status as a number (or "Failed") in its status colour, under a day heading that folds it away, with the same arrow as a folder. Above them, a `row` with the clock icon, Test history, opens the kept runs of the collection.
 
 ### Command palette
 
@@ -635,7 +635,7 @@ The Theme setting: System, Dark and Light, each a 150×95px miniature of Wayfare
 
 ### Separator and Divided
 
-- `Separator` is one hairline between items: across a column, or `vertical` between items in a row, in `border`, or `border-strong` (`strong`) between controls, such as Test history and Export beside a runner's breadcrumb (14px high). It is hidden from screen readers.
+- `Separator` is one hairline between items: across a column, or `vertical` between items in a row, in `border`, or `border-strong` (`strong`) between controls, such as Test history and Export beside a runner's breadcrumb (`short`: 14px high, in the middle of the row). It is hidden from screen readers.
 - `Divided` puts a `border` hairline between each of its children, edge to edge: the Tests tab's sections, a run's failures, the Settings panels, a runner's list of requests.
 
 ### IconBadge

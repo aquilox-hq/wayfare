@@ -4,7 +4,7 @@ import {Kind} from "../../bindings/wayfare/internal/core/bodytools";
 import {Level} from "../../bindings/wayfare/internal/core/script";
 import type {Failure} from "../../bindings/wayfare/internal/core/engine";
 import {Card, CodeEditor, CountChip, Disclosure, MethodTag, rowMark, Separator, Text} from "../design-system";
-import {bodyType, byteLength, type ConsoleRow, cutNote, type Entry, exchanges, isCut, LEVEL_TONES, logTime, type Message, RowKind} from "../lib/console";
+import {bodyType, byteLength, type ConsoleRow, cutNote, type Entry, exchanges, isCut, LEVEL_TONES, logTime, type Message, RowKind, sentBy} from "../lib/console";
 import {formatSize, formatTime, statusVariant} from "../lib/format";
 import type {Method} from "../lib/method";
 import {layOut} from "../lib/pretty";
@@ -79,7 +79,7 @@ function RequestRow(props: {entry: Entry; open: boolean; onToggle: () => void}) 
                     </span>
                 </Disclosure>
                 <Show when={props.entry.agent}>
-                    <Text variant="code-dense" tone="info" class="max-w-40 flex-none truncate" title={`Sent by ${props.entry.agent}`}>by {props.entry.agent}</Text>
+                    <Text variant="code-dense" tone="info" class="max-w-40 flex-none truncate" title={sentBy(props.entry.agent)}>{sentBy(props.entry.agent)}</Text>
                 </Show>
                 <TestsChip entry={props.entry}/>
                 <Show

@@ -2,7 +2,7 @@ import {describe, expect, it} from 'vitest';
 import {Kind} from '../../bindings/wayfare/internal/core/bodytools';
 import {FailureKind, type Hop} from '../../bindings/wayfare/internal/core/engine';
 import {Level} from '../../bindings/wayfare/internal/core/script';
-import {appendEntry, byteLength, ConsoleFilter, bodyType, cutNote, type Entry, exchanges, isCut, isError, keeps, LEVEL_TONES, logTime, messageText, RowKind, rowsOf, Script} from './console';
+import {appendEntry, byteLength, ConsoleFilter, bodyType, cutNote, type Entry, exchanges, isCut, isError, keeps, LEVEL_TONES, logTime, messageText, RowKind, rowsOf, Script, sentBy} from './console';
 
 const hop: Hop = {
     method: 'POST',
@@ -87,6 +87,19 @@ describe('keeps', () => {
     it('counts a script’s error as an error', () => {
         const [row] = rowsOf(entry(3, {testsError: 'x'})).filter((r) => r.kind === RowKind.ScriptError);
         expect(isError(row)).toBe(true);
+    });
+});
+
+describe('sentBy', () => {
+    it('names the agent, or only says how it was sent if it gave no name', () => {
+        expect(sentBy('Some Agent')).toBe('Sent by Some Agent');
+        expect(sentBy('an agent')).toBe('Sent via MCP');
+        expect(sentBy('')).toBe('');
+    });
+
+    it('is found by a filter', () => {
+        const [row] = rowsOf(entry(1, {agent: 'Some Agent'}));
+        expect(keeps(row, ConsoleFilter.All, 'sent by some')).toBe(true);
     });
 });
 

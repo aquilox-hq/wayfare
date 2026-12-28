@@ -1,5 +1,5 @@
 import {For, Show} from "solid-js";
-import {Button, EmptyState, Input, Text} from "../design-system";
+import {Button, EmptyState, Hint, Input, Text} from "../design-system";
 import {createKeepingFocus} from "../extensions/keepFocus";
 import {PageSection} from "../extensions/PageSection";
 import {allowMoreSends, allowServer, mcp, removeServer} from "./mcp";
@@ -25,7 +25,7 @@ export function ServersPanel(props: {shown: boolean}) {
             <Show when={asked().length}>
                 <section class="flex flex-col gap-2">
                     <Text as="h4" variant="label" tone="warning">Asked for</Text>
-                    <Text as="p" tone="muted">Agents wanted to send to these, and were refused. Allow only a server that you know: an agent can be misled by what it reads.</Text>
+                    <Text as="p" tone="muted">Agents want to send to these, and may not yet. Allow only a server that you know: an agent can be misled by what it reads.</Text>
                     <ul class="flex flex-col gap-2">
                         <For each={asked()}>
                             {(server) => (
@@ -42,7 +42,6 @@ export function ServersPanel(props: {shown: boolean}) {
 
             <section class="flex flex-col gap-2">
                 <Text as="h4" variant="label" tone="muted">Agents may send to</Text>
-                <Text as="p" tone="muted">Any other server is refused, and so is one named in a protected environment, even if it is here. localhost is this computer.</Text>
                 <Show when={servers().length} fallback={<EmptyState>No servers, so agents cannot send anything.</EmptyState>}>
                     <ul class="flex flex-col gap-2">
                         <For each={servers()}>
@@ -59,6 +58,7 @@ export function ServersPanel(props: {shown: boolean}) {
                     <Input ref={(el: HTMLInputElement) => { field = el; }} class="min-w-0 flex-1" aria-label="Server to allow" placeholder="https://api.example.com"/>
                     <Button type="submit" class="flex-none">Allow</Button>
                 </form>
+                <Hint>Any other server is refused, and so is one named in a protected environment, even if it is here. localhost is this computer.</Hint>
             </section>
 
             <PageSection title="Limit">

@@ -19,7 +19,7 @@ const (
 	ChangedEvent = "mcp:changed"
 	// longestName is how much of an agent's name is shown.
 	longestName = 40
-	// noName is an agent that does not say what it is.
+	// noName is an agent that does not say what it is. The console knows it (`sentBy` in lib/console.ts).
 	noName = "an agent"
 )
 

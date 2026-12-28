@@ -4,6 +4,8 @@ Wayfare has a server for AI agents. With it, an agent can use Wayfare as you do:
 
 An agent works without asking you at each step, and it can be misled by a text it reads. So the limits below are in Wayfare itself, not in the agent. Wayfare checks them on every call, and no tool can change them. Only you can.
 
+[Let an AI agent use Wayfare](mcp.md) says how to set one up and give it a job. This guide is about what it can and cannot do.
+
 Turn it on in Settings → Extensions → MCP server. While it is on, it has a row in the sidebar, which opens its dialog: there you see what agents do and stop them, copy the setup for a new one, choose the servers, and undo changes.
 
 - [Before you turn it on](#before-you-turn-it-on)

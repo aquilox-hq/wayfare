@@ -25,7 +25,7 @@ export function McpPage(props: {shown: boolean}) {
     });
     createEffect(() => props.shown, () => cutOff.forget());
 
-    const open = () => {
+    const manage = () => {
         closeSettings();
         openMcp();
     };
@@ -42,7 +42,7 @@ export function McpPage(props: {shown: boolean}) {
                     <Text as="p" variant="small" tone="muted">Lets AI agents use Wayfare.</Text>
                 </div>
                 <Show when={mcp()?.on}>
-                    <Button size="sm" variant="primary" class="flex-none" onClick={open}>Open</Button>
+                    <Button size="sm" variant="primary" class="flex-none" onClick={manage}>Manage</Button>
                 </Show>
                 <McpSwitch cutOff={cutOff}/>
             </div>
@@ -50,7 +50,7 @@ export function McpPage(props: {shown: boolean}) {
             <Show when={mcpError()}><ErrorText>{mcpError()}</ErrorText></Show>
             <Show when={mcp()?.on && mcp()?.problem}><ErrorText>{errorSentence(mcp()!.problem)}</ErrorText></Show>
             <Show when={mcp()?.on && !mcp()?.problem}>
-                <Text as="p" tone="muted">It is on, and has a row in the sidebar. Open it to set up an agent.</Text>
+                <Text as="p" tone="muted">It is on, and has a row in the sidebar. Press Manage to set up an agent.</Text>
             </Show>
 
             <Show when={first()}>
