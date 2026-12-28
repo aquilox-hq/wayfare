@@ -157,6 +157,14 @@ func (k *kit) environment(name string, protected bool, variables ...environment.
 	return e
 }
 
+func (k *kit) use(e environment.Environment) {
+	k.t.Helper()
+	current, err := k.app.Settings.Load()
+	k.must(err)
+	current.Environment = e.ID
+	k.must(k.app.Settings.Save(current))
+}
+
 // save saves a request as the user does.
 func (k *kit) save(folder string, r storage.Request) storage.Saved {
 	k.t.Helper()

@@ -7,6 +7,7 @@ import (
 	"errors"
 	"fmt"
 	"maps"
+	"net/url"
 	"slices"
 	"strings"
 
@@ -46,6 +47,24 @@ func (s *AgentService) environmentNamed(name string) (environment.Environment, e
 	return environment.Environment{}, fmt.Errorf("there is no environment %q; list_environments gives their names", name)
 }
 
+// servers are those that agents may send to now, and may not.
+func (s *AgentService) servers() (agentrules.Servers, error) {
+	setup, err := s.store.Load()
+	if err != nil {
+		return agentrules.Servers{}, err
+	}
+	list, err := s.app.Environments.List()
+	if err != nil {
+		return agentrules.Servers{}, err
+	}
+	// The servers of a protected environment that cannot be read are not known, so
+	// nothing is sent until it can be.
+	if len(list.Problems) > 0 {
+		return agentrules.Servers{}, fmt.Errorf("an environment could not be read, and it may be a protected one: %s", strings.Join(list.Problems, "; "))
+	}
+	return agentrules.Servers{Listed: setup.Servers, Protected: protectedHosts(list.Environments)}, nil
+}
+
 // protectedHosts are the hosts named in the values of protected environments,
 // those of variables that are off included.
 func protectedHosts(all []environment.Environment) []string {
@@ -67,6 +86,26 @@ func protectedHosts(all []environment.Environment) []string {
 		}
 	}
 	return hosts
+}
+
+// allow is asked before each request that goes out for an agent. It looks at the
+// list each time, so that a change by the user counts at once, in a run too.
+func (s *AgentService) allow(u *url.URL) error {
+	servers, err := s.servers()
+	if err != nil {
+		return err
+	}
+	name := agentrules.ServerOf(u)
+	switch servers.Judge(u) {
+	case agentrules.Allowed:
+		return nil
+	case agentrules.Protected:
+		return fmt.Errorf("%s belongs to a protected environment, so agents cannot send to it", name)
+	}
+	if err := s.ask(name); err != nil {
+		return err
+	}
+	return fmt.Errorf("agents may not send to %s yet. The user can allow it in Wayfare: MCP server, then Servers", name)
 }
 
 // serversOf are the servers that saved requests use, with the variables of each
@@ -103,19 +142,18 @@ func dirOf(saved storage.Saved) string {
 	return saved.Path[:max(strings.LastIndex(saved.Path, "/"), 0)]
 }
 
-// mask knows every secret that is saved: the values of Secret variables, in all
-// environments, and the secrets typed in requests. more are others, such as a
-// token that was just sent.
-func (s *AgentService) mask(more ...string) (agentrules.Mask, error) {
+// secrets are all that are saved: the values of Secret variables, in every
+// environment, and the secrets typed in requests.
+func (s *AgentService) secrets() ([]string, error) {
 	list, err := s.app.Environments.List()
 	if err != nil {
-		return agentrules.Mask{}, err
+		return nil, err
 	}
 	library, err := s.app.Collections.List()
 	if err != nil {
-		return agentrules.Mask{}, err
+		return nil, err
 	}
-	known := more
+	var known []string
 	for _, e := range list.Environments {
 		for _, v := range e.Variables {
 			if v.Secret {
@@ -131,7 +169,13 @@ func (s *AgentService) mask(more ...string) (agentrules.Mask, error) {
 			}
 		}
 	}
-	return agentrules.NewMask(known), nil
+	return known, nil
+}
+
+// mask hides every secret that is saved, and more, such as a token just sent.
+func (s *AgentService) mask(more ...string) (agentrules.Mask, error) {
+	known, err := s.secrets()
+	return agentrules.NewMask(append(known, more...)), err
 }
 
 // withoutSecrets gives an error as an agent may read it.

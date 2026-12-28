@@ -42,10 +42,10 @@ func TestSendsOnlyToListedServers(t *testing.T) {
 }
 
 func TestTakesOutSecretsInEveryForm(t *testing.T) {
-	m := NewMask([]string{`p&ss "word"`, "tok", "token-123", "token-123-long"})
+	m := NewMask([]string{`p&ss "word"`, "tok", "token-123", "token-123-long", "a/word x"})
 	for _, text := range []string{
 		`p&ss "word"`, "p%26ss+%22word%22", "p&ss%20%22word%22", `{"a":"p\u0026ss \"word\""}`, "Basic cCZzcyAid29yZCI=",
-		"token-123", "token-123-long",
+		"token-123", "token-123-long", `p&ss \"word\"`, "a%2fword+x", "a/word%20x", `a\/word x`,
 	} {
 		got := m.Text("before " + text + " after")
 		if !strings.Contains(got, Hidden) || strings.Contains(got, "word") || strings.Contains(got, "123") || strings.Contains(got, "long") {

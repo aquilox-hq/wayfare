@@ -25,7 +25,8 @@ Write {{name}} in a URL, header, body or sign-in to use a variable. Put a token 
 Read script_guide before you write a script or a test.
 A server that the user has not allowed is refused; ask them to allow it. What you change can be undone with undo_change.`
 
-func no() *bool { b := false; return &b }
+func yes() *bool { b := true; return &b }
+func no() *bool  { b := false; return &b }
 
 // reads marks a tool that only looks at what is saved.
 func reads(title string) *mcp.ToolAnnotations {
@@ -35,6 +36,7 @@ func reads(title string) *mcp.ToolAnnotations {
 func (s *AgentService) newTools() *mcp.Server {
 	server := mcp.NewServer(&mcp.Implementation{Name: "wayfare", Title: "Wayfare", Version: s.version}, &mcp.ServerOptions{Instructions: instructions, Capabilities: &mcp.ServerCapabilities{}})
 	s.addLook(server)
+	s.addSend(server)
 	return server
 }
 

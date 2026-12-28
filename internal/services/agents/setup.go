@@ -181,6 +181,23 @@ func (s *AgentService) Stop(id int) {
 	}
 }
 
+// maxAsked is how many refused servers are kept for the user to allow, so that an
+// agent cannot fill the list.
+const maxAsked = 20
+
+// ask notes a server that an agent was refused.
+func (s *AgentService) ask(server string) error {
+	_, err := s.change(func(setup *agentfile.Setup) error {
+		if !slices.Contains(setup.Asked, server) {
+			setup.Asked = append(setup.Asked, server)
+			setup.Asked = setup.Asked[max(len(setup.Asked)-maxAsked, 0):]
+		}
+		return nil
+	})
+	s.changed()
+	return err
+}
+
 func without(list []string, one string) []string {
 	return slices.DeleteFunc(slices.Clone(list), func(s string) bool { return s == one })
 }

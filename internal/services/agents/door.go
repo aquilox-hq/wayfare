@@ -5,6 +5,7 @@ package agents
 import (
 	"context"
 	"crypto/subtle"
+	"errors"
 	"net"
 	"net/http"
 	"net/url"
@@ -74,8 +75,8 @@ func tool[In, Out any](s *AgentService, server *mcp.Server, t *mcp.Tool, do func
 		ctx, c, end := s.begin(ctx, r, t.Annotations.Title)
 		defer end()
 		out, err := do(ctx, c, in)
-		if err == nil && ctx.Err() != nil {
-			err = ctx.Err()
+		if ctx.Err() != nil {
+			err = errors.New("the call was stopped, in Wayfare or by you")
 		}
 		if err != nil {
 			err = s.withoutSecrets(err)

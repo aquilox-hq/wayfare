@@ -57,6 +57,7 @@ type AgentService struct {
 	stops   map[int]context.CancelFunc // They end the calls in active.
 	nextID  int
 	last    Seen
+	recent  []sentBody
 }
 
 // New makes the service. It listens to nobody until Start or Turn.
@@ -128,7 +129,10 @@ func (s *AgentService) close() error {
 	s.mu.Lock()
 	server, stop := s.server, s.stop
 	s.server, s.stop, s.key, s.problem = nil, nil, "", ""
+	bodies := s.recent
+	s.recent = nil
 	s.mu.Unlock()
+	s.release(bodies)
 	if server == nil {
 		return nil
 	}
