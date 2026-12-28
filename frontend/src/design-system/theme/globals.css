@@ -154,6 +154,22 @@
   }
 }
 
+/*
+  A field whose text is drawn by a copy under it, which can colour parts of it. Only the caret
+  and the selection are its own, so it goes over the copy (`relative`), or the copy hides them.
+  Without a rule for ::selection, Chromium draws the selected text, on top of the copy's.
+*/
+@utility see-through {
+  position: relative;
+  background: transparent;
+  color: transparent;
+  caret-color: var(--text);
+  &::selection {
+    color: transparent;
+    background: color-mix(in srgb, var(--accent) 30%, transparent); /* as in the CodeEditor */
+  }
+}
+
 /* A box around several controls: it takes the field focus of the input inside. */
 @utility focus-field-group {
   &:has(input:focus-visible) {

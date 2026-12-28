@@ -10,7 +10,7 @@ import {control} from "./Input.styles";
  * padding goes on `class`, to leave room for what sits at its end.
  */
 export function Input(props: InputProps) {
-    const rest = omit(props, 'class', 'cell', 'plain', 'search', 'iconRoom');
+    const rest = omit(props, 'class', 'cell', 'plain', 'search', 'iconRoom', 'seeThrough');
     if (props.search) {
         return (
             <input
@@ -25,7 +25,8 @@ export function Input(props: InputProps) {
             autocomplete="off"
             {...rest}
             class={[
-                props.cell ? 'focus-field h-row w-full rounded-md px-2' : [control, 'min-h-9 border-border bg-field'],
+                props.cell ? 'focus-field h-row w-full rounded-md px-2' : [control, 'min-h-9 border-border', {'bg-field': !props.seeThrough}],
+                {'see-through': props.seeThrough},
                 // plain: words, not code, such as a description, quieter than the values beside it
                 props.plain ? 'type-body text-muted' : 'type-code',
                 'placeholder:text-faint',

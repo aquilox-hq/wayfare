@@ -40,11 +40,25 @@ export function VariableInput(props: VariableInputProps) {
 
     return (
         <div ref={box} class="relative min-w-0 flex-1">
+            {/* a copy of the text under the see-through input, with its variables coloured and the grey preview */}
+            <Show when={drawn()}>
+                <div
+                    ref={(el) => { copy = el; }}
+                    // the field's padding, and for one that has an edge, its width and its ground
+                    class={['pointer-events-none absolute inset-0 flex items-center overflow-hidden type-code whitespace-pre', props.cell ? 'px-2' : 'rounded-md border border-transparent bg-field px-3', {'pr-8': props.endRoom}]}
+                    aria-hidden="true"
+                >
+                    {parts(halves()[0])}
+                    <span class="text-faint">{suggestions.preview()?.ghost}</span>
+                    {parts(halves()[1])}
+                </div>
+            </Show>
             <Input
                 {...rest}
                 cell={props.cell}
-                // The copy under it draws the text; it fills its box, so that a button laid over its end sits inside it.
-                class={['w-full', {'text-transparent caret-foreground': drawn(), 'pr-8': props.endRoom}]}
+                seeThrough={drawn()}
+                // It fills its box, so that a button laid over its end sits inside it.
+                class={['w-full', {'pr-8': props.endRoom}]}
                 value={props.value}
                 role="combobox"
                 aria-autocomplete="list"
@@ -56,19 +70,6 @@ export function VariableInput(props: VariableInputProps) {
                 onBlur={suggestions.close}
                 onScroll={follow}
             />
-            {/* a copy of the text under the transparent input, with its variables coloured and the grey preview */}
-            <Show when={drawn()}>
-            <div
-                ref={(el) => { copy = el; }}
-                // the field's padding, and for one that has an edge, its width
-                class={['pointer-events-none absolute inset-0 flex items-center overflow-hidden type-code whitespace-pre', props.cell ? 'px-2' : 'border border-transparent px-3', {'pr-8': props.endRoom}]}
-                aria-hidden="true"
-            >
-                {parts(halves()[0])}
-                <span class="text-faint">{suggestions.preview()?.ghost}</span>
-                {parts(halves()[1])}
-            </div>
-            </Show>
             <VariableList suggestions={suggestions} field={() => box}/>
         </div>
     );

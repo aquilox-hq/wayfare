@@ -308,6 +308,7 @@ A single-line text field: params, headers, tool arguments, run settings.
 - Values that are data (URLs, keys, numbers) render in `font-mono`; the label stays in `font-sans`.
 - A control that belongs to a field, such as the method beside the URL, shares its box: one border, a divider between them, and the box shows the field focus (`focus-field-group`).
 - `cell` is a field inside a closed table's cell (Params, variables): 26px, no edge or ground of its own, as the table draws them. `plain` holds words rather than code, such as a description, in `body` and `text-muted`.
+- `seeThrough` draws only the caret and the selection, over a copy of the text that lies under the field, as in a VariableInput: a copy over it would hide them. The selection is `accent` at 30%, as in the CodeEditor. The class for it, `see-through`, is the UrlField's too.
 - `search` is the top bar's search field: 26px, on `field-soft`, as the environment dropdown beside it is, with a `border` edge, in `small` and `text-muted`; its right padding leaves room for the shortcut at its end, and `iconRoom` leaves room at its start for a 14px icon, such as the top bar's magnifier.
 
 ### Field
