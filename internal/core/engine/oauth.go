@@ -136,11 +136,13 @@ func fetchToken(ctx context.Context, r Request) (string, time.Duration, error) {
 	transport := newTransport(r.SkipVerify)
 	transport.DisableKeepAlives = true
 	// A redirect is not followed, as it could take the secret anywhere.
-	asker := &http.Client{Transport: transport, CheckRedirect: func(*http.Request, []*http.Request) error { return http.ErrUseLastResponse }}
+	asker := &http.Client{Transport: guard(r, transport), CheckRedirect: func(*http.Request, []*http.Request) error { return http.ErrUseLastResponse }}
 	res, err := asker.Do(req)
 	if err != nil {
 		failure := explain(ctx, err, r.Timeout)
-		failure.Kind, failure.Title = FailureToken, "Could not get a token"
+		if failure.Kind != FailureRefused {
+			failure.Kind, failure.Title = FailureToken, "Could not get a token"
+		}
 		return "", 0, failure
 	}
 	defer res.Body.Close()

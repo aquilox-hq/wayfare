@@ -21,6 +21,10 @@ type Folders struct {
 	Session      string // Session is the file that says which tabs were open.
 	Extensions   string // Extensions is the file that says which were installed.
 	Themes       string
+	// Agents is the file with the setup of the MCP server, and AgentChanges the
+	// folder with the files as they were before an agent changed them.
+	Agents       string
+	AgentChanges string
 }
 
 // In gives the app's folders inside a config folder.
@@ -37,5 +41,7 @@ func In(configDir string) Folders {
 		Session:      filepath.Join(root, "session.json"),
 		Extensions:   filepath.Join(root, "extensions.json"),
 		Themes:       filepath.Join(root, "themes"),
+		Agents:       filepath.Join(root, "mcp.json"),
+		AgentChanges: filepath.Join(root, "agent-changes"),
 	}
 }

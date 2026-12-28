@@ -22,6 +22,7 @@ const (
 	FailureClosed      FailureKind = "closed"   // The connection was cut short.
 	FailureVariable    FailureKind = "variable" // A {{name}} has no value.
 	FailureToken       FailureKind = "token"    // No OAuth 2.0 token could be got.
+	FailureRefused     FailureKind = "refused"  // The caller does not allow the server (Request.Allow).
 	FailureOther       FailureKind = "other"
 )
 
@@ -70,7 +71,10 @@ func explain(ctx context.Context, err error, seconds int) *Failure {
 	var certificate *tls.CertificateVerificationError
 	var name *net.DNSError
 	var network *net.OpError
+	var refused *refusal
 	switch {
+	case errors.As(err, &refused):
+		return fail(FailureRefused, "Server not allowed", "", "%s", refused.Error())
 	// This is the attempt's own time limit, not a shorter one inside net/http.
 	case errors.Is(ctx.Err(), context.DeadlineExceeded):
 		within := ""

@@ -1,0 +1,186 @@
+// This file is what the screen asks of the service, and what the user can change.
+
+package agents
+
+import (
+	"errors"
+	"fmt"
+	"maps"
+	"net/url"
+	"slices"
+
+	"wayfare/internal/core/agentrules"
+	agentfile "wayfare/internal/store/agents"
+)
+
+// Status is how the server is.
+type Status struct {
+	On bool `json:"on"` // On is what the user chose; Problem says if it did not work.
+	// Problem says why the server is not answering, though it is on.
+	Problem string `json:"problem"`
+	Port    int    `json:"port"`
+	Address string `json:"address"`
+	Last    Seen   `json:"last"`
+	// Active are the calls going on, the oldest first.
+	Active []Activity `json:"active"`
+	// Listed says that the user has seen the list of servers.
+	Listed  bool     `json:"listed"`
+	Servers []string `json:"servers"`
+	Asked   []string `json:"asked"`
+}
+
+// Status returns how the server is now.
+func (s *AgentService) Status() (Status, error) {
+	setup, err := s.store.Load()
+	s.mu.Lock()
+	defer s.mu.Unlock()
+	status := Status{
+		On: setup.On, Problem: s.problem, Port: setup.Port, Address: "http://" + addressOf(setup.Port) + Path, Last: s.last,
+		Active: []Activity{}, Listed: setup.Listed, Servers: setup.Servers, Asked: setup.Asked,
+	}
+	for _, id := range slices.Sorted(maps.Keys(s.active)) {
+		status.Active = append(status.Active, *s.active[id])
+	}
+	return status, err
+}
+
+// change edits the setup as it is on disk now, and saves it.
+func (s *AgentService) change(edit func(*agentfile.Setup) error) (agentfile.Setup, error) {
+	s.setupMu.Lock()
+	defer s.setupMu.Unlock()
+	setup, err := s.store.Load()
+	if err != nil {
+		return setup, err
+	}
+	if err := edit(&setup); err != nil {
+		return setup, err
+	}
+	return setup, s.store.Save(setup)
+}
+
+// restart puts a changed setup to use. Every call going on ends.
+func (s *AgentService) restart(setup agentfile.Setup) error {
+	err := s.close()
+	if setup.On {
+		s.listen(setup)
+	}
+	s.changed()
+	return err
+}
+
+// Suggested are the servers that the list starts with, for the user to see before
+// the server is first turned on.
+func (s *AgentService) Suggested() ([]string, error) {
+	library, err := s.app.Collections.List()
+	if err != nil {
+		return nil, err
+	}
+	list, err := s.app.Environments.List()
+	if err != nil {
+		return nil, err
+	}
+	return serversOf(library, list.Environments), nil
+}
+
+// Turn turns the server on or off. The first time it is turned on, the list of
+// servers is filled with those that the saved requests use. Turning it off ends
+// every call going on.
+func (s *AgentService) Turn(on bool) error {
+	var suggested []string
+	if on {
+		var err error
+		if suggested, err = s.Suggested(); err != nil {
+			return err
+		}
+	}
+	setup, err := s.change(func(setup *agentfile.Setup) error {
+		setup.On = on
+		if on && setup.Key == "" {
+			setup.Key = agentfile.NewKey()
+		}
+		if on && !setup.Listed {
+			setup.Listed, setup.Servers = true, suggested
+		}
+		return nil
+	})
+	if err != nil {
+		return err
+	}
+	return s.restart(setup)
+}
+
+// SetPort moves the server to another port. Agents must then be set up again.
+func (s *AgentService) SetPort(port int) error {
+	if port < 1024 || port > 65535 {
+		return errors.New("the port must be from 1024 to 65535")
+	}
+	setup, err := s.change(func(setup *agentfile.Setup) error { setup.Port = port; return nil })
+	if err != nil {
+		return err
+	}
+	return s.restart(setup)
+}
+
+// Key returns the key that agents send, for the setup that the user copies.
+func (s *AgentService) Key() (string, error) {
+	setup, err := s.store.Load()
+	return setup.Key, err
+}
+
+// NewKey makes a new key, so that every agent set up before is cut off.
+func (s *AgentService) NewKey() error {
+	setup, err := s.change(func(setup *agentfile.Setup) error { setup.Key = agentfile.NewKey(); return nil })
+	if err != nil {
+		return err
+	}
+	return s.restart(setup)
+}
+
+// Allow lets agents send to a server, given as agentrules.ServerOf names it or as
+// an address.
+func (s *AgentService) Allow(server string) error {
+	if server != agentrules.LocalServer {
+		u, err := url.Parse(server)
+		if err != nil || u.Host == "" || u.Scheme != "http" && u.Scheme != "https" {
+			return fmt.Errorf("%q is not the address of a server, such as https://api.example.com", server)
+		}
+		server = agentrules.ServerOf(u)
+	}
+	_, err := s.change(func(setup *agentfile.Setup) error {
+		setup.Asked = without(setup.Asked, server)
+		setup.Servers = append(without(setup.Servers, server), server)
+		slices.Sort(setup.Servers)
+		return nil
+	})
+	s.changed()
+	return err
+}
+
+// Disallow takes a server off the list, or off those that were asked for.
+func (s *AgentService) Disallow(server string) error {
+	_, err := s.change(func(setup *agentfile.Setup) error {
+		setup.Servers, setup.Asked = without(setup.Servers, server), without(setup.Asked, server)
+		return nil
+	})
+	s.changed()
+	return err
+}
+
+// AllowMore lets agents send again after they reached the limit of an hour.
+func (s *AgentService) AllowMore() {
+	s.limit.Reset()
+}
+
+// Stop ends a call that is going on.
+func (s *AgentService) Stop(id int) {
+	s.mu.Lock()
+	stop := s.stops[id]
+	s.mu.Unlock()
+	if stop != nil {
+		stop()
+	}
+}
+
+func without(list []string, one string) []string {
+	return slices.DeleteFunc(slices.Clone(list), func(s string) bool { return s == one })
+}
