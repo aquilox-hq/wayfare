@@ -3,7 +3,7 @@ import {createMemo, createSignal, For, Match, Show, Switch} from "solid-js";
 import {Kind} from "../../bindings/wayfare/internal/core/bodytools";
 import {Level} from "../../bindings/wayfare/internal/core/script";
 import type {Failure} from "../../bindings/wayfare/internal/core/engine";
-import {Card, CodeEditor, CountChip, Disclosure, MethodTag, rowMark, Separator, Text} from "../design-system";
+import {Card, CodeEditor, CountChip, Disclosure, MethodTag, Pill, rowMark, Separator, Text} from "../design-system";
 import {bodyType, byteLength, type ConsoleRow, cutNote, type Entry, exchanges, isCut, LEVEL_TONES, logTime, type Message, RowKind, sentBy} from "../lib/console";
 import {formatSize, formatTime, statusVariant} from "../lib/format";
 import type {Method} from "../lib/method";
@@ -57,7 +57,7 @@ function LineLabel(props: {row: LineRow}) {
 }
 
 /**
- * A send: its method and address, then how it went. It opens to show what went
+ * A send: its method and address, who sent it, then how it went. It opens to show what went
  * each way. One that failed lies on the failed ground, as a run's failed step
  * does, and says why at the foot of what it opens to.
  */
@@ -78,9 +78,9 @@ function RequestRow(props: {entry: Entry; open: boolean; onToggle: () => void}) 
                         <Text variant="code-dense" select class="min-w-0 flex-1 truncate">{props.entry.url}</Text>
                     </span>
                 </Disclosure>
-                <Show when={props.entry.agent}>
-                    <Text variant="code-dense" tone="info" class="max-w-40 flex-none truncate" title={sentBy(props.entry.agent)}>{sentBy(props.entry.agent)}</Text>
-                </Show>
+                <Pill variant={props.entry.agent ? 'accent' : 'muted'} dense title={sentBy(props.entry.agent)} class="max-w-40">
+                    <span class="truncate">{sentBy(props.entry.agent)}</span>
+                </Pill>
                 <TestsChip entry={props.entry}/>
                 <Show
                     when={response().failure}

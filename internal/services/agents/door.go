@@ -24,7 +24,7 @@ func addressOf(port int) string {
 	return net.JoinHostPort("127.0.0.1", strconv.Itoa(port))
 }
 
-// handler answers the calls that have the key.
+// handler answers the calls that have a key.
 func (s *AgentService) handler() http.Handler {
 	// Stateless, as the protocol is since 2026-07-28: each call stands alone. The
 	// library refuses a Host that is not this computer's.
@@ -35,12 +35,15 @@ func (s *AgentService) handler() http.Handler {
 	mux.Handle(Path, calls)
 	return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		// Only a browser sends an Origin, and no web page may use the server, even
-		// one that has the key or that comes from this computer.
+		// one that has a key or that comes from this computer.
 		if r.Header.Get("Origin") != "" {
 			http.Error(w, "Web pages cannot use Wayfare.", http.StatusForbidden)
 			return
 		}
-		if !s.hasKey(r) {
+		s.mu.Lock()
+		key := s.keyOf(r.Header)
+		s.mu.Unlock()
+		if key == 0 {
 			http.Error(w, "Wrong or missing key. Copy the setup again from Wayfare's MCP server dialog.", http.StatusUnauthorized)
 			return
 		}
@@ -48,12 +51,19 @@ func (s *AgentService) handler() http.Handler {
 	})
 }
 
-func (s *AgentService) hasKey(r *http.Request) bool {
-	s.mu.Lock()
-	key := s.key
-	s.mu.Unlock()
-	given, found := strings.CutPrefix(r.Header.Get("Authorization"), "Bearer ")
-	return found && key != "" && subtle.ConstantTimeCompare([]byte(given), []byte(key)) == 1
+// keyOf is the number of the key that a call has, or 0 if it has none that lets it
+// in. s.mu must be held.
+func (s *AgentService) keyOf(h http.Header) int {
+	given, found := strings.CutPrefix(h.Get("Authorization"), "Bearer ")
+	if !found {
+		return 0
+	}
+	for _, key := range s.keys {
+		if key.Text != "" && subtle.ConstantTimeCompare([]byte(given), []byte(key.Text)) == 1 {
+			return key.ID
+		}
+	}
+	return 0
 }
 
 // tool adds a tool whose calls are seen while they go on, end when the server is

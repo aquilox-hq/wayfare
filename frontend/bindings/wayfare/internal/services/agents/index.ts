@@ -10,6 +10,7 @@ export type {
     Activity,
     Changed,
     Done,
+    KeyName,
     Seen,
     Status
 } from "./models.js";

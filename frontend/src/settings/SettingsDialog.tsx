@@ -1,6 +1,6 @@
 import {createSignal, Show} from "solid-js";
 import type {JSX} from "@solidjs/web";
-import {Bar, Divided, Dropdown, ErrorText, Highlight, IconName, Modal, panelId, Tabs, Text, ThemeCards, type ThemeChoice} from "../design-system";
+import {ActionRow, Bar, Divided, Dropdown, ErrorText, Highlight, IconName, Modal, panelId, Tabs, ThemeCards, type ThemeChoice} from "../design-system";
 import {SettingId} from "../dialogs/dialogs";
 import {ExtensionFilter} from "../lib/extensions";
 import {formatLimit} from "../lib/format";
@@ -175,11 +175,7 @@ export function SettingsDialog(props: {open: boolean; setting?: SettingId; short
                             />
                         </Setting>
                         <Setting id={SettingId.Timeout} pointed={props.setting}>
-                            <div class="flex items-center justify-between gap-4">
-                                <div>
-                                    <p>Timeout</p>
-                                    <Text as="p" variant="small" tone="muted">How long one send may take, redirects and body included.</Text>
-                                </div>
+                            <ActionRow title="Timeout" about="How long one send may take, redirects and body included.">
                                 <Dropdown
                                     label="Timeout"
                                     class="min-w-26 flex-none"
@@ -187,7 +183,7 @@ export function SettingsDialog(props: {open: boolean; setting?: SettingId; short
                                     options={TIMEOUT_CHOICES.map((seconds) => ({value: formatLimit(seconds)}))}
                                     onChange={(shown) => changeSettings({timeout: TIMEOUT_CHOICES.find((seconds) => formatLimit(seconds) === shown)!})}
                                 />
-                            </div>
+                            </ActionRow>
                         </Setting>
                         <Setting id={SettingId.VerifyTls} pointed={props.setting}>
                             <SwitchSetting
@@ -198,13 +194,7 @@ export function SettingsDialog(props: {open: boolean; setting?: SettingId; short
                             />
                         </Setting>
                         <Setting id={SettingId.Retries} pointed={props.setting}>
-                            <div class="flex items-center justify-between gap-4">
-                                <div>
-                                    <p>Retries</p>
-                                    <Text as="p" variant="small" tone="muted">
-                                        After no response or a 429, 502, 503 or 504. A retried POST may run twice.
-                                    </Text>
-                                </div>
+                            <ActionRow title="Retries" about="After no response or a 429, 502, 503 or 504. A retried POST may run twice.">
                                 <Dropdown
                                     label="Retries"
                                     class="min-w-18 flex-none"
@@ -212,7 +202,7 @@ export function SettingsDialog(props: {open: boolean; setting?: SettingId; short
                                     options={RETRY_CHOICES.map((value) => ({value}))}
                                     onChange={(value) => changeSettings({retries: Number(value)})}
                                 />
-                            </div>
+                            </ActionRow>
                         </Setting>
                     </Divided>
 

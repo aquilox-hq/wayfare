@@ -69,7 +69,7 @@ async function change(call: () => Promise<void>, failure: string) {
 export const enableMcp = (enabled: boolean) => change(() => AgentService.Enable(enabled), `Could not ${enabled ? 'enable' : 'disable'} the MCP server.`);
 export const turnMcp = (on: boolean) => change(() => AgentService.Turn(on), `Could not turn the MCP server ${on ? 'on' : 'off'}.`);
 export const setMcpPort = (port: number) => change(() => AgentService.SetPort(port), 'Could not change the port.');
-export const makeMcpKey = () => change(() => AgentService.NewKey(), 'Could not make a new key.');
+export const deleteMcpKey = (id: number) => change(() => AgentService.DeleteKey(id), 'Could not delete the key.');
 export const stopCall = (id: number) => change(() => AgentService.Stop(id), 'Could not stop it.');
 
 export const allowServer = (server: string) => change(() => AgentService.Allow(server), 'Could not allow the server.');
@@ -77,12 +77,35 @@ export const removeServer = (server: string) => change(() => AgentService.Disall
 export const allowMoreSends = () => change(() => AgentService.AllowMore(), 'Could not allow more requests.');
 export const undoChange = (id: number) => change(() => AgentService.Undo(id), 'Could not undo.');
 
-/** Copy how an agent is set up. The key is asked for only now, so it is never on screen. */
-export async function copySetup(setup: (address: string, key: string) => string) {
+/** Make one more key. It throws why it could not, for the form that asked for the name to show. */
+export async function addMcpKey(name: string) {
+    await AgentService.AddKey(name);
+    await loadMcp();
+}
+
+/** A key itself, asked for only as the user shows or copies it; '' if it could not be read. */
+export async function readKey(id: number): Promise<string> {
     setMcpError('');
     try {
-        await Clipboard.SetText(setup(mcp()?.address ?? '', await AgentService.Key()));
+        return await AgentService.Key(id);
     } catch (error) {
-        setMcpError(failedWith('Could not copy.', error));
+        setMcpError(failedWith('Could not read the key.', error));
+        return '';
     }
 }
+
+/** Copy a text made with a key, and say whether that was done. */
+async function copyWith(id: number, text: (key: string) => string): Promise<boolean> {
+    const key = await readKey(id);
+    if (!key) return false;
+    try {
+        await Clipboard.SetText(text(key));
+        return true;
+    } catch (error) {
+        setMcpError(failedWith('Could not copy.', error));
+        return false;
+    }
+}
+export const copyKey = (id: number) => copyWith(id, (key) => key);
+/** Copy how an agent is set up, with a key. */
+export const copySetup = (id: number, setup: (address: string, key: string) => string) => copyWith(id, (key) => setup(mcp()?.address ?? '', key));

@@ -37,7 +37,7 @@ Enable it in Settings → Extensions → MCP server. This does not turn it on. W
 
 - The server is off until you enable it and turn it on. Disabling it also turns it off.
 - Only programs on your own computer can reach it.
-- Each call needs a key that Wayfare makes. A new key cuts off every agent that has the old one.
+- Each call needs a key that Wayfare makes. You can have three, one for each agent. Deleting a key cuts off the agents that have it, and no other. A key is hidden on screen until you press the eye beside it.
 - Web pages are refused, even one that has the key, or one that your own computer serves.
 
 ### Send where it likes

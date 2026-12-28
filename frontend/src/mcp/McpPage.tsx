@@ -16,7 +16,7 @@ export function McpPage(props: {shown: boolean}) {
     createEffect(() => props.shown, () => cutOff.forget());
 
     const enable = () => void keepingFocus(() => enableMcp(true));
-    const disable = (button: HTMLElement) => cutOff.ask(CutOff.Disabling, 'Disable', () => void keepingFocus(() => enableMcp(false)), button);
+    const disable = (button: HTMLElement) => cutOff.ask({cut: CutOff.Disabling, action: 'Disable', run: () => void keepingFocus(() => enableMcp(false)), from: button});
     const manage = () => {
         closeSettings();
         openMcp();

@@ -22,6 +22,7 @@ describe('extensionRows', () => {
     it('has the command line tool without the catalogue', () => {
         expect(ids(extensionRows([], [], false).available)).toEqual([TOOL_ID]);
         expect(ids(extensionRows([], [], true).installed)).toEqual([MCP_ID, TOOL_ID]);
+        expect(extensionRows([], [], true).installed.map((row) => !!row.builtIn)).toEqual([true, false]);
     });
 
     it('names a theme that cannot be read by its folder', () => {

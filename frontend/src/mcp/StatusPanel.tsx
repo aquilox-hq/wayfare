@@ -1,24 +1,39 @@
 import {createEffect, For, Show} from "solid-js";
-import {Button, Card, EmptyState, ErrorText, PageSection, Text} from "../design-system";
+import {ActionList, ActionRow, Button, Card, EmptyState, ErrorText, Icon, IconName, PageSection, StatusDot, Text, type TextTone} from "../design-system";
 import {errorSentence} from "../lib/errors";
-import {clock, dayOf} from "../lib/format";
+import {ago, raised} from "../lib/format";
 import {progressOf, workOf} from "../lib/mcp";
 import {Advice, SafetyGuide} from "./Advice";
+import {createChanges} from "./changes";
 import {createCutOff, CutOffQuestion} from "./CutOffQuestion";
 import {mcp, stopCall} from "./mcp";
 import {McpPill} from "./McpPill";
 import {McpSwitch} from "./McpSwitch";
 
+const can = [
+    'Read, create, edit and delete requests, collections and environments',
+    'Send requests and run collections, on servers you allowed',
+    'Undo what they changed, as you can in Changes',
+];
+const cannot = [
+    'Read Secret values, or tokens, passwords and keys typed in requests',
+    'Use or change a protected environment',
+    "Pick files on your computer, or change Wayfare's settings",
+];
+
 /** How the server is, what agents do now, and what they can and cannot do. */
 export function StatusPanel(props: {shown: boolean}) {
     const cutOff = createCutOff();
     createEffect(() => props.shown, () => cutOff.forget());
+    const changes = createChanges(() => props.shown);
+    // the newest is kept on disk, so it is known after a restart too
+    const lastChange = () => {
+        const [last] = changes.value();
+        return last ? `Last activity · ${last.what} · ${last.on} · ${ago(last.at)}` : '';
+    };
     const first = () => mcp()?.started === false;
     const active = () => mcp()?.active ?? [];
-    const heard = () => {
-        const last = mcp()?.last;
-        return last?.agent ? `Last heard from ${last.agent}: ${dayOf(last.at)}, ${clock(last.at)}.` : 'No agent has used it since Wayfare started.';
-    };
+    const meaning = () => (mcp()?.on && !mcp()?.problem ? 'Agents on this computer can connect with a key.' : 'No agent can connect.');
 
     return (
         <div class="flex flex-col gap-4">
@@ -28,7 +43,7 @@ export function StatusPanel(props: {shown: boolean}) {
                         <Text as="h3" variant="subtitle">Server</Text>
                         <span role="status"><McpPill/></span>
                     </div>
-                    <Text as="p" variant="small" tone="muted" class="truncate">{heard()}</Text>
+                    <Text as="p" variant="small" tone="muted" class="truncate">{mcp() ? meaning() : ''}</Text>
                 </div>
                 <McpSwitch cutOff={cutOff}/>
             </div>
@@ -53,41 +68,63 @@ export function StatusPanel(props: {shown: boolean}) {
             </Show>
 
             <PageSection title="Now">
-                <Show when={active().length} fallback={<EmptyState>{mcp()?.on ? 'No agent is working.' : 'It is off, so no agent can connect.'}</EmptyState>}>
-                    <ul class="flex flex-col gap-2">
-                        <For each={active()} keyed={(call) => call.id}>
-                            {(call) => (
-                                <li class="flex items-center gap-3">
-                                    <span class="flex min-w-0 flex-1 flex-col">
-                                        <span class="truncate">{call().agent}</span>
-                                        <Text variant="small" tone="muted" class="truncate">{[workOf(call()), progressOf(call())].filter(Boolean).join(' · ')}</Text>
-                                    </span>
-                                    <Button size="sm" variant="outline" class="flex-none" aria-label={`Stop: ${workOf(call())}`} onClick={() => void stopCall(call().id)}>Stop</Button>
-                                </li>
-                            )}
-                        </For>
-                    </ul>
-                </Show>
+                <ActionList>
+                    <For
+                        each={active()}
+                        keyed={(call) => call.id}
+                        fallback={
+                            <ActionRow
+                                as="li"
+                                lead={<StatusDot variant="muted" dim/>}
+                                title={mcp()?.on ? 'No agent is working.' : 'The server is off.'}
+                                about={lastChange() && <span class="block truncate" title={lastChange()}>{lastChange()}</span>}
+                            />
+                        }
+                    >
+                        {(call) => (
+                            <ActionRow
+                                as="li"
+                                lead={<StatusDot variant="accent"/>}
+                                title={<span class="truncate">{raised(call().agent)}</span>}
+                                about={<span class="block truncate">{[workOf(call()), progressOf(call())].filter(Boolean).join(' · ')}</span>}
+                            >
+                                <Button size="sm" variant="outline" aria-label={`Stop: ${workOf(call())}`} onClick={() => void stopCall(call().id)}>Stop</Button>
+                            </ActionRow>
+                        )}
+                    </For>
+                </ActionList>
+                <Show when={changes.error()}><ErrorText>{changes.error()}</ErrorText></Show>
             </PageSection>
 
-            <PageSection title="What agents can do">
-                <Text as="ul" tone="muted" class="flex list-disc flex-col gap-1 pl-5">
-                    <li>Read, make, change and delete saved requests, collections and environments. What they change is kept, so that it can be undone.</li>
-                    <li>Send requests and run collections, to this computer and to servers you allowed.</li>
-                </Text>
-            </PageSection>
-            <PageSection title="What they cannot do">
-                <Text as="ul" tone="muted" class="flex list-disc flex-col gap-1 pl-5">
-                    <li>Read the value of a Secret variable, or of a token, password or key typed in a request.</li>
-                    <li>Use or change a protected environment.</li>
-                    <li>Choose a file on your computer, or change Wayfare's settings.</li>
-                </Text>
-            </PageSection>
-            <PageSection title="Keep in mind">
-                {/* said at the top until it is first turned on */}
-                <Show when={!first()}><Advice/></Show>
-                <p><SafetyGuide/></p>
-            </PageSection>
+            <div class="grid grid-cols-2 gap-3">
+                <Abilities title="Agents can" icon={IconName.Check} tone="success" items={can}/>
+                <Abilities title="Agents cannot" icon={IconName.Close} tone="danger" items={cannot}/>
+            </div>
+
+            {/* the advice is at the top until it is first turned on */}
+            <Show when={!first()} fallback={<p><SafetyGuide/></p>}>
+                <PageSection title="Stay safe" action={<SafetyGuide/>}><Advice/></PageSection>
+            </Show>
         </div>
+    );
+}
+
+/** What agents can do, or cannot: a line for each. */
+function Abilities(props: {title: string; icon: IconName; tone: TextTone; items: string[]}) {
+    return (
+        <Card as="section" class="flex flex-col gap-2 p-3">
+            <Text as="h4" variant="label" tone="muted">{props.title}</Text>
+            <ul class="flex flex-col gap-2">
+                <For each={props.items}>
+                    {(item) => (
+                        <li class="flex items-start gap-2">
+                            {/* as high as a line of text, so that it is centred on the first */}
+                            <span class="flex h-5 items-center"><Icon name={props.icon} size="sm" tone={props.tone}/></span>
+                            <span>{item}</span>
+                        </li>
+                    )}
+                </For>
+            </ul>
+        </Card>
     );
 }

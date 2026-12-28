@@ -2,9 +2,9 @@ import {describe, expect, it} from 'vitest';
 import type {Activity, Status} from "../../bindings/wayfare/internal/services/agents";
 import {agentNames, agentSetups, CutOff, cutOffText, readPort, workingText} from './mcp';
 
-const call = (what: string, on: string, done = 0, total = 0): Activity => ({id: 1, agent: 'Some Agent', what, on, done, total});
+const call = (what: string, on: string, done = 0, total = 0): Activity => ({id: 1, agent: 'Some Agent', what, on, done, total, key: 1});
 const run = call('Run a collection', 'Shop', 12, 40);
-const status = (active: Activity[], last = {agent: '', at: 0}) => ({on: true, active, last}) as unknown as Status;
+const status = (active: Activity[], last: {agent: string; at: number; key?: number} = {agent: '', at: 0}) => ({on: true, active, last}) as unknown as Status;
 
 describe('workingText', () => {
     it('says what goes on, a run first', () => {
@@ -19,15 +19,21 @@ describe('workingText', () => {
 describe('cutOffText', () => {
     it('warns of a run, of another call, and of one just over', () => {
         expect(cutOffText(status([run]), CutOff.TurningOff)).toBe('Some Agent is running Shop (12 of 40 requests sent). Turning it off stops the run. Requests already sent cannot be taken back.');
-        expect(cutOffText(status([call('Delete', 'Shop')]), CutOff.NewKey)).toBe('Some Agent is working (Delete · Shop). A new key stops that.');
-        expect(cutOffText(status([], {agent: 'Some Agent', at: 1000}), CutOff.Port, 60_999)).toContain('Another port cuts it off');
+        expect(cutOffText(status([call('Delete', 'Shop')]), CutOff.DeletedKey)).toBe('Some Agent is working (Delete · Shop). Deleting the key stops that.');
+        expect(cutOffText(status([], {agent: 'Some Agent', at: 1000}), CutOff.Port, undefined, 60_999)).toContain('Another port cuts it off');
+    });
+
+    it('counts only the agents of a key that is deleted', () => {
+        expect(cutOffText(status([run]), CutOff.DeletedKey, 1)).toContain('Deleting the key stops the run.');
+        expect(cutOffText(status([run]), CutOff.DeletedKey, 2)).toBe('');
+        expect(cutOffText(status([], {agent: 'Some Agent', at: 1000, key: 1}), CutOff.DeletedKey, 2, 2000)).toBe('');
     });
 
     it('asks nothing when no agent is at work', () => {
-        expect(cutOffText(status([]), CutOff.TurningOff, 5)).toBe('');
-        expect(cutOffText(status([], {agent: 'Some Agent', at: 1000}), CutOff.TurningOff, 61_000)).toBe('');
+        expect(cutOffText(status([]), CutOff.TurningOff, undefined, 5)).toBe('');
+        expect(cutOffText(status([], {agent: 'Some Agent', at: 1000}), CutOff.TurningOff, undefined, 61_000)).toBe('');
         // it was turned off a moment ago, so there is nothing left to cut off
-        expect(cutOffText({...status([], {agent: 'Some Agent', at: 1000}), on: false}, CutOff.Disabling, 2000)).toBe('');
+        expect(cutOffText({...status([], {agent: 'Some Agent', at: 1000}), on: false}, CutOff.Disabling, undefined, 2000)).toBe('');
     });
 });
 

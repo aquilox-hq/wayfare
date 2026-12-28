@@ -6,11 +6,11 @@ import {plural, raised} from "./format";
 /** An agent thinks between its calls, so one heard from this lately may be in the middle of a job. */
 const LATELY = 60_000;
 
-/** What cuts off every agent, as the start of a sentence. */
+/** What cuts off agents, as the start of a sentence. */
 export enum CutOff {
     TurningOff = 'Turning it off',
     Disabling = 'Disabling it',
-    NewKey = 'A new key',
+    DeletedKey = 'Deleting the key',
     Port = 'Another port',
 }
 
@@ -30,15 +30,17 @@ export function workingText(active: Activity[] | null): string {
     return `${raised(first.agent)} ${doing}${others}.`;
 }
 
-/** What to ask before agents are cut off, or '' if none is at work. */
-export function cutOffText(status: Status, cut: CutOff, now = Date.now()): string {
+/** What to ask before agents are cut off, those with one `key` or all of them, or '' if none is at work. */
+export function cutOffText(status: Status, cut: CutOff, key?: number, now = Date.now()): string {
     if (!status.on) return '';
-    const working = workingText(status.active);
+    const hit = (one: {key: number}) => key === undefined || one.key === key;
+    const active = (status.active ?? []).filter(hit);
+    const working = workingText(active);
     if (working) {
-        const running = status.active?.some((call) => call.total);
+        const running = active.some((call) => call.total);
         return `${working} ${cut} stops ${running ? 'the run. Requests already sent cannot be taken back.' : 'that.'}`;
     }
-    if (status.last.agent && now - status.last.at < LATELY) {
+    if (status.last.agent && hit(status.last) && now - status.last.at < LATELY) {
         return `${raised(status.last.agent)} was at work less than a minute ago. ${cut} cuts it off, perhaps in the middle of a job.`;
     }
     return '';

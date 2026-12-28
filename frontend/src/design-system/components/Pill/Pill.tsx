@@ -1,5 +1,5 @@
 import type {PillProps} from "./Pill.types";
-import {variants} from "./Pill.styles";
+import {sizes, variants} from "./Pill.styles";
 
 /**
  * A small rounded label beside a name: "Active" on the environment in use, or
@@ -7,8 +7,8 @@ import {variants} from "./Pill.styles";
  */
 export function Pill(props: PillProps) {
     const look = () => [
-        'inline-flex flex-none items-center gap-1 whitespace-nowrap rounded-full border px-2',
-        props.mono ? 'type-code-sm' : 'type-small',
+        'inline-flex flex-none items-center gap-1 whitespace-nowrap rounded-full',
+        sizes[props.dense ? 'dense' : props.mono ? 'mono' : 'normal'],
         variants[props.variant ?? 'muted'],
         props.class,
     ];

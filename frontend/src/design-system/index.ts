@@ -29,6 +29,7 @@ export * from './primitives/Separator';
 export * from './primitives/Text';
 
 // the components, a folder each
+export * from './components/ActionRow';
 export * from './components/Bar';
 export * from './components/BarButton';
 export * from './components/BodyPreview';
@@ -38,6 +39,7 @@ export * from './components/CaptionButton';
 export * from './components/Card';
 export * from './components/Checkbox';
 export * from './components/Code';
+export * from './components/CopyButton';
 export * from './components/CountChip';
 export * from './components/CodeEditor';
 export * from './components/ContextMenu';

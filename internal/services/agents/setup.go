@@ -23,7 +23,12 @@ type Status struct {
 	Problem string `json:"problem"`
 	Port    int    `json:"port"`
 	Address string `json:"address"`
-	Last    Seen   `json:"last"`
+	// Keys are the keys, in the order they were made, without their text. The screen
+	// asks for that only as the user shows or copies it.
+	Keys       []KeyName `json:"keys"`
+	MaxKeys    int       `json:"maxKeys"`
+	MaxKeyName int       `json:"maxKeyName"`
+	Last       Seen      `json:"last"`
 	// Active are the calls going on, the oldest first.
 	Active []Activity `json:"active"`
 	// Started says that the server was turned on at least once.
@@ -35,6 +40,12 @@ type Status struct {
 	MaxSent int `json:"maxSent"`
 }
 
+// KeyName tells a key from the others, without giving it away.
+type KeyName struct {
+	ID   int    `json:"id"`
+	Name string `json:"name"`
+}
+
 // Status returns how the server is now.
 func (s *AgentService) Status() (Status, error) {
 	setup, err := s.store.Load()
@@ -43,7 +54,10 @@ func (s *AgentService) Status() (Status, error) {
 	status := Status{
 		Enabled: setup.Enabled, On: setup.On, Problem: s.problem, Port: setup.Port, Address: "http://" + addressOf(setup.Port) + Path, Last: s.last,
 		Active: []Activity{}, Started: setup.Started, Servers: setup.Servers, Asked: setup.Asked,
-		Sent: s.limit.Sent(time.Now()), MaxSent: agentrules.MaxPerHour,
+		Sent: s.limit.Sent(time.Now()), MaxSent: agentrules.MaxPerHour, Keys: []KeyName{}, MaxKeys: agentfile.MaxKeys, MaxKeyName: agentfile.MaxKeyName,
+	}
+	for _, key := range setup.Keys {
+		status.Keys = append(status.Keys, KeyName{ID: key.ID, Name: key.Name})
 	}
 	for _, id := range slices.Sorted(maps.Keys(s.active)) {
 		status.Active = append(status.Active, *s.active[id])
@@ -90,7 +104,7 @@ func (s *AgentService) suggested() ([]string, error) {
 
 // Enable makes the feature available or takes it away. It never turns the server
 // on, but disabling turns it off, which ends every call going on. The first time,
-// the key is made and the list of servers is filled with those that the saved
+// a key is made and the list of servers is filled with those that the saved
 // requests use, so that the user can set up an agent and change the list before
 // turning the server on.
 func (s *AgentService) Enable(enabled bool) error {
@@ -100,8 +114,10 @@ func (s *AgentService) Enable(enabled bool) error {
 			setup.On = false
 			return nil
 		}
-		if setup.Key == "" {
-			setup.Key = agentfile.NewKey()
+		if len(setup.Keys) == 0 {
+			if err := setup.AddKey(agentfile.FirstKeyName); err != nil {
+				return err
+			}
 		}
 		if !setup.Listed {
 			suggested, err := s.suggested()
@@ -127,9 +143,9 @@ func (s *AgentService) Turn(on bool) error {
 		}
 		setup.On = on
 		setup.Started = setup.Started || on
-		// The key is empty if it could not be decrypted.
-		if on && setup.Key == "" {
-			setup.Key = agentfile.NewKey()
+		// There is none if they could not be decrypted.
+		if on && len(setup.Keys) == 0 {
+			return setup.AddKey(agentfile.FirstKeyName)
 		}
 		return nil
 	})
@@ -151,19 +167,65 @@ func (s *AgentService) SetPort(port int) error {
 	return s.restart(setup)
 }
 
-// Key returns the key that agents send, for the setup that the user copies.
-func (s *AgentService) Key() (string, error) {
+// Key returns a key, for the user to see or copy.
+func (s *AgentService) Key(id int) (string, error) {
 	setup, err := s.store.Load()
-	return setup.Key, err
+	if err != nil {
+		return "", err
+	}
+	for _, key := range setup.Keys {
+		if key.ID == id {
+			return key.Text, nil
+		}
+	}
+	return "", fmt.Errorf("there is no key %d", id)
 }
 
-// NewKey makes a new key, so that every agent set up before is cut off.
-func (s *AgentService) NewKey() error {
-	setup, err := s.configure(func(setup *agentfile.Setup) error { setup.Key = agentfile.NewKey(); return nil })
+// AddKey makes one more key, under a name of its own. The agents that have another go on.
+func (s *AgentService) AddKey(name string) error {
+	setup, err := s.configure(func(setup *agentfile.Setup) error { return setup.AddKey(name) })
 	if err != nil {
 		return err
 	}
-	return s.restart(setup)
+	if setup.On && len(setup.Keys) == 1 {
+		return s.restart(setup) // It could not start without a key.
+	}
+	s.useKeys(setup.Keys)
+	return nil
+}
+
+// DeleteKey deletes a key, which cuts off the agents that have it and no other.
+// The last one stays, as nobody could connect without it.
+func (s *AgentService) DeleteKey(id int) error {
+	setup, err := s.configure(func(setup *agentfile.Setup) error {
+		left := slices.DeleteFunc(slices.Clone(setup.Keys), func(k agentfile.Key) bool { return k.ID == id })
+		if len(left) == 0 {
+			return errors.New("the last key cannot be deleted; add another first")
+		}
+		setup.Keys = left
+		return nil
+	})
+	if err != nil {
+		return err
+	}
+	s.useKeys(setup.Keys)
+	return nil
+}
+
+// useKeys has the server take these keys from now on, and ends the calls that came
+// with any other.
+func (s *AgentService) useKeys(keys []agentfile.Key) {
+	s.mu.Lock()
+	if s.server != nil {
+		s.keys = keys
+	}
+	for id, call := range s.active {
+		if !slices.ContainsFunc(keys, func(k agentfile.Key) bool { return k.ID == call.Key }) {
+			s.stops[id]()
+		}
+	}
+	s.mu.Unlock()
+	s.changed()
 }
 
 // Allow lets agents send to a server, given as agentrules.ServerOf names it or as
