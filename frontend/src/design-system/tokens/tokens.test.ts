@@ -92,7 +92,7 @@ describe('the token and theme CSS', () => {
 
 describe('globals.css', () => {
     // Tailwind's names for the three text colours, which would read text-text-muted otherwise.
-    const tailwindName: Record<string, string> = {text: 'foreground', 'text-muted': 'muted', 'text-faint': 'faint'};
+    const tailwindName: Record<string, string> = {text: 'foreground', 'text-soft': 'soft', 'text-muted': 'muted', 'text-faint': 'faint'};
     const exposed = properties(theme);
 
     it('gives Tailwind every colour', () => {
