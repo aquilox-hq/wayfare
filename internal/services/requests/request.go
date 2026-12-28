@@ -93,7 +93,9 @@ func (s *RequestService) Execute(ctx context.Context, collection string, env env
 	// An error is not a send that ended: the screen reports it where the user
 	// acted. A cancelled send returns nothing to report.
 	if s.report != nil && err == nil && !sending.Cancelled(ctx) {
-		s.report(consoleEntry(at, filled, sent))
+		entry := consoleEntry(at, filled, sent)
+		entry.Agent, _ = ctx.Value(agentKey{}).(string)
+		s.report(entry)
 	}
 	return sent, err
 }

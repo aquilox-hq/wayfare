@@ -7,6 +7,7 @@ import (
 	"net/http"
 	"net/http/httptest"
 	"net/url"
+	"slices"
 	"strings"
 	"sync/atomic"
 	"testing"
@@ -14,6 +15,8 @@ import (
 
 	"wayfare/internal/core/agentrules"
 	"wayfare/internal/core/engine"
+	"wayfare/internal/core/script"
+	"wayfare/internal/core/sending"
 	"wayfare/internal/store/environment"
 	"wayfare/internal/store/storage"
 )
@@ -297,5 +300,34 @@ func TestStopEndsASend(t *testing.T) {
 		if name == "turned off" {
 			k.on()
 		}
+	}
+}
+
+func TestTheConsoleNamesTheAgent(t *testing.T) {
+	server, _ := echo(t)
+	k := newKit(t)
+	one := k.save("", storage.Request{Name: "List", URL: byName(server)})
+	k.on()
+	k.ask("send_request", args{"path": one.Path}, nil)
+	k.ask("run_collection", args{"collection": one.Collection}, nil)
+	_, err := k.app.Requests.Execute(t.Context(), one.Collection, environment.Environment{}, engine.Request{Method: "GET", URL: byName(server)}, sending.Scripts{}, &script.Scopes{}, false)
+	k.must(err)
+	if want := []string{"Some Agent", "Some Agent", ""}; !slices.Equal(k.console, want) {
+		t.Errorf("got %q, want %q", k.console, want)
+	}
+}
+
+func TestTheUserAllowsMoreAndSeesHowMany(t *testing.T) {
+	k := newKit(t)
+	k.must(k.limit.Take(time.Now(), 30))
+	k.must(k.limit.Take(time.Now().Add(-2*time.Hour), 1))
+	status, err := k.Status()
+	k.must(err)
+	if status.Sent != 30 || status.MaxSent != agentrules.MaxPerHour {
+		t.Errorf("got %d of %d", status.Sent, status.MaxSent)
+	}
+	k.AllowMore()
+	if status, err = k.Status(); err != nil || status.Sent != 0 {
+		t.Errorf("got %d after more were allowed (%v)", status.Sent, err)
 	}
 }

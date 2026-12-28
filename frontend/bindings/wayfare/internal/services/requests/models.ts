@@ -22,6 +22,11 @@ export interface ConsoleEntry {
     "at": number;
 
     /**
+     * Agent is the AI agent that sent it, or empty for the user.
+     */
+    "agent": string;
+
+    /**
      * Method and URL are the request's with its variables filled, the URL
      * without any user name or password.
      */

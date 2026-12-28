@@ -18,6 +18,7 @@ function entry(id: number, change: Partial<Entry> = {}): Entry {
     return {
         id,
         at: 0,
+        agent: '',
         method: 'POST',
         url: 'https://api.test/orders',
         body: '{"a":1}',

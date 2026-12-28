@@ -13,6 +13,7 @@ import (
 
 	"wayfare/internal/core/runner"
 	"wayfare/internal/core/sending"
+	"wayfare/internal/services/requests"
 	"wayfare/internal/services/runs"
 	historylog "wayfare/internal/store/history"
 	"wayfare/internal/store/storage"
@@ -152,7 +153,7 @@ func (s *AgentService) runCollection(ctx context.Context, c *call, in runIn) (ra
 	}
 	plan := runs.RunPlan{Items: items, Iterations: in.Iterations, Delay: in.Delay, StopOnFailure: in.StopOnFailure}
 	// The screen numbers its runs from 1, so those of agents are below 0.
-	finished, err := s.app.Runs.StartFor(ctx, -c.id, in.Folder, plan, with, s.allow, report)
+	finished, err := s.app.Runs.StartFor(requests.ByAgent(ctx, c.agent), -c.id, in.Folder, plan, with, s.allow, report)
 	if err != nil {
 		return ranOut{}, err
 	}

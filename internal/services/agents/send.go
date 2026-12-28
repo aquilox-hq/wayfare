@@ -186,7 +186,7 @@ func (s *AgentService) sendRequest(ctx context.Context, c *call, in sendIn) (sen
 	outgoing := requests.Outgoing(request, options)
 	outgoing.Allow = s.allow
 	scopes := s.app.Requests.Scopes(collection, env)
-	sent, err := s.app.Requests.Execute(ctx, collection, env, outgoing, sending.Scripts{Pre: request.Pre, Tests: request.Tests}, &scopes, true)
+	sent, err := s.app.Requests.Execute(requests.ByAgent(ctx, c.agent), collection, env, outgoing, sending.Scripts{Pre: request.Pre, Tests: request.Tests}, &scopes, true)
 	if err != nil {
 		var unsent *engine.Unsent
 		if errors.As(err, &unsent) {

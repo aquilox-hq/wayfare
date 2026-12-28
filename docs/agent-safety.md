@@ -4,9 +4,7 @@ Wayfare has a server for AI agents. With it, an agent can use Wayfare as you do:
 
 An agent works without asking you at each step, and it can be misled by a text it reads. So the limits below are in Wayfare itself, not in the agent. Wayfare checks them on every call, and no tool can change them. Only you can.
 
-Turn it on in Settings → Extensions → MCP server. While it is on, it has a row in the sidebar, which opens its dialog: there you see what an agent does, stop it, and copy the setup for a new one.
-
-> Three things that this guide leaves to you are not in the dialog yet: changing the list of servers, allowing more requests in an hour, and undoing a change. Until they are, a server that is not on the list stays refused, the limit ends by itself after an hour, and only an agent can undo.
+Turn it on in Settings → Extensions → MCP server. While it is on, it has a row in the sidebar, which opens its dialog: there you see what agents do and stop them, copy the setup for a new one, choose the servers, and undo changes.
 
 - [Before you turn it on](#before-you-turn-it-on)
 - [What an agent can do](#what-an-agent-can-do)
@@ -42,10 +40,10 @@ Turn it on in Settings → Extensions → MCP server. While it is on, it has a r
 
 ### Send where it likes
 
-- An agent sends only to servers on your list. For any other server, it must ask you to allow it.
+- An agent sends only to servers on your list. Any other server is refused, and waits under Servers in the dialog until you allow it.
 - Wayfare checks the address that is really used: after variables are filled in, after scripts, at each redirect, and when a token is fetched.
 - Protected environments are refused. So are the servers named in them, even if they are on your list.
-- Agents can send 5,000 requests in an hour, all together. Then they stop until you allow more.
+- Agents can send 5,000 requests in an hour, all together. Then they stop until you press Allow more, under Servers, or the hour is over.
 
 ### Read your secrets
 
@@ -57,7 +55,7 @@ Turn it on in Settings → Extensions → MCP server. While it is on, it has a r
 ### Lose your work
 
 - Before an agent changes or deletes something saved, Wayfare keeps a copy. If the copy cannot be made, nothing is changed.
-- The newest 200 changes can be undone. A deleted collection comes back with its history and runs.
+- The newest 200 changes can be undone, under Changes in the dialog. A deleted collection comes back with its history and runs.
 - Undo never writes over something that you changed later. It says so and stops. In an environment, that is each variable by itself: a token that a login saved later does not stop you from undoing another variable.
 - If you save a request while an agent works on it, the agent's change is refused.
 - Over the URL bar you see who last modified a request, and when.
@@ -83,5 +81,5 @@ The name of an agent is what the program says of itself. Take it as a label, not
 ## If something goes wrong
 
 1. **Stop it.** Turn the server off, in its dialog. That ends every call at once, and a run stops after no more than the request being sent.
-2. **See what it did.** The history has the newest 200 requests sent from each collection, and the console shows them as they went, until Wayfare closes.
+2. **See what it did.** The history has the newest 200 requests sent from each collection, and the console shows them as they went, each with the name of the agent, until Wayfare closes.
 3. **Change what may have leaked.** If a secret may have been read, make a new one where it came from.

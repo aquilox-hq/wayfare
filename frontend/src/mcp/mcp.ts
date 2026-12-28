@@ -12,8 +12,10 @@ import {failedWith} from "../lib/errors";
 import {keptRunsChanged} from "../runner/keptRuns";
 
 const [mcp, setMcp] = createSignal<Status | undefined>(undefined);
+/** Counts what agents changed in the saved work, for the list of it to be read again. */
+const [agentChanges, setAgentChanges] = createSignal(0);
 const [mcpError, setMcpError] = createSignal('');
-export {mcp, mcpError, setMcpError};
+export {agentChanges, mcp, mcpError, setMcpError};
 
 let loading: Promise<void> | undefined;
 let outdated = false; // it changed while it was being read
@@ -40,6 +42,7 @@ export function loadMcp(): Promise<void> {
 
 Events.On(McpStatus, () => { void loadMcp(); });
 Events.On(McpChanged, ({data}) => {
+    if (data.collections || data.environments) setAgentChanges((n) => n + 1);
     if (data.collections) void loadCollections();
     if (data.environments) {
         void refreshEnvironments();
@@ -49,20 +52,29 @@ Events.On(McpChanged, ({data}) => {
     if (data.runs) keptRunsChanged();
 });
 
+/** Have Go change something, and say whether it did; why not is shown. */
 async function change(call: () => Promise<void>, failure: string) {
     setMcpError('');
+    let done = true;
     try {
         await call();
     } catch (error) {
+        done = false;
         setMcpError(failedWith(failure, error));
     }
     await loadMcp();
+    return done;
 }
 
 export const turnMcp = (on: boolean) => change(() => AgentService.Turn(on), `Could not turn the MCP server ${on ? 'on' : 'off'}.`);
 export const setMcpPort = (port: number) => change(() => AgentService.SetPort(port), 'Could not change the port.');
 export const makeMcpKey = () => change(() => AgentService.NewKey(), 'Could not make a new key.');
 export const stopCall = (id: number) => change(() => AgentService.Stop(id), 'Could not stop it.');
+
+export const allowServer = (server: string) => change(() => AgentService.Allow(server), 'Could not allow the server.');
+export const removeServer = (server: string) => change(() => AgentService.Disallow(server), 'Could not remove the server.');
+export const allowMoreSends = () => change(() => AgentService.AllowMore(), 'Could not allow more requests.');
+export const undoChange = (id: number) => change(() => AgentService.Undo(id), 'Could not undo.');
 
 /** Copy how an agent is set up. The key is asked for only now, so it is never on screen. */
 export async function copySetup(setup: (address: string, key: string) => string) {
