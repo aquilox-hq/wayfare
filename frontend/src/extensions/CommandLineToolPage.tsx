@@ -85,7 +85,7 @@ export function CommandLineToolPage(props: {shown: boolean}) {
                             </Show>
                         </Match>
                         <Match when={is(ToolState.Sandboxed)}>
-                            <Button size="sm" variant="outline" onClick={openReleases}>Open Releases page</Button>
+                            <Button size="sm" variant="outline" external onClick={openReleases}>Releases page</Button>
                         </Match>
                         <Match when={idle() && inPlace()}>
                             <Show when={is(ToolState.Outdated)}>
@@ -183,7 +183,7 @@ export function CommandLineToolPage(props: {shown: boolean}) {
                         <dd>A line in {tool()!.pathFile} lets a terminal find it by its name. Open a new one to use it.</dd>
                     </Show>
                     <Text as="dt" tone="muted">Guide</Text>
-                    <dd><Button variant="link" onClick={openGuide}>Read it on GitHub</Button></dd>
+                    <dd><Button variant="link" external onClick={openGuide}>On GitHub</Button></dd>
                 </dl>
             </PageSection>
         </div>

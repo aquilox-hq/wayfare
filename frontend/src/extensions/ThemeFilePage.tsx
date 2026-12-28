@@ -40,7 +40,7 @@ export function ThemeFilePage(props: {onInstalled: (id: string) => void}) {
         <div class="flex w-full flex-col gap-3">
             <div class="flex items-center justify-between gap-4">
                 <Text as="h3" variant="subtitle">Install a theme from a file</Text>
-                <Button variant="link" onClick={openGuide}>How to make a theme</Button>
+                <Button variant="link" external onClick={openGuide}>Theme guide</Button>
             </div>
             <Text as="p" variant="small" tone="muted">A theme changes only the colours of Wayfare. It cannot run anything.</Text>
             <DropZone

@@ -1,9 +1,10 @@
-import {omit} from "solid-js";
+import {omit, Show} from "solid-js";
+import {Icon, IconName} from "../../icons/Icon";
 import type {ButtonProps} from "./Button.types";
 import {variants, labels, sizes} from "./Button.styles";
 
 export function Button(props: ButtonProps) {
-    const rest = omit(props, 'variant', 'size', 'regular', 'class');
+    const rest = omit(props, 'variant', 'size', 'regular', 'external', 'class', 'children');
     return (
         <button
             type="button"
@@ -16,6 +17,11 @@ export function Button(props: ButtonProps) {
                 props.variant === 'link' ? 'rounded-sm' : ['rounded-md border', sizes[props.size ?? 'md']],
                 props.class,
             ]}
-        />
+        >
+            <Show when={props.external} fallback={props.children}>
+                <span class="min-w-0 truncate">{props.children}</span>
+                <Icon name={IconName.ArrowOut} size="sm"/>
+            </Show>
+        </button>
     );
 }

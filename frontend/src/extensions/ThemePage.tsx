@@ -138,7 +138,7 @@ export function ThemePage(props: {row: ExtensionRow; shown: boolean; onGone: () 
                                 <Detail name="Location" value={props.row.installed?.path} code/>
                                 <Show when={shown().meta.homepage}>
                                     <Text as="dt" tone="muted">Homepage</Text>
-                                    <dd class="min-w-0"><Button variant="link" class="max-w-full truncate" onClick={openHomepage}>{shown().meta.homepage}</Button></dd>
+                                    <dd class="min-w-0"><Button variant="link" external class="max-w-full" onClick={openHomepage}>{shown().meta.homepage}</Button></dd>
                                 </Show>
                             </dl>
                         </PageSection>

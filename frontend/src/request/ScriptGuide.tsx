@@ -156,7 +156,7 @@ export function ScriptGuide(props: {open: boolean; onClose: () => void}) {
                     <section class="flex flex-col gap-2">
                         <div class="flex items-center justify-between gap-4">
                             <h3 class={heading}>Quick start</h3>
-                            <Button variant="link" onClick={openGuide}>Read the guide, with examples</Button>
+                            <Button variant="link" external onClick={openGuide}>Script guide</Button>
                         </div>
                         <Text as="p" tone="muted">
                             Everything a script uses is on <Code code="wa"/>. Describe what a good response looks like: each <Code code="wa.test"/> has a name and a function that checks the response.

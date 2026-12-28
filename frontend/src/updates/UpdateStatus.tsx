@@ -34,7 +34,7 @@ export function UpdateStatus() {
                 {/* one button for every step, so that it keeps the focus as its label changes */}
                 <Show when={view().button}>
                     {(button) => (
-                        <Button class="flex-none" variant={leads() ? 'primary' : 'outline'} aria-disabled={button().action ? undefined : 'true'} onClick={press}>
+                        <Button class="flex-none" variant={leads() ? 'primary' : 'outline'} external={button().action === UpdateAction.Releases} aria-disabled={button().action ? undefined : 'true'} onClick={press}>
                             {button().label}
                         </Button>
                     )}
