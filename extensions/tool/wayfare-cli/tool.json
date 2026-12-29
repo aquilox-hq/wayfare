@@ -12,6 +12,6 @@
     "publisher": "Wayfare",
     "description": "Runs a saved collection in a terminal or a CI pipeline.",
     "license": "GPL-3.0-or-later",
-    "homepage": "https://github.com/aquilox-hq/wayfare/blob/main/docs/cli.md"
+    "homepage": "https://wayfare.aquilox.com/wiki/cli/"
   }
 }

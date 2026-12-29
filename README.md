@@ -2,7 +2,7 @@
 
 # Wayfare
 
-A desktop API client for macOS, Windows and Linux, built with Go and [Wails v3](https://v3.wails.io/).
+A desktop API client for macOS, Windows and Linux, built with Go and [Wails v3](https://v3.wails.io/). See the [website](https://wayfare.aquilox.com) and the [wiki](https://wayfare.aquilox.com/wiki/), which has a guide for each part of the app.
 
 <p align="center"><img src="docs/benchmark.png" alt="Wayfare shows its content 0.8 s after launch, Bruno 2.5 s and Postman 3.3 s. 20 seconds after launch, Wayfare uses 150 MB of memory, Bruno 465 MB and Postman 770 MB." width="100%"></p>
 
@@ -15,14 +15,14 @@ These are repeat launches on one Mac. The [launch benchmark](benchmarks/launch/R
 - See status, size, a timing breakdown, headers, cookies and the body.
 - Save requests in collections and folders, one YAML file each. Changes made outside the app, such as by `git pull`, show when you return to its window.
 - Fill `{{variables}}` from environments, with secret values hidden on screen and left out of exports. Mark one as protected, such as production, and the Send button turns red and names it while it is in use.
-- Write scripts that run before a request and test its response (`wa.*`, with `pm.*` so Postman's work too). [Write scripts](docs/scripts.md) teaches them by example.
+- Write scripts that run before a request and test its response (`wa.*`, with `pm.*` so Postman's work too). [Write scripts](https://wayfare.aquilox.com/wiki/scripts/) teaches them by example.
 - Run a folder or a whole collection in order as a **Normal test**: variables carry from one request to the next, with a live log, a results page, and Test history that keeps the last 50 runs and exports a run as JSON or JUnit.
 - Run a saved collection in a pipeline with the command `wayfare-cli`, whose exit code says whether its tests passed (see [Run in CI](#run-in-ci)).
 - Look back at what you sent, and see each send as it went on the wire in the console.
 - Paste a cURL command, or copy a request as one.
 - Import Postman, OpenAPI 3, Bruno and Wayfare collections, and export to Postman or Wayfare, with environments.
-- Do most things from the keyboard, with a command palette (⌘K or Ctrl K), in a dark or a light theme, each in Wayfare's colours or in a [theme](docs/themes.md) that you install (PyCharm, Apple Music and Spotify are in the list) or make.
-- Let an AI agent build, send and test requests in Wayfare through an MCP server, which you enable in Settings → Extensions and turn on in its own dialog. [Let an AI agent use Wayfare](docs/mcp.md) is the guide, and [Agent safety](docs/agent-safety.md) says what an agent can and cannot do.
+- Do most things from the keyboard, with a command palette (⌘K or Ctrl K), in a dark or a light theme, each in Wayfare's colours or in a [theme](https://wayfare.aquilox.com/wiki/themes/) that you install (PyCharm, Apple Music and Spotify are in the list) or make.
+- Let an AI agent build, send and test requests in Wayfare through an MCP server, which you enable in Settings → Extensions and turn on in its own dialog. [Let an AI agent use Wayfare](https://wayfare.aquilox.com/wiki/mcp/) is the guide, and [Agent safety](https://wayfare.aquilox.com/wiki/agent-safety/) says what an agent can and cannot do.
 - Open again with the saved requests you had open in tabs.
 - Update itself: the status bar says when there is a new version, and Settings → About shows what is new in it, downloads it when you ask and restarts into it (on macOS, Windows and with the AppImage). Settings → About has the choice between stable versions and betas.
 
@@ -30,7 +30,7 @@ Load testing is planned, not built yet.
 
 ## Install
 
-Download the build for your system from the repository's Releases page. Your files are kept from one version to the next. The builds are **not signed**, so your system will warn you.
+Download the build for your system from the repository's Releases page. Your files are kept from one version to the next. The builds are **not signed**, so your system will warn you. The [install guide](https://wayfare.aquilox.com/wiki/install/) shows each step.
 
 | System | Download | To install |
 |---|---|---|
@@ -48,11 +48,11 @@ Download the build for your system from the repository's Releases page. Your fil
 wayfare-cli run --var baseUrl=https://staging.example.com --var-env token=API_TOKEN -o report.xml ./api-tests
 ```
 
-[Run collections from the command line](docs/cli.md) is the guide: the first run, variables and secrets, reports, GitHub Actions and GitLab, and every flag.
+[Run collections from the command line](https://wayfare.aquilox.com/wiki/cli/) is the guide: the first run, variables and secrets, reports, GitHub Actions and GitLab, and every flag.
 
 ## Your data
 
-Your work stays on your computer, in a `wayfare` folder. The [privacy policy](docs/privacy.md) says what Wayfare keeps, and what it sends to whom.
+Your work stays on your computer, in a `wayfare` folder. The [privacy policy](https://wayfare.aquilox.com/wiki/privacy/) says what Wayfare keeps, and what it sends to whom.
 
 The folder is:
 
