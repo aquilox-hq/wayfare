@@ -22,10 +22,11 @@ export function Modal(props: ModalProps) {
             if (open && !dialog.open) {
                 dialog.showModal();
                 // showModal picks the close button. Start where the content asks to (on the
-                // control inside, if it marks a row), its text selected if it is a field,
-                // or else on the title, so that nothing looks chosen.
+                // control inside, if it marks a row: its input before a button, as a link
+                // may stand in the row's title), its text selected if it is a field, or
+                // else on the title, so that nothing looks chosen.
                 const asked = dialog.querySelector<HTMLElement>('[data-autofocus]');
-                const start = asked?.querySelector<HTMLElement>('input, button') ?? asked ?? heading;
+                const start = asked?.querySelector<HTMLElement>('input') ?? asked?.querySelector<HTMLElement>('button') ?? asked ?? heading;
                 start.focus();
                 if (start instanceof HTMLInputElement) start.select();
             } else if (!open && dialog.open) dialog.close();

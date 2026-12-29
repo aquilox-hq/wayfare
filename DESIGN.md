@@ -657,7 +657,7 @@ A strip of a pane ruled off by a hairline: the top bar, the status bar, a toolba
 
 The Theme setting: System, Dark and Light, each a 150×95px miniature of Wayfare's window (`radius-md`, a `border` edge) with its name under it, 12px apart. The drawing holds the logo mark, saved requests in their method colours, the URL field and `accent` Send button, then the request beside its response. It is a sketch: a few large shapes, not every part of the window. Each drawing is in its own theme's colours, in the palette chosen for it (`darkPalette`, `lightPalette`), whichever is in use; System is dark on the left half and light on the right.
 
-- `below` puts something under a card in place of its name, outside its label so that clicking it does not pick the card; the name is then only read out. Settings puts a 28px `ghost` `Dropdown` there, under Dark and Light, picking the palette each is drawn in (Wayfare's own, then the installed themes of that mode), and ending with More themes, which goes to Extensions. System keeps its name.
+- `below` puts something under a card in place of its name, outside its label so that clicking it does not pick the card; the name is then only read out. Settings puts a 28px `ghost` `Dropdown` there, under Dark and Light, picking the palette each is drawn in (Wayfare's own, then the installed themes of that mode). System keeps its name. A `link` button, "More themes", after its icon (`Plus`), stands at the right of the setting's title and goes to Extensions.
 
 - The chosen card has a 2px `accent` outline, 2px off it, and its name is `body-strong` in `text`; the others are `text-muted`.
 - Native radio buttons: the arrow keys move and choose. Keyboard focus adds an `accent-wash` ring around the outline.
