@@ -12,5 +12,10 @@ export const methodBorder: Record<Method, string> = {
     [Method.Put]: 'border-t-method-put/60',
     [Method.Patch]: 'border-t-method-patch/60',
     [Method.Delete]: 'border-t-method-delete/60',
+    [Method.Options]: 'border-t-method-options/60',
+    [Method.Head]: 'border-t-muted',
     [Method.Query]: 'border-t-muted',
 };
+
+/** The line of a method. A file may hold any method, so one without a colour is muted. */
+export const borderOfMethod = (method: string) => (methodBorder as Record<string, string | undefined>)[method] ?? 'border-t-muted';

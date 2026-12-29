@@ -1,7 +1,7 @@
 import {omit} from "solid-js";
 import type {JSX} from "@solidjs/web";
 import type {StripMark, StripButtonProps} from "./TabStrip.types";
-import {methodBorder} from "./TabStrip.styles";
+import {borderOfMethod} from "./TabStrip.styles";
 
 /**
  * The look of a tab in the tab strip, a class as the tab holds its own behaviour:
@@ -14,7 +14,7 @@ import {methodBorder} from "./TabStrip.styles";
 export function stripTab(mark: StripMark, shown: boolean, dragging: boolean): JSX.HTMLAttributes<HTMLElement>['class'] {
     return [
         'group relative flex max-w-49 flex-none border-t-2 border-r border-r-border',
-        shown ? (mark === 'runner' ? 'border-t-accent' : methodBorder[mark]) : dragging ? 'border-t-border' : 'border-t-transparent',
+        shown ? (mark === 'runner' ? 'border-t-accent' : borderOfMethod(mark)) : dragging ? 'border-t-border' : 'border-t-transparent',
         dragging ? '-ml-px border-l border-l-border z-raised bg-raised' : {'bg-pane': shown},
     ];
 }

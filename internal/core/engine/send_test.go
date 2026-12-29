@@ -294,6 +294,21 @@ func TestRefusesWhatCannotBeSent(t *testing.T) {
 	}
 }
 
+func TestSendsHeadAndOptions(t *testing.T) {
+	server := serve(t, func(w http.ResponseWriter, r *http.Request) {
+		w.Header().Set("X-Method", r.Method)
+		// the answer to a HEAD gives the length of a body that it does not send
+		w.Header().Set("Content-Length", "5")
+		_, _ = io.WriteString(w, "hello")
+	})
+	for method, body := range map[string]string{"HEAD": "", "OPTIONS": "hello"} {
+		got := mustSend(t, Request{Method: method, URL: server.URL})
+		if got.Status != http.StatusOK || got.Body != body || !slices.Contains(got.Headers, Header{"X-Method", method}) {
+			t.Errorf("%s: %d %q %v", method, got.Status, got.Body, got.Headers)
+		}
+	}
+}
+
 func TestSaysWhenTheConnectionIsCutShort(t *testing.T) {
 	for name, sent := range map[string]string{
 		"before the response": "",

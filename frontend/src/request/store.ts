@@ -35,6 +35,8 @@ const verbs: Record<Method, string> = {
     [Method.Put]: 'Update',
     [Method.Patch]: 'Update',
     [Method.Delete]: 'Delete',
+    [Method.Head]: 'Check',
+    [Method.Options]: 'Options',
     [Method.Query]: 'Query',
 };
 

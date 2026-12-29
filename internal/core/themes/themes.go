@@ -48,7 +48,7 @@ var needed = []string{
 var optional = []string{
 	"pane", "well", "well-soft", "field", "field-soft", "selected-hover", "border-strong",
 	"text-faint", scrim, "accent-wash",
-	"method-get", "method-post", "method-put", "method-patch", "method-delete",
+	"method-get", "method-post", "method-put", "method-patch", "method-delete", "method-options",
 	"timing-dns", "timing-tcp", "timing-tls", "timing-waiting", "timing-download",
 }
 

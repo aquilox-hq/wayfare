@@ -10,7 +10,7 @@ These are repeat launches on one Mac. The [launch benchmark](benchmarks/launch/R
 
 ## What it does
 
-- Send HTTP requests, including `QUERY`, with JSON, text, form, file and binary bodies.
+- Send HTTP requests, including `HEAD`, `OPTIONS` and `QUERY`, with JSON, text, form, file and binary bodies.
 - Sign in with a bearer token, Basic auth, an API key or OAuth 2.0 client credentials, set on a request or taken from its folder or collection.
 - See status, size, a timing breakdown, headers, cookies and the body.
 - Save requests in collections and folders, one YAML file each. Changes made outside the app, such as by `git pull`, show when you return to its window.

@@ -24,7 +24,7 @@ Two palettes (sets of colours) come with the app, Wayfare's own: `dark` and `lig
 - **Brand:** `brand` is Wayfare's own orange, which stays the same in every theme, as the method colors do: the values in a URL's query.
 - **Status:** `success`, `warning`, `danger`, `info` — used for request results, test results and rate-limit findings. Always shown with a label ("200 OK", not just a green dot).
 - **Timing:** `timing-dns/tcp/tls/waiting/download`, one hue for each phase of a send, in the order browser tools have made familiar. Each bar has its phase name and time beside it.
-- **Request methods:** `method-get/post/put/patch/delete` — a fixed color per HTTP method, used for method tags in the sidebar, tabs and the URL bar, so a method is recognizable by color before you read the word.
+- **Request methods:** `method-get/post/put/patch/delete/options` — a fixed color per HTTP method, used for method tags in the sidebar, tabs and the URL bar, so a method is recognizable by color before you read the word.
 
 ## Typography
 
@@ -177,6 +177,7 @@ A colour is used whole or as one of these tokens, never with an opacity of its o
 | `--method-put` | #ffb000 | #955500 | PUT request-method tag. |
 | `--method-patch` | #b47aff | #7a1fe0 | PATCH request-method tag. |
 | `--method-delete` | #ff4d4f | #c90a0a | DELETE request-method tag. |
+| `--method-options` | #ff79c6 | #b5137f | OPTIONS request-method tag. |
 | `--timing-dns` | #4fb8ab | #12796d | DNS lookup bar in the timing chart. |
 | `--timing-tcp` | #e0985a | #b4641c | TCP connect bar. |
 | `--timing-tls` | #b394e8 | #7650b8 | TLS handshake bar. |
@@ -481,9 +482,9 @@ A short task over the app that doesn't need the screen behind it, such as Settin
 A request's HTTP method, shown as colored mono text — in the sidebar, request tabs, the URL bar and history.
 
 - `font-mono`, `code-sm` size (11.5px), weight 600, no background or border — it's a label, not a button.
-- Color comes from the matching `method-*` token. The five colors are fixed and never reassigned, so a method is recognizable by color alone across the whole app — but always keep the three-to-six-letter word visible too; never color alone.
-- Do not invent a new color for another method (QUERY, and any added later): reuse `text-muted` with the word itself carrying the meaning.
-- `width` lines methods up in a column: `sm` (40px) in a list row, `md` (52px) in a runner table. Without it the tag is as wide as its word, as in a request tab.
+- Color comes from the matching `method-*` token. The six colors are fixed and never reassigned, so a method is recognizable by color alone across the whole app — but always keep the word visible too; never color alone.
+- Do not invent a new color for another method (QUERY, HEAD, and any added later): reuse `text-muted` with the word itself carrying the meaning.
+- `width` lines methods up in a column: `sm` (40px) in a list row, `md` (52px) in a runner table. A longer word, such as OPTIONS, widens it in its own row, so the space before the name stays. Without it the tag is as wide as its word, as in a request tab.
 - `dense` sets it in `code-dense`, on a 16px line, for a row of a dense log such as the console's.
 
 ### Tables

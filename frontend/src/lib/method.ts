@@ -5,6 +5,8 @@ export enum Method {
     Put = 'PUT',
     Patch = 'PATCH',
     Delete = 'DELETE',
+    Head = 'HEAD',
+    Options = 'OPTIONS',
     Query = 'QUERY',
 }
 
