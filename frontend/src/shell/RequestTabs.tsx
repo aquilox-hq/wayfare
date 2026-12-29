@@ -15,6 +15,12 @@ function showTab(tab: OpenTab) {
     else showRunner(tab.runner.id);
 }
 
+/** Close a tab, asking first if that would lose something. */
+function closeTab(tab: OpenTab) {
+    if (tab.request) askClose(tab.request.id);
+    else closeRunner(tab.runner.id);
+}
+
 const STRIP_ID = 'request-tabs';
 
 // How far a press must move before it is a drag and not a click.
@@ -306,7 +312,7 @@ export function RequestTabs() {
                                             lead={<TabLead tab={tab()}/>}
                                             status={<TabStatus tab={tab()}/>}
                                             onShow={() => showRunner(runner().id)}
-                                            onClose={() => closeRunner(runner().id)}
+                                            onClose={() => closeTab(tab())}
                                             onMove={(step) => moveByKey(index(), step)}
                                         />
                                     )}
@@ -327,7 +333,7 @@ export function RequestTabs() {
                                     lead={<TabLead tab={tab()}/>}
                                     status={<TabStatus tab={tab()}/>}
                                     onShow={() => show(request().id)}
-                                    onClose={() => askClose(request().id)}
+                                    onClose={() => closeTab(tab())}
                                     onMove={(step) => moveByKey(index(), step)}
                                     onRename={() => askRename(request().id)}
                                 />
@@ -351,6 +357,8 @@ export function RequestTabs() {
                         framesOf(strip)[stripTabs().findIndex((other) => stripKey(other) === stripKey(tab))]?.scrollIntoView({block: 'nearest', inline: 'nearest'});
                         focusShownTab();
                     }}
+                    onClose={closeTab}
+                    onGone={focusShownTab}
                 />
             </Show>
             {/*

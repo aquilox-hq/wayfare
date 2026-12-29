@@ -35,6 +35,7 @@
   --method-put: #ffb000; /* PUT request-method tag. */
   --method-patch: #b47aff; /* PATCH request-method tag. */
   --method-delete: #ff4d4f; /* DELETE request-method tag. */
+  --method-options: #ff79c6; /* OPTIONS request-method tag. */
   --timing-dns: #4fb8ab; /* DNS lookup bar in the timing chart. */
   --timing-tcp: #e0985a; /* TCP connect bar. */
   --timing-tls: #b394e8; /* TLS handshake bar. */

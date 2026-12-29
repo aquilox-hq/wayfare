@@ -1,7 +1,8 @@
-import {createMemo, createSignal, flush, For, Show} from "solid-js";
-import {EmptyState, Floating, Icon, IconName, Input, listRow, StripButton} from "../design-system";
+import {createMemo, createSignal, flush, For, onSettled, Show} from "solid-js";
+import {EmptyState, Floating, Icon, IconName, Input, listRow, RowAction, StripButton} from "../design-system";
 import {plural} from "../lib/format";
 import {search} from "../lib/search";
+import {holdsWork} from "../request/store";
 import {createListPicker} from "./listPicker";
 import {TabLead, TabStatus} from "./TabParts";
 import {type StripTab, stripKey, stripName, stripTabs} from "./tabStrip";
@@ -11,9 +12,15 @@ const LIST = 'open-tabs';
 /**
  * How many tabs are open, and a list of them to pick from, which what is typed
  * filters. The focus stays in the field: the arrows move through the list, and
- * Enter shows a tab.
+ * Enter shows a tab. A tab can be closed from the list, which stays open for the next one.
  */
-export function TabPicker(props: {isShown: (tab: StripTab) => boolean; onPick: (tab: StripTab) => void}) {
+export function TabPicker(props: {
+    isShown: (tab: StripTab) => boolean;
+    onPick: (tab: StripTab) => void;
+    onClose: (tab: StripTab) => void;
+    /** The picker went while its list was open, as the tabs now fit: the focus needs a new place. */
+    onGone: () => void;
+}) {
     let root!: HTMLDivElement;
     let button!: HTMLButtonElement;
     let field!: HTMLInputElement;
@@ -43,6 +50,14 @@ export function TabPicker(props: {isShown: (tab: StripTab) => boolean; onPick: (
         setOpen(false);
         props.onPick(tab);
     };
+    const closeTab = (tab: StripTab) => {
+        // The user is asked about unsaved work in a dialog. The list goes first, so that the
+        // dialog gives the focus back to the button, not to a field that a click in it closes.
+        if (tab.request && holdsWork(tab.request)) close();
+        props.onClose(tab);
+    };
+
+    onSettled(() => () => { if (open()) props.onGone(); });
 
     return (
         // over the line after New tab, which would double the button's own
@@ -110,7 +125,7 @@ export function TabPicker(props: {isShown: (tab: StripTab) => boolean; onPick: (
                                     id={optionId(index())}
                                     role="option"
                                     aria-selected={index() === current() ? 'true' : 'false'}
-                                    class={['flex items-center gap-2', listRow('option', 'selected')]}
+                                    class={['group flex items-center gap-2', listRow('option', 'selected')]}
                                     title={tab().request?.url}
                                     onPointerMove={() => setPicked(index())}
                                     onClick={() => pick(tab())}
@@ -118,6 +133,18 @@ export function TabPicker(props: {isShown: (tab: StripTab) => boolean; onPick: (
                                     <TabLead tab={tab()} column/>
                                     <span class="min-w-0 flex-1 truncate">{stripName(tab())}</span>
                                     <TabStatus tab={tab()}/>
+                                    <RowAction
+                                        icon={IconName.Close}
+                                        label={`Close ${stripName(tab())}`}
+                                        title="Close"
+                                        reveal={index() === current() ? 'always' : 'hover'}
+                                        // the focus stays in the field, where Tab closes the list
+                                        tabindex={-1}
+                                        onClick={(e) => {
+                                            e.stopPropagation(); // the row would show the tab
+                                            closeTab(tab());
+                                        }}
+                                    />
                                 </div>
                             )}
                         </For>

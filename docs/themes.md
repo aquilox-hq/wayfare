@@ -101,7 +101,7 @@ The others may be left out. Wayfare then makes them from the 13, or uses its own
 | `field-soft` (a field on a toolbar) | `field` |
 | `selected-hover`, `border-strong`, `text-faint`, `accent-wash` | made from the colour it is named after |
 | `scrim` (over the app, behind a dialog) | Wayfare's own |
-| `method-get`, `method-post`, `method-put`, `method-patch`, `method-delete` | Wayfare's own |
+| `method-get`, `method-post`, `method-put`, `method-patch`, `method-delete`, `method-options` | Wayfare's own |
 | `timing-dns`, `timing-tcp`, `timing-tls`, `timing-waiting`, `timing-download` | Wayfare's own |
 
 `text` must be easy to tell from `ground`, `surface` and `raised`, with a contrast of at least 3:1, or the theme is refused.

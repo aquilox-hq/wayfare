@@ -64,6 +64,8 @@ func TestPicksMethodAndBody(t *testing.T) {
 		`curl -G api.test?a=1 -d b=2`:           {"GET", "api.test?a=1&b=2", storage.BodyNone},
 		`curl -F a=1 api.test`:                  {"POST", "api.test", storage.BodyMultipart},
 		`curl -X query api.test --json 1`:       {"QUERY", "api.test", storage.BodyJSON},
+		`curl -I api.test`:                      {"HEAD", "api.test", storage.BodyNone},
+		`curl -X OPTIONS api.test`:              {"OPTIONS", "api.test", storage.BodyNone},
 		`curl -T a.txt api.test`:                {"PUT", "api.test", storage.BodyBinary},
 		`curl api.test --upload-file a -X POST`: {"POST", "api.test", storage.BodyBinary},
 		`curl api.test -H "X-A: \"q\" \z"`:      {"GET", "api.test", storage.BodyNone},
@@ -106,7 +108,7 @@ func TestSaysWhatIsLeftOut(t *testing.T) {
 
 func TestRefusesWhatItCannotRead(t *testing.T) {
 	for _, command := range []string{
-		"", "wget api.test", "curl", "curl 'api.test", "curl api.test -H", "curl -I api.test", `curl ^"api.test^"`,
+		"", "wget api.test", "curl", "curl 'api.test", "curl api.test -H", "curl -X TRACE api.test", `curl ^"api.test^"`,
 	} {
 		if _, err := Parse(command); err == nil {
 			t.Errorf("%q was accepted", command)
@@ -138,6 +140,10 @@ func TestWritesEachKindOfBody(t *testing.T) {
 		want    []string
 	}{
 		{engine.Request{Method: "GET"}, []string{"curl 'api.test'", "--location"}},
+		{engine.Request{Method: "HEAD", NoRedirects: true}, []string{"curl 'api.test'", "--head"}},
+		{engine.Request{Method: "HEAD", NoRedirects: true, Body: "x"},
+			[]string{"curl 'api.test'", "--request 'HEAD'", "--header 'Content-Type:'", "--data-raw 'x'"}},
+		{engine.Request{Method: "OPTIONS", NoRedirects: true}, []string{"curl 'api.test'", "--request 'OPTIONS'"}},
 		{engine.Request{Method: "GET", NoRedirects: true, SkipVerify: true}, []string{"curl 'api.test'", "--insecure"}},
 		{engine.Request{Method: "POST", NoRedirects: true, Encoding: engine.EncodingURL, Fields: []engine.Field{{Key: "a", Value: "x y"}}},
 			[]string{"curl 'api.test'", "--data-raw 'a=x+y'"}},

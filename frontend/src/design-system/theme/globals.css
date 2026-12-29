@@ -64,6 +64,7 @@
   --color-method-put: var(--method-put);
   --color-method-patch: var(--method-patch);
   --color-method-delete: var(--method-delete);
+  --color-method-options: var(--method-options);
   --color-timing-dns: var(--timing-dns);
   --color-timing-tcp: var(--timing-tcp);
   --color-timing-tls: var(--timing-tls);

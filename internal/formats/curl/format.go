@@ -77,7 +77,13 @@ func Format(r engine.Request) (string, error) {
 	if len(body) > 0 {
 		usual = "POST"
 	}
-	if r.Method != usual {
+	switch {
+	case r.Method == usual:
+	case r.Method == "HEAD" && len(body) == 0:
+		// With --request HEAD, curl would wait for a body that never comes. It takes no
+		// body with --head, so a HEAD that has one is written the other way.
+		lines = append(lines, "--head")
+	default:
 		lines = append(lines, "--request "+quote(r.Method))
 	}
 	if !r.NoRedirects {

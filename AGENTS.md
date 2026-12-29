@@ -391,7 +391,7 @@ The full tokens and component guidelines are in `DESIGN.md`.
 - Inline styles only for values computed at runtime (for example timing bar positions).
 - One primary button per view.
 - Status is never colour alone: always a label ("200 OK", not a green dot).
-- Method colours are fixed (GET, POST, PUT, PATCH, DELETE); other methods use `text-muted`.
+- Method colours are fixed (GET, POST, PUT, PATCH, DELETE, OPTIONS); other methods use `text-muted`.
 - Monospace (`--font-mono`) for anything a developer copies: URLs, headers, JSON, IDs, file paths.
 - Dark first; every screen must also work in the light theme, and in every palette of each (`data-theme` on `<html>`, an id in `tokens.json`).
 - Focus: `focus-field` (muted) on text fields, `focus-ring` (full accent ring) on everything else. Never remove an outline without replacing it.

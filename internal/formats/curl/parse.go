@@ -25,7 +25,7 @@ type Command struct {
 const formType = "application/x-www-form-urlencoded"
 
 // methods are the methods the app offers.
-var methods = []string{"GET", "POST", "PUT", "PATCH", "DELETE", engine.MethodQuery}
+var methods = []string{"GET", "POST", "PUT", "PATCH", "DELETE", "HEAD", "OPTIONS", engine.MethodQuery}
 
 // long gives the long name of each short option.
 var long = map[byte]string{
