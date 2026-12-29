@@ -1,14 +1,22 @@
-# See what is new before you update
+# Open past runs, and send HEAD and OPTIONS
 
-Wayfare 1.1.1, a desktop API client for macOS, Windows and Linux.
+Wayfare 1.2.0, a desktop API client for macOS, Windows and Linux.
 
 Your files from earlier versions open as they are. If something does not work, please report it (see the end).
 
-**To update:** if you have 1.1.0, or one of its betas, Wayfare offers you this version by itself, on macOS, Windows and with the AppImage. From 1.0.0 or an earlier beta, install it by hand, as those versions cannot update themselves.
+**To update:** if you have 1.1.1, 1.1.0 or one of its betas, Wayfare offers you this version by itself, on macOS, Windows and with the AppImage. From 1.0.0 or an earlier beta, install it by hand, as those versions cannot update themselves.
 
-## New since 1.1.0
+## New since 1.1.1
 
-- **What's new, inside the app.** When there is a new version, Settings → About shows its title, and What's new lists what changed, before you download anything. You will see it from the next version on.
+- **Open a past run.** Click a run in Test history to see its results again: each request, its status and time, and why a test failed. You can run it again from there, as long as its requests are still saved. Responses are not kept with a run.
+- **HEAD and OPTIONS requests.** Both are in the method list beside the URL, and OPTIONS has its own colour.
+- **Close tabs from the list.** When your tabs do not all fit, each one in the list of open tabs has a close button.
+- **Better with cURL.** You can paste a `curl` command that sends a HEAD (`curl -I`) or OPTIONS request. A HEAD request is copied with `--head`, so that `curl` no longer waits for a body that never comes.
+- **Small fixes.** A long method, such as OPTIONS, no longer runs into the request's name in the sidebar. More themes is now beside the Theme title in Settings → Appearance, and links to the guides open Wayfare's website.
+
+## New in 1.1.1
+
+- **What's new, inside the app.** When there is a new version, Settings → About shows its title, and What's new lists what changed, before you download anything.
 - **A new version is easier to notice.** The status bar says Update Available in the accent colour, and opens Settings → About. Before, it started the download at once.
 - **A clearer About page.** Updates and links have their own parts, and the update channel, Stable or Beta, is a dropdown.
 
@@ -28,7 +36,7 @@ Your files from earlier versions open as they are. If something does not work, p
 
 ## What's in it
 
-- **Requests:** all the usual methods and `QUERY`, with JSON, text, form-data, URL-encoded and binary bodies, signed in with a bearer token, Basic auth, an API key or OAuth 2.0.
+- **Requests:** all the usual methods, with `HEAD`, `OPTIONS` and `QUERY`, with JSON, text, form-data, URL-encoded and binary bodies, signed in with a bearer token, Basic auth, an API key or OAuth 2.0.
 - **Responses:** status, size, a timing breakdown, headers, cookies, and the body formatted, searched, filtered or saved; pictures and PDFs drawn, and other binary data in hex.
 - **Collections:** saved requests and folders, one YAML file each. Import from Postman, OpenAPI, Bruno or Wayfare, and export to Postman or Wayfare.
 - **Environments:** `{{variables}}` filled in as you send, with import and export in three formats.
