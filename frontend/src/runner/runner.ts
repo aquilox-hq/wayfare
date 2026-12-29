@@ -7,15 +7,19 @@ import {createEffect, createRoot, createStore} from "solid-js";
 import {RunService} from "../../bindings/wayfare/internal/services/runs";
 import {RunStep} from "../../bindings/events";
 import {State, type Finding, type Outcome, type Summary, type Uses} from "../../bindings/wayfare/internal/core/runner";
+import type {Response} from "../../bindings/wayfare/internal/core/engine";
+import type {Result} from "../../bindings/wayfare/internal/core/script";
+import type {Run} from "../../bindings/wayfare/internal/store/runs";
 import type {Saved} from "../../bindings/wayfare/internal/store/storage";
 import {currentCollection, library} from "../collections/collections";
 import {failed} from "../dialogs/dialogs";
 import type {Method} from "../lib/method";
-import {refreshEnvironments} from "../environments/environments";
+import {environments, refreshEnvironments} from "../environments/environments";
 import {record} from "../history/history";
 import {settings} from "../settings/settings";
 import {forRun, showRunner, state} from "../request/store";
 import {errorSentence} from "../lib/errors";
+import {failedPaths, keptResults} from "./results";
 
 /** What a runner tab shows. */
 export enum Phase {
@@ -31,7 +35,7 @@ export const MAX_SENDS = 5000;
 export const QUEUED = State.$zero;
 
 /** One request of the list, as it was when the list was read. */
-type RunRow = {
+export type RunRow = {
     path: string;
     name: string;
     method: Method;
@@ -41,11 +45,24 @@ type RunRow = {
     on: boolean;
 };
 
+/**
+ * What came of a step. A run just made has the whole of Go's Outcome; one from
+ * Test history only what is kept of it, so the rest may be missing.
+ */
+type StepOutcome = {
+    response: Pick<Response, 'status' | 'line' | 'duration' | 'size'> & Partial<Response>;
+    pre?: StepResult | null;
+    tests?: StepResult | null;
+};
+export type StepResult = Pick<Result, 'tests'> & Partial<Result>;
+
 /** One request of one iteration, as the run left it. */
 export type RunStepView = {
     state: State;
-    outcome?: Outcome;
+    outcome?: StepOutcome;
     error?: string;
+    /** What stopped a step of a run from Test history, in the one line kept of it. */
+    failure?: string;
     /** The address with its variables filled, while it is sending. */
     url?: string;
 };
@@ -71,6 +88,11 @@ export type Runner = {
     /** Every step of the last run: ran.length for each iteration. */
     steps: RunStepView[];
     summary?: Summary;
+    /** Set while the results shown were opened from Test history, not run in this tab. */
+    kept?: {
+        /** The name of the environment it ran with, which may be gone; empty for none. */
+        environment: string;
+    };
     /** The number the last run is kept under; none if it could not be kept. */
     number?: number;
     /** Why the last run could not be kept. */
@@ -125,6 +147,21 @@ function listed(collection: string, folder: string): Saved[] {
     return [...all.filter((r) => !r.folder), ...folders.flatMap((name) => all.filter((r) => r.folder === name))];
 }
 
+/**
+ * The list read again from the files: the rows known from before first, in their
+ * order and with their ticks, then the others, checked or not. A deleted request is left out.
+ */
+function listedAgain(collection: string, folder: string, before: RunRow[], checkOthers: boolean): RunRow[] {
+    const fresh = listed(collection, folder).map(toRow);
+    const known = new Map(before.map((row, i) => [row.path, {row, i}]));
+    const kept = fresh.filter((row) => known.has(row.path)).sort((a, b) => known.get(a.path)!.i - known.get(b.path)!.i);
+    const others = fresh.filter((row) => !known.has(row.path));
+    return [
+        ...kept.map((row) => ({...row, on: known.get(row.path)!.row.on})),
+        ...others.map((row) => ({...row, on: checkOthers})),
+    ];
+}
+
 function change(id: number, edit: (runner: Runner) => void) {
     setRunners((s) => {
         const runner = s.open.find((r) => r.id === id);
@@ -132,12 +169,16 @@ function change(id: number, edit: (runner: Runner) => void) {
     });
 }
 
+/** The runner tab of a folder, or of the whole collection if folder is empty; not one showing a run from Test history. */
+export const runnerOf = (collection: string, folder: string) =>
+    runners.open.find((r) => r.collection === collection && r.folder === folder && !r.kept);
+
 /**
  * Show the runner of a folder, or of the whole collection if folder is empty,
  * opening a tab for it if there is none.
  */
 export function openRunner(collection: string, folder = '') {
-    const open = runners.open.find((r) => r.collection === collection && r.folder === folder);
+    const open = runnerOf(collection, folder);
     if (open) {
         showRunner(open.id);
         return;
@@ -162,15 +203,50 @@ export function openRunner(collection: string, folder = '') {
     showRunner(runner.id);
 }
 
+/**
+ * Show the results of a run from Test history. The tab that has them already is
+ * shown again: if the run was made there, it has the responses too.
+ */
+export function openKeptRun(collection: string, run: Run) {
+    // The time too, as the numbers start again from 1 once the history is cleared.
+    const open = runners.open.find((r) => r.phase === Phase.Done && r.collection === collection
+        && r.number === run.number && r.summary?.millis === run.summary.millis);
+    if (open) {
+        showRunner(open.id);
+        return;
+    }
+    const {ran, steps} = keptResults(run);
+    const runner: Runner = {
+        id: ++lastId,
+        collection,
+        folder: run.folder,
+        // to run it again: only what it ran is checked
+        rows: listedAgain(collection, run.folder, ran, false),
+        environment: environments().find((e) => e.name === run.environment)?.id ?? '',
+        iterations: run.iterations,
+        delay: run.delay,
+        stopOnFailure: run.stopOnFailure,
+        keepVariables: run.keepVariables,
+        keepResponses: true,
+        phase: Phase.Done,
+        paused: false,
+        ran,
+        steps,
+        summary: run.summary,
+        kept: {environment: run.environment},
+        number: run.number,
+        started: run.at,
+    };
+    setRunners((s) => { s.open.push(runner); });
+    showRunner(runner.id);
+}
+
 /** Go back to the list, read again from the files, keeping the order and the ticks that still apply. */
 export function editRun(id: number) {
     change(id, (r) => {
-        const fresh = listed(r.collection, r.folder).map(toRow);
-        const known = new Map(r.rows.map((row, i) => [row.path, {row, i}]));
-        // kept rows first, in the order chosen; new ones after, in the sidebar's
-        const kept = fresh.filter((row) => known.has(row.path)).sort((a, b) => known.get(a.path)!.i - known.get(b.path)!.i);
-        r.rows = [...kept.map((row) => ({...row, on: known.get(row.path)!.row.on})), ...fresh.filter((row) => !known.has(row.path))];
+        r.rows = listedAgain(r.collection, r.folder, r.rows, true);
         r.phase = Phase.Setup;
+        r.kept = undefined;
     });
 }
 
@@ -253,6 +329,7 @@ export async function startRun(id: number, only?: string[]) {
         r.phase = Phase.Running;
         r.paused = false;
         r.summary = undefined;
+        r.kept = undefined;
         r.number = undefined;
         r.problem = undefined;
         r.error = undefined;
@@ -300,6 +377,31 @@ export async function startRun(id: number, only?: string[]) {
         // a script may have changed the environment's file
         if (options.keepVariables) await refreshEnvironments();
     }
+}
+
+const isSaved = (path: string) => !!library().requests?.some((r) => r.path === path);
+
+/** The requests that failed in the last run and are still saved: those that can be sent again. */
+export const failedToRerun = (runner: Runner) => failedPaths(runner).filter(isSaved);
+
+/**
+ * Whether the last run can be made again as it was. Not when all its requests
+ * are gone, nor when its environment is: it must not go out with none instead.
+ */
+export const canRunAgain = (runner: Runner) =>
+    runner.rows.some((row) => row.on && isSaved(row.path))
+    && !(runner.kept?.environment && !runner.environment);
+
+/** Send what failed in the last run again, or all of it if nothing did. A run that cannot be made again goes to its list instead. */
+export function runAgain(id: number) {
+    const runner = runners.open.find((r) => r.id === id);
+    if (!runner) return;
+    if (!canRunAgain(runner)) {
+        editRun(id);
+        return;
+    }
+    const failing = failedToRerun(runner);
+    void startRun(id, failing.length ? failing : undefined);
 }
 
 /** The headers and body a request of the last run sends, as written, their variables unfilled. */

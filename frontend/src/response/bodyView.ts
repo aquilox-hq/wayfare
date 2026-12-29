@@ -47,7 +47,7 @@ export type Read = {
 };
 
 /** The Content-Type without its parameters, such as the charset. */
-export const mediaType = (response: HttpResponse) =>
+export const mediaType = (response: Partial<Pick<HttpResponse, 'headers'>>) =>
     response.headers?.find((h) => h.key === CONTENT_TYPE)?.value.split(';')[0].trim() ?? '';
 
 export const isJson = (response: HttpResponse) => isJsonType(mediaType(response));

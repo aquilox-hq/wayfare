@@ -2,13 +2,13 @@ import {createMemo, createSignal, For, Show} from "solid-js";
 import {State} from "../../bindings/wayfare/internal/core/runner";
 import {Button, Card, Icon, IconBadge, IconName, MethodTag, Panel, Segmented, Stat, StatusIcon, StatusText, Table, TableCell, TableHeading, TableRow, TableRowHeading, Text, TextButton, Track, TrackFill} from "../design-system";
 import {environments, isProtected} from "../environments/environments";
-import {clock, formatTime, plural} from "../lib/format";
+import {clock, dayOf, formatTime, plural} from "../lib/format";
 import {countText} from "../lib/tests";
 import {Key} from "../shell/shortcuts";
-import {failedPaths, stepTestsStatus, testCount, whyFailed} from "./results";
+import {stepTestsStatus, testCount, whyFailed} from "./results";
 import {RowGap} from "./RowGap";
 import {createRows} from "./rows";
-import {editRun, type Runner, runnerName, type RunStepView, selectStep, startRun} from "./runner";
+import {canRunAgain, editRun, failedToRerun, runAgain, type Runner, runnerName, type RunStepView, selectStep} from "./runner";
 import {RunDetail} from "./RunDetail";
 import {MAIN_COLUMN, PAGE_BODY, SIDE_BY_SIDE, SIDE_COLUMN} from "./layout";
 
@@ -27,7 +27,7 @@ function Banner(props: {runner: Runner}) {
     const total = () => r().steps.length;
     const failed = () => r().summary?.failed ?? 0;
     const ended = () => (r().summary?.passed ?? 0) + failed();
-    const failing = () => failedPaths(r());
+    const failing = () => failedToRerun(r());
     const runVariant = () => (isProtected(r().environment) ? 'alert' : 'primary');
     const variant = () => (r().error || failed() ? 'danger' : r().summary?.stopped ? 'neutral' : 'success');
     const title = () => {
@@ -36,7 +36,9 @@ function Banner(props: {runner: Runner}) {
         if (r().summary?.stopped) return `Stopped after ${ended()} of ${plural(total(), 'request')}`;
         return `All ${plural(total(), 'request')} passed`;
     };
-    const environment = () => environments().find((e) => e.id === r().environment)?.name ?? 'No environment';
+    // a run from Test history says its environment's name, which may be gone since
+    const environment = () => (r().kept ? r().kept!.environment : environments().find((e) => e.id === r().environment)?.name) || 'No environment';
+    const when = () => (r().kept ? `${dayOf(r().started!)}, ${clock(r().started!)}` : `finished ${clock(r().ended ?? Date.now(), true)}`);
 
     return (
         <Card class="flex flex-wrap items-center gap-3 px-4 py-3" role="status">
@@ -49,7 +51,7 @@ function Banner(props: {runner: Runner}) {
             <div class="min-w-60 flex-1">
                 <Text as="h1" variant="title">{title()}</Text>
                 <Text as="p" variant="small" tone="muted">
-                    <Show when={r().error} fallback={<>{runnerName(r())} · {environment()} · {formatTime(r().summary?.millis ?? 0)} · finished {clock(r().ended ?? Date.now(), true)}</>}>
+                    <Show when={r().error} fallback={<>{runnerName(r())} · {environment()} · {formatTime(r().summary?.millis ?? 0)} · {when()}</>}>
                         <Text tone="danger" select>{r().error}</Text>
                     </Show>
                 </Text>
@@ -58,12 +60,9 @@ function Banner(props: {runner: Runner}) {
                 </Show>
             </div>
             <Button variant="outline" onClick={() => editRun(r().id)}>Edit &amp; run again</Button>
-            <Show
-                when={failing().length}
-                fallback={<Button variant={runVariant()} title={`Run again (${Key.Send})`} onClick={() => void startRun(r().id)}>Run again</Button>}
-            >
-                <Button variant={runVariant()} title={`Re-run failed (${Key.Send})`} onClick={() => void startRun(r().id, failing())}>
-                    Re-run {failing().length} failed
+            <Show when={canRunAgain(r())}>
+                <Button variant={runVariant()} title={`${failing().length ? 'Re-run failed' : 'Run again'} (${Key.Send})`} onClick={() => runAgain(r().id)}>
+                    {failing().length ? `Re-run ${failing().length} failed` : 'Run again'}
                 </Button>
             </Show>
         </Card>

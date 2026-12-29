@@ -1,6 +1,7 @@
 import {describe, expect, it} from 'vitest';
 import {State} from '../../bindings/wayfare/internal/core/runner';
-import {failedPaths, groupState, setBefore, stepTestsStatus, testCount, whyFailed} from './results';
+import type {Run} from '../../bindings/wayfare/internal/store/runs';
+import {failedPaths, groupState, keptResults, setBefore, stepTestsStatus, testCount, whyFailed} from './results';
 import type {Runner, RunStepView} from './runner';
 
 // Only the fields these functions read; the rest of a runner is the screen's.
@@ -72,5 +73,37 @@ describe('groupState', () => {
         expect(of(State.Passed, State.$zero)).toBe(State.$zero);
         expect(of(State.Passed, State.NotRun)).toBe(State.NotRun);
         expect(of(State.Passed, State.Passed)).toBe(State.Passed);
+    });
+});
+
+describe('keptResults', () => {
+    const kept = (parts: object) => ({name: 'Login', method: 'POST', path: 'a', state: State.Passed, status: 200, line: '200 OK', duration: 12, size: 5, failure: '', tests: [], ...parts});
+    const runOf = (iterations: number, steps: object[] | null) => ({iterations, steps}) as unknown as Run;
+
+    it('names each request once, and gives the steps of every iteration', () => {
+        const {ran, steps} = keptResults(runOf(2, [kept({}), kept({path: 'b', name: 'List'}), kept({}), kept({path: 'b', name: 'List'})]));
+        expect(ran.map((row) => [row.path, row.name])).toEqual([['a', 'Login'], ['b', 'List']]);
+        expect(steps).toHaveLength(4);
+        expect(steps[0].outcome?.response).toEqual({status: 200, line: '200 OK', duration: 12, size: 5});
+    });
+
+    it('counts the tests, and says which one failed', () => {
+        const {steps: [tested]} = keptResults(runOf(1, [kept({state: State.Failed, tests: [test('one', true), test('two', false)]})]));
+        expect(testCount(tested)).toEqual({passed: 1, total: 2});
+        expect(whyFailed(tested)).toEqual({title: 'two', detail: 'two was wrong'});
+    });
+
+    it('says what stopped a step, and marks its tests only when a script broke', () => {
+        const {steps: [unsent, broken]} = keptResults(runOf(1, [
+            kept({state: State.Failed, status: 0, line: '', failure: 'Could not connect'}),
+            kept({state: State.Failed, failure: 'The script failed: x is not defined'}),
+        ]));
+        expect(whyFailed(unsent)).toEqual({title: 'Could not connect', detail: ''});
+        expect(stepTestsStatus(unsent)).toBeUndefined();
+        expect(stepTestsStatus(broken)?.variant).toBe('danger');
+    });
+
+    it('reads a run with no steps', () => {
+        expect(keptResults(runOf(1, null))).toEqual({ran: [], steps: []});
     });
 });

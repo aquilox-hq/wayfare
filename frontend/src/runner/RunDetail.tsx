@@ -22,6 +22,7 @@ enum Section {
 }
 
 const TABS = 'run-detail';
+const NOT_KEPT = 'Responses are not kept in Test history.';
 // a fresh editor document for each step shown
 let docKeys = 0;
 
@@ -36,6 +37,17 @@ export function RunDetail(props: {runner: Runner; at: number; onClose?: () => vo
     const sent = () => sentRequest(props.runner.id, index());
     const tests = () => testCount(step());
     const failed = () => step().state === State.Failed;
+    // why a step has no tests to show
+    const noTests = () => {
+        if (props.runner.kept) return step().state === State.NotRun ? 'This request was not run.' : 'No tests ran.';
+        return step().error ?? (response()?.failure ? whyFailed(step()).detail : 'This request has no scripts.');
+    };
+    // why a step that was answered has no body or headers to show, if they were not kept
+    const missing = () => {
+        if (!response()?.status) return undefined;
+        if (props.runner.kept) return NOT_KEPT;
+        return props.runner.keepResponses ? undefined : 'Responses were not kept for this run.';
+    };
     const body = createMemo(() => {
         const r = response();
         if (!r?.body) return undefined;
@@ -84,20 +96,24 @@ export function RunDetail(props: {runner: Runner; at: number; onClose?: () => vo
             {/* the Request tab fits its body into the height left; the others scroll as a whole */}
             <div id={panelId(TABS, section())} role="tabpanel" aria-label={section()} class={['min-h-0 flex-1 p-3', section() === Section.Request ? 'flex flex-col' : 'overflow-auto']}>
                 <Show when={section() === Section.Tests}>
+                    <Show when={step().failure}>
+                        {(failure) => <Text as="p" tone="danger" select class="mb-3 break-words" data-menu={Menu.Text}>{failure()}</Text>}
+                    </Show>
                     <Show
                         when={step().outcome?.pre || step().outcome?.tests}
-                        fallback={<Text as="p" tone="faint">{step().error ?? (step().outcome?.response.failure ? whyFailed(step()).detail : 'This request has no scripts.')}</Text>}
+                        fallback={<Show when={!step().failure}><Text as="p" tone="faint">{noTests()}</Text></Show>}
                     >
                         <Divided class="-m-3 flex flex-col">
                             <Show when={step().outcome?.pre}>{(result) => <Findings result={result()} title="Before request"/>}</Show>
-                            <Show when={step().outcome?.tests}>{(result) => <Findings result={result()} title="After response" expectsTests/>}</Show>
+                            {/* Test history keeps the tests of both scripts as one list */}
+                            <Show when={step().outcome?.tests}>{(result) => <Findings result={result()} title={props.runner.kept ? 'Tests' : 'After response'} expectsTests/>}</Show>
                         </Divided>
                     </Show>
                 </Show>
                 <Show when={section() === Section.Body}>
                     <Show
                         when={body()}
-                        fallback={<Text as="p" tone="faint">{response()?.status && !props.runner.keepResponses ? 'Responses were not kept for this run.' : 'No body.'}</Text>}
+                        fallback={<Text as="p" tone="faint">{missing() ?? 'No body.'}</Text>}
                     >
                         {(b) => <CodeEditor label="Response body" docKey={b().key} value={b().text} language={b().language} readOnly/>}
                     </Show>
@@ -105,12 +121,15 @@ export function RunDetail(props: {runner: Runner; at: number; onClose?: () => vo
                 <Show when={section() === Section.Headers}>
                     <Show
                         when={response()?.headers?.length}
-                        fallback={<Text as="p" tone="faint">{response()?.status && !props.runner.keepResponses ? 'Responses were not kept for this run.' : 'No headers.'}</Text>}
+                        fallback={<Text as="p" tone="faint">{missing() ?? 'No headers.'}</Text>}
                     >
                         <ReadOnlyTable headings={['Key', 'Value']} rows={(response()?.headers ?? []).map((h) => ({name: h.key, value: h.value}))} menu={Menu.Text}/>
                     </Show>
                 </Show>
-                <Show when={section() === Section.Request}>
+                <Show when={section() === Section.Request && props.runner.kept}>
+                    <Text as="p" tone="faint">The URL, headers and body sent are not kept in Test history.</Text>
+                </Show>
+                <Show when={section() === Section.Request && !props.runner.kept}>
                     <div class="flex min-h-0 flex-1 flex-col gap-3">
                         <Card surface="field" class="overflow-x-auto px-3 py-2 whitespace-nowrap">
                             <Text variant="code-sm" select data-menu={Menu.Text}>{row().method} {step().url ?? row().url}</Text>
