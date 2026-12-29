@@ -1,6 +1,6 @@
 import {createSignal, Show} from "solid-js";
 import type {JSX} from "@solidjs/web";
-import {ActionRow, Bar, Divided, Dropdown, ErrorText, Highlight, IconName, Modal, panelId, Tabs, ThemeCards, type ThemeChoice} from "../design-system";
+import {ActionRow, Bar, Button, Divided, Dropdown, ErrorText, Highlight, Icon, IconName, Modal, panelId, Tabs, ThemeCards, type ThemeChoice} from "../design-system";
 import {SettingId} from "../dialogs/dialogs";
 import {ExtensionFilter} from "../lib/extensions";
 import {formatLimit} from "../lib/format";
@@ -48,7 +48,7 @@ const themeNames: Record<ThemeChoice, Theme> = {System: Theme.ThemeSystem, Dark:
 const names = Object.keys(themeNames) as ThemeChoice[];
 
 /** The picker of the palette the Dark or the Light card is drawn in, under it in place of its name. */
-function PalettePicker(props: {dark: boolean; onMore: () => void}) {
+function PalettePicker(props: {dark: boolean}) {
     const palettes = () => paletteChoices(props.dark, themes());
     return (
         <Dropdown
@@ -58,7 +58,6 @@ function PalettePicker(props: {dark: boolean; onMore: () => void}) {
             value={Object.keys(palettes()).find((name) => palettes()[name] === palette(props.dark))!}
             options={Object.keys(palettes()).map((value) => ({value}))}
             onChange={(name) => changeSettings(props.dark ? {darkPalette: palettes()[name]} : {lightPalette: palettes()[name]})}
-            action={{label: 'More themes', icon: IconName.Blocks, run: props.onMore}}
         />
     );
 }
@@ -91,7 +90,7 @@ export function SettingsDialog(props: {open: boolean; setting?: SettingId; short
     const moreThemes = () => {
         setExtensionFilter(ExtensionFilter.Themes);
         setSection(Section.Extensions);
-        // the dropdown that was pressed is hidden now, so the focus goes to the tab of what is shown
+        // the button that was pressed is hidden now, so the focus goes to the tab of what is shown
         requestAnimationFrame(() => document.querySelector<HTMLElement>(`[role="tab"][aria-controls="${panelId(TABS, Section.Extensions)}"]`)?.focus());
     };
 
@@ -116,7 +115,13 @@ export function SettingsDialog(props: {open: boolean; setting?: SettingId; short
 
                     <Divided id={panelId(TABS, Section.Appearance)} role="tabpanel" aria-label={Section.Appearance} hidden={section() !== Section.Appearance}>
                         <Setting id={SettingId.Theme} pointed={props.setting}>
-                            <p>Theme</p>
+                            <div class="flex items-center justify-between gap-2">
+                                <p>Theme</p>
+                                <Button variant="link" class="flex-none" onClick={moreThemes}>
+                                    <Icon name={IconName.Plus} size="sm"/>
+                                    More themes
+                                </Button>
+                            </div>
                             {/* padded so that the chosen card's outline has room */}
                             <div class="p-1 pt-3">
                                 <ThemeCards
@@ -127,7 +132,7 @@ export function SettingsDialog(props: {open: boolean; setting?: SettingId; short
                                     darkPalette={palette(true)}
                                     lightPalette={palette(false)}
                                     // System has no picker: it follows the other two
-                                    below={(choice) => (choice === 'System' ? undefined : <PalettePicker dark={choice === 'Dark'} onMore={moreThemes}/>)}
+                                    below={(choice) => (choice === 'System' ? undefined : <PalettePicker dark={choice === 'Dark'}/>)}
                                 />
                             </div>
                         </Setting>
