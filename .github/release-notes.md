@@ -14,17 +14,17 @@ Your files from earlier versions open as they are. If something does not work, p
 
 ## New in 1.1.0
 
-- **AI agents can use Wayfare.** Turn on its MCP server, and an agent such as Claude Code, Codex or Gemini CLI can build requests, send them, run collections and fix what fails. It is off until you enable it in Settings → Extensions. Agents send only to the servers you allow, are not shown the secrets that Wayfare knows, and you can undo what they change. Read the [guide](../../blob/main/docs/mcp.md), and [what agents can and cannot do](../../blob/main/docs/agent-safety.md).
+- **AI agents can use Wayfare.** Turn on its MCP server, and an agent such as Claude Code, Codex or Gemini CLI can build requests, send them, run collections and fix what fails. It is off until you enable it in Settings → Extensions. Agents send only to the servers you allow, are not shown the secrets that Wayfare knows, and you can undo what they change. Read the [guide](https://wayfare.aquilox.com/wiki/mcp/), and [what agents can and cannot do](https://wayfare.aquilox.com/wiki/agent-safety/).
 - **Updates from inside the app.** When there is a new version, Wayfare downloads it when you ask, and restarts into it. Only files signed by Wayfare are installed. Settings → About has the choice between stable versions and betas.
 - **Secrets are encrypted on disk.** This covers the environment values that you mark as Secret, and the tokens, passwords and keys typed in saved requests, which are now kept when you save.
-- **Themes to install.** Settings → Extensions lists themes and tools, and a theme can come from a file too. The [guide](../../blob/main/docs/themes.md) shows how to make one. PyCharm, Apple Music and Spotify are now themes to install: if you used one, you see Wayfare's colours until you install it.
+- **Themes to install.** Settings → Extensions lists themes and tools, and a theme can come from a file too. The [guide](https://wayfare.aquilox.com/wiki/themes/) shows how to make one. PyCharm, Apple Music and Spotify are now themes to install: if you used one, you see Wayfare's colours until you install it.
 - **Your tabs come back.** The saved requests you had open open again at the next start. Quitting asks first if you would lose unsaved work or stop a run.
 - **Many tabs:** when they do not all fit, a button says how many are open, and lists them with a filter.
 - **Who last modified a request**, and when, is shown after its name. The console says who sent each request: you or an agent.
 - **Easier to read:** the parts of a URL have their own colours, and you can search the shortcuts in Settings.
 - **Test history** opens from the History tab too, and shows a stopped run as neither passed nor failed.
 - **One window:** opening Wayfare again shows the window that is already open.
-- **Guides:** [writing scripts](../../blob/main/docs/scripts.md), by example, and a [privacy policy](../../blob/main/docs/privacy.md) that says what Wayfare keeps and sends.
+- **Guides:** [writing scripts](https://wayfare.aquilox.com/wiki/scripts/), by example, and a [privacy policy](https://wayfare.aquilox.com/wiki/privacy/) that says what Wayfare keeps and sends.
 
 ## What's in it
 
@@ -34,7 +34,7 @@ Your files from earlier versions open as they are. If something does not work, p
 - **Environments:** `{{variables}}` filled in as you send, with import and export in three formats.
 - **Scripts and tests:** run before a send and on its response, with the results on the Tests tab.
 - **Runner:** run a folder or a whole collection in order, with a live log, the last 50 runs kept, and JSON or JUnit reports.
-- **Command line:** `wayfare-cli` runs a collection in a terminal or a pipeline, with JUnit and JSON reports. The [guide](../../blob/main/docs/cli.md) shows how.
+- **Command line:** `wayfare-cli` runs a collection in a terminal or a pipeline, with JUnit and JSON reports. The [guide](https://wayfare.aquilox.com/wiki/cli/) shows how.
 - **Console:** each send's request and response as sent, with the scripts' logs.
 - **History:** what you sent, for each collection, ready to open again.
 - **cURL:** paste a command into the URL bar, or copy any request as one.
@@ -53,7 +53,7 @@ Your files from earlier versions open as they are. If something does not work, p
 | Other 64-bit Linux | `…-linux-x86_64.AppImage` |
 | `wayfare-cli`, for Linux, macOS and Windows | `wayfare-cli-…` |
 
-These builds are **not signed**, so your system will warn you the first time. The [README](../../blob/main/README.md#install) says how to open them.
+These builds are **not signed**, so your system will warn you the first time. The [install guide](https://wayfare.aquilox.com/wiki/install/) says how to open them.
 
 ## Before you use it
 
