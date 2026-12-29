@@ -5,9 +5,10 @@ import {LEVEL_TONES} from "../lib/console";
 import {countTests, countText, testsStatus, testsVariant} from "../lib/tests";
 import {Menu} from "../shell/menus";
 import {active} from "../request/store";
+import type {StepResult} from "../runner/runner";
 
 /** Go sends an empty list as null. */
-const testsOf = (result?: Result | null) => result?.tests ?? [];
+const testsOf = (result?: StepResult | null) => result?.tests ?? [];
 
 /** The tests that were run, from both scripts. */
 const ran = () => countTests([...testsOf(active().preResult), ...testsOf(active().testResult)]);
@@ -55,8 +56,8 @@ export function TestRow(props: {test: Test; dense?: boolean}) {
     );
 }
 
-/** What one script found, as a section that folds: its tests, error, console and the variables it changed. */
-export function Findings(props: {result: Result; title: string; expectsTests?: boolean}) {
+/** What one script found, as a section that folds: its tests, error, console and the variables it changed. A run from Test history has the tests alone. */
+export function Findings(props: {result: StepResult; title: string; expectsTests?: boolean}) {
     const [open, setOpen] = createSignal(true);
     const tests = () => testsOf(props.result);
     const logs = () => props.result.logs ?? [];
@@ -82,7 +83,9 @@ export function Findings(props: {result: Result; title: string; expectsTests?: b
                 <Show when={run().length}>
                     <span role="status"><StatusBadge variant={variant()} label={summary()}/></span>
                 </Show>
-                <Text variant="code-sm" tone="faint">{props.result.millis} ms</Text>
+                <Show when={props.result.millis !== undefined}>
+                    <Text variant="code-sm" tone="faint">{props.result.millis} ms</Text>
+                </Show>
             </div>
             <div id={body} class="mt-2 flex flex-col gap-3 pl-6" hidden={!open()}>
                 <Show when={props.result.error}>

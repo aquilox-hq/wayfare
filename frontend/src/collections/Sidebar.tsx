@@ -9,7 +9,7 @@ import {workingText} from "../lib/mcp";
 import {toTree} from "../lib/tree";
 import {mcp} from "../mcp/mcp";
 import {Menu, openLibraryMenu, openMenuFrom} from "../shell/menus";
-import {Phase, runners} from "../runner/runner";
+import {Phase, runnerOf} from "../runner/runner";
 import {askMove, switchCollection} from "./collectionFiles";
 import {active, openSaved} from "../request/store";
 import {FoldGroup} from "./FoldGroup";
@@ -71,7 +71,7 @@ function SavedRow(props: {saved: Saved; nested?: boolean}) {
 
 /** How the run of a folder is going, while its runner tab is open: running, or how many failed. */
 function FolderRun(props: {collection: string; folder: string}) {
-    const runner = () => runners.open.find((r) => r.collection === props.collection && r.folder === props.folder);
+    const runner = () => runnerOf(props.collection, props.folder);
     const failed = () => (runner()?.phase === Phase.Done ? runner()?.summary?.failed ?? 0 : 0);
     return (
         <>

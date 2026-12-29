@@ -1,9 +1,10 @@
 import {For, Show} from "solid-js";
 import {RunService} from "../../bindings/wayfare/internal/services/runs";
 import type {Run} from "../../bindings/wayfare/internal/store/runs";
-import {Bar, Button, EmptyState, ErrorText, Icon, IconName, Loading, Modal, StatusText, Table, TableCell, TableHeading, TableRow, Text, toggleContextMenu} from "../design-system";
+import {Bar, Button, EmptyState, ErrorText, Icon, IconName, Loading, Modal, StatusText, Table, TableCell, TableHeading, TableRow, Text, TextButton, toggleContextMenu} from "../design-system";
 import {clock, dayOf, formatTime} from "../lib/format";
 import {exportRun, REPORT_FORMATS, reportName, keptRunChanges} from "./keptRuns";
+import {openKeptRun} from "./runner";
 import {createLoad} from "../load";
 import {MenuIcon} from "../shell/menus";
 import {openDialog} from "../dialogs/dialogs";
@@ -21,7 +22,7 @@ export function openExportMenu(button: HTMLElement, collection: string, number: 
 const RUNS_KEPT = 50;
 
 
-/** The runs kept for a collection, newest first, each to export. */
+/** The runs kept for a collection, newest first, each to open in a tab or export. */
 export function RunHistory(props: {open: boolean; collection: string; onClose: () => void}) {
     // asked while open; another collection's runs are not shown while its own load
     const kept = createLoad({
@@ -34,6 +35,11 @@ export function RunHistory(props: {open: boolean; collection: string; onClose: (
     const runs = kept.value;
     const error = kept.error;
     const loading = kept.loading;
+
+    const show = (run: Run) => {
+        props.onClose();
+        openKeptRun(props.collection, run);
+    };
 
     return (
         <Modal open={props.open} title={`Test history · ${props.collection}`} icon={IconName.History} size="xl" onClose={props.onClose}>
@@ -59,10 +65,13 @@ export function RunHistory(props: {open: boolean; collection: string; onClose: (
                                             const total = run.steps?.length ?? 0;
                                             const failed = run.summary.failed;
                                             return (
-                                                <TableRow>
+                                                // the whole row opens the run; its button, which a click on the row also reaches, is there for the keys
+                                                <TableRow pickable onClick={() => show(run)}>
                                                     <TableCell variant="code-sm" tone="faint">{run.number}</TableCell>
                                                     <TableCell variant="small" tone="muted" class="truncate">{dayOf(run.at)}, {clock(run.at)}</TableCell>
-                                                    <TableCell class="truncate">{run.folder || 'Whole collection'}{run.iterations > 1 ? ` × ${run.iterations}` : ''}</TableCell>
+                                                    <TableCell>
+                                                        <TextButton class="block w-full truncate" title="Open the results">{run.folder || 'Whole collection'}{run.iterations > 1 ? ` × ${run.iterations}` : ''}</TextButton>
+                                                    </TableCell>
                                                     <TableCell variant="small" tone="muted" class="truncate">{run.environment || 'None'}</TableCell>
                                                     <TableCell>
                                                         {/* a stopped run neither passed nor failed: the stop button's square, as its results have */}
@@ -74,7 +83,8 @@ export function RunHistory(props: {open: boolean; collection: string; onClose: (
                                                         </Show>
                                                     </TableCell>
                                                     <TableCell variant="code-sm" tone="muted" class="text-right">{formatTime(run.summary.millis)}</TableCell>
-                                                    <TableCell class="text-right">
+                                                    {/* a click here exports, and does not open the run */}
+                                                    <TableCell class="text-right" onClick={(e) => e.stopPropagation()}>
                                                         <Button variant="ghost" size="sm" aria-haspopup="menu" onClick={(e) => openExportMenu(e.currentTarget, props.collection, run.number)}>Export</Button>
                                                     </TableCell>
                                                 </TableRow>

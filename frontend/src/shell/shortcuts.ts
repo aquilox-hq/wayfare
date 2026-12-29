@@ -6,8 +6,7 @@ import {toggleConsole} from "../console/console";
 import {openSettings} from "../dialogs/dialogs";
 import {shownModal} from "../design-system";
 import {isMac, shortcut} from "../lib/platform";
-import {failedPaths} from "../runner/results";
-import {closeRunner, Phase, shownRunner, startRun, stopRun} from "../runner/runner";
+import {closeRunner, Phase, runAgain, shownRunner, startRun, stopRun} from "../runner/runner";
 import {askClose, save} from "../request/saving";
 import {active, openNew, send} from "../request/store";
 
@@ -94,7 +93,7 @@ export const SHORTCUTS: (Listed | Bound)[] = [
             if (!runner) send();
             else if (runner.phase === Phase.Running) stopRun(runner.id);
             // on the results, the primary button: the failed ones again, if any
-            else if (runner.phase === Phase.Done && failedPaths(runner).length) void startRun(runner.id, failedPaths(runner));
+            else if (runner.phase === Phase.Done) runAgain(runner.id);
             else void startRun(runner.id);
         },
     },
