@@ -4,6 +4,10 @@
 
 A desktop API client for macOS, Windows and Linux, built with Go and [Wails v3](https://v3.wails.io/).
 
+<p align="center"><img src="docs/benchmark.png" alt="Wayfare shows its content 0.8 s after launch, Bruno 2.5 s and Postman 3.3 s. 20 seconds after launch, Wayfare uses 150 MB of memory, Bruno 465 MB and Postman 770 MB." width="100%"></p>
+
+These are repeat launches on one Mac. The [launch benchmark](benchmarks/launch/README.md) says how they were measured, what they do not show, and how to run them yourself.
+
 ## What it does
 
 - Send HTTP requests, including `QUERY`, with JSON, text, form, file and binary bodies.
@@ -87,6 +91,7 @@ To change the version, run `.github/scripts/version.sh set <version>`: it writes
 - `frontend/src/`: SolidJS interface styled with Tailwind
 - `frontend/src/design-system/`: tokens, Tailwind theme and components, documented in `DESIGN.md`
 - `build/`: per-OS packaging
+- `benchmarks/launch/`: how fast the app opens and how much memory it uses, next to Bruno and Postman, with the raw results
 
 Project conventions are in `AGENTS.md`.
 

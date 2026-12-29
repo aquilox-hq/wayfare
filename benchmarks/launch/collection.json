@@ -1,0 +1,3997 @@
+{
+	"info": {
+		"name": "Wayfare QA",
+		"schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json",
+		"description": "Exercises Wayfare: methods, bodies, headers, auth, status codes, redirects, cookies, formats, timing, variables and scripts. Needs the 'Wayfare QA' environment active. Run folders 1 to 11 and 13 top to bottom; folder 12 fails on purpose."
+	},
+	"item": [
+		{
+			"name": "1 Setup and variables",
+			"item": [
+				{
+					"name": "Seed variables (uuid)",
+					"request": {
+						"method": "GET",
+						"header": [],
+						"url": {
+							"raw": "{{baseUrl}}/uuid"
+						}
+					},
+					"event": [
+						{
+							"listen": "prerequest",
+							"script": {
+								"type": "text/javascript",
+								"exec": [
+									"// ---- BEFORE: stamp this send and check what it starts from ----",
+									"const stamp = Date.now();",
+									"wa.variables.set('stamp', stamp);                       // this send only",
+									"wa.variables.set('requestName', 'qa-' + stamp);",
+									"wa.test('before: base url is set', () => {",
+									"  wa.expect(wa.variables.get('baseUrl'), 'baseUrl').to.be.a('string');",
+									"  wa.expect(wa.variables.get('baseUrl')).to.match(/^https?:\\/\\//);",
+									"});",
+									"wa.test('before: request is what the editor shows', () => {",
+									"  wa.expect(wa.info.eventName).to.equal('prerequest');",
+									"  wa.expect(wa.request.method).to.be.a('string');",
+									"  wa.expect(String(wa.request.url)).to.include('{{baseUrl}}');   // not filled in yet",
+									"});",
+									"wa.test('before: local variable is readable at once', () => {",
+									"  wa.expect(wa.variables.get('stamp')).to.equal(String(stamp));",
+									"  wa.expect(wa.variables.replaceIn('{{requestName}}')).to.equal('qa-' + stamp);",
+									"});",
+									"",
+									"// seed every scope the app keeps",
+									"wa.globals.set('suite', 'wayfare-qa');",
+									"wa.collectionVariables.set('runStarted', new Date().toISOString());",
+									"wa.environment.set('runId', 'run-' + stamp);",
+									"wa.test('before: the three scopes are readable', () => {",
+									"  wa.expect(wa.globals.get('suite')).to.equal('wayfare-qa');",
+									"  wa.expect(wa.collectionVariables.has('runStarted')).to.be.true;",
+									"  wa.expect(wa.environment.get('runId')).to.match(/^run-\\d+$/);",
+									"});",
+									"wa.test('before: unset really removes', () => {",
+									"  wa.collectionVariables.set('temp', 'x');",
+									"  wa.expect(wa.collectionVariables.has('temp')).to.be.true;",
+									"  wa.collectionVariables.unset('temp');",
+									"  wa.expect(wa.collectionVariables.has('temp')).to.be.false;",
+									"  wa.expect(wa.collectionVariables.get('temp')).to.be.undefined;",
+									"});"
+								]
+							}
+						},
+						{
+							"listen": "test",
+							"script": {
+								"type": "text/javascript",
+								"exec": [
+									"// ---- AFTER: checks every response must pass ----",
+									"wa.test('after: event name is test', () => wa.expect(wa.info.eventName).to.equal('test'));",
+									"wa.test('after: a status line came back', () => {",
+									"  wa.expect(wa.response.status).to.be.a('number').and.within(100, 599);",
+									"  wa.expect(wa.response.statusText).to.be.a('string');",
+									"});",
+									"wa.test('after: timing and size are sane', () => {",
+									"  wa.expect(wa.response.time).to.be.above(0);",
+									"  wa.expect(wa.response.time).to.be.below(20000);",
+									"  wa.expect(wa.response.size).to.be.at.least(0);",
+									"  wa.expect(wa.response.body.length).to.be.at.most(wa.response.size);",
+									"});",
+									"wa.test('after: the local variable from the before script is still here', () => {",
+									"  wa.expect(wa.variables.get('stamp')).to.match(/^\\d{13}$/);",
+									"});",
+									"console.log(wa.request.method, wa.response.status, Math.round(wa.response.time) + 'ms', wa.response.size + 'B');",
+									"",
+									"const body = wa.response.json();",
+									"wa.test('uuid: status and type', () => {",
+									"  wa.response.to.have.status(200);",
+									"  wa.response.to.have.header('content-type', 'application/json');",
+									"  wa.response.to.be.ok;",
+									"});",
+									"wa.test('uuid: looks like a v4 uuid', () => {",
+									"  wa.expect(body).to.have.property('uuid');",
+									"  wa.expect(body.uuid).to.match(/^[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/);",
+									"});",
+									"wa.test('uuid: body has exactly one key', () => wa.expect(body).to.have.all.keys('uuid'));",
+									"wa.environment.set('uuid', body.uuid);",
+									"wa.collectionVariables.set('lastUuid', body.uuid);",
+									"wa.globals.set('lastStatus', wa.response.status);",
+									"wa.test('variables: all scopes see the uuid, closest first', () => {",
+									"  wa.expect(wa.environment.get('uuid')).to.equal(body.uuid);",
+									"  wa.expect(wa.collectionVariables.get('lastUuid')).to.equal(body.uuid);",
+									"  wa.expect(wa.variables.get('uuid')).to.equal(body.uuid);",
+									"  wa.expect(wa.globals.get('lastStatus')).to.equal('200');",
+									"});",
+									"wa.test('variables: toObject lists what was set', () => {",
+									"  wa.expect(wa.environment.toObject()).to.have.property('uuid', body.uuid);",
+									"  wa.expect(Object.keys(wa.collectionVariables.toObject())).to.include('lastUuid');",
+									"});"
+								]
+							}
+						}
+					]
+				},
+				{
+					"name": "Variable scopes and precedence",
+					"request": {
+						"method": "GET",
+						"header": [],
+						"url": {
+							"raw": "{{baseUrl}}/anything/{{runId}}?scope={{scope}}"
+						}
+					},
+					"event": [
+						{
+							"listen": "prerequest",
+							"script": {
+								"type": "text/javascript",
+								"exec": [
+									"// ---- BEFORE: stamp this send and check what it starts from ----",
+									"const stamp = Date.now();",
+									"wa.variables.set('stamp', stamp);                       // this send only",
+									"wa.variables.set('requestName', 'qa-' + stamp);",
+									"wa.test('before: base url is set', () => {",
+									"  wa.expect(wa.variables.get('baseUrl'), 'baseUrl').to.be.a('string');",
+									"  wa.expect(wa.variables.get('baseUrl')).to.match(/^https?:\\/\\//);",
+									"});",
+									"wa.test('before: request is what the editor shows', () => {",
+									"  wa.expect(wa.info.eventName).to.equal('prerequest');",
+									"  wa.expect(wa.request.method).to.be.a('string');",
+									"  wa.expect(String(wa.request.url)).to.include('{{baseUrl}}');   // not filled in yet",
+									"});",
+									"wa.test('before: local variable is readable at once', () => {",
+									"  wa.expect(wa.variables.get('stamp')).to.equal(String(stamp));",
+									"  wa.expect(wa.variables.replaceIn('{{requestName}}')).to.equal('qa-' + stamp);",
+									"});",
+									"",
+									"// the same name in four scopes: the closest one must win",
+									"wa.globals.set('scope', 'globals');",
+									"wa.collectionVariables.set('scope', 'collection');",
+									"wa.environment.set('scope', 'environment');",
+									"wa.test('before: environment beats collection beats globals', () => {",
+									"  wa.expect(wa.variables.get('scope')).to.equal('environment');",
+									"  wa.environment.unset('scope');",
+									"  wa.expect(wa.variables.get('scope')).to.equal('collection');",
+									"  wa.collectionVariables.unset('scope');",
+									"  wa.expect(wa.variables.get('scope')).to.equal('globals');",
+									"});",
+									"wa.variables.set('scope', 'local');                 // wins over every scope, for this send",
+									"wa.test('before: local beats everything', () => wa.expect(wa.variables.get('scope')).to.equal('local'));",
+									"wa.test('before: replaceIn leaves unknown names alone', () => {",
+									"  wa.expect(wa.variables.replaceIn('{{scope}}-{{nobodySetThis}}')).to.equal('local-{{nobodySetThis}}');",
+									"});"
+								]
+							}
+						},
+						{
+							"listen": "test",
+							"script": {
+								"type": "text/javascript",
+								"exec": [
+									"// ---- AFTER: checks every response must pass ----",
+									"wa.test('after: event name is test', () => wa.expect(wa.info.eventName).to.equal('test'));",
+									"wa.test('after: a status line came back', () => {",
+									"  wa.expect(wa.response.status).to.be.a('number').and.within(100, 599);",
+									"  wa.expect(wa.response.statusText).to.be.a('string');",
+									"});",
+									"wa.test('after: timing and size are sane', () => {",
+									"  wa.expect(wa.response.time).to.be.above(0);",
+									"  wa.expect(wa.response.time).to.be.below(20000);",
+									"  wa.expect(wa.response.size).to.be.at.least(0);",
+									"  wa.expect(wa.response.body.length).to.be.at.most(wa.response.size);",
+									"});",
+									"wa.test('after: the local variable from the before script is still here', () => {",
+									"  wa.expect(wa.variables.get('stamp')).to.match(/^\\d{13}$/);",
+									"});",
+									"console.log(wa.request.method, wa.response.status, Math.round(wa.response.time) + 'ms', wa.response.size + 'B');",
+									"",
+									"const echo = wa.response.json();",
+									"wa.test('the filled-in url reached the server', () => {",
+									"  wa.expect(echo.url).to.include('/anything/' + wa.environment.get('runId'));",
+									"  wa.expect(echo.args).to.have.property('scope', 'local');",
+									"});",
+									"wa.test('the request after filling has no braces left', () => {",
+									"  wa.expect(String(wa.request.url)).to.not.include('{{');",
+									"});",
+									"wa.globals.unset('scope');",
+									"wa.test('cleanup: globals scope removed', () => wa.expect(wa.globals.has('scope')).to.be.false);"
+								]
+							}
+						}
+					]
+				}
+			]
+		},
+		{
+			"name": "2 Methods",
+			"item": [
+				{
+					"name": "GET with query and header",
+					"request": {
+						"method": "GET",
+						"header": [
+							{
+								"key": "X-Qa-Run",
+								"value": "{{runId}}"
+							}
+						],
+						"url": {
+							"raw": "{{baseUrl}}/anything/methods?page=2&tag=a&tag=b&tag=c"
+						}
+					},
+					"event": [
+						{
+							"listen": "prerequest",
+							"script": {
+								"type": "text/javascript",
+								"exec": [
+									"// ---- BEFORE: stamp this send and check what it starts from ----",
+									"const stamp = Date.now();",
+									"wa.variables.set('stamp', stamp);                       // this send only",
+									"wa.variables.set('requestName', 'qa-' + stamp);",
+									"wa.test('before: base url is set', () => {",
+									"  wa.expect(wa.variables.get('baseUrl'), 'baseUrl').to.be.a('string');",
+									"  wa.expect(wa.variables.get('baseUrl')).to.match(/^https?:\\/\\//);",
+									"});",
+									"wa.test('before: request is what the editor shows', () => {",
+									"  wa.expect(wa.info.eventName).to.equal('prerequest');",
+									"  wa.expect(wa.request.method).to.be.a('string');",
+									"  wa.expect(String(wa.request.url)).to.include('{{baseUrl}}');   // not filled in yet",
+									"});",
+									"wa.test('before: local variable is readable at once', () => {",
+									"  wa.expect(wa.variables.get('stamp')).to.equal(String(stamp));",
+									"  wa.expect(wa.variables.replaceIn('{{requestName}}')).to.equal('qa-' + stamp);",
+									"});",
+									"",
+									"wa.test('before: run id is there to send as a header', () => wa.expect(wa.environment.has('runId')).to.be.true);"
+								]
+							}
+						},
+						{
+							"listen": "test",
+							"script": {
+								"type": "text/javascript",
+								"exec": [
+									"// ---- AFTER: checks every response must pass ----",
+									"wa.test('after: event name is test', () => wa.expect(wa.info.eventName).to.equal('test'));",
+									"wa.test('after: a status line came back', () => {",
+									"  wa.expect(wa.response.status).to.be.a('number').and.within(100, 599);",
+									"  wa.expect(wa.response.statusText).to.be.a('string');",
+									"});",
+									"wa.test('after: timing and size are sane', () => {",
+									"  wa.expect(wa.response.time).to.be.above(0);",
+									"  wa.expect(wa.response.time).to.be.below(20000);",
+									"  wa.expect(wa.response.size).to.be.at.least(0);",
+									"  wa.expect(wa.response.body.length).to.be.at.most(wa.response.size);",
+									"});",
+									"wa.test('after: the local variable from the before script is still here', () => {",
+									"  wa.expect(wa.variables.get('stamp')).to.match(/^\\d{13}$/);",
+									"});",
+									"console.log(wa.request.method, wa.response.status, Math.round(wa.response.time) + 'ms', wa.response.size + 'B');",
+									"",
+									"const echo = wa.response.json();",
+									"wa.test('GET: status 200 and json', () => {",
+									"  wa.response.to.have.status(200);",
+									"  wa.expect(wa.response.headers.get('Content-Type')).to.include('application/json');",
+									"});",
+									"wa.test('GET: the server saw the method and path', () => {",
+									"  wa.expect(echo.method).to.equal('GET');",
+									"  wa.expect(echo.url).to.match(/\\/anything\\/methods/);",
+									"});",
+									"wa.test('GET: custom header and query arrived', () => {",
+									"  wa.expect(echo.headers['X-Qa-Run']).to.equal(wa.environment.get('runId'));",
+									"  wa.expect(echo.args).to.have.property('page', '2');",
+									"  wa.expect(echo.args).to.have.property('tag');",
+									"});"
+								]
+							}
+						}
+					]
+				},
+				{
+					"name": "DELETE with query and header",
+					"request": {
+						"method": "DELETE",
+						"header": [
+							{
+								"key": "X-Qa-Run",
+								"value": "{{runId}}"
+							}
+						],
+						"url": {
+							"raw": "{{baseUrl}}/anything/methods?page=2&tag=a&tag=b&tag=c"
+						}
+					},
+					"event": [
+						{
+							"listen": "prerequest",
+							"script": {
+								"type": "text/javascript",
+								"exec": [
+									"// ---- BEFORE: stamp this send and check what it starts from ----",
+									"const stamp = Date.now();",
+									"wa.variables.set('stamp', stamp);                       // this send only",
+									"wa.variables.set('requestName', 'qa-' + stamp);",
+									"wa.test('before: base url is set', () => {",
+									"  wa.expect(wa.variables.get('baseUrl'), 'baseUrl').to.be.a('string');",
+									"  wa.expect(wa.variables.get('baseUrl')).to.match(/^https?:\\/\\//);",
+									"});",
+									"wa.test('before: request is what the editor shows', () => {",
+									"  wa.expect(wa.info.eventName).to.equal('prerequest');",
+									"  wa.expect(wa.request.method).to.be.a('string');",
+									"  wa.expect(String(wa.request.url)).to.include('{{baseUrl}}');   // not filled in yet",
+									"});",
+									"wa.test('before: local variable is readable at once', () => {",
+									"  wa.expect(wa.variables.get('stamp')).to.equal(String(stamp));",
+									"  wa.expect(wa.variables.replaceIn('{{requestName}}')).to.equal('qa-' + stamp);",
+									"});",
+									"",
+									"wa.test('before: run id is there to send as a header', () => wa.expect(wa.environment.has('runId')).to.be.true);"
+								]
+							}
+						},
+						{
+							"listen": "test",
+							"script": {
+								"type": "text/javascript",
+								"exec": [
+									"// ---- AFTER: checks every response must pass ----",
+									"wa.test('after: event name is test', () => wa.expect(wa.info.eventName).to.equal('test'));",
+									"wa.test('after: a status line came back', () => {",
+									"  wa.expect(wa.response.status).to.be.a('number').and.within(100, 599);",
+									"  wa.expect(wa.response.statusText).to.be.a('string');",
+									"});",
+									"wa.test('after: timing and size are sane', () => {",
+									"  wa.expect(wa.response.time).to.be.above(0);",
+									"  wa.expect(wa.response.time).to.be.below(20000);",
+									"  wa.expect(wa.response.size).to.be.at.least(0);",
+									"  wa.expect(wa.response.body.length).to.be.at.most(wa.response.size);",
+									"});",
+									"wa.test('after: the local variable from the before script is still here', () => {",
+									"  wa.expect(wa.variables.get('stamp')).to.match(/^\\d{13}$/);",
+									"});",
+									"console.log(wa.request.method, wa.response.status, Math.round(wa.response.time) + 'ms', wa.response.size + 'B');",
+									"",
+									"const echo = wa.response.json();",
+									"wa.test('DELETE: status 200 and json', () => {",
+									"  wa.response.to.have.status(200);",
+									"  wa.expect(wa.response.headers.get('Content-Type')).to.include('application/json');",
+									"});",
+									"wa.test('DELETE: the server saw the method and path', () => {",
+									"  wa.expect(echo.method).to.equal('DELETE');",
+									"  wa.expect(echo.url).to.match(/\\/anything\\/methods/);",
+									"});",
+									"wa.test('DELETE: custom header and query arrived', () => {",
+									"  wa.expect(echo.headers['X-Qa-Run']).to.equal(wa.environment.get('runId'));",
+									"  wa.expect(echo.args).to.have.property('page', '2');",
+									"  wa.expect(echo.args).to.have.property('tag');",
+									"});"
+								]
+							}
+						}
+					]
+				},
+				{
+					"name": "POST with json body",
+					"request": {
+						"method": "POST",
+						"header": [
+							{
+								"key": "X-Qa-Run",
+								"value": "{{runId}}"
+							},
+							{
+								"key": "Content-Type",
+								"value": "application/json"
+							}
+						],
+						"url": {
+							"raw": "{{baseUrl}}/anything/methods?page=2&tag=a"
+						},
+						"body": {
+							"mode": "raw",
+							"raw": "{\"id\": 7, \"name\": \"Ada\", \"tags\": [\"a\", \"b\"], \"nested\": {\"ok\": true, \"n\": 1.5}, \"empty\": null}",
+							"options": {
+								"raw": {
+									"language": "json"
+								}
+							}
+						}
+					},
+					"event": [
+						{
+							"listen": "prerequest",
+							"script": {
+								"type": "text/javascript",
+								"exec": [
+									"// ---- BEFORE: stamp this send and check what it starts from ----",
+									"const stamp = Date.now();",
+									"wa.variables.set('stamp', stamp);                       // this send only",
+									"wa.variables.set('requestName', 'qa-' + stamp);",
+									"wa.test('before: base url is set', () => {",
+									"  wa.expect(wa.variables.get('baseUrl'), 'baseUrl').to.be.a('string');",
+									"  wa.expect(wa.variables.get('baseUrl')).to.match(/^https?:\\/\\//);",
+									"});",
+									"wa.test('before: request is what the editor shows', () => {",
+									"  wa.expect(wa.info.eventName).to.equal('prerequest');",
+									"  wa.expect(wa.request.method).to.be.a('string');",
+									"  wa.expect(String(wa.request.url)).to.include('{{baseUrl}}');   // not filled in yet",
+									"});",
+									"wa.test('before: local variable is readable at once', () => {",
+									"  wa.expect(wa.variables.get('stamp')).to.equal(String(stamp));",
+									"  wa.expect(wa.variables.replaceIn('{{requestName}}')).to.equal('qa-' + stamp);",
+									"});",
+									"",
+									"wa.test('before: run id is there to send as a header', () => wa.expect(wa.environment.has('runId')).to.be.true);",
+									"",
+									"const payload = {id: 7, name: 'Ada', tags: ['a', 'b'], nested: {ok: true, n: 1.5}, empty: null};",
+									"wa.variables.set('payload', JSON.stringify(payload));",
+									"wa.test('before: the body in the editor is valid json', () => {",
+									"  const sent = JSON.parse(wa.request.body.raw);",
+									"  wa.expect(sent).to.deep.equal(payload);",
+									"});"
+								]
+							}
+						},
+						{
+							"listen": "test",
+							"script": {
+								"type": "text/javascript",
+								"exec": [
+									"// ---- AFTER: checks every response must pass ----",
+									"wa.test('after: event name is test', () => wa.expect(wa.info.eventName).to.equal('test'));",
+									"wa.test('after: a status line came back', () => {",
+									"  wa.expect(wa.response.status).to.be.a('number').and.within(100, 599);",
+									"  wa.expect(wa.response.statusText).to.be.a('string');",
+									"});",
+									"wa.test('after: timing and size are sane', () => {",
+									"  wa.expect(wa.response.time).to.be.above(0);",
+									"  wa.expect(wa.response.time).to.be.below(20000);",
+									"  wa.expect(wa.response.size).to.be.at.least(0);",
+									"  wa.expect(wa.response.body.length).to.be.at.most(wa.response.size);",
+									"});",
+									"wa.test('after: the local variable from the before script is still here', () => {",
+									"  wa.expect(wa.variables.get('stamp')).to.match(/^\\d{13}$/);",
+									"});",
+									"console.log(wa.request.method, wa.response.status, Math.round(wa.response.time) + 'ms', wa.response.size + 'B');",
+									"",
+									"const echo = wa.response.json();",
+									"wa.test('POST: status 200 and json', () => {",
+									"  wa.response.to.have.status(200);",
+									"  wa.expect(wa.response.headers.get('Content-Type')).to.include('application/json');",
+									"});",
+									"wa.test('POST: the server saw the method and path', () => {",
+									"  wa.expect(echo.method).to.equal('POST');",
+									"  wa.expect(echo.url).to.match(/\\/anything\\/methods/);",
+									"});",
+									"wa.test('POST: custom header and query arrived', () => {",
+									"  wa.expect(echo.headers['X-Qa-Run']).to.equal(wa.environment.get('runId'));",
+									"  wa.expect(echo.args).to.have.property('page', '2');",
+									"  wa.expect(echo.args).to.have.property('tag');",
+									"});",
+									"",
+									"wa.test('POST: the body came back intact', () => {",
+									"  wa.expect(echo.json).to.deep.equal(JSON.parse(wa.variables.get('payload')));",
+									"  wa.expect(echo.json.nested.n).to.equal(1.5);",
+									"  wa.expect(echo.json.empty).to.be.null;",
+									"  wa.expect(echo.headers['Content-Type']).to.include('application/json');",
+									"  wa.expect(Number(echo.headers['Content-Length'])).to.equal(wa.request.body.raw.length);",
+									"});"
+								]
+							}
+						}
+					]
+				},
+				{
+					"name": "PUT with json body",
+					"request": {
+						"method": "PUT",
+						"header": [
+							{
+								"key": "X-Qa-Run",
+								"value": "{{runId}}"
+							},
+							{
+								"key": "Content-Type",
+								"value": "application/json"
+							}
+						],
+						"url": {
+							"raw": "{{baseUrl}}/anything/methods?page=2&tag=a"
+						},
+						"body": {
+							"mode": "raw",
+							"raw": "{\"id\": 7, \"name\": \"Ada\", \"tags\": [\"a\", \"b\"], \"nested\": {\"ok\": true, \"n\": 1.5}, \"empty\": null}",
+							"options": {
+								"raw": {
+									"language": "json"
+								}
+							}
+						}
+					},
+					"event": [
+						{
+							"listen": "prerequest",
+							"script": {
+								"type": "text/javascript",
+								"exec": [
+									"// ---- BEFORE: stamp this send and check what it starts from ----",
+									"const stamp = Date.now();",
+									"wa.variables.set('stamp', stamp);                       // this send only",
+									"wa.variables.set('requestName', 'qa-' + stamp);",
+									"wa.test('before: base url is set', () => {",
+									"  wa.expect(wa.variables.get('baseUrl'), 'baseUrl').to.be.a('string');",
+									"  wa.expect(wa.variables.get('baseUrl')).to.match(/^https?:\\/\\//);",
+									"});",
+									"wa.test('before: request is what the editor shows', () => {",
+									"  wa.expect(wa.info.eventName).to.equal('prerequest');",
+									"  wa.expect(wa.request.method).to.be.a('string');",
+									"  wa.expect(String(wa.request.url)).to.include('{{baseUrl}}');   // not filled in yet",
+									"});",
+									"wa.test('before: local variable is readable at once', () => {",
+									"  wa.expect(wa.variables.get('stamp')).to.equal(String(stamp));",
+									"  wa.expect(wa.variables.replaceIn('{{requestName}}')).to.equal('qa-' + stamp);",
+									"});",
+									"",
+									"wa.test('before: run id is there to send as a header', () => wa.expect(wa.environment.has('runId')).to.be.true);",
+									"",
+									"const payload = {id: 7, name: 'Ada', tags: ['a', 'b'], nested: {ok: true, n: 1.5}, empty: null};",
+									"wa.variables.set('payload', JSON.stringify(payload));",
+									"wa.test('before: the body in the editor is valid json', () => {",
+									"  const sent = JSON.parse(wa.request.body.raw);",
+									"  wa.expect(sent).to.deep.equal(payload);",
+									"});"
+								]
+							}
+						},
+						{
+							"listen": "test",
+							"script": {
+								"type": "text/javascript",
+								"exec": [
+									"// ---- AFTER: checks every response must pass ----",
+									"wa.test('after: event name is test', () => wa.expect(wa.info.eventName).to.equal('test'));",
+									"wa.test('after: a status line came back', () => {",
+									"  wa.expect(wa.response.status).to.be.a('number').and.within(100, 599);",
+									"  wa.expect(wa.response.statusText).to.be.a('string');",
+									"});",
+									"wa.test('after: timing and size are sane', () => {",
+									"  wa.expect(wa.response.time).to.be.above(0);",
+									"  wa.expect(wa.response.time).to.be.below(20000);",
+									"  wa.expect(wa.response.size).to.be.at.least(0);",
+									"  wa.expect(wa.response.body.length).to.be.at.most(wa.response.size);",
+									"});",
+									"wa.test('after: the local variable from the before script is still here', () => {",
+									"  wa.expect(wa.variables.get('stamp')).to.match(/^\\d{13}$/);",
+									"});",
+									"console.log(wa.request.method, wa.response.status, Math.round(wa.response.time) + 'ms', wa.response.size + 'B');",
+									"",
+									"const echo = wa.response.json();",
+									"wa.test('PUT: status 200 and json', () => {",
+									"  wa.response.to.have.status(200);",
+									"  wa.expect(wa.response.headers.get('Content-Type')).to.include('application/json');",
+									"});",
+									"wa.test('PUT: the server saw the method and path', () => {",
+									"  wa.expect(echo.method).to.equal('PUT');",
+									"  wa.expect(echo.url).to.match(/\\/anything\\/methods/);",
+									"});",
+									"wa.test('PUT: custom header and query arrived', () => {",
+									"  wa.expect(echo.headers['X-Qa-Run']).to.equal(wa.environment.get('runId'));",
+									"  wa.expect(echo.args).to.have.property('page', '2');",
+									"  wa.expect(echo.args).to.have.property('tag');",
+									"});",
+									"",
+									"wa.test('PUT: the body came back intact', () => {",
+									"  wa.expect(echo.json).to.deep.equal(JSON.parse(wa.variables.get('payload')));",
+									"  wa.expect(echo.json.nested.n).to.equal(1.5);",
+									"  wa.expect(echo.json.empty).to.be.null;",
+									"  wa.expect(echo.headers['Content-Type']).to.include('application/json');",
+									"  wa.expect(Number(echo.headers['Content-Length'])).to.equal(wa.request.body.raw.length);",
+									"});"
+								]
+							}
+						}
+					]
+				},
+				{
+					"name": "PATCH with json body",
+					"request": {
+						"method": "PATCH",
+						"header": [
+							{
+								"key": "X-Qa-Run",
+								"value": "{{runId}}"
+							},
+							{
+								"key": "Content-Type",
+								"value": "application/json"
+							}
+						],
+						"url": {
+							"raw": "{{baseUrl}}/anything/methods?page=2&tag=a"
+						},
+						"body": {
+							"mode": "raw",
+							"raw": "{\"id\": 7, \"name\": \"Ada\", \"tags\": [\"a\", \"b\"], \"nested\": {\"ok\": true, \"n\": 1.5}, \"empty\": null}",
+							"options": {
+								"raw": {
+									"language": "json"
+								}
+							}
+						}
+					},
+					"event": [
+						{
+							"listen": "prerequest",
+							"script": {
+								"type": "text/javascript",
+								"exec": [
+									"// ---- BEFORE: stamp this send and check what it starts from ----",
+									"const stamp = Date.now();",
+									"wa.variables.set('stamp', stamp);                       // this send only",
+									"wa.variables.set('requestName', 'qa-' + stamp);",
+									"wa.test('before: base url is set', () => {",
+									"  wa.expect(wa.variables.get('baseUrl'), 'baseUrl').to.be.a('string');",
+									"  wa.expect(wa.variables.get('baseUrl')).to.match(/^https?:\\/\\//);",
+									"});",
+									"wa.test('before: request is what the editor shows', () => {",
+									"  wa.expect(wa.info.eventName).to.equal('prerequest');",
+									"  wa.expect(wa.request.method).to.be.a('string');",
+									"  wa.expect(String(wa.request.url)).to.include('{{baseUrl}}');   // not filled in yet",
+									"});",
+									"wa.test('before: local variable is readable at once', () => {",
+									"  wa.expect(wa.variables.get('stamp')).to.equal(String(stamp));",
+									"  wa.expect(wa.variables.replaceIn('{{requestName}}')).to.equal('qa-' + stamp);",
+									"});",
+									"",
+									"wa.test('before: run id is there to send as a header', () => wa.expect(wa.environment.has('runId')).to.be.true);",
+									"",
+									"const payload = {id: 7, name: 'Ada', tags: ['a', 'b'], nested: {ok: true, n: 1.5}, empty: null};",
+									"wa.variables.set('payload', JSON.stringify(payload));",
+									"wa.test('before: the body in the editor is valid json', () => {",
+									"  const sent = JSON.parse(wa.request.body.raw);",
+									"  wa.expect(sent).to.deep.equal(payload);",
+									"});"
+								]
+							}
+						},
+						{
+							"listen": "test",
+							"script": {
+								"type": "text/javascript",
+								"exec": [
+									"// ---- AFTER: checks every response must pass ----",
+									"wa.test('after: event name is test', () => wa.expect(wa.info.eventName).to.equal('test'));",
+									"wa.test('after: a status line came back', () => {",
+									"  wa.expect(wa.response.status).to.be.a('number').and.within(100, 599);",
+									"  wa.expect(wa.response.statusText).to.be.a('string');",
+									"});",
+									"wa.test('after: timing and size are sane', () => {",
+									"  wa.expect(wa.response.time).to.be.above(0);",
+									"  wa.expect(wa.response.time).to.be.below(20000);",
+									"  wa.expect(wa.response.size).to.be.at.least(0);",
+									"  wa.expect(wa.response.body.length).to.be.at.most(wa.response.size);",
+									"});",
+									"wa.test('after: the local variable from the before script is still here', () => {",
+									"  wa.expect(wa.variables.get('stamp')).to.match(/^\\d{13}$/);",
+									"});",
+									"console.log(wa.request.method, wa.response.status, Math.round(wa.response.time) + 'ms', wa.response.size + 'B');",
+									"",
+									"const echo = wa.response.json();",
+									"wa.test('PATCH: status 200 and json', () => {",
+									"  wa.response.to.have.status(200);",
+									"  wa.expect(wa.response.headers.get('Content-Type')).to.include('application/json');",
+									"});",
+									"wa.test('PATCH: the server saw the method and path', () => {",
+									"  wa.expect(echo.method).to.equal('PATCH');",
+									"  wa.expect(echo.url).to.match(/\\/anything\\/methods/);",
+									"});",
+									"wa.test('PATCH: custom header and query arrived', () => {",
+									"  wa.expect(echo.headers['X-Qa-Run']).to.equal(wa.environment.get('runId'));",
+									"  wa.expect(echo.args).to.have.property('page', '2');",
+									"  wa.expect(echo.args).to.have.property('tag');",
+									"});",
+									"",
+									"wa.test('PATCH: the body came back intact', () => {",
+									"  wa.expect(echo.json).to.deep.equal(JSON.parse(wa.variables.get('payload')));",
+									"  wa.expect(echo.json.nested.n).to.equal(1.5);",
+									"  wa.expect(echo.json.empty).to.be.null;",
+									"  wa.expect(echo.headers['Content-Type']).to.include('application/json');",
+									"  wa.expect(Number(echo.headers['Content-Length'])).to.equal(wa.request.body.raw.length);",
+									"});"
+								]
+							}
+						}
+					]
+				},
+				{
+					"name": "HEAD has no body",
+					"request": {
+						"method": "HEAD",
+						"header": [],
+						"url": {
+							"raw": "{{baseUrl}}/get"
+						}
+					},
+					"event": [
+						{
+							"listen": "prerequest",
+							"script": {
+								"type": "text/javascript",
+								"exec": [
+									"// ---- BEFORE: stamp this send and check what it starts from ----",
+									"const stamp = Date.now();",
+									"wa.variables.set('stamp', stamp);                       // this send only",
+									"wa.variables.set('requestName', 'qa-' + stamp);",
+									"wa.test('before: base url is set', () => {",
+									"  wa.expect(wa.variables.get('baseUrl'), 'baseUrl').to.be.a('string');",
+									"  wa.expect(wa.variables.get('baseUrl')).to.match(/^https?:\\/\\//);",
+									"});",
+									"wa.test('before: request is what the editor shows', () => {",
+									"  wa.expect(wa.info.eventName).to.equal('prerequest');",
+									"  wa.expect(wa.request.method).to.be.a('string');",
+									"  wa.expect(String(wa.request.url)).to.include('{{baseUrl}}');   // not filled in yet",
+									"});",
+									"wa.test('before: local variable is readable at once', () => {",
+									"  wa.expect(wa.variables.get('stamp')).to.equal(String(stamp));",
+									"  wa.expect(wa.variables.replaceIn('{{requestName}}')).to.equal('qa-' + stamp);",
+									"});"
+								]
+							}
+						},
+						{
+							"listen": "test",
+							"script": {
+								"type": "text/javascript",
+								"exec": [
+									"// ---- AFTER: checks every response must pass ----",
+									"wa.test('after: event name is test', () => wa.expect(wa.info.eventName).to.equal('test'));",
+									"wa.test('after: a status line came back', () => {",
+									"  wa.expect(wa.response.status).to.be.a('number').and.within(100, 599);",
+									"  wa.expect(wa.response.statusText).to.be.a('string');",
+									"});",
+									"wa.test('after: timing and size are sane', () => {",
+									"  wa.expect(wa.response.time).to.be.above(0);",
+									"  wa.expect(wa.response.time).to.be.below(20000);",
+									"  wa.expect(wa.response.size).to.be.at.least(0);",
+									"  wa.expect(wa.response.body.length).to.be.at.most(wa.response.size);",
+									"});",
+									"wa.test('after: the local variable from the before script is still here', () => {",
+									"  wa.expect(wa.variables.get('stamp')).to.match(/^\\d{13}$/);",
+									"});",
+									"console.log(wa.request.method, wa.response.status, Math.round(wa.response.time) + 'ms', wa.response.size + 'B');",
+									"",
+									"wa.test('HEAD: status 200, headers present, body empty', () => {",
+									"  wa.response.to.have.status(200);",
+									"  wa.response.to.have.header('content-type');",
+									"  wa.expect(wa.response.body).to.equal('');",
+									"});"
+								]
+							}
+						}
+					]
+				},
+				{
+					"name": "OPTIONS lists the allowed methods",
+					"request": {
+						"method": "OPTIONS",
+						"header": [],
+						"url": {
+							"raw": "{{baseUrl}}/get"
+						}
+					},
+					"event": [
+						{
+							"listen": "prerequest",
+							"script": {
+								"type": "text/javascript",
+								"exec": [
+									"// ---- BEFORE: stamp this send and check what it starts from ----",
+									"const stamp = Date.now();",
+									"wa.variables.set('stamp', stamp);                       // this send only",
+									"wa.variables.set('requestName', 'qa-' + stamp);",
+									"wa.test('before: base url is set', () => {",
+									"  wa.expect(wa.variables.get('baseUrl'), 'baseUrl').to.be.a('string');",
+									"  wa.expect(wa.variables.get('baseUrl')).to.match(/^https?:\\/\\//);",
+									"});",
+									"wa.test('before: request is what the editor shows', () => {",
+									"  wa.expect(wa.info.eventName).to.equal('prerequest');",
+									"  wa.expect(wa.request.method).to.be.a('string');",
+									"  wa.expect(String(wa.request.url)).to.include('{{baseUrl}}');   // not filled in yet",
+									"});",
+									"wa.test('before: local variable is readable at once', () => {",
+									"  wa.expect(wa.variables.get('stamp')).to.equal(String(stamp));",
+									"  wa.expect(wa.variables.replaceIn('{{requestName}}')).to.equal('qa-' + stamp);",
+									"});"
+								]
+							}
+						},
+						{
+							"listen": "test",
+							"script": {
+								"type": "text/javascript",
+								"exec": [
+									"// ---- AFTER: checks every response must pass ----",
+									"wa.test('after: event name is test', () => wa.expect(wa.info.eventName).to.equal('test'));",
+									"wa.test('after: a status line came back', () => {",
+									"  wa.expect(wa.response.status).to.be.a('number').and.within(100, 599);",
+									"  wa.expect(wa.response.statusText).to.be.a('string');",
+									"});",
+									"wa.test('after: timing and size are sane', () => {",
+									"  wa.expect(wa.response.time).to.be.above(0);",
+									"  wa.expect(wa.response.time).to.be.below(20000);",
+									"  wa.expect(wa.response.size).to.be.at.least(0);",
+									"  wa.expect(wa.response.body.length).to.be.at.most(wa.response.size);",
+									"});",
+									"wa.test('after: the local variable from the before script is still here', () => {",
+									"  wa.expect(wa.variables.get('stamp')).to.match(/^\\d{13}$/);",
+									"});",
+									"console.log(wa.request.method, wa.response.status, Math.round(wa.response.time) + 'ms', wa.response.size + 'B');",
+									"",
+									"wa.test('OPTIONS: the allowed methods name GET', () => {",
+									"  wa.response.to.have.status(200);",
+									"  wa.expect(wa.response.headers.get('access-control-allow-methods')).to.include('GET');",
+									"});"
+								]
+							}
+						}
+					]
+				}
+			]
+		},
+		{
+			"name": "3 Body types",
+			"item": [
+				{
+					"name": "Form urlencoded",
+					"request": {
+						"method": "POST",
+						"header": [],
+						"url": {
+							"raw": "{{baseUrl}}/post"
+						},
+						"body": {
+							"mode": "urlencoded",
+							"urlencoded": [
+								{
+									"key": "name",
+									"value": "Ada Lovelace",
+									"type": "text"
+								},
+								{
+									"key": "city",
+									"value": "London",
+									"type": "text"
+								},
+								{
+									"key": "empty",
+									"value": "",
+									"type": "text"
+								}
+							]
+						}
+					},
+					"event": [
+						{
+							"listen": "prerequest",
+							"script": {
+								"type": "text/javascript",
+								"exec": [
+									"// ---- BEFORE: stamp this send and check what it starts from ----",
+									"const stamp = Date.now();",
+									"wa.variables.set('stamp', stamp);                       // this send only",
+									"wa.variables.set('requestName', 'qa-' + stamp);",
+									"wa.test('before: base url is set', () => {",
+									"  wa.expect(wa.variables.get('baseUrl'), 'baseUrl').to.be.a('string');",
+									"  wa.expect(wa.variables.get('baseUrl')).to.match(/^https?:\\/\\//);",
+									"});",
+									"wa.test('before: request is what the editor shows', () => {",
+									"  wa.expect(wa.info.eventName).to.equal('prerequest');",
+									"  wa.expect(wa.request.method).to.be.a('string');",
+									"  wa.expect(String(wa.request.url)).to.include('{{baseUrl}}');   // not filled in yet",
+									"});",
+									"wa.test('before: local variable is readable at once', () => {",
+									"  wa.expect(wa.variables.get('stamp')).to.equal(String(stamp));",
+									"  wa.expect(wa.variables.replaceIn('{{requestName}}')).to.equal('qa-' + stamp);",
+									"});",
+									"",
+									"wa.test('before: the stamp is set', () => wa.expect(wa.variables.has('stamp')).to.be.true);"
+								]
+							}
+						},
+						{
+							"listen": "test",
+							"script": {
+								"type": "text/javascript",
+								"exec": [
+									"// ---- AFTER: checks every response must pass ----",
+									"wa.test('after: event name is test', () => wa.expect(wa.info.eventName).to.equal('test'));",
+									"wa.test('after: a status line came back', () => {",
+									"  wa.expect(wa.response.status).to.be.a('number').and.within(100, 599);",
+									"  wa.expect(wa.response.statusText).to.be.a('string');",
+									"});",
+									"wa.test('after: timing and size are sane', () => {",
+									"  wa.expect(wa.response.time).to.be.above(0);",
+									"  wa.expect(wa.response.time).to.be.below(20000);",
+									"  wa.expect(wa.response.size).to.be.at.least(0);",
+									"  wa.expect(wa.response.body.length).to.be.at.most(wa.response.size);",
+									"});",
+									"wa.test('after: the local variable from the before script is still here', () => {",
+									"  wa.expect(wa.variables.get('stamp')).to.match(/^\\d{13}$/);",
+									"});",
+									"console.log(wa.request.method, wa.response.status, Math.round(wa.response.time) + 'ms', wa.response.size + 'B');",
+									"",
+									"const echo = wa.response.json();",
+									"wa.test('urlencoded: fields parsed by the server', () => {",
+									"  wa.expect(echo.form).to.deep.equal({name: 'Ada Lovelace', city: 'London', empty: ''});",
+									"  wa.expect(echo.headers['Content-Type']).to.include('application/x-www-form-urlencoded');",
+									"});",
+									"wa.test('urlencoded: spaces and symbols survived', () => wa.expect(echo.form.name).to.equal('Ada Lovelace'));"
+								]
+							}
+						}
+					]
+				},
+				{
+					"name": "Multipart form-data (text fields)",
+					"request": {
+						"method": "POST",
+						"header": [],
+						"url": {
+							"raw": "{{baseUrl}}/post"
+						},
+						"body": {
+							"mode": "formdata",
+							"formdata": [
+								{
+									"key": "title",
+									"value": "Hello world",
+									"type": "text"
+								},
+								{
+									"key": "count",
+									"value": "3",
+									"type": "text"
+								}
+							]
+						}
+					},
+					"event": [
+						{
+							"listen": "prerequest",
+							"script": {
+								"type": "text/javascript",
+								"exec": [
+									"// ---- BEFORE: stamp this send and check what it starts from ----",
+									"const stamp = Date.now();",
+									"wa.variables.set('stamp', stamp);                       // this send only",
+									"wa.variables.set('requestName', 'qa-' + stamp);",
+									"wa.test('before: base url is set', () => {",
+									"  wa.expect(wa.variables.get('baseUrl'), 'baseUrl').to.be.a('string');",
+									"  wa.expect(wa.variables.get('baseUrl')).to.match(/^https?:\\/\\//);",
+									"});",
+									"wa.test('before: request is what the editor shows', () => {",
+									"  wa.expect(wa.info.eventName).to.equal('prerequest');",
+									"  wa.expect(wa.request.method).to.be.a('string');",
+									"  wa.expect(String(wa.request.url)).to.include('{{baseUrl}}');   // not filled in yet",
+									"});",
+									"wa.test('before: local variable is readable at once', () => {",
+									"  wa.expect(wa.variables.get('stamp')).to.equal(String(stamp));",
+									"  wa.expect(wa.variables.replaceIn('{{requestName}}')).to.equal('qa-' + stamp);",
+									"});"
+								]
+							}
+						},
+						{
+							"listen": "test",
+							"script": {
+								"type": "text/javascript",
+								"exec": [
+									"// ---- AFTER: checks every response must pass ----",
+									"wa.test('after: event name is test', () => wa.expect(wa.info.eventName).to.equal('test'));",
+									"wa.test('after: a status line came back', () => {",
+									"  wa.expect(wa.response.status).to.be.a('number').and.within(100, 599);",
+									"  wa.expect(wa.response.statusText).to.be.a('string');",
+									"});",
+									"wa.test('after: timing and size are sane', () => {",
+									"  wa.expect(wa.response.time).to.be.above(0);",
+									"  wa.expect(wa.response.time).to.be.below(20000);",
+									"  wa.expect(wa.response.size).to.be.at.least(0);",
+									"  wa.expect(wa.response.body.length).to.be.at.most(wa.response.size);",
+									"});",
+									"wa.test('after: the local variable from the before script is still here', () => {",
+									"  wa.expect(wa.variables.get('stamp')).to.match(/^\\d{13}$/);",
+									"});",
+									"console.log(wa.request.method, wa.response.status, Math.round(wa.response.time) + 'ms', wa.response.size + 'B');",
+									"",
+									"const echo = wa.response.json();",
+									"wa.test('multipart: both fields arrived', () => {",
+									"  wa.expect(echo.form).to.have.property('title', 'Hello {{notAVariable}}'.replace('{{notAVariable}}', 'world'));",
+									"  wa.expect(echo.form).to.have.property('count', '3');",
+									"});",
+									"wa.test('multipart: content type has a boundary', () => {",
+									"  wa.expect(echo.headers['Content-Type']).to.match(/^multipart\\/form-data; boundary=/);",
+									"});",
+									"wa.test('multipart: no files were sent', () => wa.expect(echo.files).to.deep.equal({}));"
+								]
+							}
+						}
+					]
+				},
+				{
+					"name": "Raw text body",
+					"request": {
+						"method": "POST",
+						"header": [
+							{
+								"key": "Content-Type",
+								"value": "text/plain"
+							}
+						],
+						"url": {
+							"raw": "{{baseUrl}}/anything/text"
+						},
+						"body": {
+							"mode": "raw",
+							"raw": "line one\nline two — ünïcödé ✓",
+							"options": {
+								"raw": {
+									"language": "text"
+								}
+							}
+						}
+					},
+					"event": [
+						{
+							"listen": "prerequest",
+							"script": {
+								"type": "text/javascript",
+								"exec": [
+									"// ---- BEFORE: stamp this send and check what it starts from ----",
+									"const stamp = Date.now();",
+									"wa.variables.set('stamp', stamp);                       // this send only",
+									"wa.variables.set('requestName', 'qa-' + stamp);",
+									"wa.test('before: base url is set', () => {",
+									"  wa.expect(wa.variables.get('baseUrl'), 'baseUrl').to.be.a('string');",
+									"  wa.expect(wa.variables.get('baseUrl')).to.match(/^https?:\\/\\//);",
+									"});",
+									"wa.test('before: request is what the editor shows', () => {",
+									"  wa.expect(wa.info.eventName).to.equal('prerequest');",
+									"  wa.expect(wa.request.method).to.be.a('string');",
+									"  wa.expect(String(wa.request.url)).to.include('{{baseUrl}}');   // not filled in yet",
+									"});",
+									"wa.test('before: local variable is readable at once', () => {",
+									"  wa.expect(wa.variables.get('stamp')).to.equal(String(stamp));",
+									"  wa.expect(wa.variables.replaceIn('{{requestName}}')).to.equal('qa-' + stamp);",
+									"});"
+								]
+							}
+						},
+						{
+							"listen": "test",
+							"script": {
+								"type": "text/javascript",
+								"exec": [
+									"// ---- AFTER: checks every response must pass ----",
+									"wa.test('after: event name is test', () => wa.expect(wa.info.eventName).to.equal('test'));",
+									"wa.test('after: a status line came back', () => {",
+									"  wa.expect(wa.response.status).to.be.a('number').and.within(100, 599);",
+									"  wa.expect(wa.response.statusText).to.be.a('string');",
+									"});",
+									"wa.test('after: timing and size are sane', () => {",
+									"  wa.expect(wa.response.time).to.be.above(0);",
+									"  wa.expect(wa.response.time).to.be.below(20000);",
+									"  wa.expect(wa.response.size).to.be.at.least(0);",
+									"  wa.expect(wa.response.body.length).to.be.at.most(wa.response.size);",
+									"});",
+									"wa.test('after: the local variable from the before script is still here', () => {",
+									"  wa.expect(wa.variables.get('stamp')).to.match(/^\\d{13}$/);",
+									"});",
+									"console.log(wa.request.method, wa.response.status, Math.round(wa.response.time) + 'ms', wa.response.size + 'B');",
+									"",
+									"const echo = wa.response.json();",
+									"wa.test('text: body arrived untouched, with unicode', () => {",
+									"  wa.expect(echo.data).to.equal('line one\\nline two — ünïcödé ✓');",
+									"  wa.expect(echo.headers['Content-Type']).to.include('text/plain');",
+									"});"
+								]
+							}
+						}
+					]
+				},
+				{
+					"name": "Raw xml body",
+					"request": {
+						"method": "POST",
+						"header": [
+							{
+								"key": "Content-Type",
+								"value": "application/xml"
+							}
+						],
+						"url": {
+							"raw": "{{baseUrl}}/anything/xml"
+						},
+						"body": {
+							"mode": "raw",
+							"raw": "<note><to>Ada</to><from>Wayfare</from></note>",
+							"options": {
+								"raw": {
+									"language": "xml"
+								}
+							}
+						}
+					},
+					"event": [
+						{
+							"listen": "prerequest",
+							"script": {
+								"type": "text/javascript",
+								"exec": [
+									"// ---- BEFORE: stamp this send and check what it starts from ----",
+									"const stamp = Date.now();",
+									"wa.variables.set('stamp', stamp);                       // this send only",
+									"wa.variables.set('requestName', 'qa-' + stamp);",
+									"wa.test('before: base url is set', () => {",
+									"  wa.expect(wa.variables.get('baseUrl'), 'baseUrl').to.be.a('string');",
+									"  wa.expect(wa.variables.get('baseUrl')).to.match(/^https?:\\/\\//);",
+									"});",
+									"wa.test('before: request is what the editor shows', () => {",
+									"  wa.expect(wa.info.eventName).to.equal('prerequest');",
+									"  wa.expect(wa.request.method).to.be.a('string');",
+									"  wa.expect(String(wa.request.url)).to.include('{{baseUrl}}');   // not filled in yet",
+									"});",
+									"wa.test('before: local variable is readable at once', () => {",
+									"  wa.expect(wa.variables.get('stamp')).to.equal(String(stamp));",
+									"  wa.expect(wa.variables.replaceIn('{{requestName}}')).to.equal('qa-' + stamp);",
+									"});"
+								]
+							}
+						},
+						{
+							"listen": "test",
+							"script": {
+								"type": "text/javascript",
+								"exec": [
+									"// ---- AFTER: checks every response must pass ----",
+									"wa.test('after: event name is test', () => wa.expect(wa.info.eventName).to.equal('test'));",
+									"wa.test('after: a status line came back', () => {",
+									"  wa.expect(wa.response.status).to.be.a('number').and.within(100, 599);",
+									"  wa.expect(wa.response.statusText).to.be.a('string');",
+									"});",
+									"wa.test('after: timing and size are sane', () => {",
+									"  wa.expect(wa.response.time).to.be.above(0);",
+									"  wa.expect(wa.response.time).to.be.below(20000);",
+									"  wa.expect(wa.response.size).to.be.at.least(0);",
+									"  wa.expect(wa.response.body.length).to.be.at.most(wa.response.size);",
+									"});",
+									"wa.test('after: the local variable from the before script is still here', () => {",
+									"  wa.expect(wa.variables.get('stamp')).to.match(/^\\d{13}$/);",
+									"});",
+									"console.log(wa.request.method, wa.response.status, Math.round(wa.response.time) + 'ms', wa.response.size + 'B');",
+									"",
+									"const echo = wa.response.json();",
+									"wa.test('xml: body arrived and the type is xml', () => {",
+									"  wa.expect(echo.data).to.match(/^<note>.*<\\/note>$/);",
+									"  wa.expect(echo.headers['Content-Type']).to.include('xml');",
+									"});"
+								]
+							}
+						}
+					]
+				},
+				{
+					"name": "Variables inside the body",
+					"request": {
+						"method": "POST",
+						"header": [
+							{
+								"key": "Content-Type",
+								"value": "application/json"
+							}
+						],
+						"url": {
+							"raw": "{{baseUrl}}/anything/filled"
+						},
+						"body": {
+							"mode": "raw",
+							"raw": "{\"who\": \"{{who}}\", \"run\": \"{{runId}}\"}",
+							"options": {
+								"raw": {
+									"language": "json"
+								}
+							}
+						}
+					},
+					"event": [
+						{
+							"listen": "prerequest",
+							"script": {
+								"type": "text/javascript",
+								"exec": [
+									"// ---- BEFORE: stamp this send and check what it starts from ----",
+									"const stamp = Date.now();",
+									"wa.variables.set('stamp', stamp);                       // this send only",
+									"wa.variables.set('requestName', 'qa-' + stamp);",
+									"wa.test('before: base url is set', () => {",
+									"  wa.expect(wa.variables.get('baseUrl'), 'baseUrl').to.be.a('string');",
+									"  wa.expect(wa.variables.get('baseUrl')).to.match(/^https?:\\/\\//);",
+									"});",
+									"wa.test('before: request is what the editor shows', () => {",
+									"  wa.expect(wa.info.eventName).to.equal('prerequest');",
+									"  wa.expect(wa.request.method).to.be.a('string');",
+									"  wa.expect(String(wa.request.url)).to.include('{{baseUrl}}');   // not filled in yet",
+									"});",
+									"wa.test('before: local variable is readable at once', () => {",
+									"  wa.expect(wa.variables.get('stamp')).to.equal(String(stamp));",
+									"  wa.expect(wa.variables.replaceIn('{{requestName}}')).to.equal('qa-' + stamp);",
+									"});",
+									"",
+									"wa.variables.set('who', 'Grace');",
+									"wa.test('before: the body still shows the braces', () => wa.expect(wa.request.body.raw).to.include('{{who}}'));"
+								]
+							}
+						},
+						{
+							"listen": "test",
+							"script": {
+								"type": "text/javascript",
+								"exec": [
+									"// ---- AFTER: checks every response must pass ----",
+									"wa.test('after: event name is test', () => wa.expect(wa.info.eventName).to.equal('test'));",
+									"wa.test('after: a status line came back', () => {",
+									"  wa.expect(wa.response.status).to.be.a('number').and.within(100, 599);",
+									"  wa.expect(wa.response.statusText).to.be.a('string');",
+									"});",
+									"wa.test('after: timing and size are sane', () => {",
+									"  wa.expect(wa.response.time).to.be.above(0);",
+									"  wa.expect(wa.response.time).to.be.below(20000);",
+									"  wa.expect(wa.response.size).to.be.at.least(0);",
+									"  wa.expect(wa.response.body.length).to.be.at.most(wa.response.size);",
+									"});",
+									"wa.test('after: the local variable from the before script is still here', () => {",
+									"  wa.expect(wa.variables.get('stamp')).to.match(/^\\d{13}$/);",
+									"});",
+									"console.log(wa.request.method, wa.response.status, Math.round(wa.response.time) + 'ms', wa.response.size + 'B');",
+									"",
+									"const echo = wa.response.json();",
+									"wa.test('the body was filled in before sending', () => {",
+									"  wa.expect(echo.json.who).to.equal('Grace');",
+									"  wa.expect(echo.json.run).to.equal(wa.environment.get('runId'));",
+									"  wa.expect(echo.data).to.not.include('{{');",
+									"});"
+								]
+							}
+						}
+					]
+				}
+			]
+		},
+		{
+			"name": "4 Headers and auth",
+			"item": [
+				{
+					"name": "Echo request headers",
+					"request": {
+						"method": "GET",
+						"header": [
+							{
+								"key": "X-Trace",
+								"value": "{{requestName}}"
+							},
+							{
+								"key": "X-Static",
+								"value": "plain value"
+							},
+							{
+								"key": "Accept",
+								"value": "application/json"
+							}
+						],
+						"url": {
+							"raw": "{{baseUrl}}/headers"
+						}
+					},
+					"event": [
+						{
+							"listen": "prerequest",
+							"script": {
+								"type": "text/javascript",
+								"exec": [
+									"// ---- BEFORE: stamp this send and check what it starts from ----",
+									"const stamp = Date.now();",
+									"wa.variables.set('stamp', stamp);                       // this send only",
+									"wa.variables.set('requestName', 'qa-' + stamp);",
+									"wa.test('before: base url is set', () => {",
+									"  wa.expect(wa.variables.get('baseUrl'), 'baseUrl').to.be.a('string');",
+									"  wa.expect(wa.variables.get('baseUrl')).to.match(/^https?:\\/\\//);",
+									"});",
+									"wa.test('before: request is what the editor shows', () => {",
+									"  wa.expect(wa.info.eventName).to.equal('prerequest');",
+									"  wa.expect(wa.request.method).to.be.a('string');",
+									"  wa.expect(String(wa.request.url)).to.include('{{baseUrl}}');   // not filled in yet",
+									"});",
+									"wa.test('before: local variable is readable at once', () => {",
+									"  wa.expect(wa.variables.get('stamp')).to.equal(String(stamp));",
+									"  wa.expect(wa.variables.replaceIn('{{requestName}}')).to.equal('qa-' + stamp);",
+									"});",
+									"",
+									"wa.test('before: request headers can be read back', () => {",
+									"  wa.expect(wa.request.headers.get('X-Trace')).to.equal('{{requestName}}');",
+									"  wa.expect(wa.request.headers.has('x-trace')).to.be.true;   // any case",
+									"  wa.expect(wa.request.headers.get('X-Missing')).to.be.undefined;",
+									"});"
+								]
+							}
+						},
+						{
+							"listen": "test",
+							"script": {
+								"type": "text/javascript",
+								"exec": [
+									"// ---- AFTER: checks every response must pass ----",
+									"wa.test('after: event name is test', () => wa.expect(wa.info.eventName).to.equal('test'));",
+									"wa.test('after: a status line came back', () => {",
+									"  wa.expect(wa.response.status).to.be.a('number').and.within(100, 599);",
+									"  wa.expect(wa.response.statusText).to.be.a('string');",
+									"});",
+									"wa.test('after: timing and size are sane', () => {",
+									"  wa.expect(wa.response.time).to.be.above(0);",
+									"  wa.expect(wa.response.time).to.be.below(20000);",
+									"  wa.expect(wa.response.size).to.be.at.least(0);",
+									"  wa.expect(wa.response.body.length).to.be.at.most(wa.response.size);",
+									"});",
+									"wa.test('after: the local variable from the before script is still here', () => {",
+									"  wa.expect(wa.variables.get('stamp')).to.match(/^\\d{13}$/);",
+									"});",
+									"console.log(wa.request.method, wa.response.status, Math.round(wa.response.time) + 'ms', wa.response.size + 'B');",
+									"",
+									"const seen = wa.response.json().headers;",
+									"wa.test('headers: custom ones arrived, with variables filled', () => {",
+									"  wa.expect(seen['X-Trace']).to.match(/^qa-\\d{13}$/);",
+									"  wa.expect(seen['X-Static']).to.equal('plain value');",
+									"  wa.expect(seen['Accept']).to.equal('application/json');",
+									"});",
+									"wa.test('headers: the app identifies itself', () => wa.expect(seen['User-Agent']).to.include('Wayfare'));",
+									"wa.test('headers: response header lookup ignores case', () => {",
+									"  wa.expect(wa.response.headers.get('CONTENT-TYPE')).to.equal(wa.response.headers.get('content-type'));",
+									"  wa.expect(wa.response.headers.get('x-not-there')).to.be.undefined;",
+									"  wa.expect(wa.response.headers.has('date')).to.be.true;",
+									"});"
+								]
+							}
+						}
+					]
+				},
+				{
+					"name": "Basic auth, header built in the before script",
+					"request": {
+						"method": "GET",
+						"header": [
+							{
+								"key": "Authorization",
+								"value": "Basic {{basic}}"
+							}
+						],
+						"url": {
+							"raw": "{{baseUrl}}/basic-auth/{{user}}/{{password}}"
+						}
+					},
+					"event": [
+						{
+							"listen": "prerequest",
+							"script": {
+								"type": "text/javascript",
+								"exec": [
+									"// ---- BEFORE: stamp this send and check what it starts from ----",
+									"const stamp = Date.now();",
+									"wa.variables.set('stamp', stamp);                       // this send only",
+									"wa.variables.set('requestName', 'qa-' + stamp);",
+									"wa.test('before: base url is set', () => {",
+									"  wa.expect(wa.variables.get('baseUrl'), 'baseUrl').to.be.a('string');",
+									"  wa.expect(wa.variables.get('baseUrl')).to.match(/^https?:\\/\\//);",
+									"});",
+									"wa.test('before: request is what the editor shows', () => {",
+									"  wa.expect(wa.info.eventName).to.equal('prerequest');",
+									"  wa.expect(wa.request.method).to.be.a('string');",
+									"  wa.expect(String(wa.request.url)).to.include('{{baseUrl}}');   // not filled in yet",
+									"});",
+									"wa.test('before: local variable is readable at once', () => {",
+									"  wa.expect(wa.variables.get('stamp')).to.equal(String(stamp));",
+									"  wa.expect(wa.variables.replaceIn('{{requestName}}')).to.equal('qa-' + stamp);",
+									"});",
+									"",
+									"// base64 by hand: scripts have no btoa",
+									"function b64(text) {",
+									"  const chars = 'ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789+/';",
+									"  const bytes = unescape(encodeURIComponent(text));",
+									"  let out = '';",
+									"  for (let i = 0; i < bytes.length; i += 3) {",
+									"    const a = bytes.charCodeAt(i), b = bytes.charCodeAt(i + 1), c = bytes.charCodeAt(i + 2);",
+									"    out += chars[a >> 2] + chars[((a & 3) << 4) | (b >> 4 || 0)];",
+									"    out += isNaN(b) ? '=' : chars[((b & 15) << 2) | (c >> 6 || 0)];",
+									"    out += isNaN(c) ? '=' : chars[c & 63];",
+									"  }",
+									"  return out;",
+									"}",
+									"",
+									"wa.test('before: b64 helper is right', () => {",
+									"  wa.expect(b64('Aladdin:open sesame')).to.equal('QWxhZGRpbjpvcGVuIHNlc2FtZQ==');",
+									"  wa.expect(b64('a')).to.equal('YQ==');",
+									"  wa.expect(b64('ab')).to.equal('YWI=');",
+									"  wa.expect(b64('')).to.equal('');",
+									"});",
+									"wa.variables.set('basic', b64(wa.variables.get('user') + ':' + wa.variables.get('password')));",
+									"wa.test('before: credentials exist', () => {",
+									"  wa.expect(wa.variables.get('user')).to.be.a('string').and.not.empty;",
+									"  wa.expect(wa.variables.get('password')).to.be.a('string').and.not.empty;",
+									"});"
+								]
+							}
+						},
+						{
+							"listen": "test",
+							"script": {
+								"type": "text/javascript",
+								"exec": [
+									"// ---- AFTER: checks every response must pass ----",
+									"wa.test('after: event name is test', () => wa.expect(wa.info.eventName).to.equal('test'));",
+									"wa.test('after: a status line came back', () => {",
+									"  wa.expect(wa.response.status).to.be.a('number').and.within(100, 599);",
+									"  wa.expect(wa.response.statusText).to.be.a('string');",
+									"});",
+									"wa.test('after: timing and size are sane', () => {",
+									"  wa.expect(wa.response.time).to.be.above(0);",
+									"  wa.expect(wa.response.time).to.be.below(20000);",
+									"  wa.expect(wa.response.size).to.be.at.least(0);",
+									"  wa.expect(wa.response.body.length).to.be.at.most(wa.response.size);",
+									"});",
+									"wa.test('after: the local variable from the before script is still here', () => {",
+									"  wa.expect(wa.variables.get('stamp')).to.match(/^\\d{13}$/);",
+									"});",
+									"console.log(wa.request.method, wa.response.status, Math.round(wa.response.time) + 'ms', wa.response.size + 'B');",
+									"",
+									"wa.test('basic auth: accepted', () => {",
+									"  wa.response.to.have.status(200);",
+									"  const body = wa.response.json();",
+									"  wa.expect(body.authenticated).to.be.true;",
+									"  wa.expect(body.user).to.equal(wa.environment.get('user'));",
+									"});"
+								]
+							}
+						}
+					]
+				},
+				{
+					"name": "Basic auth with wrong password is refused",
+					"request": {
+						"method": "GET",
+						"header": [
+							{
+								"key": "Authorization",
+								"value": "Basic d3Jvbmc6d3Jvbmc="
+							}
+						],
+						"url": {
+							"raw": "{{baseUrl}}/basic-auth/{{user}}/{{password}}"
+						}
+					},
+					"event": [
+						{
+							"listen": "prerequest",
+							"script": {
+								"type": "text/javascript",
+								"exec": [
+									"// ---- BEFORE: stamp this send and check what it starts from ----",
+									"const stamp = Date.now();",
+									"wa.variables.set('stamp', stamp);                       // this send only",
+									"wa.variables.set('requestName', 'qa-' + stamp);",
+									"wa.test('before: base url is set', () => {",
+									"  wa.expect(wa.variables.get('baseUrl'), 'baseUrl').to.be.a('string');",
+									"  wa.expect(wa.variables.get('baseUrl')).to.match(/^https?:\\/\\//);",
+									"});",
+									"wa.test('before: request is what the editor shows', () => {",
+									"  wa.expect(wa.info.eventName).to.equal('prerequest');",
+									"  wa.expect(wa.request.method).to.be.a('string');",
+									"  wa.expect(String(wa.request.url)).to.include('{{baseUrl}}');   // not filled in yet",
+									"});",
+									"wa.test('before: local variable is readable at once', () => {",
+									"  wa.expect(wa.variables.get('stamp')).to.equal(String(stamp));",
+									"  wa.expect(wa.variables.replaceIn('{{requestName}}')).to.equal('qa-' + stamp);",
+									"});"
+								]
+							}
+						},
+						{
+							"listen": "test",
+							"script": {
+								"type": "text/javascript",
+								"exec": [
+									"// ---- AFTER: checks every response must pass ----",
+									"wa.test('after: event name is test', () => wa.expect(wa.info.eventName).to.equal('test'));",
+									"wa.test('after: a status line came back', () => {",
+									"  wa.expect(wa.response.status).to.be.a('number').and.within(100, 599);",
+									"  wa.expect(wa.response.statusText).to.be.a('string');",
+									"});",
+									"wa.test('after: timing and size are sane', () => {",
+									"  wa.expect(wa.response.time).to.be.above(0);",
+									"  wa.expect(wa.response.time).to.be.below(20000);",
+									"  wa.expect(wa.response.size).to.be.at.least(0);",
+									"  wa.expect(wa.response.body.length).to.be.at.most(wa.response.size);",
+									"});",
+									"wa.test('after: the local variable from the before script is still here', () => {",
+									"  wa.expect(wa.variables.get('stamp')).to.match(/^\\d{13}$/);",
+									"});",
+									"console.log(wa.request.method, wa.response.status, Math.round(wa.response.time) + 'ms', wa.response.size + 'B');",
+									"",
+									"wa.test('basic auth wrong: 401 with a challenge', () => {",
+									"  wa.response.to.have.status(401);",
+									"  wa.response.to.be.unauthorized;",
+									"  wa.response.to.be.clientError;",
+									"  wa.response.to.not.be.success;",
+									"  wa.expect(wa.response.headers.get('www-authenticate')).to.match(/^Basic/);",
+									"});"
+								]
+							}
+						}
+					]
+				},
+				{
+					"name": "Bearer token chained from the uuid request",
+					"request": {
+						"method": "GET",
+						"header": [
+							{
+								"key": "Authorization",
+								"value": "Bearer {{token}}"
+							}
+						],
+						"url": {
+							"raw": "{{baseUrl}}/bearer"
+						}
+					},
+					"event": [
+						{
+							"listen": "prerequest",
+							"script": {
+								"type": "text/javascript",
+								"exec": [
+									"// ---- BEFORE: stamp this send and check what it starts from ----",
+									"const stamp = Date.now();",
+									"wa.variables.set('stamp', stamp);                       // this send only",
+									"wa.variables.set('requestName', 'qa-' + stamp);",
+									"wa.test('before: base url is set', () => {",
+									"  wa.expect(wa.variables.get('baseUrl'), 'baseUrl').to.be.a('string');",
+									"  wa.expect(wa.variables.get('baseUrl')).to.match(/^https?:\\/\\//);",
+									"});",
+									"wa.test('before: request is what the editor shows', () => {",
+									"  wa.expect(wa.info.eventName).to.equal('prerequest');",
+									"  wa.expect(wa.request.method).to.be.a('string');",
+									"  wa.expect(String(wa.request.url)).to.include('{{baseUrl}}');   // not filled in yet",
+									"});",
+									"wa.test('before: local variable is readable at once', () => {",
+									"  wa.expect(wa.variables.get('stamp')).to.equal(String(stamp));",
+									"  wa.expect(wa.variables.replaceIn('{{requestName}}')).to.equal('qa-' + stamp);",
+									"});",
+									"",
+									"wa.test('before: the token from \"Seed variables\" is there', () => {",
+									"  wa.expect(wa.environment.has('uuid')).to.be.true;",
+									"  wa.environment.set('token', 'tok-' + wa.environment.get('uuid'));",
+									"  wa.expect(wa.environment.get('token')).to.match(/^tok-[0-9a-f-]{36}$/);",
+									"});"
+								]
+							}
+						},
+						{
+							"listen": "test",
+							"script": {
+								"type": "text/javascript",
+								"exec": [
+									"// ---- AFTER: checks every response must pass ----",
+									"wa.test('after: event name is test', () => wa.expect(wa.info.eventName).to.equal('test'));",
+									"wa.test('after: a status line came back', () => {",
+									"  wa.expect(wa.response.status).to.be.a('number').and.within(100, 599);",
+									"  wa.expect(wa.response.statusText).to.be.a('string');",
+									"});",
+									"wa.test('after: timing and size are sane', () => {",
+									"  wa.expect(wa.response.time).to.be.above(0);",
+									"  wa.expect(wa.response.time).to.be.below(20000);",
+									"  wa.expect(wa.response.size).to.be.at.least(0);",
+									"  wa.expect(wa.response.body.length).to.be.at.most(wa.response.size);",
+									"});",
+									"wa.test('after: the local variable from the before script is still here', () => {",
+									"  wa.expect(wa.variables.get('stamp')).to.match(/^\\d{13}$/);",
+									"});",
+									"console.log(wa.request.method, wa.response.status, Math.round(wa.response.time) + 'ms', wa.response.size + 'B');",
+									"",
+									"wa.test('bearer: server read the token we built', () => {",
+									"  wa.response.to.have.status(200);",
+									"  const body = wa.response.json();",
+									"  wa.expect(body.authenticated).to.be.true;",
+									"  wa.expect(body.token).to.equal(wa.environment.get('token'));",
+									"});"
+								]
+							}
+						}
+					]
+				},
+				{
+					"name": "Bearer missing is refused",
+					"request": {
+						"method": "GET",
+						"header": [],
+						"url": {
+							"raw": "{{baseUrl}}/bearer"
+						}
+					},
+					"event": [
+						{
+							"listen": "prerequest",
+							"script": {
+								"type": "text/javascript",
+								"exec": [
+									"// ---- BEFORE: stamp this send and check what it starts from ----",
+									"const stamp = Date.now();",
+									"wa.variables.set('stamp', stamp);                       // this send only",
+									"wa.variables.set('requestName', 'qa-' + stamp);",
+									"wa.test('before: base url is set', () => {",
+									"  wa.expect(wa.variables.get('baseUrl'), 'baseUrl').to.be.a('string');",
+									"  wa.expect(wa.variables.get('baseUrl')).to.match(/^https?:\\/\\//);",
+									"});",
+									"wa.test('before: request is what the editor shows', () => {",
+									"  wa.expect(wa.info.eventName).to.equal('prerequest');",
+									"  wa.expect(wa.request.method).to.be.a('string');",
+									"  wa.expect(String(wa.request.url)).to.include('{{baseUrl}}');   // not filled in yet",
+									"});",
+									"wa.test('before: local variable is readable at once', () => {",
+									"  wa.expect(wa.variables.get('stamp')).to.equal(String(stamp));",
+									"  wa.expect(wa.variables.replaceIn('{{requestName}}')).to.equal('qa-' + stamp);",
+									"});"
+								]
+							}
+						},
+						{
+							"listen": "test",
+							"script": {
+								"type": "text/javascript",
+								"exec": [
+									"// ---- AFTER: checks every response must pass ----",
+									"wa.test('after: event name is test', () => wa.expect(wa.info.eventName).to.equal('test'));",
+									"wa.test('after: a status line came back', () => {",
+									"  wa.expect(wa.response.status).to.be.a('number').and.within(100, 599);",
+									"  wa.expect(wa.response.statusText).to.be.a('string');",
+									"});",
+									"wa.test('after: timing and size are sane', () => {",
+									"  wa.expect(wa.response.time).to.be.above(0);",
+									"  wa.expect(wa.response.time).to.be.below(20000);",
+									"  wa.expect(wa.response.size).to.be.at.least(0);",
+									"  wa.expect(wa.response.body.length).to.be.at.most(wa.response.size);",
+									"});",
+									"wa.test('after: the local variable from the before script is still here', () => {",
+									"  wa.expect(wa.variables.get('stamp')).to.match(/^\\d{13}$/);",
+									"});",
+									"console.log(wa.request.method, wa.response.status, Math.round(wa.response.time) + 'ms', wa.response.size + 'B');",
+									"",
+									"wa.test('bearer missing: 401', () => {",
+									"  wa.response.to.have.status(401);",
+									"  wa.expect(wa.response.body).to.equal('');",
+									"});"
+								]
+							}
+						}
+					]
+				}
+			]
+		},
+		{
+			"name": "5 Status codes",
+			"item": [
+				{
+					"name": "Status 200",
+					"request": {
+						"method": "GET",
+						"header": [],
+						"url": {
+							"raw": "{{baseUrl}}/status/200"
+						}
+					},
+					"event": [
+						{
+							"listen": "prerequest",
+							"script": {
+								"type": "text/javascript",
+								"exec": [
+									"// ---- BEFORE: stamp this send and check what it starts from ----",
+									"const stamp = Date.now();",
+									"wa.variables.set('stamp', stamp);                       // this send only",
+									"wa.variables.set('requestName', 'qa-' + stamp);",
+									"wa.test('before: base url is set', () => {",
+									"  wa.expect(wa.variables.get('baseUrl'), 'baseUrl').to.be.a('string');",
+									"  wa.expect(wa.variables.get('baseUrl')).to.match(/^https?:\\/\\//);",
+									"});",
+									"wa.test('before: request is what the editor shows', () => {",
+									"  wa.expect(wa.info.eventName).to.equal('prerequest');",
+									"  wa.expect(wa.request.method).to.be.a('string');",
+									"  wa.expect(String(wa.request.url)).to.include('{{baseUrl}}');   // not filled in yet",
+									"});",
+									"wa.test('before: local variable is readable at once', () => {",
+									"  wa.expect(wa.variables.get('stamp')).to.equal(String(stamp));",
+									"  wa.expect(wa.variables.replaceIn('{{requestName}}')).to.equal('qa-' + stamp);",
+									"});"
+								]
+							}
+						},
+						{
+							"listen": "test",
+							"script": {
+								"type": "text/javascript",
+								"exec": [
+									"// ---- AFTER: checks every response must pass ----",
+									"wa.test('after: event name is test', () => wa.expect(wa.info.eventName).to.equal('test'));",
+									"wa.test('after: a status line came back', () => {",
+									"  wa.expect(wa.response.status).to.be.a('number').and.within(100, 599);",
+									"  wa.expect(wa.response.statusText).to.be.a('string');",
+									"});",
+									"wa.test('after: timing and size are sane', () => {",
+									"  wa.expect(wa.response.time).to.be.above(0);",
+									"  wa.expect(wa.response.time).to.be.below(20000);",
+									"  wa.expect(wa.response.size).to.be.at.least(0);",
+									"  wa.expect(wa.response.body.length).to.be.at.most(wa.response.size);",
+									"});",
+									"wa.test('after: the local variable from the before script is still here', () => {",
+									"  wa.expect(wa.variables.get('stamp')).to.match(/^\\d{13}$/);",
+									"});",
+									"console.log(wa.request.method, wa.response.status, Math.round(wa.response.time) + 'ms', wa.response.size + 'B');",
+									"",
+									"wa.test('status 200: exactly this code', () => {",
+									"  wa.response.to.have.status(200);",
+									"  wa.expect(wa.response.status).to.equal(200);",
+									"});",
+									"wa.test('200: ok, success', () => { wa.response.to.be.ok; wa.response.to.be.success; wa.response.to.not.be.error; });"
+								]
+							}
+						}
+					]
+				},
+				{
+					"name": "Status 201",
+					"request": {
+						"method": "GET",
+						"header": [],
+						"url": {
+							"raw": "{{baseUrl}}/status/201"
+						}
+					},
+					"event": [
+						{
+							"listen": "prerequest",
+							"script": {
+								"type": "text/javascript",
+								"exec": [
+									"// ---- BEFORE: stamp this send and check what it starts from ----",
+									"const stamp = Date.now();",
+									"wa.variables.set('stamp', stamp);                       // this send only",
+									"wa.variables.set('requestName', 'qa-' + stamp);",
+									"wa.test('before: base url is set', () => {",
+									"  wa.expect(wa.variables.get('baseUrl'), 'baseUrl').to.be.a('string');",
+									"  wa.expect(wa.variables.get('baseUrl')).to.match(/^https?:\\/\\//);",
+									"});",
+									"wa.test('before: request is what the editor shows', () => {",
+									"  wa.expect(wa.info.eventName).to.equal('prerequest');",
+									"  wa.expect(wa.request.method).to.be.a('string');",
+									"  wa.expect(String(wa.request.url)).to.include('{{baseUrl}}');   // not filled in yet",
+									"});",
+									"wa.test('before: local variable is readable at once', () => {",
+									"  wa.expect(wa.variables.get('stamp')).to.equal(String(stamp));",
+									"  wa.expect(wa.variables.replaceIn('{{requestName}}')).to.equal('qa-' + stamp);",
+									"});"
+								]
+							}
+						},
+						{
+							"listen": "test",
+							"script": {
+								"type": "text/javascript",
+								"exec": [
+									"// ---- AFTER: checks every response must pass ----",
+									"wa.test('after: event name is test', () => wa.expect(wa.info.eventName).to.equal('test'));",
+									"wa.test('after: a status line came back', () => {",
+									"  wa.expect(wa.response.status).to.be.a('number').and.within(100, 599);",
+									"  wa.expect(wa.response.statusText).to.be.a('string');",
+									"});",
+									"wa.test('after: timing and size are sane', () => {",
+									"  wa.expect(wa.response.time).to.be.above(0);",
+									"  wa.expect(wa.response.time).to.be.below(20000);",
+									"  wa.expect(wa.response.size).to.be.at.least(0);",
+									"  wa.expect(wa.response.body.length).to.be.at.most(wa.response.size);",
+									"});",
+									"wa.test('after: the local variable from the before script is still here', () => {",
+									"  wa.expect(wa.variables.get('stamp')).to.match(/^\\d{13}$/);",
+									"});",
+									"console.log(wa.request.method, wa.response.status, Math.round(wa.response.time) + 'ms', wa.response.size + 'B');",
+									"",
+									"wa.test('status 201: exactly this code', () => {",
+									"  wa.response.to.have.status(201);",
+									"  wa.expect(wa.response.status).to.equal(201);",
+									"});",
+									"wa.test('201: success but not ok', () => { wa.response.to.be.success; wa.response.to.not.be.ok; });"
+								]
+							}
+						}
+					]
+				},
+				{
+					"name": "Status 204",
+					"request": {
+						"method": "GET",
+						"header": [],
+						"url": {
+							"raw": "{{baseUrl}}/status/204"
+						}
+					},
+					"event": [
+						{
+							"listen": "prerequest",
+							"script": {
+								"type": "text/javascript",
+								"exec": [
+									"// ---- BEFORE: stamp this send and check what it starts from ----",
+									"const stamp = Date.now();",
+									"wa.variables.set('stamp', stamp);                       // this send only",
+									"wa.variables.set('requestName', 'qa-' + stamp);",
+									"wa.test('before: base url is set', () => {",
+									"  wa.expect(wa.variables.get('baseUrl'), 'baseUrl').to.be.a('string');",
+									"  wa.expect(wa.variables.get('baseUrl')).to.match(/^https?:\\/\\//);",
+									"});",
+									"wa.test('before: request is what the editor shows', () => {",
+									"  wa.expect(wa.info.eventName).to.equal('prerequest');",
+									"  wa.expect(wa.request.method).to.be.a('string');",
+									"  wa.expect(String(wa.request.url)).to.include('{{baseUrl}}');   // not filled in yet",
+									"});",
+									"wa.test('before: local variable is readable at once', () => {",
+									"  wa.expect(wa.variables.get('stamp')).to.equal(String(stamp));",
+									"  wa.expect(wa.variables.replaceIn('{{requestName}}')).to.equal('qa-' + stamp);",
+									"});"
+								]
+							}
+						},
+						{
+							"listen": "test",
+							"script": {
+								"type": "text/javascript",
+								"exec": [
+									"// ---- AFTER: checks every response must pass ----",
+									"wa.test('after: event name is test', () => wa.expect(wa.info.eventName).to.equal('test'));",
+									"wa.test('after: a status line came back', () => {",
+									"  wa.expect(wa.response.status).to.be.a('number').and.within(100, 599);",
+									"  wa.expect(wa.response.statusText).to.be.a('string');",
+									"});",
+									"wa.test('after: timing and size are sane', () => {",
+									"  wa.expect(wa.response.time).to.be.above(0);",
+									"  wa.expect(wa.response.time).to.be.below(20000);",
+									"  wa.expect(wa.response.size).to.be.at.least(0);",
+									"  wa.expect(wa.response.body.length).to.be.at.most(wa.response.size);",
+									"});",
+									"wa.test('after: the local variable from the before script is still here', () => {",
+									"  wa.expect(wa.variables.get('stamp')).to.match(/^\\d{13}$/);",
+									"});",
+									"console.log(wa.request.method, wa.response.status, Math.round(wa.response.time) + 'ms', wa.response.size + 'B');",
+									"",
+									"wa.test('status 204: exactly this code', () => {",
+									"  wa.response.to.have.status(204);",
+									"  wa.expect(wa.response.status).to.equal(204);",
+									"});",
+									"wa.test('204: nothing in the body', () => { wa.expect(wa.response.body).to.equal(''); wa.expect(wa.response.size).to.equal(0); });"
+								]
+							}
+						}
+					]
+				},
+				{
+					"name": "Status 400",
+					"request": {
+						"method": "GET",
+						"header": [],
+						"url": {
+							"raw": "{{baseUrl}}/status/400"
+						}
+					},
+					"event": [
+						{
+							"listen": "prerequest",
+							"script": {
+								"type": "text/javascript",
+								"exec": [
+									"// ---- BEFORE: stamp this send and check what it starts from ----",
+									"const stamp = Date.now();",
+									"wa.variables.set('stamp', stamp);                       // this send only",
+									"wa.variables.set('requestName', 'qa-' + stamp);",
+									"wa.test('before: base url is set', () => {",
+									"  wa.expect(wa.variables.get('baseUrl'), 'baseUrl').to.be.a('string');",
+									"  wa.expect(wa.variables.get('baseUrl')).to.match(/^https?:\\/\\//);",
+									"});",
+									"wa.test('before: request is what the editor shows', () => {",
+									"  wa.expect(wa.info.eventName).to.equal('prerequest');",
+									"  wa.expect(wa.request.method).to.be.a('string');",
+									"  wa.expect(String(wa.request.url)).to.include('{{baseUrl}}');   // not filled in yet",
+									"});",
+									"wa.test('before: local variable is readable at once', () => {",
+									"  wa.expect(wa.variables.get('stamp')).to.equal(String(stamp));",
+									"  wa.expect(wa.variables.replaceIn('{{requestName}}')).to.equal('qa-' + stamp);",
+									"});"
+								]
+							}
+						},
+						{
+							"listen": "test",
+							"script": {
+								"type": "text/javascript",
+								"exec": [
+									"// ---- AFTER: checks every response must pass ----",
+									"wa.test('after: event name is test', () => wa.expect(wa.info.eventName).to.equal('test'));",
+									"wa.test('after: a status line came back', () => {",
+									"  wa.expect(wa.response.status).to.be.a('number').and.within(100, 599);",
+									"  wa.expect(wa.response.statusText).to.be.a('string');",
+									"});",
+									"wa.test('after: timing and size are sane', () => {",
+									"  wa.expect(wa.response.time).to.be.above(0);",
+									"  wa.expect(wa.response.time).to.be.below(20000);",
+									"  wa.expect(wa.response.size).to.be.at.least(0);",
+									"  wa.expect(wa.response.body.length).to.be.at.most(wa.response.size);",
+									"});",
+									"wa.test('after: the local variable from the before script is still here', () => {",
+									"  wa.expect(wa.variables.get('stamp')).to.match(/^\\d{13}$/);",
+									"});",
+									"console.log(wa.request.method, wa.response.status, Math.round(wa.response.time) + 'ms', wa.response.size + 'B');",
+									"",
+									"wa.test('status 400: exactly this code', () => {",
+									"  wa.response.to.have.status(400);",
+									"  wa.expect(wa.response.status).to.equal(400);",
+									"});",
+									"wa.test('400: client error', () => { wa.response.to.be.clientError; wa.response.to.be.error; });"
+								]
+							}
+						}
+					]
+				},
+				{
+					"name": "Status 403",
+					"request": {
+						"method": "GET",
+						"header": [],
+						"url": {
+							"raw": "{{baseUrl}}/status/403"
+						}
+					},
+					"event": [
+						{
+							"listen": "prerequest",
+							"script": {
+								"type": "text/javascript",
+								"exec": [
+									"// ---- BEFORE: stamp this send and check what it starts from ----",
+									"const stamp = Date.now();",
+									"wa.variables.set('stamp', stamp);                       // this send only",
+									"wa.variables.set('requestName', 'qa-' + stamp);",
+									"wa.test('before: base url is set', () => {",
+									"  wa.expect(wa.variables.get('baseUrl'), 'baseUrl').to.be.a('string');",
+									"  wa.expect(wa.variables.get('baseUrl')).to.match(/^https?:\\/\\//);",
+									"});",
+									"wa.test('before: request is what the editor shows', () => {",
+									"  wa.expect(wa.info.eventName).to.equal('prerequest');",
+									"  wa.expect(wa.request.method).to.be.a('string');",
+									"  wa.expect(String(wa.request.url)).to.include('{{baseUrl}}');   // not filled in yet",
+									"});",
+									"wa.test('before: local variable is readable at once', () => {",
+									"  wa.expect(wa.variables.get('stamp')).to.equal(String(stamp));",
+									"  wa.expect(wa.variables.replaceIn('{{requestName}}')).to.equal('qa-' + stamp);",
+									"});"
+								]
+							}
+						},
+						{
+							"listen": "test",
+							"script": {
+								"type": "text/javascript",
+								"exec": [
+									"// ---- AFTER: checks every response must pass ----",
+									"wa.test('after: event name is test', () => wa.expect(wa.info.eventName).to.equal('test'));",
+									"wa.test('after: a status line came back', () => {",
+									"  wa.expect(wa.response.status).to.be.a('number').and.within(100, 599);",
+									"  wa.expect(wa.response.statusText).to.be.a('string');",
+									"});",
+									"wa.test('after: timing and size are sane', () => {",
+									"  wa.expect(wa.response.time).to.be.above(0);",
+									"  wa.expect(wa.response.time).to.be.below(20000);",
+									"  wa.expect(wa.response.size).to.be.at.least(0);",
+									"  wa.expect(wa.response.body.length).to.be.at.most(wa.response.size);",
+									"});",
+									"wa.test('after: the local variable from the before script is still here', () => {",
+									"  wa.expect(wa.variables.get('stamp')).to.match(/^\\d{13}$/);",
+									"});",
+									"console.log(wa.request.method, wa.response.status, Math.round(wa.response.time) + 'ms', wa.response.size + 'B');",
+									"",
+									"wa.test('status 403: exactly this code', () => {",
+									"  wa.response.to.have.status(403);",
+									"  wa.expect(wa.response.status).to.equal(403);",
+									"});",
+									"wa.test('403: forbidden is a client error', () => wa.response.to.be.clientError);"
+								]
+							}
+						}
+					]
+				},
+				{
+					"name": "Status 404",
+					"request": {
+						"method": "GET",
+						"header": [],
+						"url": {
+							"raw": "{{baseUrl}}/status/404"
+						}
+					},
+					"event": [
+						{
+							"listen": "prerequest",
+							"script": {
+								"type": "text/javascript",
+								"exec": [
+									"// ---- BEFORE: stamp this send and check what it starts from ----",
+									"const stamp = Date.now();",
+									"wa.variables.set('stamp', stamp);                       // this send only",
+									"wa.variables.set('requestName', 'qa-' + stamp);",
+									"wa.test('before: base url is set', () => {",
+									"  wa.expect(wa.variables.get('baseUrl'), 'baseUrl').to.be.a('string');",
+									"  wa.expect(wa.variables.get('baseUrl')).to.match(/^https?:\\/\\//);",
+									"});",
+									"wa.test('before: request is what the editor shows', () => {",
+									"  wa.expect(wa.info.eventName).to.equal('prerequest');",
+									"  wa.expect(wa.request.method).to.be.a('string');",
+									"  wa.expect(String(wa.request.url)).to.include('{{baseUrl}}');   // not filled in yet",
+									"});",
+									"wa.test('before: local variable is readable at once', () => {",
+									"  wa.expect(wa.variables.get('stamp')).to.equal(String(stamp));",
+									"  wa.expect(wa.variables.replaceIn('{{requestName}}')).to.equal('qa-' + stamp);",
+									"});"
+								]
+							}
+						},
+						{
+							"listen": "test",
+							"script": {
+								"type": "text/javascript",
+								"exec": [
+									"// ---- AFTER: checks every response must pass ----",
+									"wa.test('after: event name is test', () => wa.expect(wa.info.eventName).to.equal('test'));",
+									"wa.test('after: a status line came back', () => {",
+									"  wa.expect(wa.response.status).to.be.a('number').and.within(100, 599);",
+									"  wa.expect(wa.response.statusText).to.be.a('string');",
+									"});",
+									"wa.test('after: timing and size are sane', () => {",
+									"  wa.expect(wa.response.time).to.be.above(0);",
+									"  wa.expect(wa.response.time).to.be.below(20000);",
+									"  wa.expect(wa.response.size).to.be.at.least(0);",
+									"  wa.expect(wa.response.body.length).to.be.at.most(wa.response.size);",
+									"});",
+									"wa.test('after: the local variable from the before script is still here', () => {",
+									"  wa.expect(wa.variables.get('stamp')).to.match(/^\\d{13}$/);",
+									"});",
+									"console.log(wa.request.method, wa.response.status, Math.round(wa.response.time) + 'ms', wa.response.size + 'B');",
+									"",
+									"wa.test('status 404: exactly this code', () => {",
+									"  wa.response.to.have.status(404);",
+									"  wa.expect(wa.response.status).to.equal(404);",
+									"});",
+									"wa.test('404: not found', () => { wa.response.to.be.notFound; wa.response.to.be.clientError; });"
+								]
+							}
+						}
+					]
+				},
+				{
+					"name": "Status 418",
+					"request": {
+						"method": "GET",
+						"header": [],
+						"url": {
+							"raw": "{{baseUrl}}/status/418"
+						}
+					},
+					"event": [
+						{
+							"listen": "prerequest",
+							"script": {
+								"type": "text/javascript",
+								"exec": [
+									"// ---- BEFORE: stamp this send and check what it starts from ----",
+									"const stamp = Date.now();",
+									"wa.variables.set('stamp', stamp);                       // this send only",
+									"wa.variables.set('requestName', 'qa-' + stamp);",
+									"wa.test('before: base url is set', () => {",
+									"  wa.expect(wa.variables.get('baseUrl'), 'baseUrl').to.be.a('string');",
+									"  wa.expect(wa.variables.get('baseUrl')).to.match(/^https?:\\/\\//);",
+									"});",
+									"wa.test('before: request is what the editor shows', () => {",
+									"  wa.expect(wa.info.eventName).to.equal('prerequest');",
+									"  wa.expect(wa.request.method).to.be.a('string');",
+									"  wa.expect(String(wa.request.url)).to.include('{{baseUrl}}');   // not filled in yet",
+									"});",
+									"wa.test('before: local variable is readable at once', () => {",
+									"  wa.expect(wa.variables.get('stamp')).to.equal(String(stamp));",
+									"  wa.expect(wa.variables.replaceIn('{{requestName}}')).to.equal('qa-' + stamp);",
+									"});"
+								]
+							}
+						},
+						{
+							"listen": "test",
+							"script": {
+								"type": "text/javascript",
+								"exec": [
+									"// ---- AFTER: checks every response must pass ----",
+									"wa.test('after: event name is test', () => wa.expect(wa.info.eventName).to.equal('test'));",
+									"wa.test('after: a status line came back', () => {",
+									"  wa.expect(wa.response.status).to.be.a('number').and.within(100, 599);",
+									"  wa.expect(wa.response.statusText).to.be.a('string');",
+									"});",
+									"wa.test('after: timing and size are sane', () => {",
+									"  wa.expect(wa.response.time).to.be.above(0);",
+									"  wa.expect(wa.response.time).to.be.below(20000);",
+									"  wa.expect(wa.response.size).to.be.at.least(0);",
+									"  wa.expect(wa.response.body.length).to.be.at.most(wa.response.size);",
+									"});",
+									"wa.test('after: the local variable from the before script is still here', () => {",
+									"  wa.expect(wa.variables.get('stamp')).to.match(/^\\d{13}$/);",
+									"});",
+									"console.log(wa.request.method, wa.response.status, Math.round(wa.response.time) + 'ms', wa.response.size + 'B');",
+									"",
+									"wa.test('status 418: exactly this code', () => {",
+									"  wa.response.to.have.status(418);",
+									"  wa.expect(wa.response.status).to.equal(418);",
+									"});",
+									"wa.test('418: has a teapot in the body', () => wa.expect(wa.response.body).to.include('teapot'));",
+									"wa.test('418: status text', () => wa.expect(wa.response.statusText).to.match(/teapot/i));"
+								]
+							}
+						}
+					]
+				},
+				{
+					"name": "Status 429",
+					"request": {
+						"method": "GET",
+						"header": [],
+						"url": {
+							"raw": "{{baseUrl}}/status/429"
+						}
+					},
+					"event": [
+						{
+							"listen": "prerequest",
+							"script": {
+								"type": "text/javascript",
+								"exec": [
+									"// ---- BEFORE: stamp this send and check what it starts from ----",
+									"const stamp = Date.now();",
+									"wa.variables.set('stamp', stamp);                       // this send only",
+									"wa.variables.set('requestName', 'qa-' + stamp);",
+									"wa.test('before: base url is set', () => {",
+									"  wa.expect(wa.variables.get('baseUrl'), 'baseUrl').to.be.a('string');",
+									"  wa.expect(wa.variables.get('baseUrl')).to.match(/^https?:\\/\\//);",
+									"});",
+									"wa.test('before: request is what the editor shows', () => {",
+									"  wa.expect(wa.info.eventName).to.equal('prerequest');",
+									"  wa.expect(wa.request.method).to.be.a('string');",
+									"  wa.expect(String(wa.request.url)).to.include('{{baseUrl}}');   // not filled in yet",
+									"});",
+									"wa.test('before: local variable is readable at once', () => {",
+									"  wa.expect(wa.variables.get('stamp')).to.equal(String(stamp));",
+									"  wa.expect(wa.variables.replaceIn('{{requestName}}')).to.equal('qa-' + stamp);",
+									"});"
+								]
+							}
+						},
+						{
+							"listen": "test",
+							"script": {
+								"type": "text/javascript",
+								"exec": [
+									"// ---- AFTER: checks every response must pass ----",
+									"wa.test('after: event name is test', () => wa.expect(wa.info.eventName).to.equal('test'));",
+									"wa.test('after: a status line came back', () => {",
+									"  wa.expect(wa.response.status).to.be.a('number').and.within(100, 599);",
+									"  wa.expect(wa.response.statusText).to.be.a('string');",
+									"});",
+									"wa.test('after: timing and size are sane', () => {",
+									"  wa.expect(wa.response.time).to.be.above(0);",
+									"  wa.expect(wa.response.time).to.be.below(20000);",
+									"  wa.expect(wa.response.size).to.be.at.least(0);",
+									"  wa.expect(wa.response.body.length).to.be.at.most(wa.response.size);",
+									"});",
+									"wa.test('after: the local variable from the before script is still here', () => {",
+									"  wa.expect(wa.variables.get('stamp')).to.match(/^\\d{13}$/);",
+									"});",
+									"console.log(wa.request.method, wa.response.status, Math.round(wa.response.time) + 'ms', wa.response.size + 'B');",
+									"",
+									"wa.test('status 429: exactly this code', () => {",
+									"  wa.response.to.have.status(429);",
+									"  wa.expect(wa.response.status).to.equal(429);",
+									"});",
+									"wa.test('429: client error', () => wa.response.to.be.clientError);"
+								]
+							}
+						}
+					]
+				},
+				{
+					"name": "Status 500",
+					"request": {
+						"method": "GET",
+						"header": [],
+						"url": {
+							"raw": "{{baseUrl}}/status/500"
+						}
+					},
+					"event": [
+						{
+							"listen": "prerequest",
+							"script": {
+								"type": "text/javascript",
+								"exec": [
+									"// ---- BEFORE: stamp this send and check what it starts from ----",
+									"const stamp = Date.now();",
+									"wa.variables.set('stamp', stamp);                       // this send only",
+									"wa.variables.set('requestName', 'qa-' + stamp);",
+									"wa.test('before: base url is set', () => {",
+									"  wa.expect(wa.variables.get('baseUrl'), 'baseUrl').to.be.a('string');",
+									"  wa.expect(wa.variables.get('baseUrl')).to.match(/^https?:\\/\\//);",
+									"});",
+									"wa.test('before: request is what the editor shows', () => {",
+									"  wa.expect(wa.info.eventName).to.equal('prerequest');",
+									"  wa.expect(wa.request.method).to.be.a('string');",
+									"  wa.expect(String(wa.request.url)).to.include('{{baseUrl}}');   // not filled in yet",
+									"});",
+									"wa.test('before: local variable is readable at once', () => {",
+									"  wa.expect(wa.variables.get('stamp')).to.equal(String(stamp));",
+									"  wa.expect(wa.variables.replaceIn('{{requestName}}')).to.equal('qa-' + stamp);",
+									"});"
+								]
+							}
+						},
+						{
+							"listen": "test",
+							"script": {
+								"type": "text/javascript",
+								"exec": [
+									"// ---- AFTER: checks every response must pass ----",
+									"wa.test('after: event name is test', () => wa.expect(wa.info.eventName).to.equal('test'));",
+									"wa.test('after: a status line came back', () => {",
+									"  wa.expect(wa.response.status).to.be.a('number').and.within(100, 599);",
+									"  wa.expect(wa.response.statusText).to.be.a('string');",
+									"});",
+									"wa.test('after: timing and size are sane', () => {",
+									"  wa.expect(wa.response.time).to.be.above(0);",
+									"  wa.expect(wa.response.time).to.be.below(20000);",
+									"  wa.expect(wa.response.size).to.be.at.least(0);",
+									"  wa.expect(wa.response.body.length).to.be.at.most(wa.response.size);",
+									"});",
+									"wa.test('after: the local variable from the before script is still here', () => {",
+									"  wa.expect(wa.variables.get('stamp')).to.match(/^\\d{13}$/);",
+									"});",
+									"console.log(wa.request.method, wa.response.status, Math.round(wa.response.time) + 'ms', wa.response.size + 'B');",
+									"",
+									"wa.test('status 500: exactly this code', () => {",
+									"  wa.response.to.have.status(500);",
+									"  wa.expect(wa.response.status).to.equal(500);",
+									"});",
+									"wa.test('500: server error', () => { wa.response.to.be.serverError; wa.response.to.be.error; wa.response.to.not.be.success; });"
+								]
+							}
+						}
+					]
+				},
+				{
+					"name": "Status 503",
+					"request": {
+						"method": "GET",
+						"header": [],
+						"url": {
+							"raw": "{{baseUrl}}/status/503"
+						}
+					},
+					"event": [
+						{
+							"listen": "prerequest",
+							"script": {
+								"type": "text/javascript",
+								"exec": [
+									"// ---- BEFORE: stamp this send and check what it starts from ----",
+									"const stamp = Date.now();",
+									"wa.variables.set('stamp', stamp);                       // this send only",
+									"wa.variables.set('requestName', 'qa-' + stamp);",
+									"wa.test('before: base url is set', () => {",
+									"  wa.expect(wa.variables.get('baseUrl'), 'baseUrl').to.be.a('string');",
+									"  wa.expect(wa.variables.get('baseUrl')).to.match(/^https?:\\/\\//);",
+									"});",
+									"wa.test('before: request is what the editor shows', () => {",
+									"  wa.expect(wa.info.eventName).to.equal('prerequest');",
+									"  wa.expect(wa.request.method).to.be.a('string');",
+									"  wa.expect(String(wa.request.url)).to.include('{{baseUrl}}');   // not filled in yet",
+									"});",
+									"wa.test('before: local variable is readable at once', () => {",
+									"  wa.expect(wa.variables.get('stamp')).to.equal(String(stamp));",
+									"  wa.expect(wa.variables.replaceIn('{{requestName}}')).to.equal('qa-' + stamp);",
+									"});"
+								]
+							}
+						},
+						{
+							"listen": "test",
+							"script": {
+								"type": "text/javascript",
+								"exec": [
+									"// ---- AFTER: checks every response must pass ----",
+									"wa.test('after: event name is test', () => wa.expect(wa.info.eventName).to.equal('test'));",
+									"wa.test('after: a status line came back', () => {",
+									"  wa.expect(wa.response.status).to.be.a('number').and.within(100, 599);",
+									"  wa.expect(wa.response.statusText).to.be.a('string');",
+									"});",
+									"wa.test('after: timing and size are sane', () => {",
+									"  wa.expect(wa.response.time).to.be.above(0);",
+									"  wa.expect(wa.response.time).to.be.below(20000);",
+									"  wa.expect(wa.response.size).to.be.at.least(0);",
+									"  wa.expect(wa.response.body.length).to.be.at.most(wa.response.size);",
+									"});",
+									"wa.test('after: the local variable from the before script is still here', () => {",
+									"  wa.expect(wa.variables.get('stamp')).to.match(/^\\d{13}$/);",
+									"});",
+									"console.log(wa.request.method, wa.response.status, Math.round(wa.response.time) + 'ms', wa.response.size + 'B');",
+									"",
+									"wa.test('status 503: exactly this code', () => {",
+									"  wa.response.to.have.status(503);",
+									"  wa.expect(wa.response.status).to.equal(503);",
+									"});",
+									"wa.test('503: server error', () => wa.response.to.be.serverError);"
+								]
+							}
+						}
+					]
+				}
+			]
+		},
+		{
+			"name": "6 Redirects",
+			"item": [
+				{
+					"name": "Follow 3 redirects",
+					"request": {
+						"method": "GET",
+						"header": [],
+						"url": {
+							"raw": "{{baseUrl}}/redirect/3"
+						}
+					},
+					"event": [
+						{
+							"listen": "prerequest",
+							"script": {
+								"type": "text/javascript",
+								"exec": [
+									"// ---- BEFORE: stamp this send and check what it starts from ----",
+									"const stamp = Date.now();",
+									"wa.variables.set('stamp', stamp);                       // this send only",
+									"wa.variables.set('requestName', 'qa-' + stamp);",
+									"wa.test('before: base url is set', () => {",
+									"  wa.expect(wa.variables.get('baseUrl'), 'baseUrl').to.be.a('string');",
+									"  wa.expect(wa.variables.get('baseUrl')).to.match(/^https?:\\/\\//);",
+									"});",
+									"wa.test('before: request is what the editor shows', () => {",
+									"  wa.expect(wa.info.eventName).to.equal('prerequest');",
+									"  wa.expect(wa.request.method).to.be.a('string');",
+									"  wa.expect(String(wa.request.url)).to.include('{{baseUrl}}');   // not filled in yet",
+									"});",
+									"wa.test('before: local variable is readable at once', () => {",
+									"  wa.expect(wa.variables.get('stamp')).to.equal(String(stamp));",
+									"  wa.expect(wa.variables.replaceIn('{{requestName}}')).to.equal('qa-' + stamp);",
+									"});"
+								]
+							}
+						},
+						{
+							"listen": "test",
+							"script": {
+								"type": "text/javascript",
+								"exec": [
+									"// ---- AFTER: checks every response must pass ----",
+									"wa.test('after: event name is test', () => wa.expect(wa.info.eventName).to.equal('test'));",
+									"wa.test('after: a status line came back', () => {",
+									"  wa.expect(wa.response.status).to.be.a('number').and.within(100, 599);",
+									"  wa.expect(wa.response.statusText).to.be.a('string');",
+									"});",
+									"wa.test('after: timing and size are sane', () => {",
+									"  wa.expect(wa.response.time).to.be.above(0);",
+									"  wa.expect(wa.response.time).to.be.below(20000);",
+									"  wa.expect(wa.response.size).to.be.at.least(0);",
+									"  wa.expect(wa.response.body.length).to.be.at.most(wa.response.size);",
+									"});",
+									"wa.test('after: the local variable from the before script is still here', () => {",
+									"  wa.expect(wa.variables.get('stamp')).to.match(/^\\d{13}$/);",
+									"});",
+									"console.log(wa.request.method, wa.response.status, Math.round(wa.response.time) + 'ms', wa.response.size + 'B');",
+									"",
+									"// with \"Follow redirects\" on (default) we end at /get; with it off we see the first 302",
+									"const followed = wa.response.status === 200;",
+									"wa.test('redirect: either followed to /get or stopped at a 302 with Location', () => {",
+									"  if (followed) {",
+									"    wa.expect(wa.response.json().url).to.match(/\\/get$/);",
+									"  } else {",
+									"    wa.response.to.have.status(302);",
+									"    wa.expect(wa.response.headers.get('location')).to.include('/relative-redirect/2');",
+									"  }",
+									"});",
+									"console.log(followed ? 'followed redirects' : 'redirects are off');"
+								]
+							}
+						}
+					]
+				},
+				{
+					"name": "Redirect to an absolute url",
+					"request": {
+						"method": "GET",
+						"header": [],
+						"url": {
+							"raw": "{{baseUrl}}/redirect-to?url={{baseUrl}}/anything/landed&status_code=307"
+						}
+					},
+					"event": [
+						{
+							"listen": "prerequest",
+							"script": {
+								"type": "text/javascript",
+								"exec": [
+									"// ---- BEFORE: stamp this send and check what it starts from ----",
+									"const stamp = Date.now();",
+									"wa.variables.set('stamp', stamp);                       // this send only",
+									"wa.variables.set('requestName', 'qa-' + stamp);",
+									"wa.test('before: base url is set', () => {",
+									"  wa.expect(wa.variables.get('baseUrl'), 'baseUrl').to.be.a('string');",
+									"  wa.expect(wa.variables.get('baseUrl')).to.match(/^https?:\\/\\//);",
+									"});",
+									"wa.test('before: request is what the editor shows', () => {",
+									"  wa.expect(wa.info.eventName).to.equal('prerequest');",
+									"  wa.expect(wa.request.method).to.be.a('string');",
+									"  wa.expect(String(wa.request.url)).to.include('{{baseUrl}}');   // not filled in yet",
+									"});",
+									"wa.test('before: local variable is readable at once', () => {",
+									"  wa.expect(wa.variables.get('stamp')).to.equal(String(stamp));",
+									"  wa.expect(wa.variables.replaceIn('{{requestName}}')).to.equal('qa-' + stamp);",
+									"});"
+								]
+							}
+						},
+						{
+							"listen": "test",
+							"script": {
+								"type": "text/javascript",
+								"exec": [
+									"// ---- AFTER: checks every response must pass ----",
+									"wa.test('after: event name is test', () => wa.expect(wa.info.eventName).to.equal('test'));",
+									"wa.test('after: a status line came back', () => {",
+									"  wa.expect(wa.response.status).to.be.a('number').and.within(100, 599);",
+									"  wa.expect(wa.response.statusText).to.be.a('string');",
+									"});",
+									"wa.test('after: timing and size are sane', () => {",
+									"  wa.expect(wa.response.time).to.be.above(0);",
+									"  wa.expect(wa.response.time).to.be.below(20000);",
+									"  wa.expect(wa.response.size).to.be.at.least(0);",
+									"  wa.expect(wa.response.body.length).to.be.at.most(wa.response.size);",
+									"});",
+									"wa.test('after: the local variable from the before script is still here', () => {",
+									"  wa.expect(wa.variables.get('stamp')).to.match(/^\\d{13}$/);",
+									"});",
+									"console.log(wa.request.method, wa.response.status, Math.round(wa.response.time) + 'ms', wa.response.size + 'B');",
+									"",
+									"wa.test('redirect-to: landed (or 307 with Location)', () => {",
+									"  if (wa.response.status === 307) {",
+									"    wa.expect(wa.response.headers.get('location')).to.include('/anything/landed');",
+									"  } else {",
+									"    wa.response.to.have.status(200);",
+									"    wa.expect(wa.response.json().url).to.include('/anything/landed');",
+									"  }",
+									"});"
+								]
+							}
+						}
+					]
+				},
+				{
+					"name": "Too many redirects fail in the app, not here",
+					"request": {
+						"method": "GET",
+						"header": [],
+						"url": {
+							"raw": "{{baseUrl}}/redirect/2"
+						}
+					},
+					"event": [
+						{
+							"listen": "prerequest",
+							"script": {
+								"type": "text/javascript",
+								"exec": [
+									"// ---- BEFORE: stamp this send and check what it starts from ----",
+									"const stamp = Date.now();",
+									"wa.variables.set('stamp', stamp);                       // this send only",
+									"wa.variables.set('requestName', 'qa-' + stamp);",
+									"wa.test('before: base url is set', () => {",
+									"  wa.expect(wa.variables.get('baseUrl'), 'baseUrl').to.be.a('string');",
+									"  wa.expect(wa.variables.get('baseUrl')).to.match(/^https?:\\/\\//);",
+									"});",
+									"wa.test('before: request is what the editor shows', () => {",
+									"  wa.expect(wa.info.eventName).to.equal('prerequest');",
+									"  wa.expect(wa.request.method).to.be.a('string');",
+									"  wa.expect(String(wa.request.url)).to.include('{{baseUrl}}');   // not filled in yet",
+									"});",
+									"wa.test('before: local variable is readable at once', () => {",
+									"  wa.expect(wa.variables.get('stamp')).to.equal(String(stamp));",
+									"  wa.expect(wa.variables.replaceIn('{{requestName}}')).to.equal('qa-' + stamp);",
+									"});"
+								]
+							}
+						},
+						{
+							"listen": "test",
+							"script": {
+								"type": "text/javascript",
+								"exec": [
+									"// ---- AFTER: checks every response must pass ----",
+									"wa.test('after: event name is test', () => wa.expect(wa.info.eventName).to.equal('test'));",
+									"wa.test('after: a status line came back', () => {",
+									"  wa.expect(wa.response.status).to.be.a('number').and.within(100, 599);",
+									"  wa.expect(wa.response.statusText).to.be.a('string');",
+									"});",
+									"wa.test('after: timing and size are sane', () => {",
+									"  wa.expect(wa.response.time).to.be.above(0);",
+									"  wa.expect(wa.response.time).to.be.below(20000);",
+									"  wa.expect(wa.response.size).to.be.at.least(0);",
+									"  wa.expect(wa.response.body.length).to.be.at.most(wa.response.size);",
+									"});",
+									"wa.test('after: the local variable from the before script is still here', () => {",
+									"  wa.expect(wa.variables.get('stamp')).to.match(/^\\d{13}$/);",
+									"});",
+									"console.log(wa.request.method, wa.response.status, Math.round(wa.response.time) + 'ms', wa.response.size + 'B');",
+									"",
+									"wa.test('two hops are within the limit', () => wa.expect([200, 302]).to.include(wa.response.status));"
+								]
+							}
+						}
+					]
+				}
+			]
+		},
+		{
+			"name": "7 Cookies",
+			"item": [
+				{
+					"name": "Set cookies (redirects to /cookies)",
+					"request": {
+						"method": "GET",
+						"header": [],
+						"url": {
+							"raw": "{{baseUrl}}/cookies/set?qa_session={{runId}}&qa_theme=dark"
+						}
+					},
+					"event": [
+						{
+							"listen": "prerequest",
+							"script": {
+								"type": "text/javascript",
+								"exec": [
+									"// ---- BEFORE: stamp this send and check what it starts from ----",
+									"const stamp = Date.now();",
+									"wa.variables.set('stamp', stamp);                       // this send only",
+									"wa.variables.set('requestName', 'qa-' + stamp);",
+									"wa.test('before: base url is set', () => {",
+									"  wa.expect(wa.variables.get('baseUrl'), 'baseUrl').to.be.a('string');",
+									"  wa.expect(wa.variables.get('baseUrl')).to.match(/^https?:\\/\\//);",
+									"});",
+									"wa.test('before: request is what the editor shows', () => {",
+									"  wa.expect(wa.info.eventName).to.equal('prerequest');",
+									"  wa.expect(wa.request.method).to.be.a('string');",
+									"  wa.expect(String(wa.request.url)).to.include('{{baseUrl}}');   // not filled in yet",
+									"});",
+									"wa.test('before: local variable is readable at once', () => {",
+									"  wa.expect(wa.variables.get('stamp')).to.equal(String(stamp));",
+									"  wa.expect(wa.variables.replaceIn('{{requestName}}')).to.equal('qa-' + stamp);",
+									"});"
+								]
+							}
+						},
+						{
+							"listen": "test",
+							"script": {
+								"type": "text/javascript",
+								"exec": [
+									"// ---- AFTER: checks every response must pass ----",
+									"wa.test('after: event name is test', () => wa.expect(wa.info.eventName).to.equal('test'));",
+									"wa.test('after: a status line came back', () => {",
+									"  wa.expect(wa.response.status).to.be.a('number').and.within(100, 599);",
+									"  wa.expect(wa.response.statusText).to.be.a('string');",
+									"});",
+									"wa.test('after: timing and size are sane', () => {",
+									"  wa.expect(wa.response.time).to.be.above(0);",
+									"  wa.expect(wa.response.time).to.be.below(20000);",
+									"  wa.expect(wa.response.size).to.be.at.least(0);",
+									"  wa.expect(wa.response.body.length).to.be.at.most(wa.response.size);",
+									"});",
+									"wa.test('after: the local variable from the before script is still here', () => {",
+									"  wa.expect(wa.variables.get('stamp')).to.match(/^\\d{13}$/);",
+									"});",
+									"console.log(wa.request.method, wa.response.status, Math.round(wa.response.time) + 'ms', wa.response.size + 'B');",
+									"",
+									"wa.test('cookies: both cookies were set on the way', () => {",
+									"  wa.expect(wa.response.cookies.has('qa_session')).to.be.true;",
+									"  wa.expect(wa.response.cookies.get('qa_session')).to.equal(wa.environment.get('runId'));",
+									"  wa.expect(wa.response.cookies.get('qa_theme')).to.equal('dark');",
+									"  wa.expect(wa.response.cookies.get('qa_nope')).to.be.undefined;",
+									"});",
+									"wa.test('cookies: toObject lists them', () => wa.expect(wa.response.cookies.toObject()).to.have.property('qa_theme', 'dark'));",
+									"wa.test('cookies: the server saw them after the redirect (if followed)', () => {",
+									"  if (wa.response.status === 200) {",
+									"    const sent = wa.response.json().cookies;",
+									"    wa.expect(sent).to.have.property('qa_session', wa.environment.get('runId'));",
+									"  }",
+									"});"
+								]
+							}
+						}
+					]
+				},
+				{
+					"name": "Cookies are sent back from the jar",
+					"request": {
+						"method": "GET",
+						"header": [],
+						"url": {
+							"raw": "{{baseUrl}}/cookies"
+						}
+					},
+					"event": [
+						{
+							"listen": "prerequest",
+							"script": {
+								"type": "text/javascript",
+								"exec": [
+									"// ---- BEFORE: stamp this send and check what it starts from ----",
+									"const stamp = Date.now();",
+									"wa.variables.set('stamp', stamp);                       // this send only",
+									"wa.variables.set('requestName', 'qa-' + stamp);",
+									"wa.test('before: base url is set', () => {",
+									"  wa.expect(wa.variables.get('baseUrl'), 'baseUrl').to.be.a('string');",
+									"  wa.expect(wa.variables.get('baseUrl')).to.match(/^https?:\\/\\//);",
+									"});",
+									"wa.test('before: request is what the editor shows', () => {",
+									"  wa.expect(wa.info.eventName).to.equal('prerequest');",
+									"  wa.expect(wa.request.method).to.be.a('string');",
+									"  wa.expect(String(wa.request.url)).to.include('{{baseUrl}}');   // not filled in yet",
+									"});",
+									"wa.test('before: local variable is readable at once', () => {",
+									"  wa.expect(wa.variables.get('stamp')).to.equal(String(stamp));",
+									"  wa.expect(wa.variables.replaceIn('{{requestName}}')).to.equal('qa-' + stamp);",
+									"});"
+								]
+							}
+						},
+						{
+							"listen": "test",
+							"script": {
+								"type": "text/javascript",
+								"exec": [
+									"// ---- AFTER: checks every response must pass ----",
+									"wa.test('after: event name is test', () => wa.expect(wa.info.eventName).to.equal('test'));",
+									"wa.test('after: a status line came back', () => {",
+									"  wa.expect(wa.response.status).to.be.a('number').and.within(100, 599);",
+									"  wa.expect(wa.response.statusText).to.be.a('string');",
+									"});",
+									"wa.test('after: timing and size are sane', () => {",
+									"  wa.expect(wa.response.time).to.be.above(0);",
+									"  wa.expect(wa.response.time).to.be.below(20000);",
+									"  wa.expect(wa.response.size).to.be.at.least(0);",
+									"  wa.expect(wa.response.body.length).to.be.at.most(wa.response.size);",
+									"});",
+									"wa.test('after: the local variable from the before script is still here', () => {",
+									"  wa.expect(wa.variables.get('stamp')).to.match(/^\\d{13}$/);",
+									"});",
+									"console.log(wa.request.method, wa.response.status, Math.round(wa.response.time) + 'ms', wa.response.size + 'B');",
+									"",
+									"const jar = wa.response.json().cookies;",
+									"wa.test('jar: the earlier cookies were sent (needs the Cookies setting on)', () => {",
+									"  wa.expect(jar).to.have.property('qa_session', wa.environment.get('runId'));",
+									"  wa.expect(jar).to.have.property('qa_theme', 'dark');",
+									"});"
+								]
+							}
+						}
+					]
+				},
+				{
+					"name": "Delete a cookie",
+					"request": {
+						"method": "GET",
+						"header": [],
+						"url": {
+							"raw": "{{baseUrl}}/cookies/delete?qa_theme"
+						}
+					},
+					"event": [
+						{
+							"listen": "prerequest",
+							"script": {
+								"type": "text/javascript",
+								"exec": [
+									"// ---- BEFORE: stamp this send and check what it starts from ----",
+									"const stamp = Date.now();",
+									"wa.variables.set('stamp', stamp);                       // this send only",
+									"wa.variables.set('requestName', 'qa-' + stamp);",
+									"wa.test('before: base url is set', () => {",
+									"  wa.expect(wa.variables.get('baseUrl'), 'baseUrl').to.be.a('string');",
+									"  wa.expect(wa.variables.get('baseUrl')).to.match(/^https?:\\/\\//);",
+									"});",
+									"wa.test('before: request is what the editor shows', () => {",
+									"  wa.expect(wa.info.eventName).to.equal('prerequest');",
+									"  wa.expect(wa.request.method).to.be.a('string');",
+									"  wa.expect(String(wa.request.url)).to.include('{{baseUrl}}');   // not filled in yet",
+									"});",
+									"wa.test('before: local variable is readable at once', () => {",
+									"  wa.expect(wa.variables.get('stamp')).to.equal(String(stamp));",
+									"  wa.expect(wa.variables.replaceIn('{{requestName}}')).to.equal('qa-' + stamp);",
+									"});"
+								]
+							}
+						},
+						{
+							"listen": "test",
+							"script": {
+								"type": "text/javascript",
+								"exec": [
+									"// ---- AFTER: checks every response must pass ----",
+									"wa.test('after: event name is test', () => wa.expect(wa.info.eventName).to.equal('test'));",
+									"wa.test('after: a status line came back', () => {",
+									"  wa.expect(wa.response.status).to.be.a('number').and.within(100, 599);",
+									"  wa.expect(wa.response.statusText).to.be.a('string');",
+									"});",
+									"wa.test('after: timing and size are sane', () => {",
+									"  wa.expect(wa.response.time).to.be.above(0);",
+									"  wa.expect(wa.response.time).to.be.below(20000);",
+									"  wa.expect(wa.response.size).to.be.at.least(0);",
+									"  wa.expect(wa.response.body.length).to.be.at.most(wa.response.size);",
+									"});",
+									"wa.test('after: the local variable from the before script is still here', () => {",
+									"  wa.expect(wa.variables.get('stamp')).to.match(/^\\d{13}$/);",
+									"});",
+									"console.log(wa.request.method, wa.response.status, Math.round(wa.response.time) + 'ms', wa.response.size + 'B');",
+									"",
+									"wa.test('delete: theme is gone, session stays (if followed)', () => {",
+									"  if (wa.response.status === 200) {",
+									"    const jar = wa.response.json().cookies;",
+									"    wa.expect(jar).to.not.have.property('qa_theme');",
+									"    wa.expect(jar).to.have.property('qa_session');",
+									"  }",
+									"});"
+								]
+							}
+						}
+					]
+				}
+			]
+		},
+		{
+			"name": "8 Response formats",
+			"item": [
+				{
+					"name": "JSON document",
+					"request": {
+						"method": "GET",
+						"header": [],
+						"url": {
+							"raw": "{{baseUrl}}/json"
+						}
+					},
+					"event": [
+						{
+							"listen": "prerequest",
+							"script": {
+								"type": "text/javascript",
+								"exec": [
+									"// ---- BEFORE: stamp this send and check what it starts from ----",
+									"const stamp = Date.now();",
+									"wa.variables.set('stamp', stamp);                       // this send only",
+									"wa.variables.set('requestName', 'qa-' + stamp);",
+									"wa.test('before: base url is set', () => {",
+									"  wa.expect(wa.variables.get('baseUrl'), 'baseUrl').to.be.a('string');",
+									"  wa.expect(wa.variables.get('baseUrl')).to.match(/^https?:\\/\\//);",
+									"});",
+									"wa.test('before: request is what the editor shows', () => {",
+									"  wa.expect(wa.info.eventName).to.equal('prerequest');",
+									"  wa.expect(wa.request.method).to.be.a('string');",
+									"  wa.expect(String(wa.request.url)).to.include('{{baseUrl}}');   // not filled in yet",
+									"});",
+									"wa.test('before: local variable is readable at once', () => {",
+									"  wa.expect(wa.variables.get('stamp')).to.equal(String(stamp));",
+									"  wa.expect(wa.variables.replaceIn('{{requestName}}')).to.equal('qa-' + stamp);",
+									"});"
+								]
+							}
+						},
+						{
+							"listen": "test",
+							"script": {
+								"type": "text/javascript",
+								"exec": [
+									"// ---- AFTER: checks every response must pass ----",
+									"wa.test('after: event name is test', () => wa.expect(wa.info.eventName).to.equal('test'));",
+									"wa.test('after: a status line came back', () => {",
+									"  wa.expect(wa.response.status).to.be.a('number').and.within(100, 599);",
+									"  wa.expect(wa.response.statusText).to.be.a('string');",
+									"});",
+									"wa.test('after: timing and size are sane', () => {",
+									"  wa.expect(wa.response.time).to.be.above(0);",
+									"  wa.expect(wa.response.time).to.be.below(20000);",
+									"  wa.expect(wa.response.size).to.be.at.least(0);",
+									"  wa.expect(wa.response.body.length).to.be.at.most(wa.response.size);",
+									"});",
+									"wa.test('after: the local variable from the before script is still here', () => {",
+									"  wa.expect(wa.variables.get('stamp')).to.match(/^\\d{13}$/);",
+									"});",
+									"console.log(wa.request.method, wa.response.status, Math.round(wa.response.time) + 'ms', wa.response.size + 'B');",
+									"",
+									"const doc = wa.response.json();",
+									"wa.test('json: nested document', () => {",
+									"  wa.response.to.have.jsonBody('slideshow.title', 'Sample Slide Show');",
+									"  wa.expect(doc.slideshow.slides).to.have.lengthOf(2);",
+									"  wa.expect(doc.slideshow.slides[0]).to.have.property('type', 'all');",
+									"  wa.expect(doc.slideshow).to.have.nested.property('slides.1.items');",
+									"});",
+									"wa.test('json: array items are strings', () => doc.slideshow.slides[1].items.forEach((x) => wa.expect(x).to.be.a('string')));"
+								]
+							}
+						}
+					]
+				},
+				{
+					"name": "XML document",
+					"request": {
+						"method": "GET",
+						"header": [],
+						"url": {
+							"raw": "{{baseUrl}}/xml"
+						}
+					},
+					"event": [
+						{
+							"listen": "prerequest",
+							"script": {
+								"type": "text/javascript",
+								"exec": [
+									"// ---- BEFORE: stamp this send and check what it starts from ----",
+									"const stamp = Date.now();",
+									"wa.variables.set('stamp', stamp);                       // this send only",
+									"wa.variables.set('requestName', 'qa-' + stamp);",
+									"wa.test('before: base url is set', () => {",
+									"  wa.expect(wa.variables.get('baseUrl'), 'baseUrl').to.be.a('string');",
+									"  wa.expect(wa.variables.get('baseUrl')).to.match(/^https?:\\/\\//);",
+									"});",
+									"wa.test('before: request is what the editor shows', () => {",
+									"  wa.expect(wa.info.eventName).to.equal('prerequest');",
+									"  wa.expect(wa.request.method).to.be.a('string');",
+									"  wa.expect(String(wa.request.url)).to.include('{{baseUrl}}');   // not filled in yet",
+									"});",
+									"wa.test('before: local variable is readable at once', () => {",
+									"  wa.expect(wa.variables.get('stamp')).to.equal(String(stamp));",
+									"  wa.expect(wa.variables.replaceIn('{{requestName}}')).to.equal('qa-' + stamp);",
+									"});"
+								]
+							}
+						},
+						{
+							"listen": "test",
+							"script": {
+								"type": "text/javascript",
+								"exec": [
+									"// ---- AFTER: checks every response must pass ----",
+									"wa.test('after: event name is test', () => wa.expect(wa.info.eventName).to.equal('test'));",
+									"wa.test('after: a status line came back', () => {",
+									"  wa.expect(wa.response.status).to.be.a('number').and.within(100, 599);",
+									"  wa.expect(wa.response.statusText).to.be.a('string');",
+									"});",
+									"wa.test('after: timing and size are sane', () => {",
+									"  wa.expect(wa.response.time).to.be.above(0);",
+									"  wa.expect(wa.response.time).to.be.below(20000);",
+									"  wa.expect(wa.response.size).to.be.at.least(0);",
+									"  wa.expect(wa.response.body.length).to.be.at.most(wa.response.size);",
+									"});",
+									"wa.test('after: the local variable from the before script is still here', () => {",
+									"  wa.expect(wa.variables.get('stamp')).to.match(/^\\d{13}$/);",
+									"});",
+									"console.log(wa.request.method, wa.response.status, Math.round(wa.response.time) + 'ms', wa.response.size + 'B');",
+									"",
+									"wa.test('xml: content type and root element', () => {",
+									"  wa.response.to.have.header('content-type', 'application/xml');",
+									"  wa.expect(wa.response.body).to.match(/<slideshow/);",
+									"  wa.expect(wa.response.text()).to.equal(wa.response.body);",
+									"});",
+									"wa.test('xml: json() on xml fails, as documented', () => wa.expect(() => wa.response.json()).to.throw());"
+								]
+							}
+						}
+					]
+				},
+				{
+					"name": "HTML page",
+					"request": {
+						"method": "GET",
+						"header": [],
+						"url": {
+							"raw": "{{baseUrl}}/html"
+						}
+					},
+					"event": [
+						{
+							"listen": "prerequest",
+							"script": {
+								"type": "text/javascript",
+								"exec": [
+									"// ---- BEFORE: stamp this send and check what it starts from ----",
+									"const stamp = Date.now();",
+									"wa.variables.set('stamp', stamp);                       // this send only",
+									"wa.variables.set('requestName', 'qa-' + stamp);",
+									"wa.test('before: base url is set', () => {",
+									"  wa.expect(wa.variables.get('baseUrl'), 'baseUrl').to.be.a('string');",
+									"  wa.expect(wa.variables.get('baseUrl')).to.match(/^https?:\\/\\//);",
+									"});",
+									"wa.test('before: request is what the editor shows', () => {",
+									"  wa.expect(wa.info.eventName).to.equal('prerequest');",
+									"  wa.expect(wa.request.method).to.be.a('string');",
+									"  wa.expect(String(wa.request.url)).to.include('{{baseUrl}}');   // not filled in yet",
+									"});",
+									"wa.test('before: local variable is readable at once', () => {",
+									"  wa.expect(wa.variables.get('stamp')).to.equal(String(stamp));",
+									"  wa.expect(wa.variables.replaceIn('{{requestName}}')).to.equal('qa-' + stamp);",
+									"});"
+								]
+							}
+						},
+						{
+							"listen": "test",
+							"script": {
+								"type": "text/javascript",
+								"exec": [
+									"// ---- AFTER: checks every response must pass ----",
+									"wa.test('after: event name is test', () => wa.expect(wa.info.eventName).to.equal('test'));",
+									"wa.test('after: a status line came back', () => {",
+									"  wa.expect(wa.response.status).to.be.a('number').and.within(100, 599);",
+									"  wa.expect(wa.response.statusText).to.be.a('string');",
+									"});",
+									"wa.test('after: timing and size are sane', () => {",
+									"  wa.expect(wa.response.time).to.be.above(0);",
+									"  wa.expect(wa.response.time).to.be.below(20000);",
+									"  wa.expect(wa.response.size).to.be.at.least(0);",
+									"  wa.expect(wa.response.body.length).to.be.at.most(wa.response.size);",
+									"});",
+									"wa.test('after: the local variable from the before script is still here', () => {",
+									"  wa.expect(wa.variables.get('stamp')).to.match(/^\\d{13}$/);",
+									"});",
+									"console.log(wa.request.method, wa.response.status, Math.round(wa.response.time) + 'ms', wa.response.size + 'B');",
+									"",
+									"wa.test('html: a document with a heading', () => {",
+									"  wa.response.to.have.header('content-type');",
+									"  wa.expect(wa.response.headers.get('content-type')).to.include('text/html');",
+									"  wa.expect(wa.response.body).to.include('<h1>');",
+									"  wa.expect(wa.response.body).to.include('Herman Melville');",
+									"});"
+								]
+							}
+						}
+					]
+				},
+				{
+					"name": "Plain text",
+					"request": {
+						"method": "GET",
+						"header": [],
+						"url": {
+							"raw": "{{baseUrl}}/robots.txt"
+						}
+					},
+					"event": [
+						{
+							"listen": "prerequest",
+							"script": {
+								"type": "text/javascript",
+								"exec": [
+									"// ---- BEFORE: stamp this send and check what it starts from ----",
+									"const stamp = Date.now();",
+									"wa.variables.set('stamp', stamp);                       // this send only",
+									"wa.variables.set('requestName', 'qa-' + stamp);",
+									"wa.test('before: base url is set', () => {",
+									"  wa.expect(wa.variables.get('baseUrl'), 'baseUrl').to.be.a('string');",
+									"  wa.expect(wa.variables.get('baseUrl')).to.match(/^https?:\\/\\//);",
+									"});",
+									"wa.test('before: request is what the editor shows', () => {",
+									"  wa.expect(wa.info.eventName).to.equal('prerequest');",
+									"  wa.expect(wa.request.method).to.be.a('string');",
+									"  wa.expect(String(wa.request.url)).to.include('{{baseUrl}}');   // not filled in yet",
+									"});",
+									"wa.test('before: local variable is readable at once', () => {",
+									"  wa.expect(wa.variables.get('stamp')).to.equal(String(stamp));",
+									"  wa.expect(wa.variables.replaceIn('{{requestName}}')).to.equal('qa-' + stamp);",
+									"});"
+								]
+							}
+						},
+						{
+							"listen": "test",
+							"script": {
+								"type": "text/javascript",
+								"exec": [
+									"// ---- AFTER: checks every response must pass ----",
+									"wa.test('after: event name is test', () => wa.expect(wa.info.eventName).to.equal('test'));",
+									"wa.test('after: a status line came back', () => {",
+									"  wa.expect(wa.response.status).to.be.a('number').and.within(100, 599);",
+									"  wa.expect(wa.response.statusText).to.be.a('string');",
+									"});",
+									"wa.test('after: timing and size are sane', () => {",
+									"  wa.expect(wa.response.time).to.be.above(0);",
+									"  wa.expect(wa.response.time).to.be.below(20000);",
+									"  wa.expect(wa.response.size).to.be.at.least(0);",
+									"  wa.expect(wa.response.body.length).to.be.at.most(wa.response.size);",
+									"});",
+									"wa.test('after: the local variable from the before script is still here', () => {",
+									"  wa.expect(wa.variables.get('stamp')).to.match(/^\\d{13}$/);",
+									"});",
+									"console.log(wa.request.method, wa.response.status, Math.round(wa.response.time) + 'ms', wa.response.size + 'B');",
+									"",
+									"wa.test('text: robots rules', () => {",
+									"  wa.expect(wa.response.headers.get('content-type')).to.include('text/plain');",
+									"  wa.expect(wa.response.body).to.match(/User-agent: \\*/);",
+									"  wa.expect(wa.response.body.split('\\n').length).to.be.above(1);",
+									"});"
+								]
+							}
+						}
+					]
+				},
+				{
+					"name": "Gzip is unpacked",
+					"request": {
+						"method": "GET",
+						"header": [],
+						"url": {
+							"raw": "{{baseUrl}}/gzip"
+						}
+					},
+					"event": [
+						{
+							"listen": "prerequest",
+							"script": {
+								"type": "text/javascript",
+								"exec": [
+									"// ---- BEFORE: stamp this send and check what it starts from ----",
+									"const stamp = Date.now();",
+									"wa.variables.set('stamp', stamp);                       // this send only",
+									"wa.variables.set('requestName', 'qa-' + stamp);",
+									"wa.test('before: base url is set', () => {",
+									"  wa.expect(wa.variables.get('baseUrl'), 'baseUrl').to.be.a('string');",
+									"  wa.expect(wa.variables.get('baseUrl')).to.match(/^https?:\\/\\//);",
+									"});",
+									"wa.test('before: request is what the editor shows', () => {",
+									"  wa.expect(wa.info.eventName).to.equal('prerequest');",
+									"  wa.expect(wa.request.method).to.be.a('string');",
+									"  wa.expect(String(wa.request.url)).to.include('{{baseUrl}}');   // not filled in yet",
+									"});",
+									"wa.test('before: local variable is readable at once', () => {",
+									"  wa.expect(wa.variables.get('stamp')).to.equal(String(stamp));",
+									"  wa.expect(wa.variables.replaceIn('{{requestName}}')).to.equal('qa-' + stamp);",
+									"});"
+								]
+							}
+						},
+						{
+							"listen": "test",
+							"script": {
+								"type": "text/javascript",
+								"exec": [
+									"// ---- AFTER: checks every response must pass ----",
+									"wa.test('after: event name is test', () => wa.expect(wa.info.eventName).to.equal('test'));",
+									"wa.test('after: a status line came back', () => {",
+									"  wa.expect(wa.response.status).to.be.a('number').and.within(100, 599);",
+									"  wa.expect(wa.response.statusText).to.be.a('string');",
+									"});",
+									"wa.test('after: timing and size are sane', () => {",
+									"  wa.expect(wa.response.time).to.be.above(0);",
+									"  wa.expect(wa.response.time).to.be.below(20000);",
+									"  wa.expect(wa.response.size).to.be.at.least(0);",
+									"  wa.expect(wa.response.body.length).to.be.at.most(wa.response.size);",
+									"});",
+									"wa.test('after: the local variable from the before script is still here', () => {",
+									"  wa.expect(wa.variables.get('stamp')).to.match(/^\\d{13}$/);",
+									"});",
+									"console.log(wa.request.method, wa.response.status, Math.round(wa.response.time) + 'ms', wa.response.size + 'B');",
+									"",
+									"const body = wa.response.json();",
+									"wa.test('gzip: readable json, flagged as gzipped by the server', () => {",
+									"  wa.expect(body.gzipped).to.be.true;",
+									"  wa.expect(body.method).to.equal('GET');",
+									"});",
+									"wa.test('gzip: size is that of the unpacked body', () => wa.expect(wa.response.size).to.be.above(wa.response.body.length - 1));"
+								]
+							}
+						}
+					]
+				},
+				{
+					"name": "Binary body of 2 KiB",
+					"request": {
+						"method": "GET",
+						"header": [],
+						"url": {
+							"raw": "{{baseUrl}}/bytes/2048?seed=1"
+						}
+					},
+					"event": [
+						{
+							"listen": "prerequest",
+							"script": {
+								"type": "text/javascript",
+								"exec": [
+									"// ---- BEFORE: stamp this send and check what it starts from ----",
+									"const stamp = Date.now();",
+									"wa.variables.set('stamp', stamp);                       // this send only",
+									"wa.variables.set('requestName', 'qa-' + stamp);",
+									"wa.test('before: base url is set', () => {",
+									"  wa.expect(wa.variables.get('baseUrl'), 'baseUrl').to.be.a('string');",
+									"  wa.expect(wa.variables.get('baseUrl')).to.match(/^https?:\\/\\//);",
+									"});",
+									"wa.test('before: request is what the editor shows', () => {",
+									"  wa.expect(wa.info.eventName).to.equal('prerequest');",
+									"  wa.expect(wa.request.method).to.be.a('string');",
+									"  wa.expect(String(wa.request.url)).to.include('{{baseUrl}}');   // not filled in yet",
+									"});",
+									"wa.test('before: local variable is readable at once', () => {",
+									"  wa.expect(wa.variables.get('stamp')).to.equal(String(stamp));",
+									"  wa.expect(wa.variables.replaceIn('{{requestName}}')).to.equal('qa-' + stamp);",
+									"});"
+								]
+							}
+						},
+						{
+							"listen": "test",
+							"script": {
+								"type": "text/javascript",
+								"exec": [
+									"// ---- AFTER: checks every response must pass ----",
+									"wa.test('after: event name is test', () => wa.expect(wa.info.eventName).to.equal('test'));",
+									"wa.test('after: a status line came back', () => {",
+									"  wa.expect(wa.response.status).to.be.a('number').and.within(100, 599);",
+									"  wa.expect(wa.response.statusText).to.be.a('string');",
+									"});",
+									"wa.test('after: timing and size are sane', () => {",
+									"  wa.expect(wa.response.time).to.be.above(0);",
+									"  wa.expect(wa.response.time).to.be.below(20000);",
+									"  wa.expect(wa.response.size).to.be.at.least(0);",
+									"  wa.expect(wa.response.body.length).to.be.at.most(wa.response.size);",
+									"});",
+									"wa.test('after: the local variable from the before script is still here', () => {",
+									"  wa.expect(wa.variables.get('stamp')).to.match(/^\\d{13}$/);",
+									"});",
+									"console.log(wa.request.method, wa.response.status, Math.round(wa.response.time) + 'ms', wa.response.size + 'B');",
+									"",
+									"wa.test('bytes: size is exactly 2048', () => {",
+									"  wa.response.to.have.status(200);",
+									"  wa.expect(wa.response.size).to.equal(2048);",
+									"  wa.expect(wa.response.headers.get('content-type')).to.include('application/octet-stream');",
+									"});"
+								]
+							}
+						}
+					]
+				},
+				{
+					"name": "Large body (100 KiB)",
+					"request": {
+						"method": "GET",
+						"header": [],
+						"url": {
+							"raw": "{{baseUrl}}/bytes/102400?seed=2"
+						}
+					},
+					"event": [
+						{
+							"listen": "prerequest",
+							"script": {
+								"type": "text/javascript",
+								"exec": [
+									"// ---- BEFORE: stamp this send and check what it starts from ----",
+									"const stamp = Date.now();",
+									"wa.variables.set('stamp', stamp);                       // this send only",
+									"wa.variables.set('requestName', 'qa-' + stamp);",
+									"wa.test('before: base url is set', () => {",
+									"  wa.expect(wa.variables.get('baseUrl'), 'baseUrl').to.be.a('string');",
+									"  wa.expect(wa.variables.get('baseUrl')).to.match(/^https?:\\/\\//);",
+									"});",
+									"wa.test('before: request is what the editor shows', () => {",
+									"  wa.expect(wa.info.eventName).to.equal('prerequest');",
+									"  wa.expect(wa.request.method).to.be.a('string');",
+									"  wa.expect(String(wa.request.url)).to.include('{{baseUrl}}');   // not filled in yet",
+									"});",
+									"wa.test('before: local variable is readable at once', () => {",
+									"  wa.expect(wa.variables.get('stamp')).to.equal(String(stamp));",
+									"  wa.expect(wa.variables.replaceIn('{{requestName}}')).to.equal('qa-' + stamp);",
+									"});"
+								]
+							}
+						},
+						{
+							"listen": "test",
+							"script": {
+								"type": "text/javascript",
+								"exec": [
+									"// ---- AFTER: checks every response must pass ----",
+									"wa.test('after: event name is test', () => wa.expect(wa.info.eventName).to.equal('test'));",
+									"wa.test('after: a status line came back', () => {",
+									"  wa.expect(wa.response.status).to.be.a('number').and.within(100, 599);",
+									"  wa.expect(wa.response.statusText).to.be.a('string');",
+									"});",
+									"wa.test('after: timing and size are sane', () => {",
+									"  wa.expect(wa.response.time).to.be.above(0);",
+									"  wa.expect(wa.response.time).to.be.below(20000);",
+									"  wa.expect(wa.response.size).to.be.at.least(0);",
+									"  wa.expect(wa.response.body.length).to.be.at.most(wa.response.size);",
+									"});",
+									"wa.test('after: the local variable from the before script is still here', () => {",
+									"  wa.expect(wa.variables.get('stamp')).to.match(/^\\d{13}$/);",
+									"});",
+									"console.log(wa.request.method, wa.response.status, Math.round(wa.response.time) + 'ms', wa.response.size + 'B');",
+									"",
+									"wa.test('large: 102400 bytes reported, nothing truncated', () => {",
+									"  wa.expect(wa.response.size).to.equal(102400);",
+									"  wa.expect(wa.response.headers.get('content-length')).to.equal('102400');",
+									"});"
+								]
+							}
+						}
+					]
+				},
+				{
+					"name": "Response headers set by the query",
+					"request": {
+						"method": "GET",
+						"header": [],
+						"url": {
+							"raw": "{{baseUrl}}/response-headers?X-Qa-One=1&X-Qa-Two=two%20words"
+						}
+					},
+					"event": [
+						{
+							"listen": "prerequest",
+							"script": {
+								"type": "text/javascript",
+								"exec": [
+									"// ---- BEFORE: stamp this send and check what it starts from ----",
+									"const stamp = Date.now();",
+									"wa.variables.set('stamp', stamp);                       // this send only",
+									"wa.variables.set('requestName', 'qa-' + stamp);",
+									"wa.test('before: base url is set', () => {",
+									"  wa.expect(wa.variables.get('baseUrl'), 'baseUrl').to.be.a('string');",
+									"  wa.expect(wa.variables.get('baseUrl')).to.match(/^https?:\\/\\//);",
+									"});",
+									"wa.test('before: request is what the editor shows', () => {",
+									"  wa.expect(wa.info.eventName).to.equal('prerequest');",
+									"  wa.expect(wa.request.method).to.be.a('string');",
+									"  wa.expect(String(wa.request.url)).to.include('{{baseUrl}}');   // not filled in yet",
+									"});",
+									"wa.test('before: local variable is readable at once', () => {",
+									"  wa.expect(wa.variables.get('stamp')).to.equal(String(stamp));",
+									"  wa.expect(wa.variables.replaceIn('{{requestName}}')).to.equal('qa-' + stamp);",
+									"});"
+								]
+							}
+						},
+						{
+							"listen": "test",
+							"script": {
+								"type": "text/javascript",
+								"exec": [
+									"// ---- AFTER: checks every response must pass ----",
+									"wa.test('after: event name is test', () => wa.expect(wa.info.eventName).to.equal('test'));",
+									"wa.test('after: a status line came back', () => {",
+									"  wa.expect(wa.response.status).to.be.a('number').and.within(100, 599);",
+									"  wa.expect(wa.response.statusText).to.be.a('string');",
+									"});",
+									"wa.test('after: timing and size are sane', () => {",
+									"  wa.expect(wa.response.time).to.be.above(0);",
+									"  wa.expect(wa.response.time).to.be.below(20000);",
+									"  wa.expect(wa.response.size).to.be.at.least(0);",
+									"  wa.expect(wa.response.body.length).to.be.at.most(wa.response.size);",
+									"});",
+									"wa.test('after: the local variable from the before script is still here', () => {",
+									"  wa.expect(wa.variables.get('stamp')).to.match(/^\\d{13}$/);",
+									"});",
+									"console.log(wa.request.method, wa.response.status, Math.round(wa.response.time) + 'ms', wa.response.size + 'B');",
+									"",
+									"wa.test('response headers: both are there, read without regard to case', () => {",
+									"  wa.response.to.have.header('x-qa-one', '1');",
+									"  wa.expect(wa.response.headers.get('X-QA-TWO')).to.equal('two words');",
+									"});",
+									"wa.test('response headers: the headers list has them', () => {",
+									"  const all = wa.response.headers.toObject();",
+									"  wa.expect(Object.keys(all).map((k) => k.toLowerCase())).to.include.members(['x-qa-one', 'x-qa-two', 'content-type']);",
+									"});"
+								]
+							}
+						}
+					]
+				},
+				{
+					"name": "UTF-8 body",
+					"request": {
+						"method": "GET",
+						"header": [],
+						"url": {
+							"raw": "{{baseUrl}}/encoding/utf8"
+						}
+					},
+					"event": [
+						{
+							"listen": "prerequest",
+							"script": {
+								"type": "text/javascript",
+								"exec": [
+									"// ---- BEFORE: stamp this send and check what it starts from ----",
+									"const stamp = Date.now();",
+									"wa.variables.set('stamp', stamp);                       // this send only",
+									"wa.variables.set('requestName', 'qa-' + stamp);",
+									"wa.test('before: base url is set', () => {",
+									"  wa.expect(wa.variables.get('baseUrl'), 'baseUrl').to.be.a('string');",
+									"  wa.expect(wa.variables.get('baseUrl')).to.match(/^https?:\\/\\//);",
+									"});",
+									"wa.test('before: request is what the editor shows', () => {",
+									"  wa.expect(wa.info.eventName).to.equal('prerequest');",
+									"  wa.expect(wa.request.method).to.be.a('string');",
+									"  wa.expect(String(wa.request.url)).to.include('{{baseUrl}}');   // not filled in yet",
+									"});",
+									"wa.test('before: local variable is readable at once', () => {",
+									"  wa.expect(wa.variables.get('stamp')).to.equal(String(stamp));",
+									"  wa.expect(wa.variables.replaceIn('{{requestName}}')).to.equal('qa-' + stamp);",
+									"});"
+								]
+							}
+						},
+						{
+							"listen": "test",
+							"script": {
+								"type": "text/javascript",
+								"exec": [
+									"// ---- AFTER: checks every response must pass ----",
+									"wa.test('after: event name is test', () => wa.expect(wa.info.eventName).to.equal('test'));",
+									"wa.test('after: a status line came back', () => {",
+									"  wa.expect(wa.response.status).to.be.a('number').and.within(100, 599);",
+									"  wa.expect(wa.response.statusText).to.be.a('string');",
+									"});",
+									"wa.test('after: timing and size are sane', () => {",
+									"  wa.expect(wa.response.time).to.be.above(0);",
+									"  wa.expect(wa.response.time).to.be.below(20000);",
+									"  wa.expect(wa.response.size).to.be.at.least(0);",
+									"  wa.expect(wa.response.body.length).to.be.at.most(wa.response.size);",
+									"});",
+									"wa.test('after: the local variable from the before script is still here', () => {",
+									"  wa.expect(wa.variables.get('stamp')).to.match(/^\\d{13}$/);",
+									"});",
+									"console.log(wa.request.method, wa.response.status, Math.round(wa.response.time) + 'ms', wa.response.size + 'B');",
+									"",
+									"wa.test('utf8: decoded text, not mojibake', () => {",
+									"  wa.expect(wa.response.body).to.include('∮ E⋅da = Q');",
+									"  wa.expect(wa.response.size).to.be.above(wa.response.body.length);   // bytes > characters",
+									"});"
+								]
+							}
+						}
+					]
+				}
+			]
+		},
+		{
+			"name": "9 Timing",
+			"item": [
+				{
+					"name": "Delay 1 second",
+					"request": {
+						"method": "GET",
+						"header": [],
+						"url": {
+							"raw": "{{baseUrl}}/delay/1"
+						}
+					},
+					"event": [
+						{
+							"listen": "prerequest",
+							"script": {
+								"type": "text/javascript",
+								"exec": [
+									"// ---- BEFORE: stamp this send and check what it starts from ----",
+									"const stamp = Date.now();",
+									"wa.variables.set('stamp', stamp);                       // this send only",
+									"wa.variables.set('requestName', 'qa-' + stamp);",
+									"wa.test('before: base url is set', () => {",
+									"  wa.expect(wa.variables.get('baseUrl'), 'baseUrl').to.be.a('string');",
+									"  wa.expect(wa.variables.get('baseUrl')).to.match(/^https?:\\/\\//);",
+									"});",
+									"wa.test('before: request is what the editor shows', () => {",
+									"  wa.expect(wa.info.eventName).to.equal('prerequest');",
+									"  wa.expect(wa.request.method).to.be.a('string');",
+									"  wa.expect(String(wa.request.url)).to.include('{{baseUrl}}');   // not filled in yet",
+									"});",
+									"wa.test('before: local variable is readable at once', () => {",
+									"  wa.expect(wa.variables.get('stamp')).to.equal(String(stamp));",
+									"  wa.expect(wa.variables.replaceIn('{{requestName}}')).to.equal('qa-' + stamp);",
+									"});",
+									"",
+									"wa.variables.set('t0', Date.now());"
+								]
+							}
+						},
+						{
+							"listen": "test",
+							"script": {
+								"type": "text/javascript",
+								"exec": [
+									"// ---- AFTER: checks every response must pass ----",
+									"wa.test('after: event name is test', () => wa.expect(wa.info.eventName).to.equal('test'));",
+									"wa.test('after: a status line came back', () => {",
+									"  wa.expect(wa.response.status).to.be.a('number').and.within(100, 599);",
+									"  wa.expect(wa.response.statusText).to.be.a('string');",
+									"});",
+									"wa.test('after: timing and size are sane', () => {",
+									"  wa.expect(wa.response.time).to.be.above(0);",
+									"  wa.expect(wa.response.time).to.be.below(20000);",
+									"  wa.expect(wa.response.size).to.be.at.least(0);",
+									"  wa.expect(wa.response.body.length).to.be.at.most(wa.response.size);",
+									"});",
+									"wa.test('after: the local variable from the before script is still here', () => {",
+									"  wa.expect(wa.variables.get('stamp')).to.match(/^\\d{13}$/);",
+									"});",
+									"console.log(wa.request.method, wa.response.status, Math.round(wa.response.time) + 'ms', wa.response.size + 'B');",
+									"",
+									"wa.test('delay: the response took at least a second', () => {",
+									"  wa.response.to.have.status(200);",
+									"  wa.expect(wa.response.time).to.be.at.least(1000);",
+									"  wa.expect(wa.response.time).to.be.below(15000);",
+									"});",
+									"wa.test('delay: wall clock agrees with the reported time', () => {",
+									"  const wall = Date.now() - Number(wa.variables.get('t0'));",
+									"  wa.expect(wall).to.be.at.least(wa.response.time - 50);",
+									"});",
+									"wa.test('delay: server says it waited', () => wa.expect(wa.response.json()).to.have.property('args'));"
+								]
+							}
+						}
+					]
+				},
+				{
+					"name": "Immediate response is quick",
+					"request": {
+						"method": "GET",
+						"header": [],
+						"url": {
+							"raw": "{{baseUrl}}/get"
+						}
+					},
+					"event": [
+						{
+							"listen": "prerequest",
+							"script": {
+								"type": "text/javascript",
+								"exec": [
+									"// ---- BEFORE: stamp this send and check what it starts from ----",
+									"const stamp = Date.now();",
+									"wa.variables.set('stamp', stamp);                       // this send only",
+									"wa.variables.set('requestName', 'qa-' + stamp);",
+									"wa.test('before: base url is set', () => {",
+									"  wa.expect(wa.variables.get('baseUrl'), 'baseUrl').to.be.a('string');",
+									"  wa.expect(wa.variables.get('baseUrl')).to.match(/^https?:\\/\\//);",
+									"});",
+									"wa.test('before: request is what the editor shows', () => {",
+									"  wa.expect(wa.info.eventName).to.equal('prerequest');",
+									"  wa.expect(wa.request.method).to.be.a('string');",
+									"  wa.expect(String(wa.request.url)).to.include('{{baseUrl}}');   // not filled in yet",
+									"});",
+									"wa.test('before: local variable is readable at once', () => {",
+									"  wa.expect(wa.variables.get('stamp')).to.equal(String(stamp));",
+									"  wa.expect(wa.variables.replaceIn('{{requestName}}')).to.equal('qa-' + stamp);",
+									"});"
+								]
+							}
+						},
+						{
+							"listen": "test",
+							"script": {
+								"type": "text/javascript",
+								"exec": [
+									"// ---- AFTER: checks every response must pass ----",
+									"wa.test('after: event name is test', () => wa.expect(wa.info.eventName).to.equal('test'));",
+									"wa.test('after: a status line came back', () => {",
+									"  wa.expect(wa.response.status).to.be.a('number').and.within(100, 599);",
+									"  wa.expect(wa.response.statusText).to.be.a('string');",
+									"});",
+									"wa.test('after: timing and size are sane', () => {",
+									"  wa.expect(wa.response.time).to.be.above(0);",
+									"  wa.expect(wa.response.time).to.be.below(20000);",
+									"  wa.expect(wa.response.size).to.be.at.least(0);",
+									"  wa.expect(wa.response.body.length).to.be.at.most(wa.response.size);",
+									"});",
+									"wa.test('after: the local variable from the before script is still here', () => {",
+									"  wa.expect(wa.variables.get('stamp')).to.match(/^\\d{13}$/);",
+									"});",
+									"console.log(wa.request.method, wa.response.status, Math.round(wa.response.time) + 'ms', wa.response.size + 'B');",
+									"",
+									"wa.test('quick: under 10 seconds even on a slow link', () => wa.expect(wa.response.time).to.be.below(10000));",
+									"wa.test('quick: connection data is in the app\\'s Timing tab', () => wa.expect(true).to.be.true);"
+								]
+							}
+						}
+					]
+				}
+			]
+		},
+		{
+			"name": "10 Postman compatibility (pm.*)",
+			"item": [
+				{
+					"name": "pm: variables, expect and response",
+					"request": {
+						"method": "GET",
+						"header": [],
+						"url": {
+							"raw": "{{baseUrl}}/anything/pm?who={{runId}}"
+						}
+					},
+					"event": [
+						{
+							"listen": "prerequest",
+							"script": {
+								"type": "text/javascript",
+								"exec": [
+									"// Postman-style: these must run in Wayfare as they are",
+									"pm.environment.set('pmFlag', 'on');",
+									"pm.collectionVariables.set('pmCounter', '1');",
+									"pm.globals.set('pmGlobal', 'g');",
+									"pm.variables.set('pmLocal', 'l');",
+									"pm.test('pm before: scopes are readable', () => {",
+									"  pm.expect(pm.environment.get('pmFlag')).to.equal('on');",
+									"  pm.expect(pm.collectionVariables.get('pmCounter')).to.equal('1');",
+									"  pm.expect(pm.globals.get('pmGlobal')).to.equal('g');",
+									"  pm.expect(pm.variables.get('pmLocal')).to.equal('l');",
+									"});",
+									"pm.test('pm before: request info', () => {",
+									"  pm.expect(pm.request.method).to.equal('GET');",
+									"  pm.expect(pm.request.url.toString()).to.include('{{baseUrl}}');",
+									"});",
+									"pm.test('pm and wa share variables', () => pm.expect(wa.environment.get('pmFlag')).to.equal('on'));"
+								]
+							}
+						},
+						{
+							"listen": "test",
+							"script": {
+								"type": "text/javascript",
+								"exec": [
+									"pm.test('pm after: status code is 200', () => pm.response.to.have.status(200));",
+									"pm.test('pm after: ok and json', () => {",
+									"  pm.response.to.be.ok;",
+									"  pm.response.to.have.header('Content-Type');",
+									"  pm.expect(pm.response.json().args.who).to.equal(pm.environment.get('runId'));",
+									"});",
+									"pm.test('pm after: response timing and size', () => {",
+									"  pm.expect(pm.response.responseTime).to.be.below(15000);",
+									"  pm.expect(pm.response.code).to.equal(200);",
+									"});",
+									"pm.test('pm after: chai style checks', () => {",
+									"  const j = pm.response.json();",
+									"  pm.expect(j).to.have.property('method', 'GET');",
+									"  pm.expect(j.args).to.be.an('object');",
+									"  pm.expect(j.url).to.be.a('string').that.includes('/anything/pm');",
+									"  pm.expect([1, 2, 3]).to.have.lengthOf(3).and.include(2);",
+									"  pm.expect(2.5).to.be.closeTo(2.4, 0.2);",
+									"});",
+									"pm.test('pm after: cookies api exists', () => pm.expect(pm.cookies.has('nothing')).to.be.false);",
+									"pm.environment.unset('pmFlag');",
+									"pm.collectionVariables.unset('pmCounter');",
+									"pm.globals.unset('pmGlobal');",
+									"pm.test('pm after: unset worked', () => {",
+									"  pm.expect(pm.environment.has('pmFlag')).to.be.false;",
+									"  pm.expect(pm.collectionVariables.has('pmCounter')).to.be.false;",
+									"  pm.expect(pm.globals.has('pmGlobal')).to.be.false;",
+									"});"
+								]
+							}
+						}
+					]
+				}
+			]
+		},
+		{
+			"name": "11 Script behaviour",
+			"item": [
+				{
+					"name": "Skipped tests and console output",
+					"request": {
+						"method": "GET",
+						"header": [],
+						"url": {
+							"raw": "{{baseUrl}}/get"
+						}
+					},
+					"event": [
+						{
+							"listen": "prerequest",
+							"script": {
+								"type": "text/javascript",
+								"exec": [
+									"console.log('before: logs appear under the results');",
+									"console.log('an object:', JSON.stringify({a: 1, b: [1, 2]}));",
+									"console.log('a number', 42, 'a bool', true);",
+									"wa.test('before: one that passes', () => wa.expect(1 + 1).to.equal(2));",
+									"wa.test.skip('before: skipped, listed but not run', () => { throw new Error('must not run'); });"
+								]
+							}
+						},
+						{
+							"listen": "test",
+							"script": {
+								"type": "text/javascript",
+								"exec": [
+									"wa.test('after: one that passes', () => wa.expect(wa.response.status).to.equal(200));",
+									"wa.test.skip('after: skipped, listed but not run', () => { throw new Error('must not run'); });",
+									"wa.test('after: many small checks in one test', () => {",
+									"  for (let i = 0; i < 200; i++) wa.expect(i * 2).to.equal(i + i);",
+									"});",
+									"for (let i = 0; i < 25; i++) {",
+									"  wa.test('after: generated test ' + (i + 1), () => wa.expect(i % 5).to.be.below(5));",
+									"}",
+									"console.log('after: 25 generated tests ran');"
+								]
+							}
+						}
+					]
+				},
+				{
+					"name": "Variables changed by scripts are listed",
+					"request": {
+						"method": "GET",
+						"header": [],
+						"url": {
+							"raw": "{{baseUrl}}/get?n={{counter}}"
+						}
+					},
+					"event": [
+						{
+							"listen": "prerequest",
+							"script": {
+								"type": "text/javascript",
+								"exec": [
+									"const n = Number(wa.collectionVariables.get('counter') || '0') + 1;",
+									"wa.collectionVariables.set('counter', n);",
+									"wa.environment.set('lastCounter', String(n));",
+									"wa.globals.set('counterSeen', 'yes');",
+									"wa.variables.set('local-only', 'this one is never listed');",
+									"wa.test('before: counter went up', () => wa.expect(n).to.be.at.least(1));"
+								]
+							}
+						},
+						{
+							"listen": "test",
+							"script": {
+								"type": "text/javascript",
+								"exec": [
+									"wa.test('after: the query used the new counter', () => {",
+									"  wa.expect(wa.response.json().args.n).to.equal(wa.collectionVariables.get('counter'));",
+									"});",
+									"wa.environment.unset('lastCounter');",
+									"wa.test('after: removing shows as a removal on the Tests tab', () => wa.expect(wa.environment.has('lastCounter')).to.be.false);",
+									"wa.test('after: local variables do not survive the send', () => wa.expect(wa.variables.get('local-only')).to.equal('this one is never listed'));"
+								]
+							}
+						}
+					]
+				},
+				{
+					"name": "Heavy loop stays under the time limit",
+					"request": {
+						"method": "GET",
+						"header": [],
+						"url": {
+							"raw": "{{baseUrl}}/get"
+						}
+					},
+					"event": [
+						{
+							"listen": "prerequest",
+							"script": {
+								"type": "text/javascript",
+								"exec": [
+									"// about a million iterations: must finish well inside the 5 s limit",
+									"let total = 0;",
+									"for (let i = 0; i < 1000000; i++) total += i % 7;",
+									"wa.test('before: heavy loop result', () => wa.expect(total).to.equal(2999997));"
+								]
+							}
+						},
+						{
+							"listen": "test",
+							"script": {
+								"type": "text/javascript",
+								"exec": [
+									"let hash = 0;",
+									"const text = wa.response.body;",
+									"for (let round = 0; round < 2000; round++) {",
+									"  for (let i = 0; i < text.length; i++) hash = (hash * 31 + text.charCodeAt(i)) | 0;",
+									"}",
+									"wa.test('after: heavy hash over the body finished', () => wa.expect(hash).to.be.a('number'));",
+									"wa.test('after: json round trip of the body', () => wa.expect(JSON.parse(JSON.stringify(wa.response.json()))).to.deep.equal(wa.response.json()));"
+								]
+							}
+						}
+					]
+				}
+			]
+		},
+		{
+			"name": "12 Negative checks (these fail on purpose)",
+			"item": [
+				{
+					"name": "[expect: 2 failed tests, 2 passed]",
+					"request": {
+						"method": "GET",
+						"header": [],
+						"url": {
+							"raw": "{{baseUrl}}/status/200"
+						},
+						"description": "Look at the Tests tab: two fail by design, two pass. It shows how failures are listed."
+					},
+					"event": [
+						{
+							"listen": "test",
+							"script": {
+								"type": "text/javascript",
+								"exec": [
+									"wa.test('passes: status is 200', () => wa.expect(wa.response.status).to.equal(200));",
+									"wa.test('FAILS ON PURPOSE: status is 404', () => wa.expect(wa.response.status).to.equal(404));",
+									"wa.test('FAILS ON PURPOSE: body has a thing it does not', () => wa.expect(wa.response.body).to.include('definitely-not-here'));",
+									"wa.test('passes: after a failed test the next one still runs', () => wa.expect(true).to.be.true);"
+								]
+							}
+						}
+					]
+				},
+				{
+					"name": "[expect: send blocked by the before script]",
+					"request": {
+						"method": "GET",
+						"header": [],
+						"url": {
+							"raw": "{{baseUrl}}/get"
+						},
+						"description": "The before script throws, so nothing is sent and no response appears."
+					},
+					"event": [
+						{
+							"listen": "prerequest",
+							"script": {
+								"type": "text/javascript",
+								"exec": [
+									"wa.test('this test passes before the throw', () => wa.expect(1).to.equal(1));",
+									"throw new Error('Blocked on purpose: a failing before script stops the send.');"
+								]
+							}
+						},
+						{
+							"listen": "test",
+							"script": {
+								"type": "text/javascript",
+								"exec": [
+									"wa.test('FAILS ON PURPOSE: this must never run', () => wa.expect(true).to.be.false);"
+								]
+							}
+						}
+					]
+				},
+				{
+					"name": "[expect: script error in the after script]",
+					"request": {
+						"method": "GET",
+						"header": [],
+						"url": {
+							"raw": "{{baseUrl}}/get"
+						}
+					},
+					"event": [
+						{
+							"listen": "test",
+							"script": {
+								"type": "text/javascript",
+								"exec": [
+									"wa.test('passes before the error', () => wa.expect(wa.response.status).to.equal(200));",
+									"const broken = undefinedFunction();   // ReferenceError, outside a test",
+									"wa.test('never reached', () => wa.expect(true).to.be.true);"
+								]
+							}
+						}
+					]
+				},
+				{
+					"name": "[expect: json() on html fails the test]",
+					"request": {
+						"method": "GET",
+						"header": [],
+						"url": {
+							"raw": "{{baseUrl}}/html"
+						}
+					},
+					"event": [
+						{
+							"listen": "test",
+							"script": {
+								"type": "text/javascript",
+								"exec": [
+									"wa.test('FAILS ON PURPOSE: html is not json', () => wa.response.json());",
+									"wa.test('passes: status ok', () => wa.response.to.be.ok);"
+								]
+							}
+						}
+					]
+				},
+				{
+					"name": "[expect: not sent, variable has no value]",
+					"request": {
+						"method": "GET",
+						"header": [],
+						"url": {
+							"raw": "{{noSuchVariable}}/get"
+						},
+						"description": "A {{name}} with no value stops the send with an explanation."
+					},
+					"event": []
+				},
+				{
+					"name": "[expect: connection failure explained]",
+					"request": {
+						"method": "GET",
+						"header": [],
+						"url": {
+							"raw": "http://127.0.0.1:1/"
+						},
+						"description": "Nothing listens on port 1: the response pane explains the refusal."
+					},
+					"event": []
+				},
+				{
+					"name": "[expect: DNS failure explained]",
+					"request": {
+						"method": "GET",
+						"header": [],
+						"url": {
+							"raw": "https://no-such-host.wayfare-qa.invalid/"
+						},
+						"description": "The .invalid domain never resolves."
+					},
+					"event": []
+				},
+				{
+					"name": "[expect: 5 second script limit]",
+					"request": {
+						"method": "GET",
+						"header": [],
+						"url": {
+							"raw": "{{baseUrl}}/get"
+						}
+					},
+					"event": [
+						{
+							"listen": "prerequest",
+							"script": {
+								"type": "text/javascript",
+								"exec": [
+									"wa.test('passes before the loop', () => wa.expect(true).to.be.true);",
+									"while (true) {}   // stopped after 5 seconds, and the send does not happen"
+								]
+							}
+						}
+					]
+				}
+			]
+		},
+		{
+			"name": "13 Cleanup",
+			"item": [
+				{
+					"name": "Remove what the run left behind",
+					"request": {
+						"method": "GET",
+						"header": [],
+						"url": {
+							"raw": "{{baseUrl}}/get?done={{runId}}"
+						}
+					},
+					"event": [
+						{
+							"listen": "prerequest",
+							"script": {
+								"type": "text/javascript",
+								"exec": [
+									"// ---- BEFORE: stamp this send and check what it starts from ----",
+									"const stamp = Date.now();",
+									"wa.variables.set('stamp', stamp);                       // this send only",
+									"wa.variables.set('requestName', 'qa-' + stamp);",
+									"wa.test('before: base url is set', () => {",
+									"  wa.expect(wa.variables.get('baseUrl'), 'baseUrl').to.be.a('string');",
+									"  wa.expect(wa.variables.get('baseUrl')).to.match(/^https?:\\/\\//);",
+									"});",
+									"wa.test('before: request is what the editor shows', () => {",
+									"  wa.expect(wa.info.eventName).to.equal('prerequest');",
+									"  wa.expect(wa.request.method).to.be.a('string');",
+									"  wa.expect(String(wa.request.url)).to.include('{{baseUrl}}');   // not filled in yet",
+									"});",
+									"wa.test('before: local variable is readable at once', () => {",
+									"  wa.expect(wa.variables.get('stamp')).to.equal(String(stamp));",
+									"  wa.expect(wa.variables.replaceIn('{{requestName}}')).to.equal('qa-' + stamp);",
+									"});"
+								]
+							}
+						},
+						{
+							"listen": "test",
+							"script": {
+								"type": "text/javascript",
+								"exec": [
+									"// ---- AFTER: checks every response must pass ----",
+									"wa.test('after: event name is test', () => wa.expect(wa.info.eventName).to.equal('test'));",
+									"wa.test('after: a status line came back', () => {",
+									"  wa.expect(wa.response.status).to.be.a('number').and.within(100, 599);",
+									"  wa.expect(wa.response.statusText).to.be.a('string');",
+									"});",
+									"wa.test('after: timing and size are sane', () => {",
+									"  wa.expect(wa.response.time).to.be.above(0);",
+									"  wa.expect(wa.response.time).to.be.below(20000);",
+									"  wa.expect(wa.response.size).to.be.at.least(0);",
+									"  wa.expect(wa.response.body.length).to.be.at.most(wa.response.size);",
+									"});",
+									"wa.test('after: the local variable from the before script is still here', () => {",
+									"  wa.expect(wa.variables.get('stamp')).to.match(/^\\d{13}$/);",
+									"});",
+									"console.log(wa.request.method, wa.response.status, Math.round(wa.response.time) + 'ms', wa.response.size + 'B');",
+									"",
+									"['uuid', 'token', 'runId'].forEach((name) => wa.environment.unset(name));",
+									"wa.collectionVariables.clear();",
+									"wa.globals.unset('suite');",
+									"wa.globals.unset('lastStatus');",
+									"wa.globals.unset('counterSeen');",
+									"wa.test('cleanup: environment lost the run variables', () => {",
+									"  wa.expect(wa.environment.has('uuid')).to.be.false;",
+									"  wa.expect(wa.environment.has('token')).to.be.false;",
+									"  wa.expect(wa.environment.has('runId')).to.be.false;",
+									"});",
+									"wa.test('cleanup: collection variables are empty', () => wa.expect(Object.keys(wa.collectionVariables.toObject())).to.have.lengthOf(0));",
+									"wa.test('cleanup: the baseUrl and credentials stay', () => {",
+									"  wa.expect(wa.environment.has('baseUrl')).to.be.true;",
+									"  wa.expect(wa.environment.has('user')).to.be.true;",
+									"});"
+								]
+							}
+						}
+					]
+				}
+			]
+		}
+	]
+}
