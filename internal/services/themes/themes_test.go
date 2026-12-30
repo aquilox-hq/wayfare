@@ -31,7 +31,7 @@ func TestInstallsAThemeOfTheCatalogue(t *testing.T) {
 		t.Error("opening a theme installed it")
 	}
 	installed, err := s.Install(t.Context(), "pycharm-dark")
-	if err != nil || installed.ID != "pycharm-dark" || !strings.HasPrefix(installed.Icon, "data:image/png") {
+	if err != nil || installed.ID != "pycharm-dark" || !strings.HasPrefix(installed.Icon, "data:image/webp") {
 		t.Fatalf("got %+v, %v", installed, err)
 	}
 	if err := s.Remove("pycharm-dark"); err != nil {

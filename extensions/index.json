@@ -14,7 +14,7 @@
       "version": "1.0.0",
       "minAppVersion": "1.1.0",
       "mode": "dark",
-      "icon": "icon.png"
+      "icon": "icon.webp"
     },
     {
       "id": "apple-music-light",
@@ -29,7 +29,7 @@
       "version": "1.0.0",
       "minAppVersion": "1.1.0",
       "mode": "light",
-      "icon": "icon.png"
+      "icon": "icon.webp"
     },
     {
       "id": "pycharm-dark",
@@ -44,7 +44,7 @@
       "version": "1.0.0",
       "minAppVersion": "1.1.0",
       "mode": "dark",
-      "icon": "icon.png"
+      "icon": "icon.webp"
     },
     {
       "id": "pycharm-light",
@@ -59,7 +59,7 @@
       "version": "1.0.0",
       "minAppVersion": "1.1.0",
       "mode": "light",
-      "icon": "icon.png"
+      "icon": "icon.webp"
     },
     {
       "id": "spotify-dark",
@@ -74,7 +74,7 @@
       "version": "1.0.0",
       "minAppVersion": "1.1.0",
       "mode": "dark",
-      "icon": "icon.png"
+      "icon": "icon.webp"
     },
     {
       "id": "spotify-light",
@@ -89,7 +89,7 @@
       "version": "1.0.0",
       "minAppVersion": "1.1.0",
       "mode": "light",
-      "icon": "icon.png"
+      "icon": "icon.webp"
     },
     {
       "id": "wayfare-cli",
