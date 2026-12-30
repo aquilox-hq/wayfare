@@ -24,7 +24,7 @@ A theme is one JSON file, `theme.json`:
   "name": "My Theme",
   "minAppVersion": "1.1.0",
   "tags": ["blue", "calm"],
-  "icon": "icon.png",
+  "icon": "icon.webp",
   "meta": {
     "publisher": "Jane Doe",
     "version": "1.0.0",
@@ -65,13 +65,31 @@ To try it, install it from the file. After a change, install it again: Wayfare a
 | `minAppVersion` | yes | The oldest Wayfare that the theme works with. That version and every later one can use it |
 | `mode` | yes | `dark` or `light`. For both, make two themes |
 | `tags` | no | Up to 10 words, which the search in Extensions looks at |
-| `icon` | no | A PNG or WebP of up to 256 KB: a path in the theme's folder or an `https` address. A theme installed from a file can only use an address |
+| `icon` | no | A WebP or PNG of up to 256 KB (see [The icon](#the-icon)): a path in the theme's folder or an `https` address. A theme installed from a file can only use an address |
 | `images` | no | Up to 5 PNG or WebP pictures of up to 1 MB, as paths in the theme's folder. Only a theme in the catalogue shows them |
 | `meta.publisher` | yes | Who made it |
 | `meta.version` | yes | The theme's own version, three numbers. Raise it with each change, so that people are offered the update |
 | `meta.description`, `meta.license` | no | One line each |
 | `meta.homepage` | no | An `https` address |
 | `meta.released`, `meta.updated` | no | Dates, such as `2026-12-26` |
+
+### The icon
+
+The icon stands beside the theme's name in Extensions, about 40 pixels wide. Make it a square of 128×128 pixels, so that it is sharp on every screen, with a transparent background if its corners are round. Look at it at its small size, on a dark and on a light background.
+
+| Format | Taken | When to use it |
+|---|---|---|
+| WebP | yes | The best choice: a file of about 3 KB |
+| PNG | yes | When you cannot make a WebP. The same icon is about 17 KB |
+| SVG | no | Every released Wayfare leaves out a theme whose icon is an SVG, so export it as a WebP |
+
+`cwebp`, a free tool from Google, makes a WebP from a PNG:
+
+```sh
+cwebp -q 90 -alpha_q 100 icon.png -o icon.webp
+```
+
+If the theme is named after a product, draw a picture of your own that calls it to mind. Do not use the product's logo, as it belongs to its owner.
 
 ### Colours
 

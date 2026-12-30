@@ -44,6 +44,8 @@ export default defineConfig({
     host: "127.0.0.1",
     port: Number(process.env.WAILS_VITE_PORT) || 9245,
     strictPort: true,
+    // the picture of the command line tool is built in from the catalogue's folder
+    fs: { allow: [".", "../extensions"] },
   },
   plugins: [solid(), tailwindcss(), wails("./bindings"), catalogue],
 });
