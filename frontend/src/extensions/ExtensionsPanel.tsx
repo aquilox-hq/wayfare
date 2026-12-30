@@ -13,7 +13,6 @@ import {ThemeFilePage} from "./ThemeFilePage";
 import {ThemePage} from "./ThemePage";
 import {ThemePill} from "./ThemePill";
 import {themes, themesError} from "./themes";
-import {toolIcons} from "./toolIcons";
 import {ToolPill} from "./ToolPill";
 
 // what is open in place of the list: an extension, by its row's id, or installing from a file
@@ -129,10 +128,10 @@ export function ExtensionsPanel(props: {shown: boolean; pointed: boolean; filter
                         <ThemeFilePage onInstalled={(id) => open(rowId(ExtensionType.TypeTheme, id))}/>
                     </Match>
                     <Match when={openedRow()?.id === MCP_ID && openedRow()?.type === ExtensionType.TypeTool}>
-                        <McpPage shown={props.shown}/>
+                        <McpPage shown={props.shown} icon={openedRow()?.icon ?? ''}/>
                     </Match>
                     <Match when={openedRow()?.type === ExtensionType.TypeTool}>
-                        <CommandLineToolPage shown={props.shown}/>
+                        <CommandLineToolPage shown={props.shown} icon={openedRow()?.icon ?? ''}/>
                     </Match>
                     <Match when={openedRow()}>
                         {(row) => <ThemePage row={row()} shown={props.shown} onGone={close}/>}
@@ -168,7 +167,7 @@ function Rows(props: {title: string; rows: ExtensionRow[]; onOpen: (page: string
                         {(row) => (
                             <li>
                                 <ListRowButton id={rowId(row().type, row().id)} size="item" class="flex items-center gap-3" onClick={() => props.onOpen(rowId(row().type, row().id))}>
-                                    <IconBadge tone="neutral" size="md" picture={isTool(row()) ? toolIcons[row().id] : row().icon}>
+                                    <IconBadge tone="neutral" size="md" picture={row().icon}>
                                         <Icon name={iconOf(row())} size="lg"/>
                                     </IconBadge>
                                     <span class="flex min-w-0 flex-1 flex-col">

@@ -8,6 +8,7 @@
     "terminal",
     "ci"
   ],
+  "icon": "icon.webp",
   "meta": {
     "publisher": "Wayfare",
     "description": "Runs a saved collection in a terminal or a CI pipeline.",
