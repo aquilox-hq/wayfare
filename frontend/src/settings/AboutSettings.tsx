@@ -1,7 +1,7 @@
 import {Browser, System} from "@wailsio/runtime";
 import {createSignal, For, onSettled, Show} from "solid-js";
-import {ActionList, ActionRow, createKeepingFocus, Dropdown, ErrorText, Icon, IconName, ListRowButton, Logo, PageSection, Text} from "../design-system";
-import {settingsDialog} from "../dialogs/dialogs";
+import {ActionList, ActionRow, Button, createKeepingFocus, Dropdown, ErrorText, Icon, IconName, ListRowButton, Logo, PageSection, Text} from "../design-system";
+import {NotesOf, openNotes, settingsDialog} from "../dialogs/dialogs";
 import {failedWith} from "../lib/errors";
 import {PRIVACY_POLICY, RELEASES, REPORT_PROBLEM, SOURCE, WEBSITE} from "../lib/links";
 import {systemText} from "../lib/system";
@@ -56,7 +56,11 @@ export function AboutSettings() {
             </div>
             <dl class="grid grid-cols-[80px_1fr] gap-y-1">
                 <Text as="dt" tone="muted">Version</Text>
-                <Text as="dd" variant="code" select>{__APP_VERSION__}</Text>
+                <dd class="flex items-center gap-3">
+                    <Text variant="code" select>{__APP_VERSION__}</Text>
+                    {/* named with its version, as a new version has a What's new of its own */}
+                    <Button variant="link" aria-label={`What's new in ${__APP_VERSION__}`} onClick={() => openNotes(NotesOf.Current)}>What's new</Button>
+                </dd>
                 <Text as="dt" tone="muted">Platform</Text>
                 <Text as="dd" variant="code" select>{platform()}</Text>
                 <Text as="dt" tone="muted">License</Text>

@@ -70,12 +70,18 @@ export const openSettings = (setting?: SettingId) => setSettingsDialog({setting}
 export const openShortcuts = () => setSettingsDialog({shortcuts: true});
 export const closeSettings = () => setSettingsDialog(null);
 
-const [notesOpen, setNotesOpen] = createSignal(false);
-export {notesOpen};
+/** Whose release notes What's new shows: those of the version in use, or of the one it can be updated to. */
+export enum NotesOf {
+    Current = 'current',
+    Update = 'update',
+}
 
-/** Opens the release notes of the new version. */
-export const openNotes = () => setNotesOpen(true);
-export const closeNotes = () => setNotesOpen(false);
+// null while What's new is closed
+const [notesDialog, setNotesDialog] = createSignal<NotesOf | null>(null);
+export {notesDialog};
+
+export const openNotes = (of: NotesOf) => setNotesDialog(of);
+export const closeNotes = () => setNotesDialog(null);
 
 const [mcpOpen, setMcpOpen] = createSignal(false);
 export {mcpOpen};
