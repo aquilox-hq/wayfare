@@ -11,10 +11,11 @@
   "icon": "icon.webp",
   "meta": {
     "publisher": "Wayfare",
-    "version": "1.0.0",
-    "description": "Wayfare's own light theme in the manner of Spotify, which has none, with a deeper green.",
+    "version": "1.0.1",
+    "description": "Inspired by Spotify. A light version with a deeper green.",
     "license": "GPL-3.0-or-later",
-    "released": "2026-12-26"
+    "released": "2026-12-26",
+    "updated": "2026-12-30"
   },
   "mode": "light",
   "colors": {

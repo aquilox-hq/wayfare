@@ -21,6 +21,7 @@ export type ExtensionRow = {
     about: string;
     /** The address of its icon, or empty. */
     icon: string;
+    /** Words that a search finds it by, beside what its row says. */
     tags: string[];
     /** It is part of the app, so there is nothing to install. */
     builtIn?: boolean;
@@ -37,6 +38,13 @@ export function isNewer(a: string, b: string): boolean {
     return at >= 0 && first[at] > second[at];
 }
 
+/** What a theme's page says under its name, over its description. */
+export function kindOf(row: ExtensionRow): string {
+    const theme = row.installed?.problem ? undefined : row.installed?.theme;
+    if (theme) return themeKind(theme.mode, theme.meta.publisher);
+    return row.entry && !row.installed ? themeKind(row.entry.mode, row.entry.publisher) : 'Theme';
+}
+
 /** The version that an installed theme can be updated to, or empty. */
 export function updateOf(row: ExtensionRow): string {
     const latest = row.entry?.version ?? '';
@@ -44,7 +52,11 @@ export function updateOf(row: ExtensionRow): string {
     return latest && own && isNewer(latest, own) ? latest : '';
 }
 
-const themeLine = (mode: string | undefined, publisher: string) => `${mode === 'light' ? 'Light' : 'Dark'} theme · ${publisher}`;
+/** What a theme is, in a few words: its mode and who made it. */
+const themeKind = (mode: string | undefined, publisher: string) => `${mode === 'light' ? 'Light' : 'Dark'} theme · ${publisher}`;
+
+/** A theme is found by its mode and its publisher too, which its row may not say. */
+const themeTags = (tags: string[] | null | undefined, mode: string | undefined, publisher: string) => [...(tags ?? []), mode ?? '', publisher];
 
 function installedRow(installed: Installed, entries: Listed[]): ExtensionRow {
     const {id, theme, icon, problem} = installed;
@@ -52,9 +64,9 @@ function installedRow(installed: Installed, entries: Listed[]): ExtensionRow {
         id,
         type: Type.TypeTheme,
         name: problem ? id : theme.name,
-        about: problem ? 'Theme' : themeLine(theme.mode, theme.meta.publisher),
+        about: problem ? 'Theme' : theme.meta.description || themeKind(theme.mode, theme.meta.publisher),
         icon,
-        tags: theme.tags ?? [],
+        tags: problem ? [] : themeTags(theme.tags, theme.mode, theme.meta.publisher),
         entry: entries.find((entry) => entry.type === Type.TypeTheme && entry.id === id),
         installed,
     };
@@ -64,9 +76,9 @@ const entryRow = (entry: Listed): ExtensionRow => ({
     id: entry.id,
     type: entry.type,
     name: entry.name,
-    about: entry.type === Type.TypeTheme ? themeLine(entry.mode, entry.publisher) : entry.description,
+    about: entry.type === Type.TypeTheme ? entry.description || themeKind(entry.mode, entry.publisher) : entry.description,
     icon: entry.iconAddress,
-    tags: entry.tags ?? [],
+    tags: entry.type === Type.TypeTheme ? themeTags(entry.tags, entry.mode, entry.publisher) : entry.tags ?? [],
     entry,
 });
 
@@ -83,7 +95,7 @@ const mcpRow: ExtensionRow = {
 /** The list in two parts: what is on this computer, and the others. */
 export type ExtensionRows = {installed: ExtensionRow[]; available: ExtensionRow[]};
 
-/** Every extension, in its two parts. */
+/** Every extension, in its two parts, the tools before the themes in each. */
 export function extensionRows(entries: Listed[], themes: Installed[], toolInstalled: boolean): ExtensionRows {
     const toolEntry = entries.find((entry) => entry.id === TOOL_ID && entry.type === Type.TypeTool);
     const tool = toolEntry ? entryRow(toolEntry) : toolRow;

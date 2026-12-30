@@ -1,5 +1,5 @@
 import {createEffect, createMemo, createSignal, For, Match, Show, Switch as Choose} from "solid-js";
-import {Button, EmptyState, ErrorText, Icon, IconBadge, IconName, ListRowButton, Loading, SearchField, Segmented, Text} from "../design-system";
+import {Button, EmptyState, ErrorText, Icon, IconBadge, IconName, ListRowButton, Loading, Pill, SearchField, Segmented, Text} from "../design-system";
 import {ExtensionFilter, type ExtensionRow, extensionRows, ExtensionType, MCP_ID, narrowed} from "../lib/extensions";
 import {catalogueError, entries, loadCatalogue} from "./catalogue";
 import {CommandLineToolPage} from "./CommandLineToolPage";
@@ -58,6 +58,8 @@ export function ExtensionsPanel(props: {shown: boolean; pointed: boolean; filter
     const toolInstalled = () => [ToolState.Installed, ToolState.Outdated, ToolState.Foreign].includes(tool()?.state as ToolState);
     const rows = createMemo(() => extensionRows(entries() ?? [], themes(), toolInstalled()));
     const found = createMemo(() => narrowed(rows(), props.filter, search()));
+    // the one list where tools and themes stand together, so each row says which it is
+    const mixed = () => props.filter === ExtensionFilter.Installed;
     const nothing = () => !found().installed.length && !found().available.length;
     // the app knows its tools and what is installed by itself, so how loading the catalogue went matters only to themes
     const fromCatalogue = () => props.filter === ExtensionFilter.Themes;
@@ -87,7 +89,7 @@ export function ExtensionsPanel(props: {shown: boolean; pointed: boolean; filter
                 <div class="flex flex-col gap-2">
                     <div class="flex items-center justify-between gap-2">
                         <Text as="h2" variant="subtitle">Browse extensions</Text>
-                        <Button ref={(el: HTMLButtonElement) => { fromFile = el; }} variant="link" class="flex-none" aria-label="Install from file" title="Install from file" onClick={() => open(FILE)}>
+                        <Button ref={(el: HTMLButtonElement) => { fromFile = el; }} variant="quietLink" class="flex-none" aria-label="Install from file" title="Install from file" onClick={() => open(FILE)}>
                             <Icon name={IconName.FileUp} size="sm"/>
                             From file
                         </Button>
@@ -102,8 +104,8 @@ export function ExtensionsPanel(props: {shown: boolean; pointed: boolean; filter
                     <Segmented name="extension-filter" label="Show" value={props.filter} options={Object.values(ExtensionFilter)} onChange={props.onFilter}/>
                     <Show when={toolError()}><ErrorText>{toolError()}</ErrorText></Show>
                     <Show when={themesError()}><ErrorText>{themesError()}</ErrorText></Show>
-                    <Rows title="Installed" rows={found().installed} onOpen={open}/>
-                    <Rows title="Available" rows={found().available} onOpen={open}/>
+                    <Rows title="Installed" rows={found().installed} mixed={mixed()} onOpen={open}/>
+                    <Rows title="Available" rows={found().available} mixed={mixed()} onOpen={open}/>
                     <Choose>
                         <Match when={fromCatalogue() && catalogueError()}>
                             <div class="flex items-center gap-3">
@@ -156,7 +158,7 @@ function RowPill(props: {row: ExtensionRow}) {
 }
 
 /** A part of the list under its heading, left out when it is empty. */
-function Rows(props: {title: string; rows: ExtensionRow[]; onOpen: (page: string) => void}) {
+function Rows(props: {title: string; rows: ExtensionRow[]; mixed: boolean; onOpen: (page: string) => void}) {
     return (
         <Show when={props.rows.length}>
             <section class="flex flex-col gap-1" aria-label={props.title}>
@@ -171,10 +173,13 @@ function Rows(props: {title: string; rows: ExtensionRow[]; onOpen: (page: string
                                         <Icon name={iconOf(row())} size="lg"/>
                                     </IconBadge>
                                     <span class="flex min-w-0 flex-1 flex-col">
-                                        <Text tone="default" class="truncate">
-                                            {row().name}
-                                            <Show when={row().builtIn}><Text tone="muted">{' · Built-in'}</Text></Show>
-                                        </Text>
+                                        <span class="flex min-w-0 items-center gap-2">
+                                            <Text tone="default" class="truncate">
+                                                {row().name}
+                                                <Show when={props.mixed}><Text tone="muted">{isTool(row()) ? ' · Tool' : ' · Theme'}</Text></Show>
+                                            </Text>
+                                            <Show when={row().builtIn}><Pill variant="outline">Built-in</Pill></Show>
+                                        </span>
                                         <Text variant="small" tone="muted" class="truncate">{row().about}</Text>
                                     </span>
                                     <RowPill row={row()}/>

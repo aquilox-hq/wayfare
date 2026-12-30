@@ -2,7 +2,7 @@ import {describe, expect, it} from 'vitest';
 import {Type} from "../../bindings/wayfare/internal/core/catalogue";
 import type {Listed} from "../../bindings/wayfare/internal/services/extensions";
 import type {Installed} from "../../bindings/wayfare/internal/store/themes";
-import {ExtensionFilter, extensionRows, isNewer, matchesSearch, MCP_ID, narrowed, TOOL_ID, updateOf} from './extensions';
+import {ExtensionFilter, extensionRows, isNewer, kindOf, matchesSearch, MCP_ID, narrowed, TOOL_ID, updateOf} from './extensions';
 
 const entry = (id: string, version = '1.0.0', type = Type.TypeTheme) =>
     ({id, type, name: id.toUpperCase(), publisher: 'Jane', description: 'About it.', version, minAppVersion: '1.0.0', mode: 'dark', tags: ['purple'], iconAddress: `https://x/${id}`, needs: ''}) as Listed;
@@ -16,7 +16,19 @@ describe('extensionRows', () => {
         expect(ids(rows.installed)).toEqual([MCP_ID, 'nord', 'mine']);
         expect(ids(rows.available)).toEqual([TOOL_ID, 'dracula']);
         expect(rows.available[0].about).toBe('About it.');
-        expect(rows.available[1].about).toBe('Dark theme · Jane');
+    });
+
+    it('says what a theme is, or its mode and publisher when it has no description', () => {
+        const bare = {...entry('dracula'), description: ''};
+        const rows = extensionRows([entry('nord'), bare], [theme('mine')], true);
+        expect(rows.available.map((row) => row.about)).toEqual(['About it.', 'Dark theme · Jane']);
+        expect(rows.installed[2].about).toBe('Light theme · Me');
+    });
+
+    it('puts the tools before the themes, in both parts', () => {
+        const entries = [entry('nord'), entry('mine'), entry(TOOL_ID, '', Type.TypeTool)];
+        expect(ids(extensionRows(entries, [theme('mine')], true).installed)).toEqual([MCP_ID, TOOL_ID, 'mine']);
+        expect(ids(extensionRows(entries, [theme('mine')], false).available)).toEqual([TOOL_ID, 'nord']);
     });
 
     it('has the command line tool without the catalogue', () => {
@@ -27,6 +39,14 @@ describe('extensionRows', () => {
 
     it('names a theme that cannot be read by its folder', () => {
         expect(extensionRows([], [theme('broken', '', 'it is not a theme file')], true).installed[2].name).toBe('broken');
+    });
+});
+
+describe('kindOf', () => {
+    it('gives the mode and publisher of a theme, whatever its description', () => {
+        const rows = extensionRows([entry('nord')], [theme('mine'), theme('broken', '', 'it is not a theme file')], true);
+        expect(kindOf(rows.available[0])).toBe('Dark theme · Jane');
+        expect(rows.installed.slice(2).map(kindOf)).toEqual(['Light theme · Me', 'Theme']);
     });
 });
 
