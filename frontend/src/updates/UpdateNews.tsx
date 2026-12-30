@@ -1,6 +1,6 @@
 import {createSignal, Show} from "solid-js";
 import {Button, ErrorText, IconName, Spotlight, Text} from "../design-system";
-import {openNotes} from "../dialogs/dialogs";
+import {NotesOf, openNotes} from "../dialogs/dialogs";
 import {Command} from "../extensions/Command";
 import {DownloadBar} from "./DownloadBar";
 import {StepButton} from "./StepButton";
@@ -27,7 +27,7 @@ export function UpdateNews() {
     return (
         <>
             <Spotlight icon={IconName.Upgrade} title={<span role="status">{view().text}</span>} about={about()}>
-                <Button size="sm" variant="outline" onClick={openNotes}>What's new</Button>
+                <Button size="sm" variant="outline" onClick={() => openNotes(NotesOf.Update)}>What's new</Button>
                 <Show when={view().button}><StepButton/></Show>
             </Spotlight>
             <Show when={view().note}><Text as="p" tone="muted">{view().note}</Text></Show>

@@ -26,6 +26,9 @@ export const notes = createRoot(() => {
     return createMemo(() => readNotes(text()));
 });
 
+/** The release notes of the version in use. */
+export const currentNotes = readNotes(__RELEASE_NOTES__);
+
 /** Whether this copy of the app gets its updates from here. */
 export const getsUpdates = () => looksForUpdates(update());
 

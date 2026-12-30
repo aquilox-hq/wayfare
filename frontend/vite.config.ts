@@ -34,9 +34,12 @@ const catalogue: Plugin = {
   },
 };
 
+// This version's release notes, for About. Built in, so that showing them asks nothing of the network.
+const releaseNotes = readFileSync(new URL("../.github/release-notes.md", import.meta.url), "utf8");
+
 // https://vitejs.dev/config/
 export default defineConfig({
-  define: { __APP_VERSION__: JSON.stringify(version) },
+  define: { __APP_VERSION__: JSON.stringify(version), __RELEASE_NOTES__: JSON.stringify(releaseNotes) },
   server: {
     host: "127.0.0.1",
     port: Number(process.env.WAILS_VITE_PORT) || 9245,

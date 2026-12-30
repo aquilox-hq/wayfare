@@ -11,6 +11,7 @@ import {AboutSettings} from "./AboutSettings";
 import {ShortcutSettings} from "./ShortcutSettings";
 import {SwitchSetting} from "./SwitchSetting";
 import {ExtensionsPanel} from "../extensions/ExtensionsPanel";
+import {view} from "../updates/updates";
 
 enum Section {
     Appearance = 'Appearance',
@@ -105,7 +106,7 @@ export function SettingsDialog(props: {open: boolean; setting?: SettingId; short
                         value={section()}
                         onChange={setSection}
                         // what is not a setting of the app is a group at the foot
-                        tabs={Object.values(Section).map((id) => ({id, label: id, icon: sectionIcons[id], end: id === Section.Extensions}))}
+                        tabs={Object.values(Section).map((id) => ({id, label: id, icon: sectionIcons[id], end: id === Section.Extensions, dot: id === Section.About && view().news ? 'Update available' : undefined}))}
                     />
                 </Bar>
                 <Bar edge="none" surface="well-soft" class="min-w-0 flex-1 overflow-auto p-4">
