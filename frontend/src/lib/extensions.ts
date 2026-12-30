@@ -1,4 +1,5 @@
 // The list of extensions: what is installed, and what the catalogue has besides.
+import mcpIcon from "../extensions/icons/mcp-server.svg";
 import {Type} from "../../bindings/wayfare/internal/core/catalogue";
 import type {Listed} from "../../bindings/wayfare/internal/services/extensions";
 import type {Installed} from "../../bindings/wayfare/internal/store/themes";
@@ -74,8 +75,9 @@ const toolRow: ExtensionRow = {
     id: TOOL_ID, type: Type.TypeTool, name: 'Command line tool', about: 'Runs a saved collection in a terminal or a CI pipeline.', icon: '', tags: ['terminal', 'ci'],
 };
 
+// part of the app and not in the catalogue, so its picture is built in
 const mcpRow: ExtensionRow = {
-    id: MCP_ID, type: Type.TypeTool, name: 'MCP server', about: 'Lets AI agents use Wayfare.', icon: '', tags: ['ai', 'agents'], builtIn: true,
+    id: MCP_ID, type: Type.TypeTool, name: 'MCP server', about: 'Lets AI agents use Wayfare.', icon: mcpIcon, tags: ['ai', 'agents'], builtIn: true,
 };
 
 /** The list in two parts: what is on this computer, and the others. */

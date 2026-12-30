@@ -1,8 +1,6 @@
 import {createEffect, Show} from "solid-js";
 import {Button, createKeepingFocus, ErrorText, Icon, IconBadge, IconName, PageSection, Text} from "../design-system";
 import {closeSettings, openMcp} from "../dialogs/dialogs";
-import {toolIcons} from "../extensions/toolIcons";
-import {MCP_ID} from "../lib/extensions";
 import {CutOff} from "../lib/mcp";
 import {SafetyGuide} from "./Advice";
 import {createCutOff, CutOffQuestion} from "./CutOffQuestion";
@@ -10,7 +8,7 @@ import {enableMcp, mcp, mcpError} from "./mcp";
 import {McpEnabledPill} from "./McpPill";
 
 /** The page of the MCP server in Extensions, which enables and disables it. Its dialog turns it on. */
-export function McpPage(props: {shown: boolean}) {
+export function McpPage(props: {shown: boolean; icon: string}) {
     let actions!: HTMLDivElement;
     const cutOff = createCutOff();
     // Enable and Disable take each other's place
@@ -27,7 +25,7 @@ export function McpPage(props: {shown: boolean}) {
     return (
         <div class="flex w-full flex-col gap-4">
             <div class="flex items-center gap-3">
-                <IconBadge tone="neutral" size="lg" picture={toolIcons[MCP_ID]}><Icon name={IconName.Plug} size="lg"/></IconBadge>
+                <IconBadge tone="neutral" size="lg" picture={props.icon}><Icon name={IconName.Plug} size="lg"/></IconBadge>
                 <div class="min-w-0 flex-1">
                     <div class="flex items-center gap-2">
                         <Text as="h3" variant="subtitle">MCP server</Text>

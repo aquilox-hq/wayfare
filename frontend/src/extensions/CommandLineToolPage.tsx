@@ -2,12 +2,10 @@ import {Browser} from "@wailsio/runtime";
 import {createSignal, Match, Show, Switch as Choose} from "solid-js";
 import {Button, createKeepingFocus, ErrorText, Icon, IconBadge, IconName, PageSection, Text} from "../design-system";
 import {failedWith} from "../lib/errors";
-import {TOOL_ID} from "../lib/extensions";
 import {formatSize} from "../lib/format";
 import {CLI_GUIDE, RELEASES} from "../lib/links";
 import {cancelInstall, deleteFileInPlace, installTool, removeTool, replaceTool, setToolError, tool, toolError, ToolState, ToolWork, toolWork} from "./tool";
 import {Command} from "./Command";
-import {toolIcons} from "./toolIcons";
 import {ToolPill} from "./ToolPill";
 
 const CHECK = 'wayfare-cli --version';
@@ -20,7 +18,7 @@ enum Asking {
 }
 
 /** The page of the command line tool: what it is, how it is, and what can be done with it. */
-export function CommandLineToolPage(props: {shown: boolean}) {
+export function CommandLineToolPage(props: {shown: boolean; icon: string}) {
     let actions!: HTMLDivElement;
     const [asking, setAsking] = createSignal(Asking.Nothing);
 
@@ -44,7 +42,7 @@ export function CommandLineToolPage(props: {shown: boolean}) {
     return (
         <div class="flex w-full flex-col gap-4">
             <div class="flex items-center gap-3">
-                <IconBadge tone="neutral" size="lg" picture={toolIcons[TOOL_ID]}><Icon name={IconName.Terminal} size="lg"/></IconBadge>
+                <IconBadge tone="neutral" size="lg" picture={props.icon}><Icon name={IconName.Terminal} size="lg"/></IconBadge>
                 <div class="min-w-0 flex-1">
                     <div class="flex items-center gap-2">
                         <Text as="h3" variant="subtitle">Command line tool</Text>
