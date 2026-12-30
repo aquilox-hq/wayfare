@@ -75,11 +75,11 @@ To try it, install it from the file. After a change, install it again: Wayfare a
 
 ### The icon
 
-The icon stands beside the theme's name in Extensions, about 40 pixels wide. Make it a square of 128×128 pixels, so that it is sharp on every screen, with a transparent background if its corners are round. Look at it at its small size, on a dark and on a light background.
+The icon stands beside the theme's name in Extensions, about 40 pixels wide. Make it a square of 128×128 pixels, so that it is sharp on every screen, with a transparent background around the drawing. Look at it at its small size, on a dark and on a light background.
 
 | Format | Taken | When to use it |
 |---|---|---|
-| WebP | yes | The best choice: a file of about 3 KB |
+| WebP | yes | The best choice: a file of about 4 KB |
 | PNG | yes | When you cannot make a WebP. The same icon is about 17 KB |
 | SVG | no | Every released Wayfare leaves out a theme whose icon is an SVG, so export it as a WebP |
 
@@ -90,6 +90,30 @@ cwebp -q 90 -alpha_q 100 icon.png -o icon.webp
 ```
 
 If the theme is named after a product, draw a picture of your own that calls it to mind. Do not use the product's logo, as it belongs to its owner.
+
+#### The style of the catalogue
+
+In the catalogue, a tool's icon is a solid tile, and a theme's icon is a sticker: a free shape with a cut-out edge, like one on the lid of a laptop. So the two are told apart at once. A theme for the catalogue follows this style. One that you install from a file may look as you like.
+
+These are the icons of the themes in the catalogue now:
+
+| | Dark theme | Light theme |
+|---|---|---|
+| **Apple Music**: joined notes | <img src="../extensions/theme/apple-music-dark/icon.webp" width="64" height="64" alt="Joined notes with a black edge"> | <img src="../extensions/theme/apple-music-light/icon.webp" width="64" height="64" alt="Joined notes with a white edge"> |
+| **PyCharm**: PC over a cursor line | <img src="../extensions/theme/pycharm-dark/icon.webp" width="64" height="64" alt="PC over a cursor line with a black edge"> | <img src="../extensions/theme/pycharm-light/icon.webp" width="64" height="64" alt="PC over a cursor line with a white edge"> |
+| **Spotify**: sound bars | <img src="../extensions/theme/spotify-dark/icon.webp" width="64" height="64" alt="Sound bars with a black edge"> | <img src="../extensions/theme/spotify-light/icon.webp" width="64" height="64" alt="Sound bars with a white edge"> |
+
+- **One simple drawing.** Pick something from the world of the theme, such as a note or sound bars for a music player. Its outline should be clear at 36 pixels, and unlike those already in `extensions/theme/`. Letters are fine if they are one or two, large and bold. A name is too long to read at this size.
+- **No background.** Everything outside the sticker's edge is transparent: no tile, no circle and no colour behind it. The list shows through, in every theme.
+- **One drawing for a pair.** The dark and the light theme of the same name share the drawing. Only the colours change: deeper and cooler for the dark one, brighter and warmer for the light one.
+- **An edge that says the mode.** It follows the shape on every side, about 7 pixels wide in a picture of 128. A thin line of about 2 pixels around it keeps the sticker visible on any background.
+
+| | Edge | Thin line around it |
+|---|---|---|
+| Dark theme | `#0b0b0c` | `#77736c` |
+| Light theme | `#ffffff` | `#b9b6b0` |
+
+In a drawing program, make the edge from the shape itself: put two copies of it behind the drawing, give each an outline with round corners, and make the one at the back slightly wider. Leave out drop shadows, as they blur at this size.
 
 ### Colours
 

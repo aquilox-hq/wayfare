@@ -11,10 +11,11 @@
   "icon": "icon.webp",
   "meta": {
     "publisher": "Wayfare",
-    "version": "1.0.0",
-    "description": "White and pale greys in the manner of JetBrains' New UI, with its blue accent.",
+    "version": "1.0.1",
+    "description": "Inspired by PyCharm. Pale greys with a blue accent.",
     "license": "GPL-3.0-or-later",
-    "released": "2026-12-26"
+    "released": "2026-12-26",
+    "updated": "2026-12-30"
   },
   "mode": "light",
   "colors": {

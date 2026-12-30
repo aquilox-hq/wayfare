@@ -11,10 +11,11 @@
   "icon": "icon.webp",
   "meta": {
     "publisher": "Wayfare",
-    "version": "1.0.0",
-    "description": "White and system greys in the manner of Apple's Music app, with its red accent.",
+    "version": "1.0.1",
+    "description": "Inspired by Apple Music. Soft greys with a red accent.",
     "license": "GPL-3.0-or-later",
-    "released": "2026-12-26"
+    "released": "2026-12-26",
+    "updated": "2026-12-30"
   },
   "mode": "light",
   "colors": {

@@ -4,6 +4,7 @@ import type {ButtonProps} from "./Button.types";
 import {variants, labels, sizes} from "./Button.styles";
 
 export function Button(props: ButtonProps) {
+    const isLink = () => props.variant === 'link' || props.variant === 'quietLink';
     const rest = omit(props, 'variant', 'size', 'regular', 'external', 'class', 'children');
     return (
         <button
@@ -14,7 +15,7 @@ export function Button(props: ButtonProps) {
                 'disabled:cursor-not-allowed disabled:opacity-40',
                 variants[props.variant ?? 'secondary'],
                 props.regular ? 'type-small' : labels[props.variant ?? 'secondary'],
-                props.variant === 'link' ? 'rounded-sm' : ['rounded-md border', sizes[props.size ?? 'md']],
+                isLink() ? 'rounded-sm' : ['rounded-md border', sizes[props.size ?? 'md']],
                 props.class,
             ]}
         >

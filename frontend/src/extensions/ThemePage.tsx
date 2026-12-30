@@ -4,7 +4,7 @@ import {Mode} from "../../bindings/wayfare/internal/core/themes";
 import {ThemeService} from "../../bindings/wayfare/internal/services/themes";
 import {Button, createKeepingFocus, ErrorText, Icon, IconBadge, IconName, Loading, PageSection, Screenshot, Text, ThemePreview} from "../design-system";
 import {errorSentence, failedWith} from "../lib/errors";
-import {type ExtensionRow, updateOf} from "../lib/extensions";
+import {type ExtensionRow, kindOf, updateOf} from "../lib/extensions";
 import {createLoad} from "../load";
 import {outdateCatalogue} from "./catalogue";
 import {ThemePill} from "./ThemePill";
@@ -57,7 +57,7 @@ export function ThemePage(props: {row: ExtensionRow; shown: boolean; onGone: () 
                         <Text as="h3" variant="subtitle" class="truncate">{props.row.name}</Text>
                         <span role="status" class="flex-none"><ThemePill row={props.row}/></span>
                     </div>
-                    <Text as="p" variant="small" tone="muted">{props.row.about}</Text>
+                    <Text as="p" variant="small" tone="muted">{kindOf(props.row)}</Text>
                 </div>
                 <div ref={actions} class="flex flex-none items-center gap-2">
                     <Show
