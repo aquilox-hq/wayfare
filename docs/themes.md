@@ -14,6 +14,8 @@ A theme holds only colours. It cannot run anything.
 
 ## Making a theme
 
+The easiest way is the [theme creator](https://wayfare.aquilox.com/theme-creator/) on Wayfare's website. Pick the colours, see them on a picture of the app, and download the theme. Then install it with From file, as above. The rest of this part is for those who write or change the file by hand.
+
 A theme is one JSON file, `theme.json`:
 
 ```json
