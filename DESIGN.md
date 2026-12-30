@@ -88,6 +88,7 @@ The logo is a mark (an arc over a dot: a reduced ping) and the wordmark WAYFARE 
 - **Empty response:** `Logo faded` — the mark alone, large, all in `text` at 15% — sits above the message before a request has been sent, and when a response has no body.
 - **Failed send:** no logo. A `danger` warning sign in a tinted circle, a `body-strong` title, what happened in `text-muted`, the technical reason in a `well`-like box in `code-sm`, then buttons: Try again, and the setting that bears on it.
 - **App icon:** the mark in its own colours (arc `#2B1709`, dot `#CC7744`) on a `#EEE9E3` tile. The sources are `build/appicon.png` (Windows, Linux, older macOS) and `build/appicon.icon` (current macOS); after changing them run `wails3 task common:generate:icons`.
+- **Tool icons:** each of Wayfare's tools has a picture, shown in an `IconBadge` in Extensions: a rounded tile in a colour of the tool's own (blue for the MCP server, graphite for the command line tool), lit from the top left, with a cream drawing and one small orange light. It is the same in every theme. Each is an SVG that is built into the app: a tool of the catalogue keeps it in its folder there (`extensions/tool/wayfare-cli/icon.svg`), and one that is part of the app in `frontend/src/extensions/icons/`. The manifest does not name it, as the catalogue takes only PNG and WebP. Menus, bars and dialog titles keep the line icon, as the picture blurs at 16px.
 - Do not redraw, outline or recolour the mark (the one-colour empty state aside), or set the name in another typeface beside it.
 
 ## Using it in code
